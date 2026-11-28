@@ -10,6 +10,14 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **The IGBT and MOSFET symbols were redrawn**: the IGBT used to reuse the MOSFET drawing
+  (three channel segments plus an arrow) with a small diode tacked on, and the MOSFET had no
+  body diode at all. Both now follow the usual conventions — the IGBT with a gate bar and
+  channel bar, collector and emitter running diagonally to a vertical line on the right
+  (arrow pointing at the emitter) and its body diode in series on that line; the MOSFET with
+  three separate channel segments, drain and source leaving the outer segments, the body tied
+  to the source and a separate body diode on the right (pointing up for N-channel, down for
+  P-channel). Both hit areas were widened so clicking the diode selects the part.
 - **The property panel no longer has a "Rotation (°)" field**: it accepted any angle, but
   schematics are drawn in 90° steps and a stray value left parts sitting at odd angles.
   Rotation stays on the space bar and the context menu, 90° at a time.

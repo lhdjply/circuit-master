@@ -80,6 +80,7 @@ private slots:
     void wireElbowFollowsMousePath();
     void wireRightClickByStage();
     void wirePreviewTurnsSolidAfterClick();
+    void everyComponentTypeHasASymbol();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -2025,6 +2026,73 @@ void UiEditorTest::wirePreviewTurnsSolidAfterClick()
     QCOMPARE(countPaths(Qt::SolidLine), 0);
     QCOMPARE(countPaths(Qt::DashLine), 0);
     QCOMPARE(scene->wireItems().size(), 1);
+}
+
+
+void UiEditorTest::everyComponentTypeHasASymbol()
+{
+    // 每种元件都必须真的画出符号。以前重画 MOSFET 时用区间替换，把夹在中间的
+    // 变压器 / 光耦 / TL431 / OB2362 四个绘制分支一起删了 —— 画布上只剩引脚和
+    // 标号，符号是空的，而且测试全绿（没人检查「有没有画东西」）。
+    // 这里直接调 paintSymbol（不画引脚），数非白像素。
+    const QVector<QPair<ComponentType, QString>> types = {
+        {ComponentType::Resistor, QStringLiteral("Resistor")},
+        {ComponentType::Capacitor, QStringLiteral("Capacitor")},
+        {ComponentType::Inductor, QStringLiteral("Inductor")},
+        {ComponentType::Diode, QStringLiteral("Diode")},
+        {ComponentType::Zener, QStringLiteral("Zener")},
+        {ComponentType::Led, QStringLiteral("Led")},
+        {ComponentType::Npn, QStringLiteral("Npn")},
+        {ComponentType::Pnp, QStringLiteral("Pnp")},
+        {ComponentType::Nmos, QStringLiteral("Nmos")},
+        {ComponentType::Pmos, QStringLiteral("Pmos")},
+        {ComponentType::Igbt, QStringLiteral("Igbt")},
+        {ComponentType::Optocoupler, QStringLiteral("Optocoupler")},
+        {ComponentType::Tl431, QStringLiteral("Tl431")},
+        {ComponentType::Transformer, QStringLiteral("Transformer")},
+        {ComponentType::Ob2362, QStringLiteral("Ob2362")},
+        {ComponentType::OpAmp, QStringLiteral("OpAmp")},
+        {ComponentType::Switch, QStringLiteral("Switch")},
+        {ComponentType::PushButton, QStringLiteral("PushButton")},
+        {ComponentType::VoltageSource, QStringLiteral("VoltageSource")},
+        {ComponentType::CurrentSource, QStringLiteral("CurrentSource")},
+        {ComponentType::Probe, QStringLiteral("Probe")},
+        {ComponentType::MeasureProbe, QStringLiteral("MeasureProbe")},
+        {ComponentType::CurrentProbe, QStringLiteral("CurrentProbe")},
+        {ComponentType::Multimeter, QStringLiteral("Multimeter")},
+        {ComponentType::NetLabel, QStringLiteral("NetLabel")},
+        {ComponentType::LogicGate, QStringLiteral("LogicGate")},
+        {ComponentType::Ground, QStringLiteral("Ground")},
+        {ComponentType::SignalGenerator, QStringLiteral("SignalGenerator")},
+    };
+
+    for (const auto& entry : types) {
+        Component comp;
+        comp.id = 1;
+        comp.type = entry.first;
+        comp.value = 1000.0;
+        comp.refdes = QStringLiteral("X1");
+        comp.netLabel = QStringLiteral("NET");
+
+        QImage image(240, 240, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        {
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::Antialiasing, true);
+            painter.translate(120.0, 120.0);
+            paintSymbol(&painter, comp, false, false);
+        }
+
+        int ink = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                if (image.pixelColor(x, y) != QColor(Qt::white))
+                    ++ink;
+
+        QVERIFY2(ink > 60, qPrintable(QStringLiteral("%1 没有画出符号（非白像素只有 %2）")
+                                          .arg(entry.second)
+                                          .arg(ink)));
+    }
 }
 
 int main(int argc, char* argv[])

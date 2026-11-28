@@ -214,7 +214,9 @@ QPainterPath symbolShape(ComponentType type)
         return path;
     }
     if (isThreeTerminalDevice(type)) {
-        path.addRoundedRect(QRectF(-16.0, -16.0, 46.0, 32.0), 4.0, 4.0);
+        // 体二极管画在 x = 25~35，命中区跟着往右让到 36，
+        // 否则点在二极管上选不中这个元件
+        path.addRoundedRect(QRectF(-16.0, -16.0, 52.0, 32.0), 4.0, 4.0);
         return path;
     }
     if (type == ComponentType::MeasureProbe) {
@@ -498,48 +500,99 @@ void paintSymbol(QPainter* p, const Component& comp, bool selected, bool showPin
         break;
     }
 
-    case ComponentType::Nmos:
-    case ComponentType::Pmos:
     case ComponentType::Igbt: {
-        const bool pChannel = comp.type == ComponentType::Pmos;
-        // 栅极引线 + 栅极板
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-17.0, 0.0));
+        // 按常见 IGBT 符号画：栅极板 + 沟道板，集电极 / 发射极从沟道板斜着接到
+        // 右侧竖线，体二极管画在那条竖线上（三角形朝下 = 集电极到发射极导通）。
+        // 引脚：0 = 集电极（右上）、1 = 栅极（左）、2 = 发射极（右下）。
+        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));   // 栅极引线
         p->setPen(symbolPen(color, 2.6));
-        p->drawLine(QPointF(-17.0, -13.0), QPointF(-17.0, 13.0));
-        // 沟道：三段短竖线
+        p->drawLine(QPointF(-14.0, -18.0), QPointF(-14.0, 18.0)); // 栅极板
         p->setPen(symbolPen(color, 3.0));
-        for (int i = -1; i <= 1; ++i) {
-            const double y = i * 9.0;
-            p->drawLine(QPointF(-9.0, y - 4.5), QPointF(-9.0, y + 4.5));
-        }
+        p->drawLine(QPointF(-7.0, -18.0), QPointF(-7.0, 18.0));   // 沟道板
         p->setPen(pen);
-        // 漏极 / 源极引线
-        p->drawLine(QPointF(30.0, -30.0), QPointF(30.0, -14.0));
-        p->drawLine(QPointF(30.0, -14.0), QPointF(-9.0, -9.0));
-        p->drawLine(QPointF(30.0, 30.0), QPointF(30.0, 14.0));
-        p->drawLine(QPointF(30.0, 14.0), QPointF(-9.0, 9.0));
 
-        // 箭头：N 沟道指向沟道，P 沟道背离沟道
+        // 集电极 / 发射极：斜线 + 右侧竖线
+        p->drawLine(QPointF(-7.0, -12.0), QPointF(30.0, -20.0));
+        p->drawLine(QPointF(30.0, -20.0), QPointF(30.0, -30.0));
+        p->drawLine(QPointF(-7.0, 12.0), QPointF(30.0, 20.0));
+        p->drawLine(QPointF(30.0, 20.0), QPointF(30.0, 30.0));
+
+        // 发射极箭头：尖端朝右下（指向发射极那一端）
         QPolygonF arrow;
-        if (pChannel) {
-            arrow << QPointF(6.0, 9.0) << QPointF(-6.0, 5.0) << QPointF(-6.0, 13.0);
-        } else {
-            arrow << QPointF(-9.0, 9.0) << QPointF(4.0, 5.0) << QPointF(4.0, 13.0);
-        }
+        arrow << QPointF(27.0, 19.4) << QPointF(14.7, 22.3) << QPointF(17.1, 11.6);
         p->setBrush(color);
         p->drawPolygon(arrow);
         p->setBrush(Qt::NoBrush);
 
-        if (comp.type == ComponentType::Igbt) {
-            // 输出侧的二极管：表示 IGBT 的导通压降
-            p->setPen(symbolPen(color, 1.6));
-            const double x = 18.0;
-            QPolygonF tri;
-            tri << QPointF(x - 5.0, 22.0) << QPointF(x + 5.0, 22.0) << QPointF(x, 13.0);
+        // 体二极管：串在右侧竖线上，三角形朝上（阴极横线在上）
+        p->drawLine(QPointF(30.0, -20.0), QPointF(30.0, -5.0));
+        p->drawLine(QPointF(25.0, -5.0), QPointF(35.0, -5.0));
+        QPolygonF diode;
+        diode << QPointF(30.0, -5.0) << QPointF(25.0, 5.0) << QPointF(35.0, 5.0);
+        p->setBrush(color);
+        p->drawPolygon(diode);
+        p->setBrush(Qt::NoBrush);
+        p->drawLine(QPointF(30.0, 5.0), QPointF(30.0, 20.0));
+        break;
+    }
+
+    case ComponentType::Nmos:
+    case ComponentType::Pmos: {
+        // 按常见画法：栅极板 + 三段**分开**的沟道，漏极 / 源极从上下两段横着接
+        // 出去，中间那段（衬底）接到源极，体二极管单独挂在右边。
+        // 引脚：0 = 漏极（右上）、1 = 栅极（左）、2 = 源极（右下）。
+        const bool pChannel = comp.type == ComponentType::Pmos;
+
+        p->drawLine(QPointF(-30.0, 0.0), QPointF(-18.0, 0.0));    // 栅极引线
+        p->setPen(symbolPen(color, 2.6));
+        p->drawLine(QPointF(-18.0, -18.0), QPointF(-18.0, 18.0)); // 栅极板
+        p->setPen(symbolPen(color, 3.0));
+        for (int i = -1; i <= 1; ++i) {                           // 三段沟道（中间留缝）
+            const double y = i * 14.0;
+            p->drawLine(QPointF(-10.0, y - 4.0), QPointF(-10.0, y + 4.0));
+        }
+        p->setPen(pen);
+
+        // 漏极 / 源极：从上下两段横着接出去
+        p->drawLine(QPointF(-10.0, -14.0), QPointF(30.0, -14.0));
+        p->drawLine(QPointF(30.0, -14.0), QPointF(30.0, -30.0));
+        p->drawLine(QPointF(-10.0, 14.0), QPointF(30.0, 14.0));
+        p->drawLine(QPointF(30.0, 14.0), QPointF(30.0, 30.0));
+
+        // 衬底：中间那段接到源极
+        p->drawLine(QPointF(-10.0, 0.0), QPointF(14.0, 0.0));
+        p->drawLine(QPointF(14.0, 0.0), QPointF(14.0, 14.0));
+
+        // 箭头：贴着沟道画。N 沟道指向沟道（朝左），P 沟道背离沟道（朝右）
+        QPolygonF arrow;
+        if (pChannel)
+            arrow << QPointF(6.0, 0.0) << QPointF(-8.0, -5.0) << QPointF(-8.0, 5.0);
+        else
+            arrow << QPointF(-8.0, 0.0) << QPointF(6.0, -5.0) << QPointF(6.0, 5.0);
+        p->setBrush(color);
+        p->drawPolygon(arrow);
+        p->setBrush(Qt::NoBrush);
+
+        // 体二极管：串在漏极 / 源极那条竖线上（2、3 之间），和 IGBT 的画法一致
+        const double dx = 30.0;
+        p->drawLine(QPointF(dx, -14.0), QPointF(dx, -6.0));
+        p->drawLine(QPointF(dx, 4.0), QPointF(dx, 14.0));
+        if (pChannel) {
+            // P 沟道：阳极在上，三角形朝下
+            p->drawLine(QPointF(dx - 5.0, 4.0), QPointF(dx + 5.0, 4.0));
+            QPolygonF diode;
+            diode << QPointF(dx, 4.0) << QPointF(dx - 5.0, -6.0) << QPointF(dx + 5.0, -6.0);
             p->setBrush(color);
-            p->drawPolygon(tri);
+            p->drawPolygon(diode);
             p->setBrush(Qt::NoBrush);
-            p->drawLine(QPointF(x - 5.0, 11.0), QPointF(x + 5.0, 11.0));
+        } else {
+            // N 沟道：阴极在上，三角形朝上
+            p->drawLine(QPointF(dx - 5.0, -6.0), QPointF(dx + 5.0, -6.0));
+            QPolygonF diode;
+            diode << QPointF(dx, -6.0) << QPointF(dx - 5.0, 4.0) << QPointF(dx + 5.0, 4.0);
+            p->setBrush(color);
+            p->drawPolygon(diode);
+            p->setBrush(Qt::NoBrush);
         }
         break;
     }
