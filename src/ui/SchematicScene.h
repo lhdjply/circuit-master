@@ -56,6 +56,8 @@ public:
     enum class AlignMode { Left, CenterH, Right, Top, CenterV, Bottom };
     /// 把选中的元件对齐（至少 2 个）。位移会被 10 px 网格吸附，
     /// 所以同尺寸的元件能完全对齐，尺寸不同时最多差半个网格
+    /// 参与「对齐 / 分布」的对象个数：元件、图形标注、文本框都算
+    int arrangeableSelectionCount() const;
     void alignSelection(AlignMode mode);
     /// 等距分布：首尾不动，中间的按中心线平均分开（至少 3 个）
     void distributeSelection(Qt::Orientation orientation);

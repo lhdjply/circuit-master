@@ -481,7 +481,7 @@ void addArrangeMenu(QMenu* menu, SchematicScene* scene)
 {
     if (!scene)
         return;
-    const int count = scene->selectedComponents().size();
+    const int count = scene->arrangeableSelectionCount();
     QMenu* arrange = menu->addMenu(CSM_TR("Align and Distribute"));
     arrange->setEnabled(count >= 2);
 
@@ -545,7 +545,7 @@ void SchematicView::contextMenuEvent(QContextMenuEvent* event)
 
 QMenu* SchematicView::buildContextMenu(const QPoint& pos)
 {
-    // 右键点到的东西：元件 / 导线 / 文字，或者空白
+    // 右键点到的东西：元件 / 导线 / 文字 / 图形，或者空白
     ComponentItem* component = nullptr;
     QGraphicsItem* hitOther = nullptr;
     for (QGraphicsItem* item : items(pos)) {
@@ -553,7 +553,9 @@ QMenu* SchematicView::buildContextMenu(const QPoint& pos)
             component = static_cast<ComponentItem*>(item);
             break;
         }
-        if (!hitOther && (item->type() == WireItem::Type || item->type() == TextItem::Type))
+        if (!hitOther
+            && (item->type() == WireItem::Type || item->type() == TextItem::Type
+                || item->type() == ShapeItem::Type))
             hitOther = item;
     }
 
@@ -598,11 +600,15 @@ QMenu* SchematicView::buildContextMenu(const QPoint& pos)
                         [this, component] { emit componentEditRequested(component); });
         menu->addAction(CSM_TR("Delete"), this, [this] { m_scene->deleteSelection(); });
     } else if (hasSelection) {
+        // 图形标注 / 文本框也要能对齐与分布（以前只有元件有）
+        addArrangeMenu(menu, m_scene);
         menu->addSeparator();
         menu->addAction(CSM_TR("Delete"), this, [this] { m_scene->deleteSelection(); });
     }
 
-    if (!component) {
+    // 「在这里加连接点」「页面设置」只对空白画布有意义 —— 点在元件、导线、文字
+    // 或图形上时，这两项和上下文无关，摆在那里只会让人以为点错了
+    if (!component && !hitOther) {
         menu->addSeparator();
         const QPointF scenePos = m_scene->snap(mapToScene(pos));
         QAction* junction = menu->addAction(CSM_TR("Add junction here"), this,

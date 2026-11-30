@@ -2293,6 +2293,36 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
     QVERIFY2(text->isSelected(), "右键点在文本框上应当先选中它");
     QVERIFY2(labels.contains(QStringLiteral("复制")), qPrintable(labels.join(QStringLiteral(" / "))));
 
+    // ③b 右键点在图形标注上：能复制，但没有「加连接点」「页面设置」——
+    //     那两项只对空白画布有意义
+    labels = menuLabels(blank);   // 先确认空白处确实有这两项
+    QVERIFY2(labels.contains(QStringLiteral("页面设置…")),
+             qPrintable(labels.join(QStringLiteral(" / "))));
+    ShapeItem* shape = scene->addShape(ShapeNote::Kind::Rect, QPointF(600, 200),
+                                       QPointF(700, 260));
+    scene->clearSelection();
+    settle();
+    labels = menuLabels(view->mapFromScene(shape->note().end - QPointF(50, 30)));
+    QVERIFY2(labels.contains(QStringLiteral("复制")), qPrintable(labels.join(QStringLiteral(" / "))));
+    QVERIFY2(!labels.contains(QStringLiteral("页面设置…")),
+             qPrintable(labels.join(QStringLiteral(" / "))));
+    QVERIFY2(!labels.contains(QStringLiteral("在这里加连接点")),
+             qPrintable(labels.join(QStringLiteral(" / "))));
+    QVERIFY2(labels.contains(QStringLiteral("对齐与分布")),
+             qPrintable(labels.join(QStringLiteral(" / "))));
+
+    // 两个图形一起选中 → 对齐真的能用（顶对齐 + 左对齐）
+    ShapeItem* shape2 = scene->addShape(ShapeNote::Kind::Circle, QPointF(600, 300),
+                                        QPointF(700, 380));
+    scene->clearSelection();
+    shape->setSelected(true);
+    shape2->setSelected(true);
+    settle();
+    QCOMPARE(scene->arrangeableSelectionCount(), 2);
+    scene->alignSelection(SchematicScene::AlignMode::Left);
+    settle();
+    QCOMPARE(shape2->note().start.x(), shape->note().start.x());
+
     // ④ 右键点在元件上：旋转 / 翻转 + 剪切 / 复制 / 粘贴 + 编辑参数 / 删除
     ComponentItem* resistor = scene->placeComponent(ComponentType::Resistor, QPointF(400, 400));
     scene->clearSelection();

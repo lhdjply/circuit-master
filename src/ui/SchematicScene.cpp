@@ -658,19 +658,47 @@ QVector<ComponentItem*> SchematicScene::selectedComponents() const
     return out;
 }
 
+namespace {
+
+/// 对齐 / 分布的参与对象：元件、图形标注、文本框（导线不参与 —— 它跟着元件走）
+struct ArrangeTarget {
+    QGraphicsItem* item = nullptr;
+    QRectF rect;   // 元件用符号本体，标号文字的长短不参与
+};
+
+QVector<ArrangeTarget> collectArrangeTargets(const QList<QGraphicsItem*>& selection)
+{
+    QVector<ArrangeTarget> out;
+    for (QGraphicsItem* item : selection) {
+        if (item->type() == ComponentItem::Type) {
+            auto* component = static_cast<ComponentItem*>(item);
+            out.append({item, component->symbolRect()});
+        } else if (item->type() == ShapeItem::Type || item->type() == TextItem::Type) {
+            out.append({item, item->sceneBoundingRect()});
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+int SchematicScene::arrangeableSelectionCount() const
+{
+    return collectArrangeTargets(selectedItems()).size();
+}
+
 void SchematicScene::alignSelection(AlignMode mode)
 {
-    QVector<ComponentItem*> items = selectedComponents();
+    QVector<ArrangeTarget> items = collectArrangeTargets(selectedItems());
     if (items.size() < 2)
         return;
 
-    // 共同外框：按符号本体算，标号文字的长短不参与
-    QRectF bounds = items.first()->symbolRect();
-    for (ComponentItem* item : items)
-        bounds = bounds.united(item->symbolRect());
+    QRectF bounds = items.first().rect;
+    for (const ArrangeTarget& target : items)
+        bounds = bounds.united(target.rect);
 
-    for (ComponentItem* item : items) {
-        const QRectF rect = item->symbolRect();
+    for (const ArrangeTarget& target : items) {
+        const QRectF rect = target.rect;
         QPointF delta;
         switch (mode) {
         case AlignMode::Left:    delta.setX(bounds.left() - rect.left()); break;
@@ -683,26 +711,27 @@ void SchematicScene::alignSelection(AlignMode mode)
         if (qFuzzyIsNull(delta.x()) && qFuzzyIsNull(delta.y()))
             continue;
         // setPos 会被 itemChange 吸到 10 px 网格；导线由 movedBy → followComponent 带走
-        item->setPos(item->pos() + delta);
+        target.item->setPos(target.item->pos() + delta);
     }
     commitEdit();
 }
 
 void SchematicScene::distributeSelection(Qt::Orientation orientation)
 {
-    QVector<ComponentItem*> items = selectedComponents();
+    QVector<ArrangeTarget> items = collectArrangeTargets(selectedItems());
     if (items.size() < 3)
         return;
 
     const bool horizontal = orientation == Qt::Horizontal;
-    std::sort(items.begin(), items.end(), [horizontal](ComponentItem* a, ComponentItem* b) {
-        const QPointF ca = a->symbolRect().center();
-        const QPointF cb = b->symbolRect().center();
+    std::sort(items.begin(), items.end(), [horizontal](const ArrangeTarget& a,
+                                                       const ArrangeTarget& b) {
+        const QPointF ca = a.rect.center();
+        const QPointF cb = b.rect.center();
         return horizontal ? ca.x() < cb.x() : ca.y() < cb.y();
     });
 
-    const QRectF firstRect = items.first()->symbolRect();
-    const QRectF lastRect = items.last()->symbolRect();
+    const QRectF firstRect = items.first().rect;
+    const QRectF lastRect = items.last().rect;
     const double firstCenter = horizontal ? firstRect.center().x() : firstRect.center().y();
     const double lastCenter = horizontal ? lastRect.center().x() : lastRect.center().y();
     const double step = (lastCenter - firstCenter) / double(items.size() - 1);
@@ -710,14 +739,14 @@ void SchematicScene::distributeSelection(Qt::Orientation orientation)
         return; // 全都叠在一起，没有可分布的间距
 
     for (int i = 1; i < items.size() - 1; ++i) {
-        ComponentItem* item = items.at(i);
-        const QRectF rect = item->symbolRect();
+        const ArrangeTarget& item = items.at(i);
+        const QRectF rect = item.rect;
         const double center = horizontal ? rect.center().x() : rect.center().y();
         const double target = firstCenter + step * i;
         QPointF delta = horizontal ? QPointF(target - center, 0.0) : QPointF(0.0, target - center);
         if (qFuzzyIsNull(delta.x()) && qFuzzyIsNull(delta.y()))
             continue;
-        item->setPos(item->pos() + delta);
+        item.item->setPos(item.item->pos() + delta);
     }
     commitEdit();
 }

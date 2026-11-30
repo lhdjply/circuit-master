@@ -69,6 +69,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **The context menu offered canvas-only items on annotations**: "Add junction here" and
+  "Page Setup" only make sense on empty canvas; they no longer appear when right-clicking a
+  rectangle, circle, line or text box.
+- **Annotations and text boxes could not be aligned**: align/distribute used to look at
+  parts only. Components, shapes and text boxes now all count (wires follow their parts and
+  stay out of it).
 - **Check boxes were invisible in dark mode**: boxes like "polarized" on the property panel
   blended into the dark background. They now draw their own frame (bordered with the muted
   text colour) and tick (accent fill plus a white check), legible in both themes.

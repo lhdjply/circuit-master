@@ -2067,7 +2067,7 @@ void MainWindow::onSelectionChanged()
                           .arg(keyLabel(m_actRun)));
         }
     }
-    const int selectedCount = m_scene->selectedComponents().size();
+    const int selectedCount = m_scene->arrangeableSelectionCount();
     for (QAction* action : m_alignActions)
         action->setEnabled(selectedCount >= 2);
     for (QAction* action : m_distributeActions)
