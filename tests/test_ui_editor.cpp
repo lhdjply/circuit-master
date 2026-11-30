@@ -32,7 +32,9 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QLineEdit>
 #include <QImage>
+#include <QLayout>
 #include <QMenu>
+#include <QToolBar>
 #include <QMouseEvent>
 #include <QScrollBar>
 #include <QMimeData>
@@ -94,6 +96,7 @@ private slots:
     void shapeCanBeResizedByItsCorner();
     void shapeStyleIsEditableAndPersisted();
     void textStyleIsEditableAndPersisted();
+    void themeSwitchKeepsToolbarMetrics();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -2813,6 +2816,53 @@ void UiEditorTest::textStyleIsEditableAndPersisted()
     emit sizeEdit->editingFinished();
     settle();
     QCOMPARE(item->font().pointSizeF(), 20.0);
+}
+
+
+void UiEditorTest::themeSwitchKeepsToolbarMetrics()
+{
+    // 切主题会重新应用全局样式表，工具栏的布局边距会被样式重置回 6 px ——
+    // 两行之间突然多出一截空白（实测 31 px 变 43 px），得重启才恢复。
+    // 这里守住「边距仍是 0、高度基本不变」。
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    const QList<QToolBar*> bars = window.findChildren<QToolBar*>();
+    QVERIFY2(bars.size() >= 2, "应当有两行工具栏");
+
+    const auto heights = [&bars]() {
+        QList<int> out;
+        for (QToolBar* bar : bars)
+            out << bar->height();
+        return out;
+    };
+    const QList<int> before = heights();
+
+    const auto check = [&bars, &before](const char* when) {
+        for (int i = 0; i < bars.size(); ++i) {
+            QLayout* layout = bars.at(i)->layout();
+            QVERIFY2(layout, "工具栏应当有布局");
+            QCOMPARE(layout->contentsMargins().top(), 0);
+            QVERIFY2(std::abs(bars.at(i)->height() - before.at(i)) <= 2,
+                     qPrintable(QStringLiteral("%1：第 %2 行高度 %3（原 %4）")
+                                    .arg(QString::fromLatin1(when)).arg(i)
+                                    .arg(bars.at(i)->height()).arg(before.at(i))));
+        }
+    };
+
+    Theme::save(Theme::Mode::Dark);
+    Theme::apply(*qApp);
+    window.applyTheme();
+    settle();
+    check("切深色后");
+
+    Theme::save(Theme::Mode::Light);
+    Theme::apply(*qApp);
+    window.applyTheme();
+    settle();
+    check("切回浅色后");
 }
 
 int main(int argc, char* argv[])

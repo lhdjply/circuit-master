@@ -62,6 +62,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Switching between light and dark changed the toolbar row spacing until a restart**:
+  re-applying the stylesheet reset each toolbar's layout margins back to 6 px, so the two
+  rows grew from 31 px to 43 px with a gap in between. The margins are now zeroed again
+  after every theme change.
 - **The context menu had no "Copy"**: cut and copy only appeared when right-clicking a
   *part* — on a wire, a text box or empty canvas there was nothing, even with a selection.
   Any selection now offers Cut / Copy / Delete, and Paste is always there (greyed out when

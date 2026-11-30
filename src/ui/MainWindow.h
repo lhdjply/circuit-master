@@ -90,7 +90,9 @@ private:
     void createDocks();
     void createStatusBar();
     /// 切换主题后重装调色板并让所有窗口重画
+public:
     void applyTheme();
+private:
 
     void newCircuit();
     void openCircuit();
@@ -213,6 +215,8 @@ private:
     /// 某个文档是否已经打开（按绝对路径判断）
     int indexOfPath(const QString& path) const;
     /// 把电路装进标签页：当前是「干净的空文档」就沿用它，否则新开一个
+    /// 工具栏的布局边距：压成 0，两行之间不留空（换主题后要重新压）
+    void applyToolBarMetrics();
     /// 在视图中心插入一个文本框并进入编辑
     void insertTextBox();
     /// 右键菜单里的「页面设置」

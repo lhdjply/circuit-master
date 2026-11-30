@@ -1609,11 +1609,22 @@ void MainWindow::changeEvent(QEvent* event)
     }
 }
 
+void MainWindow::applyToolBarMetrics()
+{
+    // 工具栏自身的布局边距（样式给的 6 px）会把两行之间撑得很开，压成 0。
+    // 换主题时会重新应用全局样式表，这个边距会被样式重置回 6 px —— 所以
+    // 每次 applyTheme() 都要再压一遍，否则切深色后两行间距变了、得重启才恢复。
+    for (QToolBar* bar : findChildren<QToolBar*>()) {
+        if (bar->layout())
+            bar->layout()->setContentsMargins(0, 0, 0, 0);
+        bar->updateGeometry();
+    }
+}
+
 void MainWindow::createToolBar()
 {
     QToolBar* bar = addToolBar(CSM_TR("Main toolbar"));
     bar->setMovable(false);
-    // 工具栏自身的布局边距（样式给的 6 px）会把两行之间撑得很开，压成 0
     if (bar->layout())
         bar->layout()->setContentsMargins(0, 0, 0, 0);
     bar->setIconSize(QSize(22, 22));
@@ -1868,6 +1879,9 @@ void MainWindow::applyTheme()
         buildLibrary();
         styleLibrary(m_library);   // 切换主题后底色要跟着走
     }
+
+    // 重新应用样式表会把工具栏的布局边距重置成 6 px，这里压回去
+    applyToolBarMetrics();
 
     for (QWidget* widget : QApplication::topLevelWidgets())
         widget->update();
