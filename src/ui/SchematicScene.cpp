@@ -548,10 +548,8 @@ ShapeItem* SchematicScene::addShape(ShapeNote::Kind kind, const QPointF& start,
         return nullptr;
     auto* item = new ShapeItem(kind, a, b);
     // 拖角改大小：过程中标脏，松手记一次历史
-    connect(item, &ShapeItem::changed, this, [this] {
-        emit circuitChanged();
-    });
-    connect(item, &ShapeItem::resizeFinished, this, [this] { commitEdit(); });
+    item->setChangedHandler([this] { emit circuitChanged(); });
+    item->setResizeFinishedHandler([this] { commitEdit(); });
     addItem(item);
     refresh();
     emit circuitChanged();

@@ -10,6 +10,8 @@
 #include "core/Circuit.h"
 
 #include <QGraphicsItem>
+
+#include <functional>
 #include <QGraphicsTextItem>
 
 namespace csm {
@@ -57,9 +59,7 @@ private:
 QPointF constrainShapeEnd(const QPointF& start, const QPointF& end, ShapeNote::Kind kind,
                           bool shift);
 
-class ShapeItem : public QObject, public QGraphicsItem {
-    Q_OBJECT
-
+class ShapeItem : public QGraphicsItem {
 public:
     enum { Type = UserType + 5 };
 
@@ -82,11 +82,13 @@ public:
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
                QWidget* widget) override;
 
-signals:
-    /// 尺寸变了（拖动过程中也会发，用来让场景标脏）
-    void changed();
+    /// 尺寸变了（拖动过程中也会调，用来让场景标脏）
+    void setChangedHandler(std::function<void()> handler) { m_changed = std::move(handler); }
     /// 一次拖动结束：记历史
-    void resizeFinished();
+    void setResizeFinishedHandler(std::function<void()> handler)
+    {
+        m_resizeFinished = std::move(handler);
+    }
 
 protected:
     QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
@@ -97,11 +99,17 @@ protected:
 
 private:
     enum class Grab { None, Start, End };
+    void notifyChanged();
 
     ShapeNote::Kind m_kind;
     QPointF m_start;
     QPointF m_end;
     Grab m_grab = Grab::None;
+    // 用回调而不是信号：ShapeItem 继承 QGraphicsItem 就够了，再继承 QObject 会让
+    // moc 报「实现了 QGraphicsItem 却没写 Q_INTERFACES」的警告，而 QGraphicsItem
+    // 不是 Q_INTERFACES 能用的接口
+    std::function<void()> m_changed;
+    std::function<void()> m_resizeFinished;
     double m_penWidth = 2.0;
     QString m_stroke;   // 空 = 跟随主题
     bool m_filled = false;

@@ -300,11 +300,12 @@ set(CSM_RC_DESCRIPTION "Circuit Master - circuit simulator")
 # 版权年份写死：从构建时间取会让同一份源码的产物不可复现（Debian 打包要求）
 set(CSM_RC_COPYRIGHT "Copyright (C) 2026 Circuit Master Maintainers")
 set(CSM_APP_NAME_DISPLAY "Circuit Master")
-# 图标要给绝对路径：生成出来的 .rc 在 build 目录里，相对路径会指错地方
+# 图标要给绝对路径：生成出来的 .rc 在 build 目录里，相对路径会指错地方。
+# 一律用正斜杠 —— windres 在 Windows 上也认，而反斜杠会被当成转义序列：
+#   D:\a\circuit-master\... 里的 \a 和 \r 会被读成转义，路径直接散架
 set(CSM_RC_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/circuit-master.ico")
 if(WIN32)
     enable_language(RC)
-    file(TO_NATIVE_PATH "${CSM_RC_ICON}" CSM_RC_ICON)
 endif()
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/win/circuit-master.rc.in"
                "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc" @ONLY)

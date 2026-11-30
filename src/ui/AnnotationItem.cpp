@@ -149,12 +149,18 @@ ShapeItem::ShapeItem(ShapeNote::Kind kind, const QPointF& start, const QPointF& 
     setZValue(-0.5);   // 压在导线下面：标注不该挡住电路
 }
 
+void ShapeItem::notifyChanged()
+{
+    if (m_changed)
+        m_changed();
+}
+
 void ShapeItem::setEndPoint(const QPointF& end)
 {
     prepareGeometryChange();
     m_end = end;
     update();
-    emit changed();
+    notifyChanged();
 }
 
 /// 按住 Shift 时的约束：矩形 / 圆变成正方形（圆就成正圆），直线只走横或竖。
@@ -240,7 +246,7 @@ void ShapeItem::applyStyle(double penWidth, const QString& stroke, bool filled,
     m_filled = filled;
     m_fill = fill;
     update();
-    emit changed();
+    notifyChanged();
 }
 
 QRectF ShapeItem::boundingRect() const
@@ -367,7 +373,7 @@ void ShapeItem::mouseMoveEvent(QGraphicsSceneMouseEvent* event)
     else
         m_end = target;
     update();
-    emit changed();
+    notifyChanged();
     event->accept();
 }
 
@@ -378,7 +384,8 @@ void ShapeItem::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
         return;
     }
     m_grab = Grab::None;
-    emit resizeFinished();
+    if (m_resizeFinished)
+        m_resizeFinished();
     event->accept();
 }
 
