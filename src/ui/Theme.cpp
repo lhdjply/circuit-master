@@ -284,6 +284,31 @@ QLineEdit:focus {
 QLineEdit:disabled {
     color: %4;
 }
+/* 勾选框：默认样式在深色底上几乎看不见（只有一块和背景同色的方块）。
+   自己画方框与勾，两种主题都有边界 */
+QCheckBox::indicator,
+QTreeView::indicator {
+    width: 14px;
+    height: 14px;
+    /* 边框用次要文字色：深色底上 border() 太暗，几乎看不见 */
+    border: 1px solid %7;
+    border-radius: 3px;
+    background: %6;
+}
+QCheckBox::indicator:hover,
+QTreeView::indicator:hover {
+    border-color: %3;
+}
+QCheckBox::indicator:checked,
+QTreeView::indicator:checked {
+    background: %3;
+    border-color: %3;
+    image: url(:/icons/check.svg);
+}
+QCheckBox::indicator:disabled {
+    border-color: %1;
+}
+
 /* 工具栏：两行用同一块纯色底，不要渐变、也不要行间那条线 —— 默认样式给每条
    工具栏画一段竖直渐变，两行并排时中间会出现一道浅色接缝 */
 QToolBar {
@@ -304,7 +329,8 @@ QToolBar::separator {
     background: %1;
 }
 )").arg(border().name(), palette.color(QPalette::Base).name(), accent().name(),
-        disabledInk.name(), surface().name()));
+        disabledInk.name(), surface().name(),
+        palette.color(QPalette::Base).name(), textMuted().name()));
 
     // 光设 QApplication 的调色板不够：已经 polish 过的菜单栏 / 工具栏 / 标签栏
     // 不会自动重新取色，运行中切主题时它们会保持旧颜色（实测：深色启动正常，

@@ -66,6 +66,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Check boxes were invisible in dark mode**: boxes like "polarized" on the property panel
+  blended into the dark background. They now draw their own frame (bordered with the muted
+  text colour) and tick (accent fill plus a white check), legible in both themes.
 - **Switching between light and dark changed the toolbar row spacing until a restart**:
   re-applying the stylesheet reset each toolbar's layout margins back to 6 px, so the two
   rows grew from 31 px to 43 px with a gap in between. The margins are now zeroed again
