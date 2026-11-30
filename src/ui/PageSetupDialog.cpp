@@ -19,7 +19,6 @@ PageSetupDialog::PageSetupDialog(const PageSetup& current, QWidget* parent)
     : QDialog(parent)
 {
     setWindowTitle(CSM_TR("Page Setup"));
-    setMinimumWidth(420);
     Dialogs::applyStyle(*this);
 
     auto* outer = makeFramelessShell(*this, CSM_TR("Page Setup"), QMargins(20, 16, 20, 14), 14);
@@ -107,7 +106,9 @@ PageSetupDialog::PageSetupDialog(const PageSetup& current, QWidget* parent)
 
     updateCustomEnabled();
     updatePreview();
-    adjustSize();
+
+    // 内容固定：锁成内容需要的大小，不给拉大拉小
+    Dialogs::lockSize(*this);
 }
 
 void PageSetupDialog::updateCustomEnabled()

@@ -105,14 +105,11 @@ SettingsDialog::SettingsDialog(QWidget* parent, std::function<void()> applyTheme
     setWindowTitle(CSM_TR("Settings"));
     setModal(true);
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-    // 快捷键表有 22 行，太小的默认尺寸会出现滚动条且显得挤
-    resize(620, 560);
-    setMinimumSize(520, 420);
+    // 快捷键表有 22 行，太小的默认尺寸会出现滚动条且显得挤。
+    // 尺寸固定（不能拉大拉小），所以这里按内容定死
     Dialogs::applyStyle(*this);   // 和其它提示框同一套观感
 
-    // 和其它窗口一样用自绘顶栏；这个窗口要能拉大小，再挂上八向拖拽区
     auto* outer = makeFramelessShell(*this, CSM_TR("Settings"), QMargins(20, 16, 20, 14), 14);
-    m_resizeGrips = new ResizeGrips(this);
 
     auto* tabs = new QTabWidget(this);
     tabs->setObjectName(QStringLiteral("settingsTabs"));
@@ -378,6 +375,9 @@ SettingsDialog::SettingsDialog(QWidget* parent, std::function<void()> applyTheme
     });
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
     outer->addLayout(buttonRow);
+
+    // 固定尺寸：快捷键表用滚动容纳，不需要把窗口拉大
+    Dialogs::lockSize(*this, 620, 560);
 }
 
 QKeySequence SettingsDialog::validateShortcut(const QString& id, const QKeySequence& sequence)

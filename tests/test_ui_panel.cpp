@@ -99,7 +99,7 @@ private slots:
     void autosaveSavesNamedDocumentsBackToDisk();
     void infoDialogsCannotBeResized();
     void framelessWindowHasCustomTitleBar();
-    void settingsDialogHasCustomHeaderAndStaysResizable();
+    void settingsDialogHasCustomHeaderAndFixedSize();
     void waveMonitorUsesCustomHeader();
     void multimeterIsFramelessAndFixedSize();
     void discardingTabThenRunningExampleStillStartsLive();
@@ -1504,9 +1504,9 @@ void UiPanelTest::draggingTheTopRowMovesTheWindow()
 }
 
 
-void UiPanelTest::settingsDialogHasCustomHeaderAndStaysResizable()
+void UiPanelTest::settingsDialogHasCustomHeaderAndFixedSize()
 {
-    // 设置窗口也换了自绘顶栏，但它要能拉大小，所以不能像提示框那样锁死
+    // 设置窗口也换了自绘顶栏；尺寸固定，不能拉大拉小
     MainWindow window;
     window.show();
     waitShown(window);
@@ -1520,12 +1520,15 @@ void UiPanelTest::settingsDialogHasCustomHeaderAndStaysResizable()
     QVERIFY(header);
     QVERIFY(dialog.findChild<QWidget*>(QStringLiteral("dialogHeaderClose")) != nullptr);
 
-    // 可调：最小尺寸与最大尺寸不相等，改大之后确实变大
-    QVERIFY(dialog.minimumSize() != dialog.maximumSize());
+    // 固定：最小尺寸与最大尺寸相等，改大小不起作用
+    QCOMPARE(dialog.minimumSize(), dialog.maximumSize());
     const QSize before = dialog.size();
     dialog.resize(before + QSize(80, 60));
     settle();
-    QCOMPARE(dialog.size(), before + QSize(80, 60));
+    QCOMPARE(dialog.size(), before);
+
+    // 快捷键表塞得下（有滚动区，不能因为锁尺寸就看不全）
+    QVERIFY2(dialog.width() >= 600, qPrintable(QStringLiteral("宽度只有 %1").arg(dialog.width())));
 }
 
 
@@ -1547,6 +1550,13 @@ void UiPanelTest::waveMonitorUsesCustomHeader()
     QVERIFY(monitor->findChild<QWidget*>(QStringLiteral("dialogHeaderClose")) != nullptr);
     // Tool：不在任务栏里单列，靠「波形监控 / F6」开关
     QCOMPARE(int(monitor->windowFlags() & Qt::WindowType_Mask), int(Qt::Tool));
+
+    // 尺寸固定：拉不动
+    QCOMPARE(monitor->minimumSize(), monitor->maximumSize());
+    const QSize before = monitor->size();
+    monitor->resize(before + QSize(120, 80));
+    settle();
+    QCOMPARE(monitor->size(), before);
 
     monitor->close();
     settle();

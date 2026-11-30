@@ -2933,12 +2933,10 @@ void MainWindow::createMonitorWindow()
     m_waveWindow = new QWidget(this, Qt::Window);
     m_waveWindow->setObjectName(QStringLiteral("waveMonitorWindow"));
     m_waveWindow->setWindowTitle(CSM_TR("Waveform Monitor — Circuit Master"));
-    m_waveWindow->resize(1040, 620);
     // 和主窗口一样：无边框 + 自绘顶栏，标题跟着窗口标题走
-    // （切到「动态示波器」页时它会变）
+    // （切到「动态示波器」页时它会变）。尺寸固定，不给拖拽区
     auto* windowLayout = makeFramelessShell(*m_waveWindow, CSM_TR("Waveform Monitor"),
                                             QMargins(0, 0, 0, 0), 0, true);
-    new ResizeGrips(m_waveWindow);
     // 和万用表、各个对话框一样不在任务栏里单列 —— 它由「波形监控 / F6」开关
     m_waveWindow->setWindowFlag(Qt::Tool, true);
 
@@ -2948,6 +2946,9 @@ void MainWindow::createMonitorWindow()
     bindLiveScope(doc());   // 「动态示波器」页用当前图纸自己的那一份
     m_waveTabs->setCurrentIndex(0);
     windowLayout->addWidget(m_waveTabs);
+
+    // 波形页是固定版式，尺寸定死（1040×620 足够放一张完整波形）
+    m_waveWindow->setFixedSize(1040, 620);
 
     m_waveWindow->installEventFilter(this);
     m_waveWindow->hide();

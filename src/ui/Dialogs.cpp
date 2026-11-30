@@ -1,4 +1,6 @@
 #include "ui/Dialogs.h"
+
+#include <algorithm>
 #include "core/Language.h"
 
 #include "ui/Theme.h"
@@ -318,6 +320,17 @@ a { color: %5; }
 void Dialogs::applyStyle(QDialog& dialog)
 {
     dialog.setStyleSheet(dialogStyleSheet());
+}
+
+void Dialogs::lockSize(QDialog& dialog, int minimumWidth, int minimumHeight)
+{
+    // 先把布局算出来，再按 sizeHint 定死；否则会按还没展开的尺寸锁成一个太小的框
+    if (QLayout* layout = dialog.layout())
+        layout->activate();
+    QSize size = dialog.sizeHint();
+    size.setWidth(std::max(size.width(), minimumWidth));
+    size.setHeight(std::max(size.height(), minimumHeight));
+    dialog.setFixedSize(size);
 }
 
 void Dialogs::about(QWidget* parent, const QString& version)

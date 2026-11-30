@@ -272,6 +272,9 @@ ColorDialog::ColorDialog(const QColor& current, const QString& title, QWidget* p
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 
     setColor(m_color, true);
+
+    // 色板与色块都是固定排布，锁成内容大小
+    Dialogs::lockSize(*this);
 }
 
 void ColorDialog::setColor(const QColor& color, bool updateHex)

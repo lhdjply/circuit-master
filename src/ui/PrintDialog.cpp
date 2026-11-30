@@ -267,6 +267,9 @@ PrintDialog::PrintDialog(QPrinter& printer, const PageSetup& page,
     updatePrinterInfo();
     updateFileRow();
     refreshPreview();
+
+    // 预览是固定的版式，不需要拉大拉小
+    Dialogs::lockSize(*this);
 }
 
 PrintDialog::~PrintDialog()

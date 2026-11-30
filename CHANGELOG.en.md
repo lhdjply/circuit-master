@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Several windows have a fixed size now**: Settings, the colour picker, Print, Page Setup
+  and the Waveform Monitor no longer resize — their layouts are fixed, so resizing only added
+  blank space (or scroll bars).
 - **The colour picker is drawn by the app**: clicking a colour no longer opens Qt's
   QColorDialog (system title bar, default buttons); it opens one of ours — a picking board
   (saturation/value square plus hue bar) above rows of preset swatches and a hex field, with

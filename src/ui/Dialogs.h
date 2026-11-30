@@ -26,6 +26,9 @@ public:
     /// 给自建对话框套上与本程序其它提示框一致的观感（底色、按钮样式、
     /// 去掉系统主题给按钮加的小图标）。设置窗口用它，别自己再写一套 QSS。
     static void applyStyle(QDialog& dialog);
+    /// 把对话框锁成内容需要的大小：不留拖拽区、不能被拉大拉小。
+    /// 在构造函数的最后（内容都加完之后）调用。
+    static void lockSize(QDialog& dialog, int minimumWidth = 0, int minimumHeight = 0);
     /// 普通提示（对应 QMessageBox::Information）
     static void info(QWidget* parent, const QString& title, const QString& text);
     /// 警告（对应 QMessageBox::Warning）
