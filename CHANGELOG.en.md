@@ -38,6 +38,22 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   returns to select. Right-dragging the canvas still pans — only a click counts as
   finishing.
 
+### Fixed
+
+- **A frame edge went missing in the print preview**: the frame was 0.53 mm wide, which is
+  less than a pixel once the preview scales the page down to the window, so a whole edge
+  could be dropped (the print itself was fine). The line is now 0.79 mm — still thin on
+  paper, and all four edges survive the preview.
+- **1:1 printing hugged the corner when the sheet was smaller than the paper**: an A4 sheet
+  printed 1:1 on A3 landed in the top-left of the printable area and left the other half of
+  the page empty. A single page that fits is now centred.
+- **The grid ran outside the frame**: the sheet has a double frame inset 5 mm and 10 mm
+  (so 1:1 printing cannot clip it), but the grid still covered the whole sheet — the margin
+  between the frame and the paper edge was full of squares, as if the paper had not been
+  trimmed. The grid now stops at the inner frame and the margin is left clean, and it
+  starts from the first line inside the area (it used to floor, which left one stray line
+  in the margin).
+
 ## [v0.7.0] - 2026-11-28
 
 This release takes the sheet of paper seriously: the canvas *is* a sheet, and it

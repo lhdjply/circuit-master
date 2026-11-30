@@ -2527,6 +2527,20 @@ void UiEditorTest::pageDrawsNothingOutsideTheSheet()
             if (image.pixelColor(x, y) != background)
                 ++stray;
     QVERIFY2(stray == 0, qPrintable(QStringLiteral("纸外有 %1 个非背景像素").arg(stray)));
+
+    // 图框外面那一圈留白也不该有网格：纸边往里 1~4 mm（外框在 5 mm 处）
+    const double mm = PageSetup::pixelsPerMm();
+    const int left = int(sheet.left() - area.left() + 1.0 * mm);
+    const int right = int(sheet.left() - area.left() + 4.0 * mm);
+    const int top = int(sheet.top() - area.top() + 1.0 * mm);
+    const int bottom = int(sheet.bottom() - area.top() - 1.0 * mm);
+    int gridInMargin = 0;
+    for (int y = top; y <= bottom; ++y)
+        for (int x = left; x <= right; ++x)
+            if (image.pixelColor(x, y) != background)
+                ++gridInMargin;
+    QVERIFY2(gridInMargin == 0,
+             qPrintable(QStringLiteral("图框外的留白里有 %1 个网格像素").arg(gridInMargin)));
 }
 
 
@@ -2650,6 +2664,19 @@ void UiEditorTest::printPlanSplitsAndFitsCorrectly()
     const PrintPlan half = planPrint(image, page, printable, 2, exact, 50.0);
     QCOMPARE(half.pages.size(), 1);
     QVERIFY(half.scale < one.scale);
+
+    // ⑤ A4 图纸按 1:1 打在 A3 纸上：一页，并且**居中**（以前摆在可打印区左上角）
+    const QSizeF a3Page(19843.0, 14033.0);      // A3 @1200dpi
+    const QSizeF a3Printable(19484.0, 13642.0);
+    const PrintPlan a4OnA3 = planPrint(image, a3Page, a3Printable, 1, exact);
+    QCOMPARE(a4OnA3.pages.size(), 1);
+    const QRectF placed = a4OnA3.pages.first().dst;
+    QCOMPARE(placed.size(), QSizeF(image.width() * exact, image.height() * exact));
+    // 左右、上下的留白要相等
+    QVERIFY2(std::abs(placed.left() - (a3Page.width() - placed.width() - placed.left())) < 1.0,
+             qPrintable(QStringLiteral("左右留白不等：左 %1").arg(placed.left())));
+    QVERIFY2(std::abs(placed.top() - (a3Page.height() - placed.height() - placed.top())) < 1.0,
+             qPrintable(QStringLiteral("上下留白不等：上 %1").arg(placed.top())));
 }
 
 

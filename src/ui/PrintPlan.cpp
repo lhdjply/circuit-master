@@ -56,6 +56,16 @@ PrintPlan planPrint(const QSizeF& imagePx, const QSizeF& pagePx, const QSizeF& p
         return plan;
     }
 
+    // 1:1 / 自定义但一页装得下（例如 A4 图纸打 A3 纸）：居中放一页。
+    // 以前直接摆在可打印区左上角，打出来靠边，看着像没对齐。
+    if (pageCountFor(drawn.width(), printablePx.width()) == 1
+        && pageCountFor(drawn.height(), printablePx.height()) == 1) {
+        const QPointF topLeft((pagePx.width() - drawn.width()) / 2.0,
+                              (pagePx.height() - drawn.height()) / 2.0);
+        plan.pages.append({QRectF(topLeft, drawn), QRectF(QPointF(0.0, 0.0), imagePx)});
+        return plan;
+    }
+
     // 1:1 / 自定义且装不下：按可打印区切块（按整页切的话，每页左/上那圈
     // 落在打印机边距里，相邻页之间会少一条）
     const double stepW = printablePx.width();

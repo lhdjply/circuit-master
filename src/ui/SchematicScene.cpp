@@ -1258,6 +1258,9 @@ void SchematicScene::drawBackground(QPainter* painter, const QRectF& rect)
 
     // 纸张矩形：网格与边框都要用
     const QRectF paper = m_page.sceneRect();
+    // 内框离纸边 10 mm —— 网格只画到内框为止，图框外面那圈留白
+    const qreal frameInset = std::round(10.0 * PageSetup::pixelsPerMm());
+    const QRectF drawingArea = paper.adjusted(frameInset, frameInset, -frameInset, -frameInset);
 
     if (m_showGrid && !rect.isEmpty()) {
         const qreal scale = painter->worldTransform().m11();
@@ -1269,10 +1272,14 @@ void SchematicScene::drawBackground(QPainter* painter, const QRectF& rect)
         QPen minorPen(Theme::gridMinor(), 0.0);
         QPen majorPen(Theme::gridMajor(), 0.0);
 
-        // 网格只画在纸上：纸外是空白，一眼就能看出边界
-        const QRectF gridRect = paper.isValid() ? rect.intersected(paper) : rect;
-        const qreal startX = std::floor(gridRect.left() / step) * step;
-        const qreal startY = std::floor(gridRect.top() / step) * step;
+        // 网格只画在**图框以内**：图框与纸边之间那一圈留白，和工程图纸一样。
+        // 以前画到纸边，图框外面还铺着格子，看着像纸没裁干净。
+        const QRectF gridRect = paper.isValid() ? rect.intersected(drawingArea) : rect;
+        // 用 ceil 而不是 floor：网格线要落在区域**里面**。取 floor 的话第一条线
+        // 会落在区域左/上边界之外 —— 画出来就是图框外面那一圈留白里凭空多出一条
+        // 网格线（画笔并没有被裁剪到 gridRect）。
+        const qreal startX = std::ceil(gridRect.left() / step) * step;
+        const qreal startY = std::ceil(gridRect.top() / step) * step;
 
         // 两个方向的循环都按 gridRect 收边。横线的循环以前漏写成 rect.bottom()，
         // 于是纸下面的空地会拉出一条条横线，看着像纸外多了个网格块。
@@ -1298,7 +1305,7 @@ void SchematicScene::drawBackground(QPainter* painter, const QRectF& rect)
         const bool hadAA = painter->testRenderHint(QPainter::Antialiasing);
         painter->setRenderHint(QPainter::Antialiasing, false);
         // 线宽 2 个画布单位：1 px 在缩放后几乎看不见，2 看着才是「图框」
-        QPen borderPen(Theme::textMuted(), 2.0, Qt::SolidLine);
+        QPen borderPen(Theme::textMuted(), 3.0, Qt::SolidLine);
         borderPen.setJoinStyle(Qt::MiterJoin);
         painter->setPen(borderPen);
         painter->setBrush(Qt::NoBrush);
@@ -1310,8 +1317,7 @@ void SchematicScene::drawBackground(QPainter* painter, const QRectF& rect)
 
         // 内框再往里 5 mm（离纸边共 10 mm）；取整到 1 个单位，
         // 免得抗锯齿把细线糊成半透明
-        const qreal inset = std::round(10.0 * PageSetup::pixelsPerMm());
-        const QRectF inner = paper.adjusted(inset, inset, -inset, -inset);
+        const QRectF inner = drawingArea;
         if (inner.width() > 1.0 && inner.height() > 1.0)
             painter->drawRect(inner);
         painter->setRenderHint(QPainter::Antialiasing, hadAA);
