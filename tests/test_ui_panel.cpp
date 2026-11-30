@@ -11,6 +11,7 @@
 #include "ui/Theme.h"
 #include "ui/MultimeterWindow.h"
 #include "ui/ColorDialog.h"
+#include "ui/EditContextMenu.h"
 #include "ui/PropertyPanel.h"
 #include "ui/SchematicScene.h"
 #include "ui/SchematicView.h"
@@ -75,6 +76,7 @@ private slots:
     void valueWithUnits();
     void rotationMovesPins();
     void colorDialogOffersSwatchesAndHex();
+    void editBoxContextMenuUsesOurIcons();
     void transformerHasFourPinsAndPanel();
     void transformerWindingKindSwitchable();
     void transformerPanelFitsTheDock();
@@ -366,6 +368,90 @@ void UiPanelTest::colorDialogOffersSwatchesAndHex()
     QCoreApplication::sendEvent(board, &barPress);
     settle();
     QVERIFY2(dialog.color().hsvHue() != hueBefore, "点色相条之后色相应当变了");
+}
+
+
+void UiPanelTest::editBoxContextMenuUsesOurIcons()
+{
+    // 输入框的右键菜单换成自己的：项是那七项，且都带图标
+    installEditContextMenu(*qApp);
+
+    QWidget host;
+    host.resize(320, 120);
+    auto* edit = new QLineEdit(QStringLiteral("100 nF"), &host);
+    edit->selectAll();
+    host.show();
+    settle();
+
+    QStringList labels;
+    QStringList withoutIcon;
+    int itemCount = 0;
+
+    // 菜单是模态的：用定时器进去看一眼再关掉
+    QTimer::singleShot(120, [&] {
+        auto* popup = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!popup)
+            return;
+        for (QAction* action : popup->actions()) {
+            if (action->isSeparator())
+                continue;
+            ++itemCount;
+            const QString text = QString(action->text()).remove(QLatin1Char('&'));
+            labels << text;
+            if (action->icon().isNull())
+                withoutIcon << text;
+        }
+        popup->close();
+    });
+
+    QContextMenuEvent event(QContextMenuEvent::Mouse, QPoint(10, 10),
+                            edit->mapToGlobal(QPoint(10, 10)));
+    QCoreApplication::sendEvent(edit, &event);
+    settle();
+
+    QCOMPARE(itemCount, 7);
+    QVERIFY2(labels.contains(QStringLiteral("剪切")), qPrintable(labels.join(QStringLiteral(" / "))));
+    QVERIFY2(labels.contains(QStringLiteral("全选")), qPrintable(labels.join(QStringLiteral(" / "))));
+    QVERIFY2(withoutIcon.isEmpty(),
+             qPrintable(QStringLiteral("这些项没有图标：%1").arg(withoutIcon.join(QStringLiteral(" / ")))));
+
+    // 只读区（日志区就是这种）：右键落在 viewport 上，要顺着找回宿主控件；
+    // 菜单只剩复制与全选，且都带图标
+    auto* log = new QPlainTextEdit(&host);
+    log->setReadOnly(true);
+    log->setPlainText(QStringLiteral("已打开：example.csm"));
+    log->move(0, 60);
+    log->show();
+    settle();
+
+    labels.clear();
+    withoutIcon.clear();
+    itemCount = 0;
+    QTimer::singleShot(120, [&] {
+        auto* popup = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!popup)
+            return;
+        for (QAction* action : popup->actions()) {
+            if (action->isSeparator())
+                continue;
+            ++itemCount;
+            const QString text = QString(action->text()).remove(QLatin1Char('&'));
+            labels << text;
+            if (action->icon().isNull())
+                withoutIcon << text;
+        }
+        popup->close();
+    });
+    QContextMenuEvent logEvent(QContextMenuEvent::Mouse, QPoint(8, 8),
+                               log->viewport()->mapToGlobal(QPoint(8, 8)));
+    QCoreApplication::sendEvent(log->viewport(), &logEvent);
+    settle();
+
+    QCOMPARE(itemCount, 2);
+    QVERIFY2(labels.contains(QStringLiteral("复制")), qPrintable(labels.join(QStringLiteral(" / "))));
+    QVERIFY2(withoutIcon.isEmpty(),
+             qPrintable(QStringLiteral("日志区这些项没有图标：%1")
+                            .arg(withoutIcon.join(QStringLiteral(" / ")))));
 }
 
 void UiPanelTest::transformerHasFourPinsAndPanel()

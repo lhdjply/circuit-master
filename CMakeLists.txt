@@ -143,6 +143,7 @@ set(CSM_UI_SOURCES
     src/ui/Symbols.cpp
     src/ui/AnnotationItem.cpp
     src/ui/ColorDialog.cpp
+    src/ui/EditContextMenu.cpp
     src/ui/SettingsDialog.cpp
     src/ui/PageSetupDialog.cpp
     src/ui/PrintDialog.cpp

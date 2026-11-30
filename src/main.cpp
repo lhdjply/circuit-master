@@ -1,6 +1,7 @@
 #include "csm_version.h"
 #include "core/Grid.h"
 #include "core/Language.h"
+#include "ui/EditContextMenu.h"
 #include "ui/I18n.h"
 #include "ui/Theme.h"
 #include "ui/MainWindow.h"
@@ -78,6 +79,9 @@ int main(int argc, char* argv[])
 
     // Qt 自带控件的中文（输入框右键菜单、标准按钮等）
     csm::installQtTranslations(&app);
+
+    // 输入框的右键菜单换成自己的（带图标，措辞与主界面一致）
+    csm::installEditContextMenu(app);
 
     // Fusion + 关掉禁用文字的浮雕（深色下那道浮雕会变成重影）
     QApplication::setStyle(csm::Theme::appStyle());

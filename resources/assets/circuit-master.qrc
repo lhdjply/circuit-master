@@ -36,6 +36,11 @@
     <file alias="page_setup.svg">icons/page_setup.svg</file>
     <file alias="print.svg">icons/print.svg</file>
     <file alias="check.svg">icons/check.svg</file>
+    <file alias="flip_h.svg">icons/flip_h.svg</file>
+    <file alias="flip_v.svg">icons/flip_v.svg</file>
+    <file alias="reset_labels.svg">icons/reset_labels.svg</file>
+    <file alias="junction.svg">icons/junction.svg</file>
+    <file alias="edit_params.svg">icons/edit_params.svg</file>
     <file alias="text_box.svg">icons/text_box.svg</file>
     <file alias="rect.svg">icons/rect.svg</file>
     <file alias="line.svg">icons/line.svg</file>

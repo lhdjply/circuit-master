@@ -2268,6 +2268,19 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
         return labels;
     };
 
+    // 菜单项都带图标（和工具栏同一套 SVG），一条也不能漏
+    const auto iconsMissing = [view](const QPoint& pos) {
+        QScopedPointer<QMenu> menu(view->buildContextMenu(pos));
+        QStringList missing;
+        for (QAction* action : menu->actions()) {
+            if (action->isSeparator() || action->isEnabled() == false)
+                continue;
+            if (action->icon().isNull())
+                missing << QString(action->text()).remove(QLatin1Char('&'));
+        }
+        return missing;
+    };
+
     // ① 空白处、什么都没选：没有复制，但有粘贴
     QCOMPARE(scene->selectedItems().size(), 0);
     const QPoint blank = view->mapFromScene(QPointF(600, 500));
@@ -2335,6 +2348,17 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
                                     QStringLiteral("删除")})
         QVERIFY2(labels.contains(expected),
                  qPrintable(QStringLiteral("缺 %1：%2").arg(expected, labels.join(QStringLiteral(" / ")))));
+
+    // 元件菜单与空白菜单的可用项都要有图标
+    const QStringList missingOnComponent =
+        iconsMissing(view->mapFromScene(resistor->sceneBoundingRect().center()));
+    QVERIFY2(missingOnComponent.isEmpty(),
+             qPrintable(QStringLiteral("这些项没有图标：%1")
+                            .arg(missingOnComponent.join(QStringLiteral(" / ")))));
+    const QStringList missingOnBlank = iconsMissing(blank);
+    QVERIFY2(missingOnBlank.isEmpty(),
+             qPrintable(QStringLiteral("空白处这些项没有图标：%1")
+                            .arg(missingOnBlank.join(QStringLiteral(" / ")))));
 }
 
 

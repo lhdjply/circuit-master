@@ -10,6 +10,14 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Text fields use our icons in their context menu too**: right-clicking a value field, a
+  reference field or the log no longer shows Qt's own menu — it now carries the same icons as
+  the rest of the UI. Editable fields get undo, redo, cut, copy, paste, delete and select all;
+  read-only areas such as the log keep just copy and select all.
+- **The context menu has icons**: rotate, flip, reset labels, cut/copy/paste/delete, edit
+  parameters, add junction, page setup, and the six aligns and two distributes in the
+  "Align and Distribute" submenu — the same SVG set the toolbar uses, brightened for dark
+  mode.
 - **The Windows executable now carries version information**: its Properties → Details page
   used to be empty; it now lists the product name, version and publisher, which is also what
   Task Manager and the UAC prompt show.

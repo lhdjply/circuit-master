@@ -477,38 +477,55 @@ namespace {
 
 /// 往菜单里挂「对齐与分布」子菜单。动作直接连到场景，不靠 exec 的返回值分发，
 /// 所以放在右键菜单里也不用改后面的 if 链
+/// 右键菜单里的图标：和工具栏用同一份 SVG，深色主题下刷成浅色
+QIcon menuIcon(const QString& name)
+{
+    QIcon icon = svgIcon(QStringLiteral(":/icons/%1.svg").arg(name));
+    if (!icon.isNull() && Theme::isDark())
+        icon = iconForDarkSurface(icon);
+    return icon;
+}
+
 void addArrangeMenu(QMenu* menu, SchematicScene* scene)
 {
     if (!scene)
         return;
     const int count = scene->arrangeableSelectionCount();
-    QMenu* arrange = menu->addMenu(CSM_TR("Align and Distribute"));
+    QMenu* arrange = menu->addMenu(menuIcon(QStringLiteral("arrange")),
+                                   CSM_TR("Align and Distribute"));
     arrange->setEnabled(count >= 2);
 
+    // 图标名与主窗口「编辑 → 对齐与分布」用的是同一套
     const QVector<QPair<QString, SchematicScene::AlignMode>> aligns = {
-        {CSM_TR("Align left"), SchematicScene::AlignMode::Left},
-        {CSM_TR("Center horizontally"), SchematicScene::AlignMode::CenterH},
-        {CSM_TR("Right align"), SchematicScene::AlignMode::Right},
-        {CSM_TR("Align top"), SchematicScene::AlignMode::Top},
-        {CSM_TR("Center vertically"), SchematicScene::AlignMode::CenterV},
-        {CSM_TR("Align bottom"), SchematicScene::AlignMode::Bottom},
+        {QStringLiteral("align_left"), SchematicScene::AlignMode::Left},
+        {QStringLiteral("align_center_h"), SchematicScene::AlignMode::CenterH},
+        {QStringLiteral("align_right"), SchematicScene::AlignMode::Right},
+        {QStringLiteral("align_top"), SchematicScene::AlignMode::Top},
+        {QStringLiteral("align_center_v"), SchematicScene::AlignMode::CenterV},
+        {QStringLiteral("align_bottom"), SchematicScene::AlignMode::Bottom},
     };
-    for (const auto& entry : aligns) {
-        QAction* action = arrange->addAction(entry.first);
+    const QStringList alignLabels = {
+        CSM_TR("Align left"), CSM_TR("Center horizontally"), CSM_TR("Right align"),
+        CSM_TR("Align top"), CSM_TR("Center vertically"), CSM_TR("Align bottom"),
+    };
+    for (int i = 0; i < aligns.size(); ++i) {
+        QAction* action = arrange->addAction(menuIcon(aligns.at(i).first), alignLabels.at(i));
         action->setEnabled(count >= 2);
-        const SchematicScene::AlignMode mode = entry.second;
+        const SchematicScene::AlignMode mode = aligns.at(i).second;
         QObject::connect(action, &QAction::triggered, scene,
                          [scene, mode] { scene->alignSelection(mode); });
     }
     arrange->addSeparator();
-    const QVector<QPair<QString, Qt::Orientation>> distributes = {
-        {CSM_TR("Distribute horizontally"), Qt::Horizontal},
-        {CSM_TR("Distribute vertically"), Qt::Vertical},
-    };
-    for (const auto& entry : distributes) {
-        QAction* action = arrange->addAction(entry.first);
+    const QStringList distributeLabels = {CSM_TR("Distribute horizontally"),
+                                          CSM_TR("Distribute vertically")};
+    const QVector<Qt::Orientation> distributes = {Qt::Horizontal, Qt::Vertical};
+    const QStringList distributeIcons = {QStringLiteral("distribute_h"),
+                                         QStringLiteral("distribute_v")};
+    for (int i = 0; i < distributes.size(); ++i) {
+        QAction* action = arrange->addAction(menuIcon(distributeIcons.at(i)),
+                                             distributeLabels.at(i));
         action->setEnabled(count >= 3);
-        const Qt::Orientation orientation = entry.second;
+        const Qt::Orientation orientation = distributes.at(i);
         QObject::connect(action, &QAction::triggered, scene, [scene, orientation] {
             scene->distributeSelection(orientation);
         });
@@ -569,16 +586,19 @@ QMenu* SchematicView::buildContextMenu(const QPoint& pos)
     auto* menu = new QMenu(this);
 
     if (component) {
-        menu->addAction(CSM_TR("Rotate 90°"), this, [component] {
+        menu->addAction(menuIcon(QStringLiteral("rotate")), CSM_TR("Rotate 90°"), this, [component] {
             component->setRotationAngle(component->rotationAngle() - 90); // 逆时针
         });
-        menu->addAction(CSM_TR("Flip horizontally"), this, [component] {
+        menu->addAction(menuIcon(QStringLiteral("flip_h")), CSM_TR("Flip horizontally"), this,
+                        [component] {
             component->setMirrored(!component->mirroredX(), component->mirroredY());
         });
-        menu->addAction(CSM_TR("Flip vertically"), this, [component] {
+        menu->addAction(menuIcon(QStringLiteral("flip_v")), CSM_TR("Flip vertically"), this,
+                        [component] {
             component->setMirrored(component->mirroredX(), !component->mirroredY());
         });
-        menu->addAction(CSM_TR("Reset label positions"), this,
+        menu->addAction(menuIcon(QStringLiteral("reset_labels")),
+                        CSM_TR("Reset label positions"), this,
                         [component] { component->resetLabelOffsets(); });
         addArrangeMenu(menu, m_scene);
         menu->addSeparator();
@@ -588,22 +608,27 @@ QMenu* SchematicView::buildContextMenu(const QPoint& pos)
     // 以前只有右键点在元件上才有这几项，点在导线或空白处就没有「复制」
     const bool hasSelection = !m_scene->selectedItems().isEmpty();
     if (hasSelection) {
-        menu->addAction(CSM_TR("Cut"), this, [this] { m_scene->cutSelection(); });
-        menu->addAction(CSM_TR("Copy"), this, [this] { m_scene->copySelection(); });
+        menu->addAction(menuIcon(QStringLiteral("cut")), CSM_TR("Cut"), this,
+                        [this] { m_scene->cutSelection(); });
+        menu->addAction(menuIcon(QStringLiteral("copy")), CSM_TR("Copy"), this,
+                        [this] { m_scene->copySelection(); });
     }
-    QAction* paste = menu->addAction(CSM_TR("Paste"), this, [this] { m_scene->pasteClipboard(); });
+    QAction* paste = menu->addAction(menuIcon(QStringLiteral("paste")), CSM_TR("Paste"), this,
+                                     [this] { m_scene->pasteClipboard(); });
     paste->setEnabled(m_scene->hasClipboard());
 
     if (component) {
         menu->addSeparator();
-        menu->addAction(CSM_TR("Edit parameters…"), this,
+        menu->addAction(menuIcon(QStringLiteral("edit_params")), CSM_TR("Edit parameters…"), this,
                         [this, component] { emit componentEditRequested(component); });
-        menu->addAction(CSM_TR("Delete"), this, [this] { m_scene->deleteSelection(); });
+        menu->addAction(menuIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
+                        [this] { m_scene->deleteSelection(); });
     } else if (hasSelection) {
         // 图形标注 / 文本框也要能对齐与分布（以前只有元件有）
         addArrangeMenu(menu, m_scene);
         menu->addSeparator();
-        menu->addAction(CSM_TR("Delete"), this, [this] { m_scene->deleteSelection(); });
+        menu->addAction(menuIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
+                        [this] { m_scene->deleteSelection(); });
     }
 
     // 「在这里加连接点」「页面设置」只对空白画布有意义 —— 点在元件、导线、文字
@@ -611,10 +636,12 @@ QMenu* SchematicView::buildContextMenu(const QPoint& pos)
     if (!component && !hitOther) {
         menu->addSeparator();
         const QPointF scenePos = m_scene->snap(mapToScene(pos));
-        QAction* junction = menu->addAction(CSM_TR("Add junction here"), this,
+        QAction* junction = menu->addAction(menuIcon(QStringLiteral("junction")),
+                                            CSM_TR("Add junction here"), this,
                                             [this, scenePos] { m_scene->connectWiresAt(scenePos); });
         junction->setEnabled(m_scene->hasCrossingAt(scenePos));
-        menu->addAction(CSM_TR("Page Setup…"), this, [this] { emit pageSetupRequested(); });
+        menu->addAction(menuIcon(QStringLiteral("page_setup")), CSM_TR("Page Setup…"), this,
+                        [this] { emit pageSetupRequested(); });
     }
     return menu;
 }
