@@ -1880,10 +1880,6 @@ Restore them?</source>
         <translation>示例中没有元件。</translation>
     </message>
     <message>
-        <source>The file has no components.</source>
-        <translation>文件中没有元件。</translation>
-    </message>
-    <message>
         <source>The installer has started; the package is cleaned up automatically once you finish</source>
         <translation>安装程序已启动，按提示完成后会自动清理安装包</translation>
     </message>

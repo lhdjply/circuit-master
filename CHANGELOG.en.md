@@ -69,6 +69,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Blank sheets and sheets with only text or shapes could not be opened**: the loader
+  treated "no parts" as an empty file, so a blank sheet or one holding just notes and boxes
+  was rejected as damaged. Content size is no longer used as the test — starting a file and
+  drawing on it days later is normal use.
 - **The context menu offered canvas-only items on annotations**: "Add junction here" and
   "Page Setup" only make sense on empty canvas; they no longer appear when right-clicking a
   rectangle, circle, line or text box.

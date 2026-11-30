@@ -2262,7 +2262,7 @@ Document* MainWindow::loadCircuitData(const Circuit& circuit, const QString& tit
     Document* target = doc();
     const bool reuse = target && target->name == CSM_TR("Untitled")
         && target->filePath.isEmpty() && !target->dirty
-        && target->scene->toCircuit().components.isEmpty();
+        && target->scene->isEmptyDocument();
     if (!reuse)
         target = addDocument(title, path);
     else
@@ -2723,10 +2723,9 @@ bool MainWindow::openPath(const QString& path)
     // 不拦着打开，但要让人看见，否则电路悄悄变了却没人知道
     for (const QString& warning : loadWarnings)
         appendLog(CSM_TR("Warning: %1").arg(warning));
-    if (circuit.components.isEmpty()) {
-        Dialogs::warn(this, CSM_TR("Open failed"), CSM_TR("The file has no components."));
-        return false;
-    }
+    // 空图纸也是合法文件：新建之后过几天再画是完全正常的用法。文件格式由
+    // Circuit::fromJson 校验（认不出 format 会报错），这里不再拿「有没有元件」
+    // 当门槛。
 
     SimulationOptions options = doc() ? doc()->options : SimulationOptions();
     const QJsonObject analysis = root.value(QStringLiteral("analysis")).toObject();

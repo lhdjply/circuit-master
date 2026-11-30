@@ -41,6 +41,7 @@
 #include <QSet>
 #include <QTabWidget>
 #include <QtTest/QTest>
+#include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -97,6 +98,7 @@ private slots:
     void shapeStyleIsEditableAndPersisted();
     void textStyleIsEditableAndPersisted();
     void themeSwitchKeepsToolbarMetrics();
+    void opensFileWithOnlyAnnotations();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -2893,6 +2895,58 @@ void UiEditorTest::themeSwitchKeepsToolbarMetrics()
     window.applyTheme();
     settle();
     check("切回浅色后");
+}
+
+
+void UiEditorTest::opensFileWithOnlyAnnotations()
+{
+    // 只放了文字 / 图形的图纸是正常文件，不该被当成「没有元件」挡在门外
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("notes.csm"));
+
+    Circuit circuit;
+    TextNote note;
+    note.text = QStringLiteral("这一页只有说明");
+    note.pos = QPointF(120, 120);
+    circuit.texts.append(note);
+    ShapeNote shape;
+    shape.kind = ShapeNote::Kind::Rect;
+    shape.start = QPointF(100, 160);
+    shape.end = QPointF(400, 320);
+    circuit.shapes.append(shape);
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+    file.write(QJsonDocument(circuit.toJson()).toJson());
+    file.close();
+
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    // openPath 返回 true 表示打开了；没有「没有元件」的警告框
+    QVERIFY2(window.openPath(path), "只含标注的文件应当能打开");
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+    QCOMPARE(scene->textItems().size(), 1);
+    QCOMPARE(scene->textItems().first()->toPlainText(), QStringLiteral("这一页只有说明"));
+    QCOMPARE(scene->shapeItems().size(), 1);
+    QCOMPARE(scene->shapeItems().first()->note().kind, ShapeNote::Kind::Rect);
+
+    // 完全空白的文件同样要能打开：新建之后过几天再画是正常用法
+    const QString blankPath = dir.filePath(QStringLiteral("blank.csm"));
+    QFile blank(blankPath);
+    QVERIFY(blank.open(QIODevice::WriteOnly | QIODevice::Text));
+    blank.write(QJsonDocument(Circuit().toJson()).toJson());
+    blank.close();
+    QVERIFY2(window.openPath(blankPath), "空白图纸也应当能打开");
+    auto* blankScene = currentScene(window);
+    QVERIFY(blankScene);
+    QCOMPARE(blankScene->textItems().size(), 0);
+    QCOMPARE(blankScene->shapeItems().size(), 0);
+    QVERIFY(blankScene->isEmptyDocument());
 }
 
 int main(int argc, char* argv[])

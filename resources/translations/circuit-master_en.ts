@@ -1878,10 +1878,6 @@ Restore them?</translation>
         <translation>The example has no components.</translation>
     </message>
     <message>
-        <source>The file has no components.</source>
-        <translation>The file has no components.</translation>
-    </message>
-    <message>
         <source>The installer has started; the package is cleaned up automatically once you finish</source>
         <translation>The installer has started; the package is cleaned up automatically once you finish</translation>
     </message>

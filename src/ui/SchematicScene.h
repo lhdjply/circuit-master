@@ -21,6 +21,8 @@ public:
     void clearAll();
     void load(const Circuit& circuit);
     Circuit toCircuit() const;
+    /// 图纸上什么都没画（元件、导线、文字、图形都没有）
+    bool isEmptyDocument() const;
 
     ComponentItem* addComponent(const Component& component);
     /// 重新计算每个测量探针贴在哪个导线上、读哪个元件的电流。

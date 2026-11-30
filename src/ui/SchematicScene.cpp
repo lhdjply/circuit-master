@@ -107,6 +107,13 @@ void SchematicScene::load(const Circuit& circuit)
     updateCanvasRect();
 }
 
+bool SchematicScene::isEmptyDocument() const
+{
+    const Circuit circuit = toCircuit();
+    return circuit.components.isEmpty() && circuit.wires.isEmpty()
+        && circuit.texts.isEmpty() && circuit.shapes.isEmpty();
+}
+
 Circuit SchematicScene::toCircuit() const
 {
     Circuit circuit;
