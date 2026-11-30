@@ -277,10 +277,38 @@ if(APPLE)
 endif()
 
 # Windows 的 exe 图标与版本信息来自 PE 资源段：qrc 里的图标只作用于运行期窗口，
-# 资源管理器里看到的图标要靠 .rc 编译进可执行文件。
+# 资源管理器里看到的图标、UAC 与任务管理器里的产品名，都要靠 .rc 编译进 exe。
+#
+# 数值版本号：PE 的 FILEVERSION 必须四段整数，0.8.0 → 0,8,0,0。
+set(CSM_RC_FILEVERSION_PARTS "${CSM_VERSION_NUMBER}")
+string(REPLACE "." ";" CSM_RC_FILEVERSION_PARTS "${CSM_RC_FILEVERSION_PARTS}")
+list(LENGTH CSM_RC_FILEVERSION_PARTS CSM_RC_VERSION_COUNT)
+while(CSM_RC_VERSION_COUNT LESS 4)
+    list(APPEND CSM_RC_FILEVERSION_PARTS 0)
+    math(EXPR CSM_RC_VERSION_COUNT "${CSM_RC_VERSION_COUNT} + 1")
+endwhile()
+list(GET CSM_RC_FILEVERSION_PARTS 0 CSM_RC_V0)
+list(GET CSM_RC_FILEVERSION_PARTS 1 CSM_RC_V1)
+list(GET CSM_RC_FILEVERSION_PARTS 2 CSM_RC_V2)
+list(GET CSM_RC_FILEVERSION_PARTS 3 CSM_RC_V3)
+
+# 这些元数据会出现在「属性 → 详细信息」与 UAC 提示里，用与安装包一致的署名
+set(CSM_RC_FILEVERSION "${CSM_RC_V0},${CSM_RC_V1},${CSM_RC_V2},${CSM_RC_V3}")
+set(CSM_RC_COMPANY "Circuit Master Maintainers")
+set(CSM_RC_DESCRIPTION "Circuit Master - circuit simulator")
+# 版权年份写死：从构建时间取会让同一份源码的产物不可复现（Debian 打包要求）
+set(CSM_RC_COPYRIGHT "Copyright (C) 2026 Circuit Master Maintainers")
+set(CSM_APP_NAME_DISPLAY "Circuit Master")
+# 图标要给绝对路径：生成出来的 .rc 在 build 目录里，相对路径会指错地方
+set(CSM_RC_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/circuit-master.ico")
 if(WIN32)
     enable_language(RC)
-    target_sources(CircuitMaster PRIVATE resources/win/circuit-master.rc)
+    file(TO_NATIVE_PATH "${CSM_RC_ICON}" CSM_RC_ICON)
+endif()
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/win/circuit-master.rc.in"
+               "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc" @ONLY)
+if(WIN32)
+    target_sources(CircuitMaster PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc")
 endif()
 
 # ---------------------------------------------------------------- 测试

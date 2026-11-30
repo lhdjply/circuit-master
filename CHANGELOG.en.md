@@ -6,6 +6,14 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- **The Windows executable now carries version information**: its Properties → Details page
+  used to be empty; it now lists the product name, version and publisher, which is also what
+  Task Manager and the UAC prompt show.
+
 ## [v0.8.0] - 2026-11-30
 
 This release lets you draw on the sheet: text boxes, rectangles, lines and circles, each

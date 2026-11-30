@@ -364,7 +364,7 @@ ctest --test-dir build --output-on-failure
 │   ├── mac/circuit-master.icns     macOS 应用图标
 │   └── win/                        Windows 资源
 │       ├── circuit-master.ico      exe 图标 / 安装程序图标（由 SVG 生成）
-│       ├── circuit-master.rc       PE 资源段（资源管理器里的 exe 图标）
+│       ├── circuit-master.rc.in    PE 资源段（exe 图标 + 版本信息，CMake 生成）
 │       ├── circuit-master.iss      Inno Setup 安装脚本
 │       └── ChineseSimplified.isl   Inno Setup 简体中文语言包
 ├── scripts/

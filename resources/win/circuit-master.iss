@@ -26,7 +26,7 @@
 ;
 ; circuit-master.ico 由 resources/assets/icons/icon.svg 生成
 ; （16/24/32/48/64/128/256 全 PNG 帧）。exe 自身的 PE 图标来自
-; resources/win/circuit-master.rc，与本脚本是同一份 ico；
+; resources/win/circuit-master.rc.in，与本脚本是同一份 ico；
 ; 这里仍随包装进 {app}，供安装程序、快捷方式与卸载项使用。
 
 ; 版本号必须由调用方传入（CI 从仓库根目录的 VERSION 读，本地见上面的命令行）。
