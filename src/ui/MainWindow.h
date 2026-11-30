@@ -213,6 +213,8 @@ private:
     /// 某个文档是否已经打开（按绝对路径判断）
     int indexOfPath(const QString& path) const;
     /// 把电路装进标签页：当前是「干净的空文档」就沿用它，否则新开一个
+    /// 在视图中心插入一个文本框并进入编辑
+    void insertTextBox();
     /// 右键菜单里的「页面设置」
     void openPageSetup();
     /// 按页面设置配好纸张（打印 / 预览共用）
@@ -282,6 +284,10 @@ private:
     QAction* m_actPageSetup = nullptr;
     /// 崩溃恢复副本写失败是否已经提示过（避免每次定时器都刷一行日志）
     bool m_recoveryFailureReported = false;
+    QAction* m_actTextBox = nullptr;
+    QAction* m_actRectTool = nullptr;
+    QAction* m_actLineTool = nullptr;
+    QAction* m_actCircleTool = nullptr;
     QAction* m_actPrint = nullptr;
     QAction* m_actCloseTab = nullptr;
     QAction* m_actNextTab = nullptr;

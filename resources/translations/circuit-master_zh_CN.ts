@@ -271,6 +271,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>分析：瞬态 %1 / 步长 %2</translation>
     </message>
     <message>
+        <source>Annotation toolbar</source>
+        <translation>标注工具栏</translation>
+    </message>
+    <message>
         <source>Appearance</source>
         <translation>外观</translation>
     </message>
@@ -421,6 +425,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>校验通过，正在安装，请在授权窗口确认…</translation>
     </message>
     <message>
+        <source>Circle</source>
+        <translation>圆形</translation>
+    </message>
+    <message>
+        <source>Circle: click to set the first corner, click again to finish, hold Shift for a perfect circle, right-click to cancel</source>
+        <translation>圆形：点一下定第一个角，再点一下完成，按住 Shift 画正圆，右键取消</translation>
+    </message>
+    <message>
         <source>Circuit Master</source>
         <translation>电路仿真大师</translation>
     </message>
@@ -483,6 +495,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Color:</source>
         <translation>颜色：</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>颜色</translation>
     </message>
     <message>
         <source>Command</source>
@@ -673,6 +689,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>把元件拖到画布上放置</translation>
     </message>
     <message>
+        <source>Draw a circle on the sheet (C)</source>
+        <translation>在图纸上画一个圆（C）</translation>
+    </message>
+    <message>
+        <source>Draw a rectangle on the sheet (R)</source>
+        <translation>在图纸上画一个矩形框（R）</translation>
+    </message>
+    <message>
+        <source>Draw a straight line on the sheet (L)</source>
+        <translation>在图纸上画一条直线（L）</translation>
+    </message>
+    <message>
         <source>Draw wire (W)</source>
         <translation>绘制导线 (W)</translation>
     </message>
@@ -749,6 +777,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>下降时间</translation>
     </message>
     <message>
+        <source>Fill</source>
+        <translation>填充</translation>
+    </message>
+    <message>
+        <source>Fill colour</source>
+        <translation>填充颜色</translation>
+    </message>
+    <message>
+        <source>Filled</source>
+        <translation>填充</translation>
+    </message>
+    <message>
         <source>Filter parts by category</source>
         <translation>按类别筛选元件</translation>
     </message>
@@ -779,6 +819,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Follow System</source>
         <translation>跟随系统</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>字体</translation>
     </message>
     <message>
         <source>Forward drop Vf</source>
@@ -862,6 +906,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>输入电阻 (Ω)</translation>
     </message>
     <message>
+        <source>Insert a text box on the sheet (T)</source>
+        <translation>在图纸上插入一个文本框（T）</translation>
+    </message>
+    <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
         <translation>安装未完成（退出码 %1）。安装包保留在：%2%3</translation>
     </message>
@@ -908,6 +956,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Light</source>
         <translation>浅色</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>直线</translation>
+    </message>
+    <message>
+        <source>Line: click to set the start, click again to finish, hold Shift for horizontal or vertical, right-click to cancel</source>
+        <translation>直线：点一下定起点，再点一下完成，按住 Shift 只走横或竖，右键取消</translation>
     </message>
     <message>
         <source>Live Scope</source>
@@ -1298,6 +1354,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>请先放置元件并连接电路。</translation>
     </message>
     <message>
+        <source>Point size (4 to 200)</source>
+        <translation>字号（4 ~ 200）</translation>
+    </message>
+    <message>
         <source>Points</source>
         <translation>点数</translation>
     </message>
@@ -1448,6 +1508,14 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Recovered files discarded.</source>
         <translation>已丢弃恢复的文件。</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>矩形框</translation>
+    </message>
+    <message>
+        <source>Rectangle: click to set the first corner, click again to finish, hold Shift for a square, right-click to cancel</source>
+        <translation>矩形框：点一下定第一个角，再点一下完成，按住 Shift 画正方形，右键取消</translation>
     </message>
     <message>
         <source>Redo</source>
@@ -1616,6 +1684,10 @@ to edit its parameters</source>
         <translation>设置…</translation>
     </message>
     <message>
+        <source>Shape</source>
+        <translation>图形</translation>
+    </message>
+    <message>
         <source>Shortcut</source>
         <translation>快捷键</translation>
     </message>
@@ -1662,6 +1734,14 @@ to edit its parameters</source>
     <message>
         <source>Singular linear system (tiny pivot at row %1)</source>
         <translation>线性方程组奇异（第 %1 行主元过小）</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>字号</translation>
+    </message>
+    <message>
+        <source>Size must be between 4 and 200</source>
+        <translation>字号要在 4 ~ 200 之间</translation>
     </message>
     <message>
         <source>Slew rate (V/µs)</source>
@@ -1712,6 +1792,14 @@ to edit its parameters</source>
         <translation>停止正在运行的动态示波器</translation>
     </message>
     <message>
+        <source>Stroke colour</source>
+        <translation>描边颜色</translation>
+    </message>
+    <message>
+        <source>Stroke width, in canvas units (0.5 to 20)</source>
+        <translation>描边宽度，画布单位（0.5 ~ 20）</translation>
+    </message>
+    <message>
         <source>Switch</source>
         <translation>开关</translation>
     </message>
@@ -1730,6 +1818,26 @@ to edit its parameters</source>
     <message>
         <source>TL431 reference</source>
         <translation>TL431 基准</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>文字</translation>
+    </message>
+    <message>
+        <source>Text Box</source>
+        <translation>文本框</translation>
+    </message>
+    <message>
+        <source>Text box</source>
+        <translation>文本框</translation>
+    </message>
+    <message>
+        <source>Text box: move the mouse to position it, left-click to place, right-click to cancel</source>
+        <translation>文本框：移动鼠标定位，左键放下，右键取消</translation>
+    </message>
+    <message>
+        <source>Text colour</source>
+        <translation>文字颜色</translation>
     </message>
     <message>
         <source>That file is already open in a tab: %1</source>
@@ -2032,6 +2140,14 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Waveform monitor (%1): Static Waveforms / Live Scope tabs (available while simulating)</source>
         <translation>波形监控（%1）：静态波形 / 动态示波器两页（仿真运行时可用）</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>线宽</translation>
+    </message>
+    <message>
+        <source>Width must be between 0.5 and 20</source>
+        <translation>线宽要在 0.5 ~ 20 之间</translation>
     </message>
     <message>
         <source>Windings</source>

@@ -35,6 +35,10 @@
     <file alias="save_as.svg">icons/save_as.svg</file>
     <file alias="page_setup.svg">icons/page_setup.svg</file>
     <file alias="print.svg">icons/print.svg</file>
+    <file alias="text_box.svg">icons/text_box.svg</file>
+    <file alias="rect.svg">icons/rect.svg</file>
+    <file alias="line.svg">icons/line.svg</file>
+    <file alias="circle.svg">icons/circle.svg</file>
     <file alias="select.svg">icons/select.svg</file>
     <file alias="select_all.svg">icons/select_all.svg</file>
     <file alias="settings.svg">icons/settings.svg</file>

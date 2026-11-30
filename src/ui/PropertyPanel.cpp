@@ -4,9 +4,13 @@
 #include "ui/Theme.h"
 
 #include "core/Units.h"
+#include "ui/AnnotationItem.h"
 #include "ui/ComponentItem.h"
 
 #include <QCheckBox>
+#include <QColorDialog>
+#include <QFontComboBox>
+#include <QPushButton>
 #include <QComboBox>
 
 #include <cmath>
@@ -319,7 +323,138 @@ void PropertyPanel::buildUi()
     pageLayout->addWidget(hint);
 
     m_stack->addWidget(page);
+
+    // ---- 第二页：图形标注（矩形框 / 直线 / 圆形）的外观 ----
+    m_annotPage = new QWidget(this);
+    auto* annotLayout = new QVBoxLayout(m_annotPage);
+    annotLayout->setContentsMargins(10, 10, 10, 10);
+    annotLayout->setSpacing(8);
+
+    auto* annotTitle = new QLabel(CSM_TR("Shape"), m_annotPage);
+    Theme::styleWidget(annotTitle, [] {
+        return QStringLiteral("font-weight:600; color:%1;").arg(Theme::textPrimary().name());
+    });
+    annotLayout->addWidget(annotTitle);
+
+    auto* annotForm = new QFormLayout;
+    annotForm->setContentsMargins(0, 0, 0, 0);
+    annotForm->setSpacing(8);
+    annotForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+    m_annotWidth = new QLineEdit(m_annotPage);
+    m_annotWidth->setToolTip(CSM_TR("Stroke width, in canvas units (0.5 to 20)"));
+    annotForm->addRow(CSM_TR("Width"), m_annotWidth);
+
+    m_annotStroke = new QPushButton(m_annotPage);
+    m_annotStroke->setToolTip(CSM_TR("Stroke colour"));
+    annotForm->addRow(CSM_TR("Colour"), m_annotStroke);
+
+    m_annotFill = new QCheckBox(CSM_TR("Filled"), m_annotPage);
+    annotForm->addRow(CSM_TR("Fill"), m_annotFill);
+
+    m_annotFillColor = new QPushButton(m_annotPage);
+    m_annotFillColor->setToolTip(CSM_TR("Fill colour"));
+    annotForm->addRow(CSM_TR("Fill colour"), m_annotFillColor);
+
+    annotLayout->addLayout(annotForm);
+    annotLayout->addStretch(1);
+    m_stack->addWidget(m_annotPage);
+
+    // ---- 第三页：文本框的字体与颜色 ----
+    m_textPage = new QWidget(this);
+    auto* textLayout = new QVBoxLayout(m_textPage);
+    textLayout->setContentsMargins(10, 10, 10, 10);
+    textLayout->setSpacing(8);
+
+    auto* textTitle = new QLabel(CSM_TR("Text box"), m_textPage);
+    Theme::styleWidget(textTitle, [] {
+        return QStringLiteral("font-weight:600; color:%1;").arg(Theme::textPrimary().name());
+    });
+    textLayout->addWidget(textTitle);
+
+    auto* textForm = new QFormLayout;
+    textForm->setContentsMargins(0, 0, 0, 0);
+    textForm->setSpacing(8);
+    textForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+    m_textFont = new QFontComboBox(m_textPage);
+    // 只能从列表里选，别让它变成可以随手打字的编辑框
+    m_textFont->setEditable(false);
+    // 字体名可能很长（"Noto Sans CJK SC" 之类），限宽免得把面板顶宽
+    m_textFont->setMaximumWidth(150);
+    m_textFont->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_textFont->setMinimumContentsLength(8);
+    textForm->addRow(CSM_TR("Font"), m_textFont);
+
+    m_textSize = new QLineEdit(m_textPage);
+    m_textSize->setToolTip(CSM_TR("Point size (4 to 200)"));
+    textForm->addRow(CSM_TR("Size"), m_textSize);
+
+    m_textColor = new QPushButton(m_textPage);
+    m_textColor->setToolTip(CSM_TR("Text colour"));
+    textForm->addRow(CSM_TR("Colour"), m_textColor);
+
+    textLayout->addLayout(textForm);
+    textLayout->addStretch(1);
+    m_stack->addWidget(m_textPage);
+
     root->addWidget(m_stack, 1);
+
+    // ---- 文本框页 ----
+    connect(m_textFont, &QFontComboBox::currentFontChanged, this, [this](const QFont& f) {
+        if (!m_text || m_updating)
+            return;
+        m_text->applyStyle(f.family(), m_text->font().pointSizeF(),
+                           m_text->defaultTextColor().name());
+        emit changed();
+    });
+    connect(m_textSize, &QLineEdit::editingFinished, this, &PropertyPanel::applyTextStyle);
+    connect(m_textColor, &QPushButton::clicked, this, [this] {
+        if (!m_text)
+            return;
+        const QColor picked = QColorDialog::getColor(m_text->defaultTextColor(), this,
+                                                     CSM_TR("Text colour"));
+        if (!picked.isValid())
+            return;
+        m_text->applyStyle(m_text->font().family(), m_text->font().pointSizeF(), picked.name());
+        refreshFromText();
+        emit changed();
+    });
+
+    // ---- 标注页 ----
+    connect(m_annotWidth, &QLineEdit::editingFinished, this, &PropertyPanel::applyAnnotationStyle);
+    connect(m_annotStroke, &QPushButton::clicked, this, [this] {
+        if (!m_annot)
+            return;
+        const ShapeNote note = m_annot->note();
+        const QColor initial(note.stroke.isEmpty() ? Theme::symbol().name() : note.stroke);
+        const QColor picked = QColorDialog::getColor(initial, this, CSM_TR("Stroke colour"));
+        if (!picked.isValid())
+            return;
+        m_annot->applyStyle(note.penWidth, picked.name(), note.filled, note.fill);
+        refreshFromAnnotation();
+        emit changed();
+    });
+    connect(m_annotFill, &QCheckBox::toggled, this, [this](bool on) {
+        if (!m_annot || m_updating)
+            return;
+        const ShapeNote note = m_annot->note();
+        m_annot->applyStyle(note.penWidth, note.stroke, on, note.fill);
+        m_annotFillColor->setEnabled(on);
+        emit changed();
+    });
+    connect(m_annotFillColor, &QPushButton::clicked, this, [this] {
+        if (!m_annot)
+            return;
+        const ShapeNote note = m_annot->note();
+        const QColor initial(note.fill.isEmpty() ? QStringLiteral("#dbeafe") : note.fill);
+        const QColor picked = QColorDialog::getColor(initial, this, CSM_TR("Fill colour"));
+        if (!picked.isValid())
+            return;
+        m_annot->applyStyle(note.penWidth, note.stroke, note.filled, picked.name());
+        refreshFromAnnotation();
+        emit changed();
+    });
 
     connect(m_refdes, &QLineEdit::editingFinished, this, &PropertyPanel::applyRefdes);
     connect(m_polarized, &QCheckBox::toggled, this, [this](bool on) {
@@ -382,14 +517,120 @@ void PropertyPanel::buildUi()
 void PropertyPanel::setComponent(ComponentItem* item)
 {
     m_item = item;
+    if (!item) {
+        m_annot = nullptr;
+        m_text = nullptr;
+    }
     // 没选中：只显示空态提示；选中了：隐藏提示、显示表单页
     m_placeholder->setVisible(!item);
     m_stack->setVisible(item != nullptr);
     if (!item)
         return;
     m_stack->setCurrentIndex(0);
+    m_annotPage->setVisible(false);
+    if (m_textPage)
+        m_textPage->setVisible(false);
     refreshFromItem();
     updateVisibility();
+}
+
+void PropertyPanel::setAnnotation(ShapeItem* item)
+{
+    m_annot = item;
+    m_item = nullptr;
+    m_placeholder->setVisible(item == nullptr);
+    m_stack->setVisible(item != nullptr);
+    if (!item)
+        return;
+    m_stack->setCurrentIndex(1);
+    m_annotPage->setVisible(true);
+    m_textPage->setVisible(false);
+    refreshFromAnnotation();
+}
+
+void PropertyPanel::setTextAnnotation(TextItem* item)
+{
+    m_text = item;
+    m_item = nullptr;
+    m_annot = nullptr;
+    m_placeholder->setVisible(item == nullptr);
+    m_stack->setVisible(item != nullptr);
+    if (!item)
+        return;
+    m_stack->setCurrentIndex(2);
+    m_textPage->setVisible(true);
+    refreshFromText();
+}
+
+void PropertyPanel::refreshFromText()
+{
+    if (!m_text)
+        return;
+    m_updating = true;
+    const QFont f = m_text->font();
+    m_textFont->setCurrentFont(f);
+    m_textSize->setText(QString::number(f.pointSizeF(), 'g', 3));
+    const QString color = m_text->defaultTextColor().name();
+    m_textColor->setText(color + QStringLiteral(" …"));
+    m_textColor->setStyleSheet(QStringLiteral("text-align:left; padding-left:8px; "
+                                              "border-left:14px solid %1;").arg(color));
+    m_updating = false;
+}
+
+void PropertyPanel::applyTextStyle()
+{
+    if (!m_text)
+        return;
+    QString reason;
+    bool ok = false;
+    const double size = parseQuantity(m_textSize->text(), UnitKind::None, &ok, &reason);
+    if (!ok || size < 4.0 || size > 200.0) {
+        markInvalid(m_textSize, CSM_TR("Size must be between 4 and 200"));
+        return;
+    }
+    markValid(m_textSize);
+    m_text->applyStyle(m_textFont->currentFont().family(), size,
+                       m_text->defaultTextColor().name());
+    emit changed();
+}
+
+void PropertyPanel::refreshFromAnnotation()
+{
+    if (!m_annot)
+        return;
+    m_updating = true;
+    const ShapeNote note = m_annot->note();
+    m_annotWidth->setText(QString::number(note.penWidth, 'g', 3));
+    const QString stroke = note.stroke.isEmpty() ? Theme::symbol().name() : note.stroke;
+    m_annotStroke->setText(stroke + QStringLiteral(" …"));
+    m_annotStroke->setStyleSheet(QStringLiteral("text-align:left; padding-left:8px; "
+                                                "border-left:14px solid %1;").arg(stroke));
+    const bool canFill = note.kind != ShapeNote::Kind::Line;
+    m_annotFill->setVisible(canFill);
+    m_annotFill->setChecked(note.filled);
+    const QString fill = note.fill.isEmpty() ? QStringLiteral("#dbeafe") : note.fill;
+    m_annotFillColor->setText(fill + QStringLiteral(" …"));
+    m_annotFillColor->setStyleSheet(QStringLiteral("text-align:left; padding-left:8px; "
+                                                   "border-left:14px solid %1;").arg(fill));
+    m_annotFillColor->setEnabled(canFill && note.filled);
+    m_updating = false;
+}
+
+void PropertyPanel::applyAnnotationStyle()
+{
+    if (!m_annot || m_updating)
+        return;
+    QString reason;
+    bool ok = false;
+    const double width = parseQuantity(m_annotWidth->text(), UnitKind::None, &ok, &reason);
+    if (!ok || width < 0.5 || width > 20.0) {
+        markInvalid(m_annotWidth, CSM_TR("Width must be between 0.5 and 20"));
+        return;
+    }
+    markValid(m_annotWidth);
+    const ShapeNote note = m_annot->note();
+    m_annot->applyStyle(width, note.stroke, m_annotFill->isChecked(), note.fill);
+    emit changed();
 }
 
 void PropertyPanel::refreshFromItem()

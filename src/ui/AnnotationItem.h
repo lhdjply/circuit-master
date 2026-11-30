@@ -1,0 +1,111 @@
+#pragma once
+
+// ---------------------------------------------------------------------------
+//  图纸上的标注：文本框与图形（矩形框 / 直线）
+//
+//  它们都不是元件：没有引脚、不进网表，只是画在图纸上的字和线。都能选中、
+//  拖动（按网格对齐）、复制粘贴，并随文件保存。
+// ---------------------------------------------------------------------------
+
+#include "core/Circuit.h"
+
+#include <QGraphicsItem>
+#include <QGraphicsTextItem>
+
+namespace csm {
+
+// ------------------------------------------------------------------ 文本框
+
+class TextItem : public QGraphicsTextItem {
+    Q_OBJECT
+
+public:
+    enum { Type = UserType + 4 };
+
+    explicit TextItem(const QString& text = QString(), QGraphicsItem* parent = nullptr);
+
+    int type() const override { return Type; }
+
+    /// 是否正在就地编辑（编辑时拖动要禁用，否则选不中文字）
+    bool editing() const { return m_editing; }
+    void beginEditing();
+    void endEditing();
+
+    /// 应用字体族 / 字号 / 颜色（空字符串与 0 表示跟随默认）
+    void applyStyle(const QString& family, double pointSize, const QString& color);
+
+signals:
+    /// 编辑结束（双击进来改完、失焦或按 Esc）
+    void editingFinished();
+    /// 拖动结束
+    void moved();
+
+protected:
+    QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
+    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
+    void focusOutEvent(QFocusEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+
+private:
+    bool m_editing = false;
+};
+
+// ------------------------------------------------------- 图形（矩形 / 直线）
+
+/// 按住 Shift 时的约束：矩形 / 圆变成正方形（圆就成正圆），直线只走横或竖。
+/// 画的时候和拖动改大小时共用同一份规则。
+QPointF constrainShapeEnd(const QPointF& start, const QPointF& end, ShapeNote::Kind kind,
+                          bool shift);
+
+class ShapeItem : public QObject, public QGraphicsItem {
+    Q_OBJECT
+
+public:
+    enum { Type = UserType + 5 };
+
+    ShapeItem(ShapeNote::Kind kind, const QPointF& start, const QPointF& end,
+              QGraphicsItem* parent = nullptr);
+
+    int type() const override { return Type; }
+
+    ShapeNote::Kind kind() const { return m_kind; }
+    QPointF startPoint() const { return m_start; }
+    QPointF endPoint() const { return m_end; }
+    /// 改终点（拖动画线时用）
+    void setEndPoint(const QPointF& end);
+    ShapeNote note() const;
+    /// 应用一份样式（线宽 / 描边色 / 填充 / 填充色）
+    void applyStyle(double penWidth, const QString& stroke, bool filled, const QString& fill);
+
+    QRectF boundingRect() const override;
+    QPainterPath shape() const override;
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
+               QWidget* widget) override;
+
+signals:
+    /// 尺寸变了（拖动过程中也会发，用来让场景标脏）
+    void changed();
+    /// 一次拖动结束：记历史
+    void resizeFinished();
+
+protected:
+    QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
+    void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
+    void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
+    void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
+
+private:
+    enum class Grab { None, Start, End };
+
+    ShapeNote::Kind m_kind;
+    QPointF m_start;
+    QPointF m_end;
+    Grab m_grab = Grab::None;
+    double m_penWidth = 2.0;
+    QString m_stroke;   // 空 = 跟随主题
+    bool m_filled = false;
+    QString m_fill = QStringLiteral("#dbeafe");
+};
+
+} // namespace csm

@@ -9,6 +9,8 @@ namespace csm {
 
 class ComponentItem;
 class WireItem;
+class TextItem;
+class ShapeItem;
 
 /// 原理图画布：负责图元管理、网格、连接点（junction）标记与电路模型导出。
 class SchematicScene : public QGraphicsScene {
@@ -32,6 +34,16 @@ public:
     void beginComponentDrag();
     void endComponentDrag();
     ComponentItem* placeComponent(ComponentType type, const QPointF& pos);
+    /// 在 pos 处放一个文字标注（左上角对齐到网格），返回新图元
+    TextItem* addText(const QPointF& pos, const QString& text = QString());
+    /// 按一份完整的文字数据建图元（载入 / 粘贴用，带字体与颜色）
+    TextItem* addText(const TextNote& note);
+    QVector<TextItem*> textItems() const;
+    /// 画一个图形标注（矩形框 / 直线），两端都对齐到网格
+    ShapeItem* addShape(ShapeNote::Kind kind, const QPointF& start, const QPointF& end);
+    /// 按一份完整的标注数据建图元（载入 / 粘贴用，带外观）
+    ShapeItem* addShape(const ShapeNote& note);
+    QVector<ShapeItem*> shapeItems() const;
     WireItem* addWire(const QVector<QPointF>& points);
 
     QString nextRefdes(ComponentType type) const;
@@ -111,6 +123,8 @@ private:
     QVector<QPointF> m_junctions;
     QVector<Component> m_clipboardComponents;
     QVector<Wire> m_clipboardWires;
+    QVector<TextNote> m_clipboardTexts;
+    QVector<ShapeNote> m_clipboardShapes;
     QPointF m_cursorScenePos;   // 最近的鼠标位置，粘贴时作为落点
     bool m_hasCursorPos = false;
     bool m_geometryDirty = false;  // 导线几何被改过，commitEdit 时值得整理一次

@@ -10,6 +10,28 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **The toolbar has two rows with one continuous background**: files / undo / select /
+  wire / run / zoom on the first, the sheet annotations (rectangle, line, circle, text box)
+  on the second. Both rows share a flat background with no divider between them — the
+  default style paints a vertical gradient per toolbar, which left a pale seam where the
+  two rows meet.
+- **Rectangles, lines and circles**: the second toolbar row and the Edit menu gained
+  "Rectangle" (R), "Line" (L) and "Circle" (C). Two clicks draw one — the first sets the
+  corner, the second confirms, like the wire tool. Hold Shift to constrain: a rectangle
+  becomes a square, a circle a perfect circle, and a line horizontal or vertical. Once
+  drawn, selecting one shows a small square at each corner — drag them to resize (dragging
+  the body still moves it). Selecting one also opens its appearance in the property panel:
+  stroke width and colour, and for rectangles and circles whether to fill and with what. All three are annotations rather than
+  wires: not in the netlist, not simulated, just shapes on the sheet. They can be selected,
+  dragged (snapped to the grid), copied, pasted and saved with the file. The tool stays
+  active for the next shape; right-click or Esc cancels and returns to Select.
+- **Text boxes**: the toolbar and the Edit menu gained "Text Box" (T). Picking the tool
+  makes a text box follow the cursor; left-click places it (and you can type straight away).
+  Double-click it any time to edit; selecting one opens font, size and text colour in the
+  property panel.
+  It is not a part — no pins, not in the netlist — just text on the sheet that can be
+  dragged (snapped to the grid), copied, pasted and saved with the file. While editing,
+  Enter confirms, Alt+Enter wraps and Esc finishes.
 - **The IGBT and MOSFET symbols were redrawn**: the IGBT used to reuse the MOSFET drawing
   (three channel segments plus an arrow) with a small diode tacked on, and the MOSFET had no
   body diode at all. Both now follow the usual conventions — the IGBT with a gate bar and
@@ -40,6 +62,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **The context menu had no "Copy"**: cut and copy only appeared when right-clicking a
+  *part* — on a wire, a text box or empty canvas there was nothing, even with a selection.
+  Any selection now offers Cut / Copy / Delete, and Paste is always there (greyed out when
+  the clipboard is empty).
 - **A frame edge went missing in the print preview**: the frame was 0.53 mm wide, which is
   less than a pixel once the preview scales the page down to the window, so a whole edge
   could be dropped (the print itself was fine). The line is now 0.79 mm — still thin on

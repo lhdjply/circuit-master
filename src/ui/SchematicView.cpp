@@ -3,9 +3,12 @@
 
 #include "ui/ComponentItem.h"
 #include "ui/SchematicScene.h"
+#include "ui/AnnotationItem.h"
+#include "ui/WireItem.h"
 #include "ui/Symbols.h"
 
 #include <QGraphicsPathItem>
+#include <QGraphicsTextItem>
 #include <QContextMenuEvent>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -31,8 +34,6 @@ bool axisAligned(const QPointF& a, const QPointF& b)
     return std::abs(a.x() - b.x()) < 0.5 || std::abs(a.y() - b.y()) < 0.5;
 }
 
-/// 在 a→b 之间补的那个拐点：先横后竖取 (b.x, a.y)，先竖后横取 (a.x, b.y)。
-/// 两个坐标分别来自两个端点，所以拐点仍然落在网格上（或落在引脚上）。
 QPointF wireElbow(const QPointF& a, const QPointF& b, bool horizontalFirst)
 {
     return horizontalFirst ? QPointF(b.x(), a.y()) : QPointF(a.x(), b.y());
@@ -89,6 +90,12 @@ void SchematicView::setTool(Tool tool)
         return;
     if (m_tool == Tool::Wire && tool != Tool::Wire)
         cancelWire();
+    const bool drawing = m_tool == Tool::Rect || m_tool == Tool::Line || m_tool == Tool::Circle;
+    if (m_tool == Tool::Text && tool != Tool::Text)
+        cancelTextPlacement();
+    const bool willDraw = tool == Tool::Rect || tool == Tool::Line || tool == Tool::Circle;
+    if (drawing && !willDraw)
+        cancelShape();
 
     m_tool = tool;
     setDragMode(tool == Tool::Select ? QGraphicsView::RubberBandDrag : QGraphicsView::NoDrag);
@@ -116,7 +123,41 @@ void SchematicView::updateCursorAndHint()
         viewport()->setCursor(Qt::CrossCursor);
         emit hintChanged(CSM_TR("Wire mode: click to add a corner, double-click or right-click to finish, Esc to cancel"));
         break;
+    case Tool::Rect:
+        viewport()->setCursor(Qt::CrossCursor);
+        emit hintChanged(CSM_TR("Rectangle: click to set the first corner, click again to finish, "
+                                "hold Shift for a square, right-click to cancel"));
+        break;
+    case Tool::Line:
+        viewport()->setCursor(Qt::CrossCursor);
+        emit hintChanged(CSM_TR("Line: click to set the start, click again to finish, "
+                                "hold Shift for horizontal or vertical, right-click to cancel"));
+        break;
+    case Tool::Text:
+        viewport()->setCursor(Qt::IBeamCursor);
+        emit hintChanged(CSM_TR("Text box: move the mouse to position it, left-click to place, "
+                                "right-click to cancel"));
+        break;
+    case Tool::Circle:
+        viewport()->setCursor(Qt::CrossCursor);
+        emit hintChanged(CSM_TR("Circle: click to set the first corner, click again to finish, "
+                                "hold Shift for a perfect circle, right-click to cancel"));
+        break;
     }
+}
+
+bool SchematicView::isShapeTool() const
+{
+    return m_tool == Tool::Rect || m_tool == Tool::Line || m_tool == Tool::Circle;
+}
+
+ComponentItem* SchematicView::componentAt(const QPoint& pos) const
+{
+    for (QGraphicsItem* item : items(pos)) {
+        if (item->type() == ComponentItem::Type)
+            return static_cast<ComponentItem*>(item);
+    }
+    return nullptr;
 }
 
 void SchematicView::mousePressEvent(QMouseEvent* event)
@@ -129,8 +170,29 @@ void SchematicView::mousePressEvent(QMouseEvent* event)
         //                                  下一条线跟它不相连
         //   只落了起点（还没有线段）    → 把起点清掉，也留在布线状态
         //   一个点都没有                → 见 mouseReleaseEvent：回到选择工具
+        // 画标注时右键：先放弃当前这一笔。落在元件上就留在工具里（多半是想
+        // 重来一笔），落在空白处才回到选择工具。
+        if (event->button() == Qt::RightButton && (isShapeTool() || m_tool == Tool::Text)) {
+            cancelTextPlacement();
+            m_suppressContextMenu = true;
+        }
+        if (event->button() == Qt::RightButton && m_tool == Tool::Text) {
+            setTool(Tool::Select);
+            event->accept();
+            return;
+        }
+        if (event->button() == Qt::RightButton && isShapeTool()) {
+            cancelShape();
+            if (!componentAt(event->pos()))
+                setTool(Tool::Select);
+            // 松手后 X11 还会送一个 contextMenuEvent：别让它再弹菜单
+            m_suppressContextMenu = true;
+            event->accept();
+            return;
+        }
         if (event->button() == Qt::RightButton && m_tool == Tool::Wire
             && !m_wirePoints.isEmpty()) {
+            m_suppressContextMenu = true;
             if (m_wirePoints.size() >= 2)
                 finishWire();
             else
@@ -175,6 +237,49 @@ void SchematicView::mousePressEvent(QMouseEvent* event)
         }
     }
 
+    if (event->button() == Qt::LeftButton && m_tool == Tool::Text) {
+        const QPointF pos = m_scene->snap(mapToScene(event->pos()));
+        cancelTextPlacement();
+        TextItem* item = m_scene->addText(pos);
+        setTool(Tool::Select);
+        if (item) {
+            m_scene->clearSelection();
+            item->setSelected(true);
+            m_scene->commitEdit();
+            item->beginEditing();   // 放下就能直接打字
+        }
+        event->accept();
+        return;
+    }
+
+    if (event->button() == Qt::LeftButton
+        && (m_tool == Tool::Rect || m_tool == Tool::Line || m_tool == Tool::Circle)) {
+        // 和布线一样是「点一下定起点、再点一下确认」，不用按住拖。这样落点
+        // 可以慢慢对准网格 / 引脚，手抖也不会把框拉歪。
+        const QPointF pos = m_scene->snap(mapToScene(event->pos()));
+        if (!m_shapePreview) {
+            m_shapeStart = pos;
+            const ShapeNote::Kind kind = m_tool == Tool::Rect   ? ShapeNote::Kind::Rect
+                                       : m_tool == Tool::Circle ? ShapeNote::Kind::Circle
+                                                                : ShapeNote::Kind::Line;
+            m_shapePreview = new ShapeItem(kind, m_shapeStart, m_shapeStart);
+            m_scene->addItem(m_shapePreview);
+        } else {
+            const ShapeNote::Kind kind = m_shapePreview->kind();
+            const QPointF start = m_shapeStart;
+            const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
+            const QPointF end = constrainShapeEnd(start, pos, kind, shift);
+            cancelShape();
+            if (start != end) {
+                m_scene->addShape(kind, start, end);
+                m_scene->commitEdit();
+            }
+            // 留在工具里，接着画下一个（连续画）
+        }
+        event->accept();
+        return;
+    }
+
     if (event->button() == Qt::LeftButton && m_tool == Tool::Wire) {
         const QPointF pos = m_scene->snapToPin(mapToScene(event->pos()));
         if (m_wirePoints.isEmpty())
@@ -208,6 +313,21 @@ void SchematicView::mouseMoveEvent(QMouseEvent* event)
     m_scene->setCursorScenePos(scenePos);
     emit scenePositionChanged(scenePos);
 
+    m_lastCursorScenePos = scenePos;
+    if (m_textPreview) {
+        m_textPreview->setPos(m_scene->snap(scenePos));
+        QGraphicsView::mouseMoveEvent(event);
+        return;
+    }
+
+    if (m_shapePreview) {
+        const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
+        m_shapePreview->setEndPoint(constrainShapeEnd(m_shapeStart, m_scene->snap(scenePos),
+                                                      m_shapePreview->kind(), shift));
+        QGraphicsView::mouseMoveEvent(event);
+        return;
+    }
+
     if (m_tool == Tool::Wire && !m_wirePoints.isEmpty()) {
         updatePreview(scenePos);
     }
@@ -237,10 +357,17 @@ void SchematicView::mouseReleaseEvent(QMouseEvent* event)
         updateCursorAndHint();
         // 右键没拖动（或者干脆没收到 contextMenuEvent）：当成一次普通右键
         if (wasRight && !dragged) {
-            if (m_tool == Tool::Wire) {
-                // 布线状态下没在画线，右键点一下就是「不画了」——回到选择工具。
-                // 拖动过的不算，那种情况是在平移图纸。
+            // 连线 / 画标注这些「工具」状态下，右键点一下就是「不画了」——
+            // 回到选择工具，不弹菜单。拖动过的不算，那种情况是在平移图纸。
+            if (isShapeTool()) {
+                cancelShape();
+                if (!componentAt(menuPos))
+                    setTool(Tool::Select);
+                m_suppressContextMenu = true;
+            } else if (m_tool == Tool::Wire) {
+                cancelWire();
                 setTool(Tool::Select);
+                m_suppressContextMenu = true;
             } else {
                 showContextMenuAt(menuPos);
             }
@@ -400,86 +527,100 @@ void SchematicView::contextMenuEvent(QContextMenuEvent* event)
         event->accept();
         return;
     }
-    if (m_tool == Tool::Wire) {
+    // 这一次右键已经被工具消费掉了（取消画标注 / 结束连线）：别再弹菜单。
+    // 用标志而不是只看当前工具 —— 右键落在空白处时工具已经切回「选择」了，
+    // 只看工具的话这个事件照样会弹出菜单。
+    if (m_suppressContextMenu) {
+        m_suppressContextMenu = false;
+        event->ignore();
+        return;
+    }
+    // 布线 / 画标注时右键不弹菜单：那是「结束 / 取消」的意思
+    if (m_tool == Tool::Wire || isShapeTool()) {
         event->ignore();
         return;
     }
     showContextMenuAt(event->pos());
 }
 
-void SchematicView::showContextMenuAt(const QPoint& pos)
+QMenu* SchematicView::buildContextMenu(const QPoint& pos)
 {
+    // 右键点到的东西：元件 / 导线 / 文字，或者空白
     ComponentItem* component = nullptr;
-    const QList<QGraphicsItem*> hitItems = items(pos);
-    for (QGraphicsItem* item : hitItems) {
+    QGraphicsItem* hitOther = nullptr;
+    for (QGraphicsItem* item : items(pos)) {
         if (item->type() == ComponentItem::Type) {
             component = static_cast<ComponentItem*>(item);
             break;
         }
+        if (!hitOther && (item->type() == WireItem::Type || item->type() == TextItem::Type))
+            hitOther = item;
     }
 
-    if (component && !component->isSelected()) {
+    // 点到没选中的东西时先把它选上（和多数编辑器一致）
+    QGraphicsItem* toSelect = component ? static_cast<QGraphicsItem*>(component) : hitOther;
+    if (toSelect && !toSelect->isSelected()) {
         m_scene->clearSelection();
-        component->setSelected(true);
+        toSelect->setSelected(true);
     }
 
-    QMenu menu(this);
+    auto* menu = new QMenu(this);
+
     if (component) {
-        QAction* rotate = menu.addAction(CSM_TR("Rotate 90°"));
-        QAction* flipH = menu.addAction(CSM_TR("Flip horizontally"));
-        QAction* flipV = menu.addAction(CSM_TR("Flip vertically"));
-        QAction* resetLabels = menu.addAction(CSM_TR("Reset label positions"));
-        addArrangeMenu(&menu, m_scene);
-        menu.addSeparator();
-        QAction* cut = menu.addAction(CSM_TR("Cut"));
-        QAction* copy = menu.addAction(CSM_TR("Copy"));
-        QAction* paste = menu.addAction(CSM_TR("Paste"));
-        paste->setEnabled(m_scene->hasClipboard());
-        menu.addSeparator();
-        QAction* edit = menu.addAction(CSM_TR("Edit parameters…"));
-        QAction* remove = menu.addAction(CSM_TR("Delete"));
-
-        QAction* chosen = menu.exec(viewport()->mapToGlobal(pos));
-        if (!chosen)
-            return;
-        if (chosen == rotate) {
+        menu->addAction(CSM_TR("Rotate 90°"), this, [component] {
             component->setRotationAngle(component->rotationAngle() - 90); // 逆时针
-        } else if (chosen == flipH) {
+        });
+        menu->addAction(CSM_TR("Flip horizontally"), this, [component] {
             component->setMirrored(!component->mirroredX(), component->mirroredY());
-        } else if (chosen == flipV) {
+        });
+        menu->addAction(CSM_TR("Flip vertically"), this, [component] {
             component->setMirrored(component->mirroredX(), !component->mirroredY());
-        } else if (chosen == resetLabels) {
-            component->resetLabelOffsets();
-        } else if (chosen == cut) {
-            m_scene->cutSelection();
-        } else if (chosen == copy) {
-            m_scene->copySelection();
-        } else if (chosen == paste) {
-            m_scene->pasteClipboard();
-        } else if (chosen == edit) {
-            emit componentEditRequested(component);
-        } else if (chosen == remove) {
-            m_scene->deleteSelection();
-        }
-    } else {
-        const QPointF scenePos = m_scene->snap(mapToScene(pos));
-        QAction* junction = menu.addAction(CSM_TR("Add junction here"));
-        junction->setEnabled(m_scene->hasCrossingAt(scenePos));
-        QAction* paste = menu.addAction(CSM_TR("Paste"));
-        paste->setEnabled(m_scene->hasClipboard());
-        menu.addSeparator();
-        QAction* pageSetup = menu.addAction(CSM_TR("Page Setup…"));
-        QAction* chosen = menu.exec(viewport()->mapToGlobal(pos));
-        if (chosen == junction)
-            m_scene->connectWiresAt(scenePos);
-        else if (chosen == paste)
-            m_scene->pasteClipboard();
-        else if (chosen == pageSetup)
-            emit pageSetupRequested();
+        });
+        menu->addAction(CSM_TR("Reset label positions"), this,
+                        [component] { component->resetLabelOffsets(); });
+        addArrangeMenu(menu, m_scene);
+        menu->addSeparator();
     }
 
+    // 剪切 / 复制 / 粘贴 / 删除：只要有选中内容就给出来 —— 导线和文本框也一样，
+    // 以前只有右键点在元件上才有这几项，点在导线或空白处就没有「复制」
+    const bool hasSelection = !m_scene->selectedItems().isEmpty();
+    if (hasSelection) {
+        menu->addAction(CSM_TR("Cut"), this, [this] { m_scene->cutSelection(); });
+        menu->addAction(CSM_TR("Copy"), this, [this] { m_scene->copySelection(); });
+    }
+    QAction* paste = menu->addAction(CSM_TR("Paste"), this, [this] { m_scene->pasteClipboard(); });
+    paste->setEnabled(m_scene->hasClipboard());
+
+    if (component) {
+        menu->addSeparator();
+        menu->addAction(CSM_TR("Edit parameters…"), this,
+                        [this, component] { emit componentEditRequested(component); });
+        menu->addAction(CSM_TR("Delete"), this, [this] { m_scene->deleteSelection(); });
+    } else if (hasSelection) {
+        menu->addSeparator();
+        menu->addAction(CSM_TR("Delete"), this, [this] { m_scene->deleteSelection(); });
+    }
+
+    if (!component) {
+        menu->addSeparator();
+        const QPointF scenePos = m_scene->snap(mapToScene(pos));
+        QAction* junction = menu->addAction(CSM_TR("Add junction here"), this,
+                                            [this, scenePos] { m_scene->connectWiresAt(scenePos); });
+        junction->setEnabled(m_scene->hasCrossingAt(scenePos));
+        menu->addAction(CSM_TR("Page Setup…"), this, [this] { emit pageSetupRequested(); });
+    }
+    return menu;
+}
+
+void SchematicView::showContextMenuAt(const QPoint& pos)
+{
+    QMenu* menu = buildContextMenu(pos);
+    menu->exec(viewport()->mapToGlobal(pos));
+    menu->deleteLater();
     m_scene->refresh();
 }
+
 
 void SchematicView::keyPressEvent(QKeyEvent* event)
 {
@@ -605,6 +746,38 @@ void SchematicView::clearWirePreview()
         m_scene->removeItem(m_preview);
         delete m_preview;
         m_preview = nullptr;
+    }
+}
+
+void SchematicView::startTextPlacement()
+{
+    cancelTextPlacement();
+    m_textPreview = new QGraphicsTextItem(CSM_TR("Text"));
+    // 预览不参与交互：不选中、不接鼠标，只跟着光标走
+    m_textPreview->setFlag(QGraphicsItem::ItemIsSelectable, false);
+    m_textPreview->setFlag(QGraphicsItem::ItemIsMovable, false);
+    m_textPreview->setAcceptedMouseButtons(Qt::NoButton);
+    m_textPreview->setOpacity(0.5);
+    m_textPreview->setZValue(10.0);
+    m_textPreview->setPos(m_scene->snap(m_lastCursorScenePos));
+    m_scene->addItem(m_textPreview);
+}
+
+void SchematicView::cancelTextPlacement()
+{
+    if (m_textPreview) {
+        m_scene->removeItem(m_textPreview);
+        delete m_textPreview;
+        m_textPreview = nullptr;
+    }
+}
+
+void SchematicView::cancelShape()
+{
+    if (m_shapePreview) {
+        m_scene->removeItem(m_shapePreview);
+        delete m_shapePreview;
+        m_shapePreview = nullptr;
     }
 }
 

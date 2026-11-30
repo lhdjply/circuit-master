@@ -20,6 +20,7 @@
 #include "ui/PageSetupDialog.h"
 #include "ui/PrintDialog.h"
 #include "ui/PrintPlan.h"
+#include "ui/AnnotationItem.h"
 #include "ui/Symbols.h"
 #include "ui/Theme.h"
 #include "ui/TitleBar.h"
@@ -653,6 +654,14 @@ void MainWindow::wireDocument(Document* document)
             m_actWireTool->setChecked(wire);
         if (m_actSelectTool)
             m_actSelectTool->setChecked(!wire);
+        if (m_actRectTool)
+            m_actRectTool->setChecked(view->tool() == SchematicView::Tool::Rect);
+        if (m_actLineTool)
+            m_actLineTool->setChecked(view->tool() == SchematicView::Tool::Line);
+        if (m_actCircleTool)
+            m_actCircleTool->setChecked(view->tool() == SchematicView::Tool::Circle);
+        if (m_actTextBox)
+            m_actTextBox->setChecked(view->tool() == SchematicView::Tool::Text);
     });
     connect(view, &SchematicView::componentPlaced, this,
             [this, document](ComponentItem* item) {
@@ -1024,9 +1033,44 @@ void MainWindow::createActions()
     m_actWireTool->setShortcut(QKeySequence(Qt::Key_W));
     m_actWireTool->setToolTip(CSM_TR("Draw wire (W)"));
 
+    // 文本框：不是元件，是画在图纸上的字 —— 点一下就插一个，直接开始打字
+    m_actTextBox = new QAction(
+        actionIcon(QStringLiteral("text_box"), QStringLiteral("insert-text"),
+                   QStyle::SP_FileDialogDetailedView),
+        CSM_TR("Text Box"), this);
+    m_actTextBox->setShortcut(QKeySequence(Qt::Key_T));
+    m_actTextBox->setToolTip(CSM_TR("Insert a text box on the sheet (T)"));
+
+    m_actRectTool = new QAction(
+        actionIcon(QStringLiteral("rect"), QStringLiteral("draw-rectangle"),
+                   QStyle::SP_FileDialogListView),
+        CSM_TR("Rectangle"), this);
+    m_actRectTool->setCheckable(true);
+    m_actRectTool->setShortcut(QKeySequence(Qt::Key_R));
+    m_actRectTool->setToolTip(CSM_TR("Draw a rectangle on the sheet (R)"));
+
+    m_actLineTool = new QAction(
+        actionIcon(QStringLiteral("line"), QStringLiteral("draw-line-2"),
+                   QStyle::SP_FileDialogListView),
+        CSM_TR("Line"), this);
+    m_actLineTool->setCheckable(true);
+    m_actLineTool->setShortcut(QKeySequence(Qt::Key_L));
+    m_actLineTool->setToolTip(CSM_TR("Draw a straight line on the sheet (L)"));
+
+    m_actCircleTool = new QAction(
+        actionIcon(QStringLiteral("circle"), QStringLiteral("draw-circle"),
+                   QStyle::SP_FileDialogListView),
+        CSM_TR("Circle"), this);
+    m_actCircleTool->setCheckable(true);
+    m_actCircleTool->setShortcut(QKeySequence(Qt::Key_C));
+    m_actCircleTool->setToolTip(CSM_TR("Draw a circle on the sheet (C)"));
+
     auto* toolGroup = new QActionGroup(this);
     toolGroup->addAction(m_actSelectTool);
     toolGroup->addAction(m_actWireTool);
+    toolGroup->addAction(m_actRectTool);
+    toolGroup->addAction(m_actLineTool);
+    toolGroup->addAction(m_actCircleTool);
 
     m_actCheckUpdates = new QAction(
         actionIcon(QStringLiteral("update"), QStringLiteral("system-software-update"), QStyle::SP_BrowserReload),
@@ -1115,6 +1159,13 @@ void MainWindow::createActions()
             [this] { m_view->setTool(SchematicView::Tool::Select); });
     connect(m_actWireTool, &QAction::triggered, this,
             [this] { m_view->setTool(SchematicView::Tool::Wire); });
+    connect(m_actTextBox, &QAction::triggered, this, &MainWindow::insertTextBox);
+    connect(m_actRectTool, &QAction::triggered, this,
+            [this] { m_view->setTool(SchematicView::Tool::Rect); });
+    connect(m_actLineTool, &QAction::triggered, this,
+            [this] { m_view->setTool(SchematicView::Tool::Line); });
+    connect(m_actCircleTool, &QAction::triggered, this,
+            [this] { m_view->setTool(SchematicView::Tool::Circle); });
 
     connect(m_actCheckUpdates, &QAction::triggered, this, [this] { checkForUpdates(true); });
     connect(m_actGuide, &QAction::triggered, this, &MainWindow::showQuickGuide);
@@ -1136,6 +1187,13 @@ void MainWindow::createActions()
             return;
         if (m_view->tool() == SchematicView::Tool::Wire) {
             m_view->cancelWire();
+            m_view->setTool(SchematicView::Tool::Select);
+            return;
+        }
+        if (m_view->tool() == SchematicView::Tool::Rect
+            || m_view->tool() == SchematicView::Tool::Line
+            || m_view->tool() == SchematicView::Tool::Circle) {
+            m_view->cancelShape();
             m_view->setTool(SchematicView::Tool::Select);
             return;
         }
@@ -1413,6 +1471,11 @@ void MainWindow::createMenus()
         arrangeMenu->addAction(action);
 
     editMenu->addSeparator();
+    editMenu->addAction(m_actTextBox);
+    editMenu->addAction(m_actRectTool);
+    editMenu->addAction(m_actLineTool);
+    editMenu->addAction(m_actCircleTool);
+    editMenu->addSeparator();
     editMenu->addAction(m_actSelectAll);
     editMenu->addSeparator();
     editMenu->addAction(m_actSnapWires);
@@ -1550,6 +1613,9 @@ void MainWindow::createToolBar()
 {
     QToolBar* bar = addToolBar(CSM_TR("Main toolbar"));
     bar->setMovable(false);
+    // 工具栏自身的布局边距（样式给的 6 px）会把两行之间撑得很开，压成 0
+    if (bar->layout())
+        bar->layout()->setContentsMargins(0, 0, 0, 0);
     bar->setIconSize(QSize(22, 22));
     bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
 
@@ -1568,6 +1634,31 @@ void MainWindow::createToolBar()
     bar->addSeparator();
     bar->addAction(m_actZoomFit);
     bar->addAction(m_actZoomFitPage);
+
+    // 第二行：画在图纸上的标注（矩形框 / 直线 / 圆形 / 文本框）。
+    // 它们和「连线」不是一类东西（不进网表），单独一行免得和工具混在一起
+    // addToolBarBreak() 才会换行：不加的话新工具栏会接在同一行右侧
+    addToolBarBreak();
+    QToolBar* annotate = addToolBar(CSM_TR("Annotation toolbar"));
+    annotate->setMovable(false);
+    if (annotate->layout())
+        annotate->layout()->setContentsMargins(0, 0, 0, 0);
+    annotate->setIconSize(QSize(22, 22));
+    annotate->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    annotate->addAction(m_actRectTool);
+    annotate->addAction(m_actLineTool);
+    annotate->addAction(m_actCircleTool);
+    annotate->addAction(m_actTextBox);
+}
+
+void MainWindow::insertTextBox()
+{
+    if (!m_view)
+        return;
+    // 不直接落一个在中心：进入放置状态，文本框跟着光标走，左键才放下
+    m_actTextBox->setChecked(false);
+    m_view->setTool(SchematicView::Tool::Text);
+    m_view->startTextPlacement();
 }
 
 void MainWindow::buildLibrary()
@@ -1938,7 +2029,19 @@ void MainWindow::onSelectionChanged()
             break;
         }
     }
-    m_props->setComponent(item);
+    // 选中单个图形标注时，属性面板显示它的外观（线宽 / 颜色 / 填充）
+    ShapeItem* shape = nullptr;
+    if (selected.size() == 1 && selected.first()->type() == ShapeItem::Type)
+        shape = static_cast<ShapeItem*>(selected.first());
+    TextItem* text = nullptr;
+    if (selected.size() == 1 && selected.first()->type() == TextItem::Type)
+        text = static_cast<TextItem*>(selected.first());
+    if (text)
+        m_props->setTextAnnotation(text);
+    else if (shape)
+        m_props->setAnnotation(shape);
+    else
+        m_props->setComponent(item);
     if (item && item->component().type == ComponentType::Multimeter) {
         if (meterReadoutAvailable()) {
             openMeterWindow(item);

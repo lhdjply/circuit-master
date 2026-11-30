@@ -268,6 +268,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Analysis: transient %1 / step %2</translation>
     </message>
     <message>
+        <source>Annotation toolbar</source>
+        <translation>Annotation toolbar</translation>
+    </message>
+    <message>
         <source>Appearance</source>
         <translation>Appearance</translation>
     </message>
@@ -418,6 +422,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Checksum verified. Installing, confirm in the authorization window…</translation>
     </message>
     <message>
+        <source>Circle</source>
+        <translation>Circle</translation>
+    </message>
+    <message>
+        <source>Circle: click to set the first corner, click again to finish, hold Shift for a perfect circle, right-click to cancel</source>
+        <translation>Circle: click to set the first corner, click again to finish, hold Shift for a perfect circle, right-click to cancel</translation>
+    </message>
+    <message>
         <source>Circuit Master</source>
         <translation>Circuit Master</translation>
     </message>
@@ -480,6 +492,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Color:</source>
         <translation>Color:</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Colour</translation>
     </message>
     <message>
         <source>Command</source>
@@ -670,6 +686,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Drag parts onto the canvas</translation>
     </message>
     <message>
+        <source>Draw a circle on the sheet (C)</source>
+        <translation>Draw a circle on the sheet (C)</translation>
+    </message>
+    <message>
+        <source>Draw a rectangle on the sheet (R)</source>
+        <translation>Draw a rectangle on the sheet (R)</translation>
+    </message>
+    <message>
+        <source>Draw a straight line on the sheet (L)</source>
+        <translation>Draw a straight line on the sheet (L)</translation>
+    </message>
+    <message>
         <source>Draw wire (W)</source>
         <translation>Draw wire (W)</translation>
     </message>
@@ -746,6 +774,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Fall time</translation>
     </message>
     <message>
+        <source>Fill</source>
+        <translation>Fill</translation>
+    </message>
+    <message>
+        <source>Fill colour</source>
+        <translation>Fill colour</translation>
+    </message>
+    <message>
+        <source>Filled</source>
+        <translation>Filled</translation>
+    </message>
+    <message>
         <source>Filter parts by category</source>
         <translation>Filter parts by category</translation>
     </message>
@@ -776,6 +816,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Follow System</source>
         <translation>Follow System</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Font</translation>
     </message>
     <message>
         <source>Forward drop Vf</source>
@@ -860,6 +904,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Input resistance (Ω)</translation>
     </message>
     <message>
+        <source>Insert a text box on the sheet (T)</source>
+        <translation>Insert a text box on the sheet (T)</translation>
+    </message>
+    <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
         <translation>Install did not finish (exit code %1). Installer kept at: %2%3</translation>
     </message>
@@ -906,6 +954,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Light</source>
         <translation>Light</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Line</translation>
+    </message>
+    <message>
+        <source>Line: click to set the start, click again to finish, hold Shift for horizontal or vertical, right-click to cancel</source>
+        <translation>Line: click to set the start, click again to finish, hold Shift for horizontal or vertical, right-click to cancel</translation>
     </message>
     <message>
         <source>Live Scope</source>
@@ -1296,6 +1352,10 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Place some parts and wire them up first.</translation>
     </message>
     <message>
+        <source>Point size (4 to 200)</source>
+        <translation>Point size (4 to 200)</translation>
+    </message>
+    <message>
         <source>Points</source>
         <translation>Points</translation>
     </message>
@@ -1446,6 +1506,14 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
     <message>
         <source>Recovered files discarded.</source>
         <translation>Recovered files discarded.</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <source>Rectangle: click to set the first corner, click again to finish, hold Shift for a square, right-click to cancel</source>
+        <translation>Rectangle: click to set the first corner, click again to finish, hold Shift for a square, right-click to cancel</translation>
     </message>
     <message>
         <source>Redo</source>
@@ -1614,6 +1682,10 @@ to edit its parameters</translation>
         <translation>Settings…</translation>
     </message>
     <message>
+        <source>Shape</source>
+        <translation>Shape</translation>
+    </message>
+    <message>
         <source>Shortcut</source>
         <translation>Shortcut</translation>
     </message>
@@ -1660,6 +1732,14 @@ to edit its parameters</translation>
     <message>
         <source>Singular linear system (tiny pivot at row %1)</source>
         <translation>Singular linear system (tiny pivot at row %1)</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Size must be between 4 and 200</source>
+        <translation>Size must be between 4 and 200</translation>
     </message>
     <message>
         <source>Slew rate (V/µs)</source>
@@ -1710,6 +1790,14 @@ to edit its parameters</translation>
         <translation>Stop the running live scope</translation>
     </message>
     <message>
+        <source>Stroke colour</source>
+        <translation>Stroke colour</translation>
+    </message>
+    <message>
+        <source>Stroke width, in canvas units (0.5 to 20)</source>
+        <translation>Stroke width, in canvas units (0.5 to 20)</translation>
+    </message>
+    <message>
         <source>Switch</source>
         <translation>Switch</translation>
     </message>
@@ -1728,6 +1816,26 @@ to edit its parameters</translation>
     <message>
         <source>TL431 reference</source>
         <translation>TL431 reference</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Text Box</source>
+        <translation>Text Box</translation>
+    </message>
+    <message>
+        <source>Text box</source>
+        <translation>Text box</translation>
+    </message>
+    <message>
+        <source>Text box: move the mouse to position it, left-click to place, right-click to cancel</source>
+        <translation>Text box: move the mouse to position it, left-click to place, right-click to cancel</translation>
+    </message>
+    <message>
+        <source>Text colour</source>
+        <translation>Text colour</translation>
     </message>
     <message>
         <source>That file is already open in a tab: %1</source>
@@ -2030,6 +2138,14 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>Waveform monitor (%1): Static Waveforms / Live Scope tabs (available while simulating)</source>
         <translation>Waveform monitor (%1): Static Waveforms / Live Scope tabs (available while simulating)</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Width must be between 0.5 and 20</source>
+        <translation>Width must be between 0.5 and 20</translation>
     </message>
     <message>
         <source>Windings</source>

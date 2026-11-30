@@ -1,5 +1,7 @@
 #include "core/Circuit.h"
 
+#include <algorithm>
+
 #include "core/Grid.h"
 #include "core/Language.h"
 
@@ -131,6 +133,8 @@ void Circuit::clear()
 {
     components.clear();
     wires.clear();
+    texts.clear();
+    shapes.clear();
 }
 
 const Component* Circuit::find(int id) const
@@ -384,12 +388,57 @@ QJsonObject Circuit::toJson() const
         wireArray.append(pointArray);
     }
 
+    // 文字标注：不是元件，单独一节
+    QJsonArray textArray;
+    for (const TextNote& note : texts) {
+        if (note.text.isEmpty())
+            continue;
+        QJsonObject o;
+        o.insert(QStringLiteral("text"), note.text);
+        o.insert(QStringLiteral("x"), note.pos.x());
+        o.insert(QStringLiteral("y"), note.pos.y());
+        if (!note.fontFamily.isEmpty())
+            o.insert(QStringLiteral("font"), note.fontFamily);
+        if (note.fontSize > 0.0)
+            o.insert(QStringLiteral("fontSize"), note.fontSize);
+        if (!note.color.isEmpty())
+            o.insert(QStringLiteral("color"), note.color);
+        textArray.append(o);
+    }
+
+    // 图形标注：矩形框 / 直线
+    QJsonArray shapeArray;
+    for (const ShapeNote& shape : shapes) {
+        QJsonObject o;
+        const char* kind = shape.kind == ShapeNote::Kind::Rect   ? "rect"
+                         : shape.kind == ShapeNote::Kind::Circle ? "circle"
+                                                                 : "line";
+        o.insert(QStringLiteral("kind"), QLatin1String(kind));
+        o.insert(QStringLiteral("x1"), shape.start.x());
+        o.insert(QStringLiteral("y1"), shape.start.y());
+        o.insert(QStringLiteral("x2"), shape.end.x());
+        o.insert(QStringLiteral("y2"), shape.end.y());
+        o.insert(QStringLiteral("penWidth"), shape.penWidth);
+        if (!shape.stroke.isEmpty())
+            o.insert(QStringLiteral("stroke"), shape.stroke);
+        if (shape.filled) {
+            o.insert(QStringLiteral("filled"), true);
+            if (!shape.fill.isEmpty())
+                o.insert(QStringLiteral("fill"), shape.fill);
+        }
+        shapeArray.append(o);
+    }
+
     QJsonObject root;
     root.insert(QStringLiteral("format"), QStringLiteral("circuit-master"));
     // 版本 2 起 amplitude 存有效值（RMS）；版本 1 存的是峰值
     root.insert(QStringLiteral("version"), 2);
     root.insert(QStringLiteral("components"), compArray);
     root.insert(QStringLiteral("wires"), wireArray);
+    if (!textArray.isEmpty())
+        root.insert(QStringLiteral("texts"), textArray);
+    if (!shapeArray.isEmpty())
+        root.insert(QStringLiteral("shapes"), shapeArray);
     return root;
 }
 
@@ -532,6 +581,44 @@ Circuit Circuit::fromJson(const QJsonObject& obj, QString* error, QStringList* w
         }
         if (w.points.size() >= 2)
             circuit.wires.append(w);
+    }
+
+    // 文字标注（老文件没有这一节，留空即可）
+    const QJsonArray textArray = obj.value(QStringLiteral("texts")).toArray();
+    for (const QJsonValue& v : textArray) {
+        const QJsonObject o = v.toObject();
+        TextNote note;
+        note.text = o.value(QStringLiteral("text")).toString();
+        note.pos = QPointF(o.value(QStringLiteral("x")).toDouble(),
+                           o.value(QStringLiteral("y")).toDouble());
+        note.fontFamily = o.value(QStringLiteral("font")).toString();
+        const double size = o.value(QStringLiteral("fontSize")).toDouble(0.0);
+        note.fontSize = std::isfinite(size) ? std::clamp(size, 0.0, 200.0) : 0.0;
+        note.color = o.value(QStringLiteral("color")).toString();
+        if (!note.text.isEmpty())
+            circuit.texts.append(note);
+    }
+
+    const QJsonArray shapeArray = obj.value(QStringLiteral("shapes")).toArray();
+    for (const QJsonValue& v : shapeArray) {
+        const QJsonObject o = v.toObject();
+        ShapeNote shape;
+        const QString kind = o.value(QStringLiteral("kind")).toString();
+        shape.kind = kind == QLatin1String("line")   ? ShapeNote::Kind::Line
+                   : kind == QLatin1String("circle") ? ShapeNote::Kind::Circle
+                                                     : ShapeNote::Kind::Rect;
+        shape.start = QPointF(o.value(QStringLiteral("x1")).toDouble(),
+                              o.value(QStringLiteral("y1")).toDouble());
+        shape.end = QPointF(o.value(QStringLiteral("x2")).toDouble(),
+                            o.value(QStringLiteral("y2")).toDouble());
+        // 线宽：非有限值退回默认，再夹到 0.5~20
+        const double pen = o.value(QStringLiteral("penWidth")).toDouble(2.0);
+        shape.penWidth = std::isfinite(pen) ? std::clamp(pen, 0.5, 20.0) : 2.0;
+        shape.stroke = o.value(QStringLiteral("stroke")).toString();
+        shape.filled = o.value(QStringLiteral("filled")).toBool(false);
+        shape.fill = o.value(QStringLiteral("fill")).toString();
+        if (shape.start != shape.end)
+            circuit.shapes.append(shape);
     }
 
     return circuit;

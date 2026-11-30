@@ -284,8 +284,27 @@ QLineEdit:focus {
 QLineEdit:disabled {
     color: %4;
 }
+/* 工具栏：两行用同一块纯色底，不要渐变、也不要行间那条线 —— 默认样式给每条
+   工具栏画一段竖直渐变，两行并排时中间会出现一道浅色接缝 */
+QToolBar {
+    background: %5;
+    border: none;
+    padding: 0px 6px;
+    spacing: 2px;
+}
+/* 按钮自己上下各留 2 px 就够：默认样式的内边距叠在工具栏的内边距上，
+   两行并排时中间的空白会显得很宽 */
+QToolBar QToolButton {
+    padding: 2px 6px;
+    margin: 0px;
+}
+QToolBar::separator {
+    width: 1px;
+    margin: 6px 6px;
+    background: %1;
+}
 )").arg(border().name(), palette.color(QPalette::Base).name(), accent().name(),
-        disabledInk.name()));
+        disabledInk.name(), surface().name()));
 
     // 光设 QApplication 的调色板不够：已经 polish 过的菜单栏 / 工具栏 / 标签栏
     // 不会自动重新取色，运行中切主题时它们会保持旧颜色（实测：深色启动正常，

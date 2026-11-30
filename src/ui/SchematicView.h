@@ -3,21 +3,25 @@
 #include "core/Component.h"
 
 #include <QGraphicsView>
+
+class QMenu;
 #include <QPointF>
 #include <QVector>
 
 class QGraphicsPathItem;
+class QGraphicsTextItem;
 
 namespace csm {
 
 class SchematicScene;
 class ComponentItem;
+class ShapeItem;
 
 /// 原理图视图：工具切换、连线交互、缩放与平移。
 class SchematicView : public QGraphicsView {
     Q_OBJECT
 public:
-    enum class Tool { Select, Wire };
+    enum class Tool { Select, Wire, Rect, Line, Circle, Text };
 
     explicit SchematicView(SchematicScene* scene, QWidget* parent = nullptr);
 
@@ -33,9 +37,22 @@ public:
     void zoomFit();
     /// 适应图纸：把整张纸（页面设置里的纸张）铺满视图
     void zoomFitPage();
+    /// 拼出右键菜单（不弹出）。抽出来是为了能测：菜单里该有哪些项，
+    /// 靠模态 exec 是测不到的
+    QMenu* buildContextMenu(const QPoint& pos);
     void rotateSelection();
     void deleteSelection();
     void cancelWire();
+    /// 放弃正在画的矩形 / 直线（预览图元一并删掉）
+    void cancelShape();
+    /// 当前是不是在画标注（矩形框 / 直线 / 圆形）
+    bool isShapeTool() const;
+    /// 进入「放置文本框」状态：一个半透明的文本框跟着光标走，左键落下
+    void startTextPlacement();
+    /// 收起随光标走的文本框
+    void cancelTextPlacement();
+    /// pos（控件坐标）下面有没有元件
+    ComponentItem* componentAt(const QPoint& pos) const;
 
 signals:
     void scenePositionChanged(const QPointF& pos);
@@ -84,6 +101,17 @@ private:
     /// 当前被按住的那个按钮开关（松开时用来还原）；同时只会有一个
     ComponentItem* m_pressedButton = nullptr;
 
+    /// 正在画的矩形 / 直线：起点 + 预览图元（松开鼠标才真正落进场景）
+    /// 这一次右键已经被工具消费掉了（取消画标注 / 结束连线），
+    /// 随后到达的 contextMenuEvent 不要再弹菜单
+    bool m_suppressContextMenu = false;
+    QPointF m_shapeStart;
+    ShapeItem* m_shapePreview = nullptr;
+    /// 跟着光标走的文本框预览（左键落下才真正创建）。
+    /// 用普通的 QGraphicsTextItem 而不是 TextItem —— 后者算「图纸上的标注」，
+    /// 预览不该出现在 toCircuit() / 存盘 / 选中计数里。
+    QGraphicsTextItem* m_textPreview = nullptr;
+    QPointF m_lastCursorScenePos;
     QVector<QPointF> m_wirePoints;
     /// 已经落下的那几段：实线（点了左键就该看到确定的线）
     QGraphicsPathItem* m_wirePlaced = nullptr;

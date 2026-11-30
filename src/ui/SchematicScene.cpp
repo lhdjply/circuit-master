@@ -2,7 +2,10 @@
 #include "core/Grid.h"
 
 #include "ui/ComponentItem.h"
+#include "ui/AnnotationItem.h"
 #include "ui/Symbols.h"
+
+#include <QTextDocument>
 #include "ui/WireItem.h"
 
 #include <QGraphicsItem>
@@ -89,6 +92,11 @@ void SchematicScene::load(const Circuit& circuit)
         if (wire.points.size() >= 2)
             addWire(wire.points);
     }
+    for (const TextNote& note : circuit.texts)
+        addText(note);
+    for (const ShapeNote& shape : circuit.shapes)
+        addShape(shape);
+
     // 载入的工程里可能已经有测量探针：导线是在元件之后才加进来的，
     // 这里必须重算一次，否则它们会一直显示「没贴在导线上」
     updateProbeAttachments();
@@ -115,6 +123,20 @@ Circuit SchematicScene::toCircuit() const
         if (w.points.size() >= 2)
             circuit.wires.append(w);
     }
+
+    for (TextItem* item : textItems()) {
+        TextNote note;
+        note.text = item->toPlainText();
+        note.pos = item->pos();
+        note.fontFamily = item->font().family();
+        note.fontSize = item->font().pointSizeF();
+        note.color = item->defaultTextColor().name();
+        if (!note.text.isEmpty())
+            circuit.texts.append(note);
+    }
+
+    for (ShapeItem* item : shapeItems())
+        circuit.shapes.append(item->note());
     return circuit;
 }
 
@@ -485,6 +507,90 @@ ComponentItem* SchematicScene::placeComponent(ComponentType type, const QPointF&
     return item;
 }
 
+TextItem* SchematicScene::addText(const QPointF& pos, const QString& text)
+{
+    auto* item = new TextItem(text.isEmpty() ? CSM_TR("Text") : text);
+    item->setPos(snap(pos));
+    connect(item->document(), &QTextDocument::contentsChanged, this, [this, item] {
+        emit circuitChanged();
+        Q_UNUSED(item);
+    });
+    // 拖动结束 / 编辑结束各记一次历史
+    connect(item, &TextItem::editingFinished, this, [this] { commitEdit(); });
+    connect(item, &TextItem::moved, this, [this] { commitEdit(); });
+    addItem(item);
+    refresh();
+    emit circuitChanged();
+    return item;
+}
+
+ShapeItem* SchematicScene::addShape(const ShapeNote& note)
+{
+    ShapeItem* item = addShape(note.kind, note.start, note.end);
+    if (item)
+        item->applyStyle(note.penWidth, note.stroke, note.filled, note.fill);
+    return item;
+}
+
+ShapeItem* SchematicScene::addShape(ShapeNote::Kind kind, const QPointF& start,
+                                    const QPointF& end)
+{
+    const QPointF a = snap(start);
+    const QPointF b = snap(end);
+    if (a == b)
+        return nullptr;
+    auto* item = new ShapeItem(kind, a, b);
+    // 拖角改大小：过程中标脏，松手记一次历史
+    connect(item, &ShapeItem::changed, this, [this] {
+        emit circuitChanged();
+    });
+    connect(item, &ShapeItem::resizeFinished, this, [this] { commitEdit(); });
+    addItem(item);
+    refresh();
+    emit circuitChanged();
+    return item;
+}
+
+QVector<ShapeItem*> SchematicScene::shapeItems() const
+{
+    QVector<ShapeItem*> out;
+    for (QGraphicsItem* item : items()) {
+        if (item->type() == ShapeItem::Type)
+            out.append(static_cast<ShapeItem*>(item));
+    }
+    std::sort(out.begin(), out.end(), [](ShapeItem* a, ShapeItem* b) {
+        if (!qFuzzyCompare(a->note().start.y(), b->note().start.y()))
+            return a->note().start.y() < b->note().start.y();
+        return a->note().start.x() < b->note().start.x();
+    });
+    return out;
+}
+
+TextItem* SchematicScene::addText(const TextNote& note)
+{
+    TextItem* item = addText(note.pos, note.text);
+    if (item)
+        item->applyStyle(note.fontFamily, note.fontSize, note.color);
+    return item;
+}
+
+QVector<TextItem*> SchematicScene::textItems() const
+{
+    QVector<TextItem*> out;
+    for (QGraphicsItem* item : items()) {
+        if (item->type() == TextItem::Type)
+            out.append(static_cast<TextItem*>(item));
+    }
+    // 按位置排序，别用 items() 的 z 序：那个顺序存盘后会变，日志和存盘内容
+    // 每次都不一样，diff 也跟着乱
+    std::sort(out.begin(), out.end(), [](TextItem* a, TextItem* b) {
+        if (!qFuzzyCompare(a->pos().y(), b->pos().y()))
+            return a->pos().y() < b->pos().y();
+        return a->pos().x() < b->pos().x();
+    });
+    return out;
+}
+
 WireItem* SchematicScene::addWire(const QVector<QPointF>& points)
 {
     if (points.size() < 2)
@@ -622,7 +728,8 @@ void SchematicScene::deleteSelection()
     if (selected.isEmpty())
         return;
     for (QGraphicsItem* item : selected) {
-        if (item->type() != ComponentItem::Type && item->type() != WireItem::Type)
+        if (item->type() != ComponentItem::Type && item->type() != WireItem::Type
+            && item->type() != TextItem::Type && item->type() != ShapeItem::Type)
             continue;
         removeItem(item);
         delete item;
@@ -636,9 +743,19 @@ void SchematicScene::copySelection()
 {
     m_clipboardComponents.clear();
     m_clipboardWires.clear();
+    m_clipboardTexts.clear();
+    m_clipboardShapes.clear();
 
     for (QGraphicsItem* item : selectedItems()) {
-        if (item->type() == ComponentItem::Type) {
+        if (item->type() == ShapeItem::Type) {
+            m_clipboardShapes.append(static_cast<ShapeItem*>(item)->note());
+        } else if (item->type() == TextItem::Type) {
+            TextNote note;
+            note.text = static_cast<TextItem*>(item)->toPlainText();
+            note.pos = item->pos();
+            if (!note.text.isEmpty())
+                m_clipboardTexts.append(note);
+        } else if (item->type() == ComponentItem::Type) {
             m_clipboardComponents.append(static_cast<ComponentItem*>(item)->component());
         } else if (item->type() == WireItem::Type) {
             Wire wire;
@@ -651,7 +768,8 @@ void SchematicScene::copySelection()
 
 bool SchematicScene::hasClipboard() const
 {
-    return !m_clipboardComponents.isEmpty() || !m_clipboardWires.isEmpty();
+    return !m_clipboardComponents.isEmpty() || !m_clipboardWires.isEmpty()
+        || !m_clipboardTexts.isEmpty() || !m_clipboardShapes.isEmpty();
 }
 
 void SchematicScene::cutSelection()
@@ -686,6 +804,16 @@ void SchematicScene::pasteClipboard()
                 first = false;
             }
         }
+        for (const TextNote& note : m_clipboardTexts) {
+            const QRectF box(note.pos, QSizeF(60.0, 20.0));
+            bounds = first ? box : bounds.united(box);
+            first = false;
+        }
+        for (const ShapeNote& shape : m_clipboardShapes) {
+            const QRectF box = QRectF(shape.start, shape.end).normalized();
+            bounds = first ? box : bounds.united(box);
+            first = false;
+        }
         if (!first) {
             // 让粘贴内容的中心落在鼠标处，单个元件就是元件本身对准光标。
             // 偏移量必须是 10 px 的整数倍：元件位置会被 snap 到网格，而导线的点
@@ -711,6 +839,23 @@ void SchematicScene::pasteClipboard()
         for (QPointF& point : wire.points)
             point += offset;
         WireItem* item = addWire(wire.points);
+        if (item)
+            item->setSelected(true);
+    }
+
+    for (const TextNote& note : m_clipboardTexts) {
+        TextNote moved = note;
+        moved.pos += offset;
+        TextItem* item = addText(moved);
+        if (item)
+            item->setSelected(true);
+    }
+
+    for (const ShapeNote& shape : m_clipboardShapes) {
+        ShapeNote moved = shape;
+        moved.start += offset;
+        moved.end += offset;
+        ShapeItem* item = addShape(moved);
         if (item)
             item->setSelected(true);
     }
