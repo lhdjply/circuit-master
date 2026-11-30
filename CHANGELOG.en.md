@@ -6,107 +6,51 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v0.8.0] - 2026-11-30
+
+This release lets you draw on the sheet: text boxes, rectangles, lines and circles, each
+with its own styling. The toolbar also gained a second row.
+
+### Added
+
+- **Sheet annotations**: text box (T), rectangle (R), line (L) and circle (C), on the second
+  toolbar row and in the Edit menu. A text box follows the cursor and drops on left-click;
+  the others take two clicks, and holding Shift gives a square, a perfect circle or a
+  horizontal/vertical line. Drag a corner to resize; align, distribute, copy and paste them;
+  they are saved with the file. They are not parts — no pins, not in the netlist.
+- **Annotation styling**: stroke width and colour; rectangles and circles can be filled;
+  text boxes take a font, size and colour.
+- **A colour picker drawn by the app**: saturation/value board with a hue bar, preset
+  swatches and a hex field, matching the rest of the window chrome.
+- **Two toolbar rows**: files, undo, select/wire, run and zoom on the first; annotation
+  tools on the second.
 
 ### Changed
 
-- **No unit tests when packaging for loong64 or riscv64**: those architectures are normally
-  built under QEMU emulation, where the window-and-screenshot tests take far too long. They
-  now only verify that the package compiles, leaving testing to native amd64 / arm64 builds.
-  `DEB_BUILD_OPTIONS=nocheck` is honoured too.
-- **Several windows have a fixed size now**: Settings, the colour picker, Print, Page Setup
-  and the Waveform Monitor no longer resize — their layouts are fixed, so resizing only added
-  blank space (or scroll bars).
-- **The colour picker is drawn by the app**: clicking a colour no longer opens Qt's
-  QColorDialog (system title bar, default buttons); it opens one of ours — a picking board
-  (saturation/value square plus hue bar) above rows of preset swatches and a hex field, with
-  the same title bar and buttons as the rest of the UI.
-- **The toolbar has two rows with one continuous background**: files / undo / select /
-  wire / run / zoom on the first, the sheet annotations (rectangle, line, circle, text box)
-  on the second. Both rows share a flat background with no divider between them — the
-  default style paints a vertical gradient per toolbar, which left a pale seam where the
-  two rows meet.
-- **Rectangles, lines and circles**: the second toolbar row and the Edit menu gained
-  "Rectangle" (R), "Line" (L) and "Circle" (C). Two clicks draw one — the first sets the
-  corner, the second confirms, like the wire tool. Hold Shift to constrain: a rectangle
-  becomes a square, a circle a perfect circle, and a line horizontal or vertical. Once
-  drawn, selecting one shows a small square at each corner — drag them to resize (dragging
-  the body still moves it). Selecting one also opens its appearance in the property panel:
-  stroke width and colour, and for rectangles and circles whether to fill and with what. All three are annotations rather than
-  wires: not in the netlist, not simulated, just shapes on the sheet. They can be selected,
-  dragged (snapped to the grid), copied, pasted and saved with the file. The tool stays
-  active for the next shape; right-click or Esc cancels and returns to Select.
-- **Text boxes**: the toolbar and the Edit menu gained "Text Box" (T). Picking the tool
-  makes a text box follow the cursor; left-click places it (and you can type straight away).
-  Double-click it any time to edit; selecting one opens font, size and text colour in the
-  property panel.
-  It is not a part — no pins, not in the netlist — just text on the sheet that can be
-  dragged (snapped to the grid), copied, pasted and saved with the file. While editing,
-  Enter confirms, Alt+Enter wraps and Esc finishes.
-- **The IGBT and MOSFET symbols were redrawn**: the IGBT used to reuse the MOSFET drawing
-  (three channel segments plus an arrow) with a small diode tacked on, and the MOSFET had no
-  body diode at all. Both now follow the usual conventions — the IGBT with a gate bar and
-  channel bar, collector and emitter running diagonally to a vertical line on the right
-  (arrow pointing at the emitter) and its body diode in series on that line; the MOSFET with
-  three separate channel segments, drain and source leaving the outer segments, the body tied
-  to the source and a separate body diode on the right (pointing up for N-channel, down for
-  P-channel). Both hit areas were widened so clicking the diode selects the part.
-- **The property panel no longer has a "Rotation (°)" field**: it accepted any angle, but
-  schematics are drawn in 90° steps and a stray value left parts sitting at odd angles.
-  Rotation stays on the space bar and the context menu, 90° at a time.
-- **Wires are drawn with right angles only, and the corner stays where it settled**:
-  dragging diagonally no longer produces a slanted segment — an elbow is inserted so the run
-  becomes one horizontal plus one vertical step. Once the corner is chosen it is kept: drag
-  down and then right and it stays bottom-left; drag right and then down and it stays
-  top-right. The choice is only reconsidered when the cursor lines up with the last point
-  (one leg shrinks to zero) — retreat into a vertical line and then go right again and the
-  corner is bottom-left once more. Both elbow coordinates come from the two endpoints, so it
-  still lands on the grid or the pin, and the preview shows exactly what will be committed.
-  Once you click, the segments you have committed turn **solid** and only the rubber band from
-  the last point to the cursor stays dashed, so it is obvious what is fixed and what is not.
-- **Right-click while wiring depends on how far the wire got**: with no points placed it
-  returns to the select tool; with only the start point it drops that point and stays in
-  wire mode; with at least one segment drawn it keeps the wire and starts a fresh,
-  unconnected one, still in wire mode. Only the next right-click (nothing in progress)
-  returns to select. Right-dragging the canvas still pans — only a click counts as
-  finishing.
+- **Wires only run at right angles and the corner stays put**: dragging diagonally still
+  produces orthogonal wire, with the committed part solid and the rubber band dashed.
+- **Right-click while wiring follows the stage**: back to Select when nothing is drawn,
+  clears the start point, or keeps the finished segment and starts a new one.
+- **IGBT and MOSFET symbols redrawn** in the usual style, both with a body diode.
+- **The rotation field is gone from the property panel**: rotate with Space or the context
+  menu, in 90° steps.
+- **Several windows have a fixed size**: Settings, the colour picker, Print, Page Setup and
+  the Waveform Monitor no longer resize.
+- **No unit tests when packaging for loong64 or riscv64**: those builds run under QEMU,
+  where the tests are too slow; testing stays on amd64 / arm64.
 
 ### Fixed
 
-- **Blank sheets and sheets with only text or shapes could not be opened**: the loader
-  treated "no parts" as an empty file, so a blank sheet or one holding just notes and boxes
-  was rejected as damaged. Content size is no longer used as the test — starting a file and
-  drawing on it days later is normal use.
-- **The context menu offered canvas-only items on annotations**: "Add junction here" and
-  "Page Setup" only make sense on empty canvas; they no longer appear when right-clicking a
-  rectangle, circle, line or text box.
-- **Annotations and text boxes could not be aligned**: align/distribute used to look at
-  parts only. Components, shapes and text boxes now all count (wires follow their parts and
-  stay out of it).
-- **Check boxes were invisible in dark mode**: boxes like "polarized" on the property panel
-  blended into the dark background. They now draw their own frame (bordered with the muted
-  text colour) and tick (accent fill plus a white check), legible in both themes.
-- **Switching between light and dark changed the toolbar row spacing until a restart**:
-  re-applying the stylesheet reset each toolbar's layout margins back to 6 px, so the two
-  rows grew from 31 px to 43 px with a gap in between. The margins are now zeroed again
-  after every theme change.
-- **The context menu had no "Copy"**: cut and copy only appeared when right-clicking a
-  *part* — on a wire, a text box or empty canvas there was nothing, even with a selection.
-  Any selection now offers Cut / Copy / Delete, and Paste is always there (greyed out when
-  the clipboard is empty).
-- **A frame edge went missing in the print preview**: the frame was 0.53 mm wide, which is
-  less than a pixel once the preview scales the page down to the window, so a whole edge
-  could be dropped (the print itself was fine). The line is now 0.79 mm — still thin on
-  paper, and all four edges survive the preview.
-- **1:1 printing hugged the corner when the sheet was smaller than the paper**: an A4 sheet
-  printed 1:1 on A3 landed in the top-left of the printable area and left the other half of
-  the page empty. A single page that fits is now centred.
-- **The grid ran outside the frame**: the sheet has a double frame inset 5 mm and 10 mm
-  (so 1:1 printing cannot clip it), but the grid still covered the whole sheet — the margin
-  between the frame and the paper edge was full of squares, as if the paper had not been
-  trimmed. The grid now stops at the inner frame and the margin is left clean, and it
-  starts from the first line inside the area (it used to floor, which left one stray line
-  in the margin).
+- **Blank sheets and sheets holding only text or shapes could not be opened**: "no parts"
+  was used as the test for an empty file. Content size is no longer the criterion.
+- **Check boxes were invisible in dark mode** — legible in both themes now.
+- **Toolbar row spacing changed after switching light/dark** until a restart.
+- **The context menu had no Copy when a wire or annotation was selected**, and offered
+  canvas-only items such as "Add junction here" when right-clicking an annotation.
+- **Annotations and text boxes could not take part in align/distribute**.
+- **Printing**: the grid ran outside the frame; a sheet smaller than the paper sat in the
+  top-left corner at 1:1 instead of being centred; the frame could lose an edge in preview.
+
 
 ## [v0.7.0] - 2026-11-28
 
