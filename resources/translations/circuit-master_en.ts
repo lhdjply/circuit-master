@@ -868,6 +868,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Ground type</translation>
     </message>
     <message>
+        <source>Hex</source>
+        <translation>Hex</translation>
+    </message>
+    <message>
         <source>High level (V)</source>
         <translation>High level (V)</translation>
     </message>

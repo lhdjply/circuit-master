@@ -10,6 +10,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **The colour picker is drawn by the app**: clicking a colour no longer opens Qt's
+  QColorDialog (system title bar, default buttons); it opens one of ours — a picking board
+  (saturation/value square plus hue bar) above rows of preset swatches and a hex field, with
+  the same title bar and buttons as the rest of the UI.
 - **The toolbar has two rows with one continuous background**: files / undo / select /
   wire / run / zoom on the first, the sheet annotations (rectangle, line, circle, text box)
   on the second. Both rows share a flat background with no divider between them — the

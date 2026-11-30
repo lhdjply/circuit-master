@@ -8,7 +8,7 @@
 #include "ui/ComponentItem.h"
 
 #include <QCheckBox>
-#include <QColorDialog>
+#include "ui/ColorDialog.h"
 #include <QFontComboBox>
 #include <QPushButton>
 #include <QComboBox>
@@ -412,8 +412,8 @@ void PropertyPanel::buildUi()
     connect(m_textColor, &QPushButton::clicked, this, [this] {
         if (!m_text)
             return;
-        const QColor picked = QColorDialog::getColor(m_text->defaultTextColor(), this,
-                                                     CSM_TR("Text colour"));
+        const QColor picked = ColorDialog::pick(m_text->defaultTextColor(),
+                                                CSM_TR("Text colour"), this);
         if (!picked.isValid())
             return;
         m_text->applyStyle(m_text->font().family(), m_text->font().pointSizeF(), picked.name());
@@ -428,7 +428,7 @@ void PropertyPanel::buildUi()
             return;
         const ShapeNote note = m_annot->note();
         const QColor initial(note.stroke.isEmpty() ? Theme::symbol().name() : note.stroke);
-        const QColor picked = QColorDialog::getColor(initial, this, CSM_TR("Stroke colour"));
+        const QColor picked = ColorDialog::pick(initial, CSM_TR("Stroke colour"), this);
         if (!picked.isValid())
             return;
         m_annot->applyStyle(note.penWidth, picked.name(), note.filled, note.fill);
@@ -448,7 +448,7 @@ void PropertyPanel::buildUi()
             return;
         const ShapeNote note = m_annot->note();
         const QColor initial(note.fill.isEmpty() ? QStringLiteral("#dbeafe") : note.fill);
-        const QColor picked = QColorDialog::getColor(initial, this, CSM_TR("Fill colour"));
+        const QColor picked = ColorDialog::pick(initial, CSM_TR("Fill colour"), this);
         if (!picked.isValid())
             return;
         m_annot->applyStyle(note.penWidth, note.stroke, note.filled, picked.name());

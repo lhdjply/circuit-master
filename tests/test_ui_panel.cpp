@@ -10,6 +10,7 @@
 #include "ui/SettingsDialog.h"
 #include "ui/Theme.h"
 #include "ui/MultimeterWindow.h"
+#include "ui/ColorDialog.h"
 #include "ui/PropertyPanel.h"
 #include "ui/SchematicScene.h"
 #include "ui/SchematicView.h"
@@ -73,6 +74,7 @@ private slots:
     void propertyPanelPlaceholderIsCentred();
     void valueWithUnits();
     void rotationMovesPins();
+    void colorDialogOffersSwatchesAndHex();
     void transformerHasFourPinsAndPanel();
     void transformerWindingKindSwitchable();
     void transformerPanelFitsTheDock();
@@ -302,6 +304,68 @@ void UiPanelTest::rotationMovesPins()
 
     setAngle(0);
     QCOMPARE(item->component().rotation, 0);
+}
+
+
+void UiPanelTest::colorDialogOffersSwatchesAndHex()
+{
+    // 取色对话框是自绘的：没有系统标题栏，按钮和程序其它窗口一致；
+    // 色板 + 十六进制输入都能改颜色
+    ColorDialog dialog(QColor(QStringLiteral("#dc2626")), QStringLiteral("描边颜色"));
+    dialog.show();
+    settle();
+
+    // 数一下预设色块（按 objectName 认，不依赖尺寸）
+    int swatches = 0;
+    for (QPushButton* button : dialog.findChildren<QPushButton*>())
+        if (button->objectName() == QStringLiteral("swatch"))
+            ++swatches;
+    QVERIFY2(swatches >= 20, qPrintable(QStringLiteral("色块只有 %1 个").arg(swatches)));
+
+    // 点第一个色块（黑）→ 颜色变了
+    for (QPushButton* button : dialog.findChildren<QPushButton*>()) {
+        if (button->objectName() != QStringLiteral("swatch"))
+            continue;
+        if (button->toolTip() == QStringLiteral("#000000")) {
+            button->click();
+            break;
+        }
+    }
+    settle();
+    QCOMPARE(dialog.color().name(), QStringLiteral("#000000"));
+
+    // 十六进制输入同样能改
+    QLineEdit* hex = nullptr;
+    for (QLineEdit* edit : dialog.findChildren<QLineEdit*>())
+        if (edit->maxLength() == 7)
+            hex = edit;
+    QVERIFY2(hex, "应当有十六进制输入框");
+    hex->setText(QStringLiteral("#2563eb"));
+    emit hex->textEdited(QStringLiteral("#2563eb"));
+    settle();
+    QCOMPARE(dialog.color().name(), QStringLiteral("#2563eb"));
+
+    // 取色板：点方块中间 → 颜色跟着变，且色相不变
+    ColorBoard* board = nullptr;
+    for (ColorBoard* candidate : dialog.findChildren<ColorBoard*>())
+        board = candidate;
+    QVERIFY2(board, "取色板应当存在");
+    const int hueBefore = dialog.color().hsvHue();
+    QMouseEvent press(QEvent::MouseButtonPress, QPoint(90, 70), QPoint(90, 70),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(board, &press);
+    settle();
+    QVERIFY2(dialog.color().name() != QStringLiteral("#2563eb"), "点方块之后颜色应当变了");
+    QCOMPARE(dialog.color().hsvHue(), hueBefore);
+
+    // 点色相条下半部分 → 色相变大
+    const int barX = board->width() - 12;
+    QMouseEvent barPress(QEvent::MouseButtonPress, QPoint(barX, board->height() - 12),
+                         QPoint(barX, board->height() - 12), Qt::LeftButton,
+                         Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(board, &barPress);
+    settle();
+    QVERIFY2(dialog.color().hsvHue() != hueBefore, "点色相条之后色相应当变了");
 }
 
 void UiPanelTest::transformerHasFourPinsAndPanel()

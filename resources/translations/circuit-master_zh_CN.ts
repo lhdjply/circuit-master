@@ -870,6 +870,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>接地种类</translation>
     </message>
     <message>
+        <source>Hex</source>
+        <translation>十六进制</translation>
+    </message>
+    <message>
         <source>High level (V)</source>
         <translation>高电平 (V)</translation>
     </message>
