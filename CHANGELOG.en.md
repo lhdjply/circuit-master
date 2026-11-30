@@ -10,6 +10,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **No unit tests when packaging for loong64 or riscv64**: those architectures are normally
+  built under QEMU emulation, where the window-and-screenshot tests take far too long. They
+  now only verify that the package compiles, leaving testing to native amd64 / arm64 builds.
+  `DEB_BUILD_OPTIONS=nocheck` is honoured too.
 - **Several windows have a fixed size now**: Settings, the colour picker, Print, Page Setup
   and the Waveform Monitor no longer resize — their layouts are fixed, so resizing only added
   blank space (or scroll bars).

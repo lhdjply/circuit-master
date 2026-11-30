@@ -7,21 +7,48 @@
 #  不依赖环境变量或调用者的 shell。
 #
 #  不做的事：
-#    * 不跑单元测试（-DCSM_BUILD_TESTS=OFF）—— 测试依赖 Qt6::Test，
-#      与安装内容无关，交给 CI 的 ctest 跑
 #    * 不用 ccache —— 打包环境应可复现，缓存会引入不确定性
 # ---------------------------------------------------------------------------
 
 %:
 	dh $@ --buildsystem=cmake --builddirectory=build
 
-# 不要在这里指定 -G：dh 的 cmake 序列在 build 阶段调用的是 make
+# 不要在 dh 里指定 -G：cmake 序列在 build 阶段调用的是 make
 # （dh_auto_build 执行 `make -jN`）。若配置阶段改成 Ninja，build 阶段
 # 就会因为 build 目录里没有 Makefile 而报 "No targets specified"。
+
+# ---------------------------------------------------------------------------
+#  要不要跑单元测试
+#
+#  loong64 / riscv64 的构建通常在 QEMU 仿真下进行（CI 里这两个架构就是靠
+#  qemu-user 跑容器），ctest 里几个 UI 用例要建窗口、截图，在仿真下慢到不
+#  可接受 —— 这两个架构只验证「能编译、能打包」，测试交给 amd64 / arm64
+#  的原生作业以及 CI 里的 ctest 作业。
+#
+#  DEB_BUILD_OPTIONS=nocheck 是 Debian 的通用约定，也要认。
+# ---------------------------------------------------------------------------
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH 2>/dev/null || echo unknown)
+QEMU_ARCHS := loong64 riscv64
+
+CSM_TESTS := ON
+ifneq ($(filter $(DEB_HOST_ARCH),$(QEMU_ARCHS)),)
+CSM_TESTS := OFF
+endif
+ifneq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+CSM_TESTS := OFF
+endif
+
 override_dh_auto_configure:
 	dh_auto_configure -- \
 		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
-		-DCSM_BUILD_TESTS=ON
+		-DCSM_BUILD_TESTS=$(CSM_TESTS)
+
+# 测试关掉时连 ctest 都不跑：空测试集本来也会立刻返回，但没必要为它起一次
+# qemu 仿真（QEMU 下起进程本身就要几秒）。
+ifeq ($(CSM_TESTS),OFF)
+override_dh_auto_test:
+	@echo "跳过 ctest（$(DEB_HOST_ARCH)：QEMU 仿真下太慢，或 DEB_BUILD_OPTIONS 里有 nocheck）"
+endif
 
 # 安装内容由 CMake 的 install 规则负责（二进制、图标、desktop、示例），
 # 无需额外的 override_dh_auto_install。
