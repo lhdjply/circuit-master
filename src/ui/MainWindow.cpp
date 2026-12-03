@@ -1186,7 +1186,9 @@ void MainWindow::createActions()
         if (!m_view)
             return;
         if (m_view->tool() == SchematicView::Tool::Wire) {
-            m_view->cancelWire();
+            // Esc = 退出布线，已经点出来的那条线要留下（和右键一致）；
+            // 一个点都没画时才什么都不留
+            m_view->finishWireKeepingPoints();
             m_view->setTool(SchematicView::Tool::Select);
             return;
         }

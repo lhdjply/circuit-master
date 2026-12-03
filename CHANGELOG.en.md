@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Pressing Esc while wiring threw the drawn wire away**: Esc only leaves the wire tool, so the
+  polyline already laid out should stay — right-click already kept it. Esc now matches: two or
+  more points are kept, a single point is discarded.
 - **A wire that shrank away left a stray dot behind**: dragging a part back to where it
   started collapsed the auto-added wire into a single point instead of deleting it, which
   rendered as a lone dot (looking like a junction), and dragging out again added a second

@@ -821,6 +821,14 @@ void SchematicView::cancelShape()
     }
 }
 
+void SchematicView::finishWireKeepingPoints()
+{
+    if (m_wirePoints.size() >= 2)
+        finishWire();
+    else
+        cancelWire();
+}
+
 void SchematicView::cancelWire()
 {
     m_wirePoints.clear();

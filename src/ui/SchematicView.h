@@ -43,6 +43,9 @@ public:
     void rotateSelection();
     void deleteSelection();
     void cancelWire();
+    /// 结束正在画的那条线：已经有两段以上就保留（和右键一样），否则直接丢掉。
+    /// Esc 退出布线时用它 —— 只退出工具，不该把画好的线一起扔掉。
+    void finishWireKeepingPoints();
     /// 放弃正在画的矩形 / 直线（预览图元一并删掉）
     void cancelShape();
     /// 当前是不是在画标注（矩形框 / 直线 / 圆形）

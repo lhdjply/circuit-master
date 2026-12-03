@@ -101,6 +101,7 @@ private slots:
     void opensFileWithOnlyAnnotations();
     void spaceRotatesAnnotationsAndWires();
     void draggingAwayFromATouchingPinAddsAWire();
+    void escapeKeepsTheWireBeingDrawn();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -3215,6 +3216,63 @@ void UiEditorTest::draggingAwayFromATouchingPinAddsAWire()
     QCOMPARE(scene->wireItems().size(), 1);
     for (WireItem* wire : scene->wireItems())
         QVERIFY2(wire->scenePoints().size() >= 2, "不该留下零长度的导线");
+}
+
+
+void UiEditorTest::escapeKeepsTheWireBeingDrawn()
+{
+    // 布线时按 Esc 只是退出工具，已经点出来的那条线要留下（和右键退出一致）；
+    // 以前 Esc 会把线一起丢掉
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* newAction = nullptr;
+    QAction* wireAction = nullptr;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        const QString text = QString(action->text()).remove(QLatin1Char('&'));
+        if (text.startsWith(QStringLiteral("新建")))
+            newAction = action;
+        else if (text == QStringLiteral("连线"))
+            wireAction = action;
+    }
+    QVERIFY(newAction && wireAction);
+    newAction->trigger();
+    settle();
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    const auto click = [view](const QPointF& p) {
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          view->mapFromScene(p));
+    };
+
+    wireAction->trigger();
+    settle();
+    QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+    click(QPointF(200, 200));
+    click(QPointF(360, 200));
+    click(QPointF(360, 320));
+    settle();
+    QCOMPARE(scene->wireItems().size(), 0);   // 还没收笔
+
+    QTest::keyClick(view, Qt::Key_Escape);
+    settle();
+    QCOMPARE(view->tool(), SchematicView::Tool::Select);
+    QCOMPARE(scene->wireItems().size(), 1);
+    QCOMPARE(scene->wireItems().first()->scenePoints().size(), 3);
+
+    // 只点了一个点就 Esc：什么都不该留下
+    wireAction->trigger();
+    settle();
+    click(QPointF(500, 200));
+    settle();
+    QTest::keyClick(view, Qt::Key_Escape);
+    settle();
+    QCOMPARE(scene->wireItems().size(), 1);
 }
 
 int main(int argc, char* argv[])
