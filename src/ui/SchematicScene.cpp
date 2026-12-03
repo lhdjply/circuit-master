@@ -138,6 +138,7 @@ Circuit SchematicScene::toCircuit() const
         note.fontFamily = item->font().family();
         note.fontSize = item->font().pointSizeF();
         note.color = item->defaultTextColor().name();
+        note.rotation = item->rotationAngle();
         if (!note.text.isEmpty())
             circuit.texts.append(note);
     }
@@ -574,8 +575,10 @@ QVector<ShapeItem*> SchematicScene::shapeItems() const
 TextItem* SchematicScene::addText(const TextNote& note)
 {
     TextItem* item = addText(note.pos, note.text);
-    if (item)
+    if (item) {
         item->applyStyle(note.fontFamily, note.fontSize, note.color);
+        item->setRotationAngle(note.rotation);
+    }
     return item;
 }
 

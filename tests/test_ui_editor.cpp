@@ -99,6 +99,7 @@ private slots:
     void textStyleIsEditableAndPersisted();
     void themeSwitchKeepsToolbarMetrics();
     void opensFileWithOnlyAnnotations();
+    void spaceRotatesAnnotationsAndWires();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -2971,6 +2972,77 @@ void UiEditorTest::opensFileWithOnlyAnnotations()
     QCOMPARE(blankScene->textItems().size(), 0);
     QCOMPARE(blankScene->shapeItems().size(), 0);
     QVERIFY(blankScene->isEmptyDocument());
+}
+
+
+void UiEditorTest::spaceRotatesAnnotationsAndWires()
+{
+    // 空格 = 逆时针 90°，矩形、直线、圆形、文本框、导线都能转
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* newAction = nullptr;
+    QAction* rotateAction = nullptr;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        if (action->text().startsWith(QStringLiteral("新建")))
+            newAction = action;
+        else if (action->objectName() == QStringLiteral("actRotate"))
+            rotateAction = action;
+    }
+    QVERIFY(newAction);
+    QVERIFY(rotateAction);
+    QCOMPARE(rotateAction->shortcut(), QKeySequence(Qt::Key_Space));
+    newAction->trigger();
+    settle();
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    ShapeItem* rect = scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(300, 180));
+    ShapeItem* line = scene->addShape(ShapeNote::Kind::Line, QPointF(100, 260), QPointF(300, 260));
+    TextItem* text = scene->addText(QPointF(360, 260), QStringLiteral("说明"));
+    WireItem* wire = scene->addWire({QPointF(120, 360), QPointF(120, 440), QPointF(280, 440)});
+    settle();
+
+    const auto sizeOf = [](ShapeItem* item) {
+        return QSizeF(std::abs(item->endPoint().x() - item->startPoint().x()),
+                      std::abs(item->endPoint().y() - item->startPoint().y()));
+    };
+    QCOMPARE(sizeOf(rect), QSizeF(200.0, 80.0));
+    QCOMPARE(text->rotationAngle(), 0);
+
+    scene->clearSelection();
+    rect->setSelected(true);
+    line->setSelected(true);
+    text->setSelected(true);
+    wire->setSelected(true);
+    settle();
+
+    // 旋转动作对标注也要可用
+    QVERIFY2(rotateAction->isEnabled(), "选中标注后「旋转 90°」应当可用");
+
+    // 按空格走真实快捷键
+    QTest::keyClick(view, Qt::Key_Space);
+    settle();
+
+    QCOMPARE(sizeOf(rect), QSizeF(80.0, 200.0));      // 长宽互换 = 转了 90°
+    QCOMPARE(line->startPoint().x(), line->endPoint().x());   // 横线转成竖线
+    QCOMPARE(text->rotationAngle(), 270);             // 逆时针 90°
+    QCOMPARE(wire->points().size(), 3);               // 导线顶点不变，坐标被转过
+
+    // 再按一次回到原样
+    QTest::keyClick(view, Qt::Key_Space);
+    settle();
+    QCOMPARE(sizeOf(rect), QSizeF(200.0, 80.0));
+    QCOMPARE(text->rotationAngle(), 180);
+
+    // 文字角度随文件保存
+    const Circuit back = Circuit::fromJson(scene->toCircuit().toJson());
+    QCOMPARE(back.texts.size(), 1);
+    QCOMPARE(back.texts.first().rotation, 180);
 }
 
 int main(int argc, char* argv[])

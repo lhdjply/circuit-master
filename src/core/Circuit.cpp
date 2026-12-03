@@ -403,6 +403,8 @@ QJsonObject Circuit::toJson() const
             o.insert(QStringLiteral("fontSize"), note.fontSize);
         if (!note.color.isEmpty())
             o.insert(QStringLiteral("color"), note.color);
+        if (note.rotation % 360 != 0)
+            o.insert(QStringLiteral("rotation"), note.rotation % 360);
         textArray.append(o);
     }
 
@@ -595,6 +597,8 @@ Circuit Circuit::fromJson(const QJsonObject& obj, QString* error, QStringList* w
         const double size = o.value(QStringLiteral("fontSize")).toDouble(0.0);
         note.fontSize = std::isfinite(size) ? std::clamp(size, 0.0, 200.0) : 0.0;
         note.color = o.value(QStringLiteral("color")).toString();
+        const int rotation = o.value(QStringLiteral("rotation")).toInt(0) % 360;
+        note.rotation = rotation < 0 ? rotation + 360 : rotation;
         if (!note.text.isEmpty())
             circuit.texts.append(note);
     }

@@ -26,6 +26,8 @@ public:
     void setScenePoints(const QVector<QPointF>& points);
     /// 把斜段整理成直角拐点（拖元件带走端点后调用，保持横平竖直）
     void orthogonalize();
+    /// 绕整条线的中心逆时针旋转 90°（直角会保持直角，但两端不再贴着原引脚）
+    void rotateCcw();
 
     /// 端点拖拽：抓取半径内的首个/末个顶点会被单独拖动，其余位置整体平移
     int draggedEndpoint() const { return m_dragIndex; }

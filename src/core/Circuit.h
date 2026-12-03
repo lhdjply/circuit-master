@@ -21,6 +21,8 @@ struct TextNote {
     QString fontFamily;
     double fontSize = 0.0;
     QString color;
+    /// 旋转角度（度，0/90/180/270，逆时针为正）
+    int rotation = 0;
 };
 
 /// 图上的图形标注：矩形框或直线。同样不是元件，只是画在图纸上的线。

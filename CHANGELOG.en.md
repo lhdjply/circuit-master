@@ -10,6 +10,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Annotations and wires rotate too**: select a rectangle, line, circle, text box or wire and
+  press Space to turn it 90° counter-clockwise (Edit → Rotate 90° works as well). A text
+  box's angle is saved with the file; rectangles and circles swap width and height, and a
+  line turns 90°. Note that a rotated wire no longer ends on its original pins.
 - **Text fields use our icons in their context menu too**: right-clicking a value field, a
   reference field or the log no longer shows Qt's own menu — it now carries the same icons as
   the rest of the UI. Editable fields get undo, redo, cut, copy, paste, delete and select all;

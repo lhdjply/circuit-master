@@ -36,6 +36,12 @@ public:
     /// 应用字体族 / 字号 / 颜色（空字符串与 0 表示跟随默认）
     void applyStyle(const QString& family, double pointSize, const QString& color);
 
+    /// 逆时针旋转 90°（绕自身中心，位置不动）
+    void rotateCcw();
+    /// 当前旋转角度（度，0/90/180/270）
+    int rotationAngle() const { return m_rotation; }
+    void setRotationAngle(int degrees);
+
 signals:
     /// 编辑结束（双击进来改完、失焦或按 Esc）
     void editingFinished();
@@ -49,7 +55,11 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
+    /// 绕自身中心旋转：中心跟着内容尺寸变，每次改文字都要重算
+    void updateRotationOrigin();
+
     bool m_editing = false;
+    int m_rotation = 0;
 };
 
 // ------------------------------------------------------- 图形（矩形 / 直线）
@@ -74,6 +84,9 @@ public:
     /// 改终点（拖动画线时用）
     void setEndPoint(const QPointF& end);
     ShapeNote note() const;
+
+    /// 逆时针旋转 90°：两个端点绕自身中心转，矩形 / 圆的尺寸随之互换
+    void rotateCcw();
     /// 应用一份样式（线宽 / 描边色 / 填充 / 填充色）
     void applyStyle(double penWidth, const QString& stroke, bool filled, const QString& fill);
 

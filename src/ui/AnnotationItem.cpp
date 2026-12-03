@@ -28,6 +28,29 @@ TextItem::TextItem(const QString& text, QGraphicsItem* parent)
     setTextInteractionFlags(Qt::NoTextInteraction);
     setAcceptHoverEvents(true);
     // 文字块贴着落点画：默认的 QGraphicsTextItem 左上角就在原点，正好
+    // 文字变长变短都会改外框，旋转中心要跟着走，否则转完会漂
+    connect(document(), &QTextDocument::contentsChanged, this,
+            [this] { updateRotationOrigin(); });
+    updateRotationOrigin();
+}
+
+void TextItem::updateRotationOrigin()
+{
+    setTransformOriginPoint(boundingRect().center());
+}
+
+void TextItem::setRotationAngle(int degrees)
+{
+    m_rotation = ((degrees % 360) + 360) % 360;
+    updateRotationOrigin();
+    setRotation(m_rotation);
+}
+
+void TextItem::rotateCcw()
+{
+    setRotationAngle(m_rotation - 90);
+    update();
+    emit moved();
 }
 
 void TextItem::applyStyle(const QString& family, double pointSize, const QString& color)
@@ -39,6 +62,7 @@ void TextItem::applyStyle(const QString& family, double pointSize, const QString
         f.setPointSizeF(pointSize);
     setFont(f);
     setDefaultTextColor(color.isEmpty() ? Theme::symbol() : QColor(color));
+    updateRotationOrigin();
     update();
 }
 
@@ -147,6 +171,26 @@ ShapeItem::ShapeItem(ShapeNote::Kind kind, const QPointF& start, const QPointF& 
     setFlags(ItemIsSelectable | ItemIsMovable);
     setAcceptHoverEvents(true);
     setZValue(-0.5);   // 压在导线下面：标注不该挡住电路
+}
+
+void ShapeItem::rotateCcw()
+{
+    // 直接转两个端点，而不是给图元加变换：坐标仍是真实的起止点，
+    // 存盘 / 复制粘贴 / 命中测试都不必再考虑变换。
+    // 屏幕坐标 y 向下，逆时针 90° 的映射是 (dx, dy) → (dy, -dx)。
+    const QPointF a = pos() + m_start;
+    const QPointF b = pos() + m_end;
+    const QPointF centre = (a + b) / 2.0;
+    const auto rotate = [&centre](const QPointF& p) {
+        const QPointF d = p - centre;
+        return QPointF(centre.x() + d.y(), centre.y() - d.x());
+    };
+    prepareGeometryChange();
+    setPos(QPointF(0, 0));
+    m_start = rotate(a);
+    m_end = rotate(b);
+    update();
+    notifyChanged();
 }
 
 void ShapeItem::notifyChanged()

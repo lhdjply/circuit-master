@@ -401,6 +401,25 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
     QGraphicsObject::mouseReleaseEvent(event);
 }
 
+void WireItem::rotateCcw()
+{
+    const QVector<QPointF> points = scenePoints();
+    if (points.isEmpty())
+        return;
+    QRectF box(points.first(), points.first());
+    for (const QPointF& point : points)
+        box = box.united(QRectF(point, point));
+    const QPointF centre = box.center();
+    // 屏幕坐标 y 向下，逆时针 90° 的映射是 (dx, dy) → (dy, -dx)
+    QVector<QPointF> rotated;
+    rotated.reserve(points.size());
+    for (const QPointF& point : points) {
+        const QPointF d = point - centre;
+        rotated.append(QPointF(centre.x() + d.y(), centre.y() - d.x()));
+    }
+    setScenePoints(rotated);
+}
+
 void WireItem::orthogonalize()
 {
     const QVector<QPointF> fixed = Circuit::normalizeWire(withRightAngles(m_points));

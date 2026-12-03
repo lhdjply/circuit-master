@@ -2077,7 +2077,16 @@ void MainWindow::onSelectionChanged()
     m_actCut->setEnabled(!selected.isEmpty());
     m_actCopy->setEnabled(!selected.isEmpty());
     m_actPaste->setEnabled(m_scene->hasClipboard());
-    m_actRotate->setEnabled(item != nullptr && supportsRotation(item->component().type));
+    // 元件、导线、图形标注、文本框都能转（空格 = 逆时针 90°）
+    bool rotatable = false;
+    for (QGraphicsItem* g : selected) {
+        if (g->type() == ComponentItem::Type)
+            rotatable = rotatable || supportsRotation(static_cast<ComponentItem*>(g)->component().type);
+        else if (g->type() == WireItem::Type || g->type() == ShapeItem::Type
+                 || g->type() == TextItem::Type)
+            rotatable = true;
+    }
+    m_actRotate->setEnabled(rotatable);
 }
 
 bool MainWindow::monitorAvailable() const

@@ -856,14 +856,36 @@ void SchematicView::zoomFitPage()
 
 void SchematicView::rotateSelection()
 {
-    const QList<QGraphicsItem*> selected = m_scene->selectedItems();
-    for (QGraphicsItem* item : selected) {
-        if (item->type() != ComponentItem::Type)
-            continue;
-        auto* comp = static_cast<ComponentItem*>(item);
-        comp->setRotationAngle(comp->rotationAngle() - 90); // 逆时针
+    // 元件、导线、图形标注、文本框都能转，各转各的（绕自身中心），
+    // 和元件原本的行为一致
+    bool changed = false;
+    for (QGraphicsItem* item : m_scene->selectedItems()) {
+        switch (item->type()) {
+        case ComponentItem::Type: {
+            auto* comp = static_cast<ComponentItem*>(item);
+            comp->setRotationAngle(comp->rotationAngle() - 90); // 逆时针
+            changed = true;
+            break;
+        }
+        case WireItem::Type:
+            static_cast<WireItem*>(item)->rotateCcw();
+            changed = true;
+            break;
+        case ShapeItem::Type:
+            static_cast<ShapeItem*>(item)->rotateCcw();
+            changed = true;
+            break;
+        case TextItem::Type:
+            static_cast<TextItem*>(item)->rotateCcw();
+            changed = true;
+            break;
+        default:
+            break;
+        }
     }
     m_scene->refresh();
+    if (changed)
+        m_scene->commitEdit();
 }
 
 void SchematicView::deleteSelection()
