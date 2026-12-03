@@ -1295,12 +1295,112 @@ void SchematicScene::beginComponentDrag()
     }
     m_dragAnchors = verticesAtPins(pins, wireItems());
     m_dragActive = true;
+
+    // 记下「两个引脚直接贴在一起」的连接：这种连接没有导线，元件被拖走之后
+    // 必须补一根线，否则就悄悄断开了
+    m_dragPinLinks.clear();
+    for (ComponentItem* item : componentItems()) {
+        if (!item->isSelected())
+            continue;
+        const QVector<QPointF> ownPins = item->pinScenePositions();
+        for (int index = 0; index < ownPins.size(); ++index) {
+            for (ComponentItem* other : componentItems()) {
+                // 两个都选中 = 一起移动，位置关系不变，不用补线
+                if (other == item || other->isSelected())
+                    continue;
+                for (const QPointF& otherPin : other->pinScenePositions()) {
+                    if (QLineF(ownPins.at(index), otherPin).length() <= 0.5)
+                        m_dragPinLinks.append({item, index, otherPin, nullptr});
+                }
+            }
+        }
+    }
+}
+
+bool SchematicScene::hasWireBetween(const QPointF& a, const QPointF& b) const
+{
+    for (WireItem* wire : wireItems()) {
+        const QVector<QPointF> points = Circuit::normalizeWire(wire->scenePoints());
+        if (points.size() < 2)
+            continue;   // 缩成一个点的残骸不算「连着」
+        const bool atA = QLineF(points.first(), a).length() <= 0.5
+            || QLineF(points.last(), a).length() <= 0.5;
+        const bool atB = QLineF(points.first(), b).length() <= 0.5
+            || QLineF(points.last(), b).length() <= 0.5;
+        if (atA && atB)
+            return true;
+    }
+    return false;
+}
+
+void SchematicScene::removeCollapsedWires()
+{
+    QVector<WireItem*> dead;
+    for (WireItem* wire : wireItems()) {
+        if (Circuit::normalizeWire(wire->scenePoints()).size() < 2)
+            dead.append(wire);
+    }
+    for (WireItem* wire : dead) {
+        removeItem(wire);
+        delete wire;
+    }
+}
+
+void SchematicScene::updatePinLinks()
+{
+    for (PinLink& link : m_dragPinLinks) {
+        if (!link.item)
+            continue;
+        const QVector<QPointF> pins = link.item->pinScenePositions();
+        if (link.pinIndex >= pins.size())
+            continue;
+        const QPointF now = pins.at(link.pinIndex);
+        const bool apart = QLineF(now, link.other).length() > 0.5;
+
+        if (!apart) {
+            // 又挪回原处：补出来的线收掉，恢复「引脚直接相连」
+            if (link.wire) {
+                removeItem(link.wire);
+                delete link.wire;
+                link.wire = nullptr;
+            }
+            continue;
+        }
+        if (!link.wire && hasWireBetween(link.other, now))
+            continue;   // 本来就有线连着
+
+        // 直角两段的弯头：哪个方向跨得多就先走哪个，和手画线一致
+        const QPointF elbow =
+            std::abs(now.x() - link.other.x()) >= std::abs(now.y() - link.other.y())
+                ? QPointF(now.x(), link.other.y())
+                : QPointF(link.other.x(), now.y());
+        const QVector<QPointF> points = Circuit::normalizeWire({link.other, elbow, now});
+
+        if (!link.wire) {
+            // 拖动过程中新建：用 raw 版本，避免每动一下都往撤销栈里塞一条
+            link.wire = addWireRaw(points);
+        } else {
+            link.wire->setScenePoints(points);
+        }
+    }
+    refresh();
+}
+
+void SchematicScene::finishPinLinks()
+{
+    bool created = false;
+    for (const PinLink& link : m_dragPinLinks)
+        created = created || link.wire != nullptr;
+    m_dragPinLinks.clear();
+    if (created)
+        commitEdit();   // 整次拖动只记一次历史
 }
 
 void SchematicScene::endComponentDrag()
 {
     m_dragAnchors.clear();
     m_dragActive = false;
+    finishPinLinks();
 }
 
 void SchematicScene::moveAttachedWireVertices(QVector<QPointF>& anchors, const QPointF& delta)
@@ -1349,6 +1449,9 @@ void SchematicScene::followComponent(ComponentItem* item, const QPointF& delta)
         QVector<QPointF> anchors = verticesAtPins(pins, wireItems());
         moveAttachedWireVertices(anchors, delta);
     }
+    updatePinLinks();
+    removeCollapsedWires();
+    updatePinLinks();
     refresh();
 }
 

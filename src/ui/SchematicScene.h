@@ -32,6 +32,25 @@ public:
     /// 拖动过程中经过的其它导线不会被顺手牵走。
     QVector<QPointF> m_dragAnchors;   // 本次拖动要带着走的导线顶点
     bool m_dragActive = false;        // 是否处在一次用户拖动中
+
+    /// 拖动开始时「两个引脚正好贴在一起」的连接。原本没有导线，元件被拖走之后
+    /// 需要补一根线，否则连接就悄悄断了。
+    struct PinLink {
+        ComponentItem* item = nullptr;
+        int pinIndex = 0;
+        QPointF other;            // 对方引脚的位置（它不动）
+        WireItem* wire = nullptr; // 拖动过程中补出来的线（还没补就是空）
+    };
+    QVector<PinLink> m_dragPinLinks;
+    /// 拖动过程中实时维护补出来的线：拉开就出现并跟着走，挪回去就收掉
+    void updatePinLinks();
+    /// 拖动结束：留住补出来的线并记一次撤销
+    void finishPinLinks();
+    /// 两个点之间是否已经有导线连着
+    bool hasWireBetween(const QPointF& a, const QPointF& b) const;
+    /// 删掉「缩成一个点」的导线：元件被拖回原位时，补出来的线会缩掉，
+    /// 留下一个零长度的残骸会画成一个孤立的小圆点（看着像多出来的交点）
+    void removeCollapsedWires();
     void moveAttachedWireVertices(QVector<QPointF>& anchors, const QPointF& delta);
     void beginComponentDrag();
     void endComponentDrag();

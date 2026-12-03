@@ -10,6 +10,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **A wire that shrank away left a stray dot behind**: dragging a part back to where it
+  started collapsed the auto-added wire into a single point instead of deleting it, which
+  rendered as a lone dot (looking like a junction), and dragging out again added a second
+  wire. Collapsed wires are now removed, so repeated drags keep exactly one.
 - **Rotating a selection detached wires from parts and drifted on every turn**: three causes
   stacked up — part positions were snapped to the grid, pin coordinates were rounded to it,
   while wire end points took the exact rotation. Rotation now uses the exact centre with
@@ -18,6 +22,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Dragging apart two touching pins keeps them wired**: when two pins meet directly (with no
+  wire between them), the wire appears **while you drag** and follows the pin, then stays once
+  you let go; dragging back removes it again.
 - **A shape is selected as soon as it is drawn**: after the second click the new rectangle,
   line or circle is selected, ready to be rotated with Space, resized by a corner, or styled
   in the property panel. The drawing tool stays active so the next one is a click away.

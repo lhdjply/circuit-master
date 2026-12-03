@@ -100,6 +100,7 @@ private slots:
     void themeSwitchKeepsToolbarMetrics();
     void opensFileWithOnlyAnnotations();
     void spaceRotatesAnnotationsAndWires();
+    void draggingAwayFromATouchingPinAddsAWire();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -3131,6 +3132,89 @@ void UiEditorTest::spaceRotatesAnnotationsAndWires()
     const Circuit back = Circuit::fromJson(scene->toCircuit().toJson());
     QCOMPARE(back.texts.size(), 1);
     QCOMPARE(back.texts.first().rotation, 180);
+}
+
+
+void UiEditorTest::draggingAwayFromATouchingPinAddsAWire()
+{
+    // 两个元件的引脚直接贴在一起（中间没有导线）时，把其中一个拖走应当自动补一根线，
+    // 而不是悄悄断开
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* newAction = nullptr;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        if (action->text().startsWith(QStringLiteral("新建")))
+            newAction = action;
+    }
+    QVERIFY(newAction);
+    newAction->trigger();
+    settle();
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    // 两个电阻首尾相接：R1 右引脚 (330,200) 正好是 R2 左引脚
+    ComponentItem* left = scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
+    ComponentItem* right = scene->placeComponent(ComponentType::Resistor, QPointF(360, 200));
+    settle();
+    QCOMPARE(scene->wireItems().size(), 0);
+    const QPointF joint = left->pinScenePositions().last();
+    QVERIFY2(QLineF(joint, right->pinScenePositions().first()).length() < 0.5,
+             "两个引脚应当贴在一起");
+
+    scene->clearSelection();
+    right->setSelected(true);
+    settle();
+
+    const QPoint from = view->mapFromScene(right->symbolRect().center());
+    const QPoint mid = view->mapFromScene(right->symbolRect().center() + QPointF(80, 60));
+    const QPoint to = view->mapFromScene(right->symbolRect().center() + QPointF(160, 120));
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+    QTest::mouseMove(view->viewport(), mid);
+    settle();
+
+    // 拖动**过程中**线就该出现并跟着走，而不是松手才补
+    QCOMPARE(scene->wireItems().size(), 1);
+    QVERIFY2(QLineF(scene->wireItems().first()->scenePoints().last(),
+                    right->pinScenePositions().first()).length() < 0.5,
+             "拖动中补出来的线应当跟到当前引脚位置");
+
+    QTest::mouseMove(view->viewport(), to);
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+    settle();
+
+    QCOMPARE(scene->wireItems().size(), 1);
+    const QVector<QPointF> points = scene->wireItems().first()->scenePoints();
+    QVERIFY(points.size() >= 2);
+    QVERIFY2(QLineF(points.first(), joint).length() < 0.5, "新线应当从原来的接点出发");
+    QVERIFY2(QLineF(points.last(), right->pinScenePositions().first()).length() < 0.5,
+             "新线应当落在被拖走的引脚上");
+
+    // 拖回原位线要收干净，再拖一次不能多出第二条（以前会留下零长度的残骸，
+    // 渲染成一个小圆点，看着像凭空多了个交点）
+    const QPoint home = view->mapFromScene(QPointF(360, 200));      // 最初的位置
+    const QPoint away = view->mapFromScene(QPointF(520, 320));      // 拖走之后的位置
+    scene->clearSelection();
+    right->setSelected(true);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, away);
+    QTest::mouseMove(view->viewport(), home);
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, home);
+    settle();
+    QCOMPARE(scene->wireItems().size(), 0);
+
+    scene->clearSelection();
+    right->setSelected(true);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, home);
+    QTest::mouseMove(view->viewport(), away);
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, away);
+    settle();
+    QCOMPARE(scene->wireItems().size(), 1);
+    for (WireItem* wire : scene->wireItems())
+        QVERIFY2(wire->scenePoints().size() >= 2, "不该留下零长度的导线");
 }
 
 int main(int argc, char* argv[])
