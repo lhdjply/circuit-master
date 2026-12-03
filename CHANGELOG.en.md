@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **A shape is selected as soon as it is drawn**: after the second click the new rectangle,
+  line or circle is selected, ready to be rotated with Space, resized by a corner, or styled
+  in the property panel. The drawing tool stays active so the next one is a click away.
 - **Annotations and wires rotate too**: select a rectangle, line, circle, text box or wire and
   press Space to turn it 90° counter-clockwise (Edit → Rotate 90° works as well). A text
   box's angle is saved with the file; rectangles and circles swap width and height, and a

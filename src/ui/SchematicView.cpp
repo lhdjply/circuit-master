@@ -271,7 +271,12 @@ void SchematicView::mousePressEvent(QMouseEvent* event)
             const QPointF end = constrainShapeEnd(start, pos, kind, shift);
             cancelShape();
             if (start != end) {
-                m_scene->addShape(kind, start, end);
+                // 画好就选中它：接着可以按空格转、拖角改大小，或到属性面板调样式。
+                // 工具仍然停在原处，想接着画下一个直接点即可（Esc 回到选择）
+                if (ShapeItem* created = m_scene->addShape(kind, start, end)) {
+                    m_scene->clearSelection();
+                    created->setSelected(true);
+                }
                 m_scene->commitEdit();
             }
             // 留在工具里，接着画下一个（连续画）

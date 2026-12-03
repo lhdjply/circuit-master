@@ -2416,6 +2416,8 @@ void UiEditorTest::rectangleAndLineToolsDrawAnnotations()
     QCOMPARE(scene->shapeItems().first()->kind(), ShapeNote::Kind::Rect);
     QCOMPARE(scene->shapeItems().first()->note().start, QPointF(200, 200));
     QCOMPARE(scene->shapeItems().first()->note().end, QPointF(360, 300));
+    // 画好之后就是选中状态：接着能按空格转、拖角改大小
+    QVERIFY2(scene->shapeItems().first()->isSelected(), "画完的矩形应当处于选中状态");
 
     // 直线
     lineAction->trigger();
@@ -2426,6 +2428,8 @@ void UiEditorTest::rectangleAndLineToolsDrawAnnotations()
     QCOMPARE(scene->shapeItems().size(), 2);
     const ShapeNote line = scene->shapeItems().at(1)->note();
     QCOMPARE(line.kind, ShapeNote::Kind::Line);
+    QVERIFY2(scene->shapeItems().at(1)->isSelected(), "画完的直线应当处于选中状态");
+    QVERIFY2(!scene->shapeItems().at(0)->isSelected(), "上一条不该还选着");
     QCOMPARE(line.start, QPointF(200, 400));
     QCOMPARE(line.end, QPointF(400, 460));
 
