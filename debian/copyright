@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: circuit-master
-Upstream-Contact: Circuit Master Maintainers <lhdjply@users.noreply.github.com>
+Upstream-Contact: lhdjply <lhdjply@126.com>
 Source: https://github.com/lhdjply/circuit-master
 
 Files: *

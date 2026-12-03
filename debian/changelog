@@ -1,3 +1,16 @@
+circuit-master (0.8.1) unstable; urgency=medium
+
+  * 新增：标注与导线也能用空格旋转；多选时作为一个整体转，相对位置不变。
+  * 新增：拖开引脚直接相连的元件时，线在拖动过程中自动补上并跟着走。
+  * 新增：画布与输入框的右键菜单统一带图标（含新画的 5 个图标）。
+  * 新增：Windows 程序补上版本信息（属性里的产品名、版本与署名）。
+  * 变更：画完的矩形 / 直线 / 圆形直接处于选中状态。
+  * 修复：布线时按 Esc 会把已经画好的线一起丢掉。
+  * 修复：整体旋转后连线和元件断开、越转越偏。
+  * 修复：拖动补出来的线缩回原处后留下一个小圆点。
+
+ -- lhdjply <lhdjply@126.com>  Thu, 03 Dec 2026 16:45:00 +0800
+
 circuit-master (0.8.0) unstable; urgency=medium
 
   * 新增：图纸标注 —— 文本框（T）、矩形框（R）、直线（L）、圆形（C）。点两下
@@ -31,7 +44,7 @@ circuit-master (0.7.0) unstable; urgency=medium
   * 修复：崩溃恢复副本写失败时给出提示。
   * 修复：打印时横向纸张打出来是竖的、图框被纸边裁掉、分页错位。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Sat, 28 Nov 2026 14:04:44 +0800
+ -- lhdjply <lhdjply@126.com>  Sat, 28 Nov 2026 14:04:44 +0800
 
 circuit-master (0.6.0) unstable; urgency=medium
 
@@ -49,7 +62,7 @@ circuit-master (0.6.0) unstable; urgency=medium
   * 修复：双击坏掉的 .csm 不再把程序关掉；保存失败时原文件不再被清空。
   * 修复：弹窗不再在任务栏里多占一格。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Fri, 27 Nov 2026 15:45:00 +0800
+ -- lhdjply <lhdjply@126.com>  Fri, 27 Nov 2026 15:45:00 +0800
 
 circuit-master (0.5.2) unstable; urgency=medium
 
@@ -59,7 +72,7 @@ circuit-master (0.5.2) unstable; urgency=medium
     示波器没有重新绑定，连续仿真被跳过。
   * 修复：深色主题下属性面板的输入框看不见边框。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Thu, 26 Nov 2026 17:20:00 +0800
+ -- lhdjply <lhdjply@126.com>  Thu, 26 Nov 2026 17:20:00 +0800
 
 circuit-master (0.5.1) unstable; urgency=medium
 
@@ -70,7 +83,7 @@ circuit-master (0.5.1) unstable; urgency=medium
     Esc 也进了表。
   * 菜单栏所有命令（共 46 项）都配上了 SVG 图标，深色主题下自动换浅色。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Sat, 21 Nov 2026 16:20:00 +0800
+ -- lhdjply <lhdjply@126.com>  Sat, 21 Nov 2026 16:20:00 +0800
 
 circuit-master (0.5.0) unstable; urgency=medium
 
@@ -83,7 +96,7 @@ circuit-master (0.5.0) unstable; urgency=medium
   * 修复：新建标签页后空格旋转与 Delete 失效。
   * 修复：拖动元件会把路过的无关导线一起拖走。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Sat, 21 Nov 2026 10:35:00 +0800
+ -- lhdjply <lhdjply@126.com>  Sat, 21 Nov 2026 10:35:00 +0800
 
 circuit-master (0.4.1) unstable; urgency=medium
 
@@ -96,7 +109,7 @@ circuit-master (0.4.1) unstable; urgency=medium
   * 每个图纸各自持有一份动态示波器，切页不再中断仿真。
   * 安装包改在 Debian 12 里构建，可装到大多数 Debian 系发行版。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Fri, 20 Nov 2026 14:00:00 +0800
+ -- lhdjply <lhdjply@126.com>  Fri, 20 Nov 2026 14:00:00 +0800
 
 circuit-master (0.4.0) unstable; urgency=medium
 
@@ -108,7 +121,7 @@ circuit-master (0.4.0) unstable; urgency=medium
   * 万用表读数窗口只在实时仿真运行时才能点开；波形监控只列测试点。
   * 接地规则放宽：只画 AGND、或只放一块万用表也能仿真。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Wed, 19 Nov 2026 14:30:00 +0800
+ -- lhdjply <lhdjply@126.com>  Wed, 19 Nov 2026 14:30:00 +0800
 
 circuit-master (0.3.3) unstable; urgency=medium
 
@@ -119,7 +132,7 @@ circuit-master (0.3.3) unstable; urgency=medium
   * 提示框、「关于」窗口改成自绘的样式。
   * 修复波形监控纵轴裁掉波峰、属性面板档位下拉框被撑宽。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Tue, 18 Nov 2026 10:00:00 +0800
+ -- lhdjply <lhdjply@126.com>  Tue, 18 Nov 2026 10:00:00 +0800
 
 circuit-master (0.3.2) unstable; urgency=medium
 
@@ -130,7 +143,7 @@ circuit-master (0.3.2) unstable; urgency=medium
   * 万用表读数窗口跟随档位变化，改电路后旧读数作废。
   * 移除导出 SPICE 网表。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Tue, 17 Nov 2026 16:50:00 +0800
+ -- lhdjply <lhdjply@126.com>  Tue, 17 Nov 2026 16:50:00 +0800
 
 circuit-master (0.3.1) unstable; urgency=medium
 
@@ -139,7 +152,7 @@ circuit-master (0.3.1) unstable; urgency=medium
   * 下载界面显示当前地址、实时速度、已下载/总量与剩余时间。
   * 修复节点名里的网络标签时有时无。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Tue, 17 Nov 2026 15:50:00 +0800
+ -- lhdjply <lhdjply@126.com>  Tue, 17 Nov 2026 15:50:00 +0800
 
 circuit-master (0.3.0) unstable; urgency=medium
 
@@ -149,7 +162,7 @@ circuit-master (0.3.0) unstable; urgency=medium
   * 元件的标号与数值可以单独拖动摆放，旋转 / 翻转时自动还原。
   * 元件库重新分类：基础 / 半导体 / 模拟 IC / 电源 / 开关与接地 / 测量。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Tue, 17 Nov 2026 14:30:00 +0800
+ -- lhdjply <lhdjply@126.com>  Tue, 17 Nov 2026 14:30:00 +0800
 
 circuit-master (0.2.2) unstable; urgency=medium
 
@@ -160,7 +173,7 @@ circuit-master (0.2.2) unstable; urgency=medium
   * 正弦交流源幅值改为有效值，老工程打开后波形不变。
   * 08 示例换成 OB2362 反激电源（220 V 转 12 V）。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Tue, 17 Nov 2026 11:00:00 +0800
+ -- lhdjply <lhdjply@126.com>  Tue, 17 Nov 2026 11:00:00 +0800
 
 circuit-master (0.2.1) unstable; urgency=medium
 
@@ -171,7 +184,7 @@ circuit-master (0.2.1) unstable; urgency=medium
   * 修复工作点分析跑完按钮不进入「停止仿真」状态的问题。
   * Windows 安装包改用中文名建快捷方式。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Sun, 16 Nov 2026 15:00:00 +0800
+ -- lhdjply <lhdjply@126.com>  Sun, 16 Nov 2026 15:00:00 +0800
 
 circuit-master (0.2.0) unstable; urgency=medium
 
@@ -185,7 +198,7 @@ circuit-master (0.2.0) unstable; urgency=medium
   * 新增剪切（Ctrl+X），粘贴落在鼠标位置；元件库支持分类筛选。
   * 修复光耦限幅模型与饱和特性、静态波形纵轴塌陷等问题。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Sun, 16 Nov 2026 12:00:00 +0800
+ -- lhdjply <lhdjply@126.com>  Sun, 16 Nov 2026 12:00:00 +0800
 
 circuit-master (0.1.0) unstable; urgency=medium
 
@@ -199,4 +212,4 @@ circuit-master (0.1.0) unstable; urgency=medium
   * 工程文件 .csm（JSON）与分析设置一起保存；支持导出 SPICE 网表。
   * 内置 6 个示例电路。
 
- -- Circuit Master Maintainers <lhdjply@users.noreply.github.com>  Fri, 14 Nov 2026 15:00:00 +0800
+ -- lhdjply <lhdjply@126.com>  Fri, 14 Nov 2026 15:00:00 +0800

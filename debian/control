@@ -1,7 +1,7 @@
 Source: circuit-master
 Section: science
 Priority: optional
-Maintainer: Circuit Master Maintainers <lhdjply@users.noreply.github.com>
+Maintainer: lhdjply <lhdjply@126.com>
 Build-Depends:
  debhelper-compat (= 13),
  cmake (>= 3.21),

@@ -6,48 +6,44 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v0.8.1] - 2026-12-03
 
-### Fixed
+This release rounds out what happens after you draw: annotations and wires rotate too,
+dragging a part away from a touching pin wires itself up, and the context menus gained icons.
 
-- **Pressing Esc while wiring threw the drawn wire away**: Esc only leaves the wire tool, so the
-  polyline already laid out should stay — right-click already kept it. Esc now matches: two or
-  more points are kept, a single point is discarded.
-- **A wire that shrank away left a stray dot behind**: dragging a part back to where it
-  started collapsed the auto-added wire into a single point instead of deleting it, which
-  rendered as a lone dot (looking like a junction), and dragging out again added a second
-  wire. Collapsed wires are now removed, so repeated drags keep exactly one.
-- **Rotating a selection detached wires from parts and drifted on every turn**: three causes
-  stacked up — part positions were snapped to the grid, pin coordinates were rounded to it,
-  while wire end points took the exact rotation. Rotation now uses the exact centre with
-  snapping suspended and no pin rounding, so the parts stay attached and four turns bring the
-  selection back to where it started.
+### Added
+
+- **Annotations and wires rotate as well**: select a rectangle, line, circle, text box or wire
+  and press Space to turn it 90° counter-clockwise. With several items selected they turn
+  **as a group** around their shared centre, so relative positions are preserved. Rectangles
+  and circles swap width and height, a line changes direction, and a text box's angle is
+  saved with the file.
+- **Dragging away from a touching pin keeps the connection**: when two pins meet directly
+  (with no wire between them), the wire appears while you drag and follows the pin, then
+  stays once you let go; dragging back removes it again.
+- **Icons in the context menus**: rotate, flip, reset labels, cut/copy/paste/delete, edit
+  parameters and page setup on the canvas, plus the Align and Distribute submenu. Text fields
+  (value fields, reference fields, the log) use the same icon set — read-only areas such as the
+  log keep just copy and select all.
+- **The Windows executable now carries version information**: Properties → Details shows the
+  product, version and publisher, which is also what Task Manager and the UAC prompt display.
 
 ### Changed
 
-- **Dragging apart two touching pins keeps them wired**: when two pins meet directly (with no
-  wire between them), the wire appears **while you drag** and follows the pin, then stays once
-  you let go; dragging back removes it again.
 - **A shape is selected as soon as it is drawn**: after the second click the new rectangle,
-  line or circle is selected, ready to be rotated with Space, resized by a corner, or styled
-  in the property panel. The drawing tool stays active so the next one is a click away.
-- **Annotations and wires rotate too, and a multi-selection turns as one**: select a
-  rectangle, line, circle, text box or wire and press Space to turn it 90° counter-clockwise
-  (Edit → Rotate 90° works as well). With several items selected they orbit their shared
-  centre, so their relative positions are preserved instead of each spinning in place. A text
-  box's angle is saved with the file; rectangles and circles swap width and height, and a
-  line turns 90°. Note that a rotated wire no longer ends on its original pins.
-- **Text fields use our icons in their context menu too**: right-clicking a value field, a
-  reference field or the log no longer shows Qt's own menu — it now carries the same icons as
-  the rest of the UI. Editable fields get undo, redo, cut, copy, paste, delete and select all;
-  read-only areas such as the log keep just copy and select all.
-- **The context menu has icons**: rotate, flip, reset labels, cut/copy/paste/delete, edit
-  parameters, add junction, page setup, and the six aligns and two distributes in the
-  "Align and Distribute" submenu — the same SVG set the toolbar uses, brightened for dark
-  mode.
-- **The Windows executable now carries version information**: its Properties → Details page
-  used to be empty; it now lists the product name, version and publisher, which is also what
-  Task Manager and the UAC prompt show.
+  line or circle is selected, ready to be rotated, resized or styled; the drawing tool stays
+  active so the next one is a click away.
+
+### Fixed
+
+- **Pressing Esc while wiring threw the drawn wire away**: Esc only leaves the wire tool, so
+  the polyline already laid out should stay (right-click already kept it). Both now behave the
+  same: two or more points are kept, a single point is discarded.
+- **Rotating a selection detached wires from parts and drifted every turn**: rotation was not
+  quite a rigid transform, leaving parts and wires a few pixels apart. It now matches exactly,
+  and four turns bring the selection back where it started.
+- **A wire that shrank away left a stray dot behind**, which looked like a junction; it is now
+  removed, so repeated drags keep exactly one wire.
 
 ## [v0.8.0] - 2026-11-30
 
