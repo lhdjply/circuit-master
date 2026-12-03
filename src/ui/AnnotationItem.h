@@ -38,6 +38,8 @@ public:
 
     /// 逆时针旋转 90°（绕自身中心，位置不动）
     void rotateCcw();
+    /// 绕指定场景坐标点逆时针旋转 90°（多选时作为一个整体转）
+    void rotateAbout(const QPointF& centre);
     /// 当前旋转角度（度，0/90/180/270）
     int rotationAngle() const { return m_rotation; }
     void setRotationAngle(int degrees);
@@ -85,8 +87,10 @@ public:
     void setEndPoint(const QPointF& end);
     ShapeNote note() const;
 
-    /// 逆时针旋转 90°：两个端点绕自身中心转，矩形 / 圆的尺寸随之互换
+    /// 逆时针旋转 90°：两个端点绕自身中心转（单个图形时的行为）
     void rotateCcw();
+    /// 绕指定场景坐标点逆时针旋转 90°（多选时几个图形作为整体转）
+    void rotateAbout(const QPointF& centre);
     /// 应用一份样式（线宽 / 描边色 / 填充 / 填充色）
     void applyStyle(double penWidth, const QString& stroke, bool filled, const QString& fill);
 

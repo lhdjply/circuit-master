@@ -1,4 +1,6 @@
 #include "ui/SchematicView.h"
+
+#include "core/Grid.h"
 #include "core/Language.h"
 
 #include "ui/ComponentItem.h"
@@ -861,36 +863,76 @@ void SchematicView::zoomFitPage()
 
 void SchematicView::rotateSelection()
 {
-    // 元件、导线、图形标注、文本框都能转，各转各的（绕自身中心），
-    // 和元件原本的行为一致
-    bool changed = false;
-    for (QGraphicsItem* item : m_scene->selectedItems()) {
+    // 多选时整体转：先求出所有可转对象的外框中心，再让每个对象绕着它转 ——
+    // 各自绕自身中心转的话，几个元件会原地打转、相对位置全变
+    QList<QGraphicsItem*> selected = m_scene->selectedItems();
+    QVector<QGraphicsItem*> rotatable;
+    QRectF bounds;
+    bool first = true;
+    for (QGraphicsItem* item : selected) {
+        QRectF box;
+        switch (item->type()) {
+        case ComponentItem::Type: box = static_cast<ComponentItem*>(item)->symbolRect(); break;
+        case ShapeItem::Type: {
+            const ShapeNote note = static_cast<ShapeItem*>(item)->note();
+            box = QRectF(note.start, note.end).normalized();
+            break;
+        }
+        case WireItem::Type: {
+            const QVector<QPointF> points = static_cast<WireItem*>(item)->scenePoints();
+            if (points.isEmpty())
+                continue;
+            box = QRectF(points.first(), points.first());
+            for (const QPointF& point : points)
+                box = box.united(QRectF(point, point));
+            break;
+        }
+        case TextItem::Type: box = item->sceneBoundingRect(); break;
+        default: continue;   // 其它东西（引脚、标签…）不参与
+        }
+        rotatable.append(item);
+        bounds = first ? box : bounds.united(box);
+        first = false;
+    }
+    if (rotatable.isEmpty())
+        return;
+
+    // 旋转中心必须是**精确**的外框中心，不能吸到网格：吸附会让中心每次挪几像素，
+    // 转四次本该回到原样，实际却一路偏移（实测每转四次整体下移 20 px）。
+    // 精确中心是外框自身的中心，转 90° 后仍是它 —— 连转多次也不漂。
+    const QPointF centre = bounds.center();
+    const auto orbit = [&centre](const QPointF& point) {
+        // 屏幕坐标 y 向下，逆时针 90° 的映射是 (dx, dy) → (dy, -dx)
+        const QPointF d = point - centre;
+        return QPointF(centre.x() + d.y(), centre.y() - d.x());
+    };
+
+    // 操作期间关掉吸附：刚体变换必须精确，否则元件会被吸到网格、连线的端点
+    // 却按精确值转过去，两者立刻错开几个单位（实测断开 5 px）
+    const bool wasSuppressed = Grid::snappingSuppressed();
+    Grid::setSnappingSuppressed(true);
+
+    for (QGraphicsItem* item : rotatable) {
         switch (item->type()) {
         case ComponentItem::Type: {
             auto* comp = static_cast<ComponentItem*>(item);
-            comp->setRotationAngle(comp->rotationAngle() - 90); // 逆时针
-            changed = true;
+            const QPointF before = comp->symbolRect().center();
+            comp->setRotationAngle(comp->rotationAngle() - 90);   // 逆时针
+            const QPointF after = comp->symbolRect().center();
+            comp->setPos(comp->pos() + (orbit(before) - after));
             break;
         }
-        case WireItem::Type:
-            static_cast<WireItem*>(item)->rotateCcw();
-            changed = true;
-            break;
-        case ShapeItem::Type:
-            static_cast<ShapeItem*>(item)->rotateCcw();
-            changed = true;
-            break;
-        case TextItem::Type:
-            static_cast<TextItem*>(item)->rotateCcw();
-            changed = true;
-            break;
-        default:
-            break;
+        case ShapeItem::Type: static_cast<ShapeItem*>(item)->rotateAbout(centre); break;
+        case WireItem::Type: static_cast<WireItem*>(item)->rotateAbout(centre); break;
+        case TextItem::Type: static_cast<TextItem*>(item)->rotateAbout(centre); break;
+        default: break;
         }
     }
+
+    Grid::setSnappingSuppressed(wasSuppressed);
+
     m_scene->refresh();
-    if (changed)
-        m_scene->commitEdit();
+    m_scene->commitEdit();
 }
 
 void SchematicView::deleteSelection()

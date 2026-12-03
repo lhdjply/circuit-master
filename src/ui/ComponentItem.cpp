@@ -742,6 +742,8 @@ void ComponentItem::setMirrored(bool horizontal, bool vertical)
 QVariant ComponentItem::itemChange(GraphicsItemChange change, const QVariant& value)
 {
     if (change == ItemPositionChange && scene()) {
+        if (Grid::snappingSuppressed())
+            return value;   // 整体旋转等操作期间不做吸附，否则刚体变换会被打散
         const QPointF p = value.toPointF();
         const double step = Grid::size();
         return QPointF(std::round(p.x() / step) * step, std::round(p.y() / step) * step);

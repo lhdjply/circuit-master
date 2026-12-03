@@ -23,5 +23,13 @@ void load();
 /// 界面上提供的几档，给设置窗口用
 double constexpr kOptions[] = {1.0, 2.0, 5.0, 10.0};
 
+/// 临时关掉吸附。
+///
+/// 整体旋转这类操作要求「刚体变换」：所有对象绕同一个中心转同样的角度。
+/// 中途若把每个对象的位置再吸到网格上，转出来的结果就会错开几个单位，
+/// 连线和元件随之断开。这里给一个全局开关，操作期间关掉，结束后恢复。
+bool snappingSuppressed();
+void setSnappingSuppressed(bool suppressed);
+
 } // namespace Grid
 } // namespace csm

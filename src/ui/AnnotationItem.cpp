@@ -48,7 +48,22 @@ void TextItem::setRotationAngle(int degrees)
 
 void TextItem::rotateCcw()
 {
+    // 单个文字：绕自身中心转，位置不动
     setRotationAngle(m_rotation - 90);
+    update();
+    emit moved();
+}
+
+void TextItem::rotateAbout(const QPointF& centre)
+{
+    // 多个对象一起转：除了自身的角度，中心点也要绕着整体中心走
+    const QPointF before = sceneBoundingRect().center();
+    setRotationAngle(m_rotation - 90);
+    updateRotationOrigin();
+    const QPointF after = sceneBoundingRect().center();
+    const QPointF d = before - centre;
+    const QPointF target(centre.x() + d.y(), centre.y() - d.x());
+    setPos(pos() + (target - after));
     update();
     emit moved();
 }
@@ -175,12 +190,16 @@ ShapeItem::ShapeItem(ShapeNote::Kind kind, const QPointF& start, const QPointF& 
 
 void ShapeItem::rotateCcw()
 {
+    rotateAbout((pos() + m_start + pos() + m_end) / 2.0);
+}
+
+void ShapeItem::rotateAbout(const QPointF& centre)
+{
     // 直接转两个端点，而不是给图元加变换：坐标仍是真实的起止点，
     // 存盘 / 复制粘贴 / 命中测试都不必再考虑变换。
     // 屏幕坐标 y 向下，逆时针 90° 的映射是 (dx, dy) → (dy, -dx)。
     const QPointF a = pos() + m_start;
     const QPointF b = pos() + m_end;
-    const QPointF centre = (a + b) / 2.0;
     const auto rotate = [&centre](const QPointF& p) {
         const QPointF d = p - centre;
         return QPointF(centre.x() + d.y(), centre.y() - d.x());

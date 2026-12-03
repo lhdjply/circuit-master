@@ -299,10 +299,16 @@ void UiPanelTest::rotationMovesPins()
     QCOMPARE(item->component().rotation, 180);
     QCOMPARE(item->pinScenePositions().at(0), QPointF(330, 300));
 
-    // 自由角度：45° 不是 90° 的整数倍，引脚照样吸附到 10 px 网格
+    // 非 90° 的角度：引脚按精确值转，不再取整到网格。
+    // 取整会把「整体旋转」拆散 —— 图形按精确值转、引脚被吸到最近的网格点，
+    // 连线和元件错开几个像素，看上去就是断开了
     setAngle(45);
     QCOMPARE(item->component().rotation, 45);
-    QCOMPARE(item->pinScenePositions().at(0), QPointF(280, 280));
+    const QPointF diagonal = item->pinScenePositions().at(0);
+    QVERIFY2(qAbs(diagonal.x() - 300.0 + 30.0 * std::cos(M_PI / 4)) < 0.01,
+             qPrintable(QStringLiteral("45° 引脚 x=%1").arg(diagonal.x())));
+    QVERIFY2(qAbs(diagonal.y() - 300.0 + 30.0 * std::sin(M_PI / 4)) < 0.01,
+             qPrintable(QStringLiteral("45° 引脚 y=%1").arg(diagonal.y())));
 
     setAngle(0);
     QCOMPARE(item->component().rotation, 0);

@@ -1,5 +1,7 @@
 #include "ui/WireItem.h"
 
+#include "core/Grid.h"
+
 #include "ui/Symbols.h"
 
 #include <QGraphicsSceneMouseEvent>
@@ -96,6 +98,8 @@ QVector<QPointF> WireItem::scenePoints() const
 QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant& value)
 {
     if (change == ItemPositionChange && scene()) {
+        if (Grid::snappingSuppressed())
+            return value;
         const QPointF p = value.toPointF();
         return QPointF(std::round(p.x() / 10.0) * 10.0, std::round(p.y() / 10.0) * 10.0);
     }
@@ -409,7 +413,14 @@ void WireItem::rotateCcw()
     QRectF box(points.first(), points.first());
     for (const QPointF& point : points)
         box = box.united(QRectF(point, point));
-    const QPointF centre = box.center();
+    rotateAbout(box.center());
+}
+
+void WireItem::rotateAbout(const QPointF& centre)
+{
+    const QVector<QPointF> points = scenePoints();
+    if (points.isEmpty())
+        return;
     // 屏幕坐标 y 向下，逆时针 90° 的映射是 (dx, dy) → (dy, -dx)
     QVector<QPointF> rotated;
     rotated.reserve(points.size());

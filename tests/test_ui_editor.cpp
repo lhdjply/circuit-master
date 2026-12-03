@@ -462,7 +462,8 @@ void UiEditorTest::logicGatePinsStayOnGrid()
         item->setComponent(comp);
         settle();
 
-        for (int rotation : {0, 90, 45}) {
+        // 直角旋转：位置在网格上时引脚也在网格上
+        for (int rotation : {0, 90, 180, 270}) {
             Component c = item->component();
             c.rotation = rotation;
             item->setComponent(c);
@@ -478,6 +479,23 @@ void UiEditorTest::logicGatePinsStayOnGrid()
                                         .arg(pin.x())
                                         .arg(pin.y())));
             }
+        }
+
+        // 非直角：引脚按精确值转，不再取整到网格。取整会把整体旋转拆散 ——
+        // 图形按精确值转、引脚被吸到最近的网格点，两者错开几个像素就成了「断开」
+        {
+            Component c = item->component();
+            c.rotation = 45;
+            item->setComponent(c);
+            settle();
+            const QVector<QPointF> pins = item->component().pinPositions();
+            QCOMPARE(pins.size(), entry.second);
+            bool anyOffGrid = false;
+            for (const QPointF& pin : pins)
+                if (std::abs(pin.x() / 10.0 - std::round(pin.x() / 10.0)) > 1e-9
+                    || std::abs(pin.y() / 10.0 - std::round(pin.y() / 10.0)) > 1e-9)
+                    anyOffGrid = true;
+            QVERIFY2(anyOffGrid, "45° 时引脚应当按精确值转，不再取整");
         }
         ++index;
     }
@@ -3043,7 +3061,73 @@ void UiEditorTest::spaceRotatesAnnotationsAndWires()
     QCOMPARE(sizeOf(rect), QSizeF(200.0, 80.0));
     QCOMPARE(text->rotationAngle(), 180);
 
+    // 多选时是整体转，不是各自绕自身中心打转：并排的两个矩形转完应当上下堆叠，
+    // 且中心间距不变
+    scene->clearSelection();
+    ShapeItem* left = scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(200, 160));
+    ShapeItem* right = scene->addShape(ShapeNote::Kind::Rect, QPointF(400, 100), QPointF(500, 160));
+    settle();
+    const QPointF leftBefore = (left->note().start + left->note().end) / 2.0;
+    const QPointF rightBefore = (right->note().start + right->note().end) / 2.0;
+    const double gapBefore = rightBefore.x() - leftBefore.x();
+
+    left->setSelected(true);
+    right->setSelected(true);
+    settle();
+    rotateAction->trigger();
+    settle();
+
+    const QPointF leftAfter = (left->note().start + left->note().end) / 2.0;
+    const QPointF rightAfter = (right->note().start + right->note().end) / 2.0;
+    QVERIFY2(qAbs(leftAfter.x() - rightAfter.x()) < 0.5, "转完两个矩形应当在同一条竖线上");
+    QVERIFY2(qAbs(qAbs(leftAfter.y() - rightAfter.y()) - gapBefore) < 0.5,
+             "转完中心间距应当与转前相同");
+
+    // 整体旋转必须保住连线：元件引脚转完仍要正好落在导线端点上
+    // （曾经因为元件位置被吸到网格、导线端点按精确值转，错开 5 px 而断开）
+    scene->clearSelection();
+    ComponentItem* cap = scene->placeComponent(ComponentType::Capacitor, QPointF(450, 470));
+    ComponentItem* res = scene->placeComponent(ComponentType::Resistor, QPointF(550, 520));
+    WireItem* link = scene->addWire({QPointF(480, 470), QPointF(520, 470), QPointF(520, 520)});
+    settle();
+    const QPointF originCentre = cap->symbolRect().center();   // 旋转前的位置
+    for (QGraphicsItem* item : {static_cast<QGraphicsItem*>(cap),
+                                static_cast<QGraphicsItem*>(res),
+                                static_cast<QGraphicsItem*>(link)})
+        item->setSelected(true);
+    settle();
+    rotateAction->trigger();
+    settle();
+
+    const QVector<QPointF> capPins = cap->pinScenePositions();
+    const QVector<QPointF> resPins = res->pinScenePositions();
+    const QVector<QPointF> wirePoints = link->scenePoints();
+    QVERIFY(!wirePoints.isEmpty());
+    const auto onAnyPin = [](const QPointF& p, const QVector<QPointF>& pins) {
+        for (const QPointF& pin : pins)
+            if (QLineF(pin, p).length() < 0.5)
+                return true;
+        return false;
+    };
+    QVERIFY2(onAnyPin(wirePoints.first(), capPins), "导线起点应当仍在电容引脚上");
+    QVERIFY2(onAnyPin(wirePoints.last(), resPins), "导线终点应当仍在电阻引脚上");
+
+    // 连转四次必须回到原样：以前旋转中心被吸到网格，每转四次整体偏移一次
+    for (int i = 0; i < 3; ++i) {
+        rotateAction->trigger();
+        settle();
+    }
+    QVERIFY2(qAbs(cap->symbolRect().center().x() - originCentre.x()) < 0.5
+                 && qAbs(cap->symbolRect().center().y() - originCentre.y()) < 0.5,
+             qPrintable(QStringLiteral("转四次后回到原处：现在 (%1,%2)，原本 (%3,%4)")
+                            .arg(cap->symbolRect().center().x())
+                            .arg(cap->symbolRect().center().y())
+                            .arg(originCentre.x())
+                            .arg(originCentre.y())));
+
     // 文字角度随文件保存
+    scene->clearSelection();
+    text->setSelected(true);
     const Circuit back = Circuit::fromJson(scene->toCircuit().toJson());
     QCOMPARE(back.texts.size(), 1);
     QCOMPARE(back.texts.first().rotation, 180);

@@ -8,13 +8,23 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Rotating a selection detached wires from parts and drifted on every turn**: three causes
+  stacked up — part positions were snapped to the grid, pin coordinates were rounded to it,
+  while wire end points took the exact rotation. Rotation now uses the exact centre with
+  snapping suspended and no pin rounding, so the parts stay attached and four turns bring the
+  selection back to where it started.
+
 ### Changed
 
 - **A shape is selected as soon as it is drawn**: after the second click the new rectangle,
   line or circle is selected, ready to be rotated with Space, resized by a corner, or styled
   in the property panel. The drawing tool stays active so the next one is a click away.
-- **Annotations and wires rotate too**: select a rectangle, line, circle, text box or wire and
-  press Space to turn it 90° counter-clockwise (Edit → Rotate 90° works as well). A text
+- **Annotations and wires rotate too, and a multi-selection turns as one**: select a
+  rectangle, line, circle, text box or wire and press Space to turn it 90° counter-clockwise
+  (Edit → Rotate 90° works as well). With several items selected they orbit their shared
+  centre, so their relative positions are preserved instead of each spinning in place. A text
   box's angle is saved with the file; rectangles and circles swap width and height, and a
   line turns 90°. Note that a rotated wire no longer ends on its original pins.
 - **Text fields use our icons in their context menu too**: right-clicking a value field, a

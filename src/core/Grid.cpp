@@ -33,5 +33,19 @@ void load()
     g_size = clamp(saved > 0.0 ? saved : 10.0);
 }
 
+namespace {
+bool g_snappingSuppressed = false;
+}
+
+bool snappingSuppressed()
+{
+    return g_snappingSuppressed;
+}
+
+void setSnappingSuppressed(bool suppressed)
+{
+    g_snappingSuppressed = suppressed;
+}
+
 } // namespace Grid
 } // namespace csm

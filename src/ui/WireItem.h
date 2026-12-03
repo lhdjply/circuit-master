@@ -28,6 +28,8 @@ public:
     void orthogonalize();
     /// 绕整条线的中心逆时针旋转 90°（直角会保持直角，但两端不再贴着原引脚）
     void rotateCcw();
+    /// 绕指定场景坐标点逆时针旋转 90°（多选时几条线作为整体转）
+    void rotateAbout(const QPointF& centre);
 
     /// 端点拖拽：抓取半径内的首个/末个顶点会被单独拖动，其余位置整体平移
     int draggedEndpoint() const { return m_dragIndex; }

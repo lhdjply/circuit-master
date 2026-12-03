@@ -291,9 +291,15 @@ QPointF Component::toScene(const QPointF& local) const
     // 镜像在屏幕坐标系中进行（先旋转再左右/上下翻转）
     const QPointF scene = pos + QPointF(rotated.x() * (mirrorX ? -1.0 : 1.0),
                                         rotated.y() * (mirrorY ? -1.0 : 1.0));
-    // 引脚吸附到 10 px 网格：斜放（15°/45°/60°）时旋转出来的坐标是小数，
-    // 而导线端点都在网格上，不取整就会差几个像素、看起来「线画不直」甚至连不上
-    return QPointF(std::round(scene.x() / 10.0) * 10.0, std::round(scene.y() / 10.0) * 10.0);
+    // 不再把引脚取整到网格。
+    //
+    // 原来是为了照顾「斜放（15°/45°）」的元件：那种角度旋转出来的坐标是小数，
+    // 而导线端点都在网格上，不取整会差几个像素。但现在旋转只有 90° 一档
+    // （属性面板的任意角度已经去掉），90° 旋转下只要位置在网格上，引脚就在网格上。
+    //
+    // 而取整本身会坏事：整体旋转时图形按精确值转、引脚却被吸到最近的网格点，
+    // 两边立刻错开几个像素 —— 连线和元件就此断开。返回精确坐标后，两者严丝合缝。
+    return scene;
 }
 
 QPointF Component::pinPosition(int index) const
