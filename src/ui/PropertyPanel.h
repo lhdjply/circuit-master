@@ -56,6 +56,7 @@ private:
     /// 标注页：刷新 / 应用
     void refreshFromAnnotation();
     void applyAnnotationStyle();
+    void applyGain();
     void refreshFromText();
     void applyTextStyle();
 
@@ -82,6 +83,8 @@ private:
     QFormLayout* m_form = nullptr;
     QLineEdit* m_refdes = nullptr;
     QLineEdit* m_value = nullptr;
+    /// 受控源：增益（量纲随类型不同）
+    QLineEdit* m_gain = nullptr;
     QCheckBox* m_polarized = nullptr;
     QLineEdit* m_k = nullptr;
     QLineEdit* m_vf = nullptr;

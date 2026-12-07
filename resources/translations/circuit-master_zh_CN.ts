@@ -55,6 +55,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>%1 %2（%3 × %4 mm）</translation>
     </message>
     <message>
+        <source>%1 (%2): both control pins sit on the same net, so the control quantity is always zero. Wire the control pair to the sensing points.</source>
+        <translation>%1（%2）：两个控制引脚接在同一个网络上，控制量恒为 0。请把控制端接到要检测的两点上。</translation>
+    </message>
+    <message>
         <source>%1 is already used by %2; pick another shortcut.</source>
         <translation>%1 已经被「%2」占用，请换一个组合。</translation>
     </message>
@@ -83,6 +87,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
     <message>
         <source>%1/s</source>
         <translation>速度 %1/s</translation>
+    </message>
+    <message>
+        <source>%1: output pins are shorted.</source>
+        <translation>%1：输出两端被短接了。</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
@@ -361,6 +369,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>无法识别该数值，示例：10kΩ、4.7µF、1meg</translation>
     </message>
     <message>
+        <source>Cannot read that value, e.g. 2 or 0.001</source>
+        <translation>读不出这个数值，例如 2 或 0.001</translation>
+    </message>
+    <message>
         <source>Cannot simulate</source>
         <translation>无法仿真</translation>
     </message>
@@ -543,6 +555,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
         <translation>当前版本 v%1。下载由你决定，本程序不会自行替换自身。</translation>
+    </message>
+    <message>
+        <source>Current-controlled current source</source>
+        <translation>电流控制电流源</translation>
+    </message>
+    <message>
+        <source>Current-controlled voltage source</source>
+        <translation>电流控制电压源</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -839,6 +859,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>GND (main)</source>
         <translation>GND（主地）</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation>增益</translation>
     </message>
     <message>
         <source>Gain-bandwidth (Hz)</source>
@@ -2114,6 +2138,14 @@ Checked: normally closed, opens while held.</source>
         <translation>电压源</translation>
     </message>
     <message>
+        <source>Voltage-controlled current source</source>
+        <translation>电压控制电流源</translation>
+    </message>
+    <message>
+        <source>Voltage-controlled voltage source</source>
+        <translation>电压控制电压源</translation>
+    </message>
+    <message>
         <source>Volts per microsecond. 0 means unlimited.</source>
         <translation>单位 V/µs；0 表示不限速。</translation>
     </message>
@@ -2260,6 +2292,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>e.g. 2</source>
         <translation>例如 2</translation>
+    </message>
+    <message>
+        <source>e.g. 2 or 0.001</source>
+        <translation>例如 2 或 0.001</translation>
     </message>
     <message>
         <source>e.g. 2.5</source>

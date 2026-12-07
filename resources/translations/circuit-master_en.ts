@@ -52,6 +52,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</translat
         <translation>%1 %2 (%3 × %4 mm)</translation>
     </message>
     <message>
+        <source>%1 (%2): both control pins sit on the same net, so the control quantity is always zero. Wire the control pair to the sensing points.</source>
+        <translation>%1 (%2): both control pins sit on the same net, so the control quantity is always zero. Wire the control pair to the sensing points.</translation>
+    </message>
+    <message>
         <source>%1 is already used by %2; pick another shortcut.</source>
         <translation>%1 is already used by %2; pick another shortcut.</translation>
     </message>
@@ -80,6 +84,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</translat
     <message>
         <source>%1/s</source>
         <translation>%1/s</translation>
+    </message>
+    <message>
+        <source>%1: output pins are shorted.</source>
+        <translation>%1: output pins are shorted.</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
@@ -358,6 +366,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Cannot read that value, e.g. 10kΩ, 4.7µF, 1meg</translation>
     </message>
     <message>
+        <source>Cannot read that value, e.g. 2 or 0.001</source>
+        <translation>Cannot read that value, e.g. 2 or 0.001</translation>
+    </message>
+    <message>
         <source>Cannot simulate</source>
         <translation>Cannot simulate</translation>
     </message>
@@ -540,6 +552,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
         <translation>Current version v%1. The download is your call; the application never replaces itself.</translation>
+    </message>
+    <message>
+        <source>Current-controlled current source</source>
+        <translation>Current-controlled current source</translation>
+    </message>
+    <message>
+        <source>Current-controlled voltage source</source>
+        <translation>Current-controlled voltage source</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -836,6 +856,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>GND (main)</source>
         <translation>GND (main)</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation>Gain</translation>
     </message>
     <message>
         <source>Gain-bandwidth (Hz)</source>
@@ -2112,6 +2136,14 @@ Checked: normally closed, opens while held.</translation>
         <translation>Voltage source</translation>
     </message>
     <message>
+        <source>Voltage-controlled current source</source>
+        <translation>Voltage-controlled current source</translation>
+    </message>
+    <message>
+        <source>Voltage-controlled voltage source</source>
+        <translation>Voltage-controlled voltage source</translation>
+    </message>
+    <message>
         <source>Volts per microsecond. 0 means unlimited.</source>
         <translation>Volts per microsecond. 0 means unlimited.</translation>
     </message>
@@ -2258,6 +2290,10 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>e.g. 2</source>
         <translation>e.g. 2</translation>
+    </message>
+    <message>
+        <source>e.g. 2 or 0.001</source>
+        <translation>e.g. 2 or 0.001</translation>
     </message>
     <message>
         <source>e.g. 2.5</source>

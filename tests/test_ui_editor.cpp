@@ -2104,6 +2104,10 @@ void UiEditorTest::everyComponentTypeHasASymbol()
         {ComponentType::LogicGate, QStringLiteral("LogicGate")},
         {ComponentType::Ground, QStringLiteral("Ground")},
         {ComponentType::SignalGenerator, QStringLiteral("SignalGenerator")},
+        {ComponentType::Vcvs, QStringLiteral("Vcvs")},
+        {ComponentType::Vccs, QStringLiteral("Vccs")},
+        {ComponentType::Ccvs, QStringLiteral("Ccvs")},
+        {ComponentType::Cccs, QStringLiteral("Cccs")},
     };
 
     for (const auto& entry : types) {

@@ -6,6 +6,7 @@
 #include "core/Units.h"
 #include "ui/AnnotationItem.h"
 #include "ui/ComponentItem.h"
+#include "ui/SchematicScene.h"
 
 #include <QCheckBox>
 #include "ui/ColorDialog.h"
@@ -124,6 +125,10 @@ void PropertyPanel::buildUi()
     m_value = makeEdit(CSM_TR("e.g. 10k / 4.7u"));
     m_form->addRow(CSM_TR("Value"), m_value);
     m_valueLabel = qobject_cast<QLabel*>(m_form->labelForField(m_value));
+
+    // 受控源：增益（量纲随类型变）与「控制元件」（只有电流控制型才显示）
+    m_gain = makeEdit(CSM_TR("e.g. 2 or 0.001"));
+    m_form->addRow(CSM_TR("Gain"), m_gain);
 
     m_polarized = new QCheckBox(CSM_TR("Polarized (electrolytic)"), page);
     m_polarized->setToolTip(CSM_TR("Marked with '+': positive terminal on pin 1"));
@@ -456,6 +461,8 @@ void PropertyPanel::buildUi()
         emit changed();
     });
 
+    connect(m_gain, &QLineEdit::editingFinished, this, &PropertyPanel::applyGain);
+
     connect(m_refdes, &QLineEdit::editingFinished, this, &PropertyPanel::applyRefdes);
     connect(m_polarized, &QCheckBox::toggled, this, [this](bool on) {
         if (m_updating || !m_item)
@@ -616,6 +623,27 @@ void PropertyPanel::refreshFromAnnotation()
     m_updating = false;
 }
 
+void PropertyPanel::applyGain()
+{
+    if (m_updating || !m_item)
+        return;
+    QString reason;
+    bool ok = false;
+    const double gain = parseQuantity(m_gain->text(), UnitKind::None, &ok, &reason);
+    if (!ok) {
+        markInvalid(m_gain, reason.isEmpty() ? CSM_TR("Cannot read that value, e.g. 2 or 0.001")
+                                              : reason);
+        return;
+    }
+    markValid(m_gain);
+    Component c = m_item->component();
+    if (qFuzzyCompare(c.value, gain))
+        return;
+    c.value = gain;
+    m_item->setComponent(c);
+    emit changed();
+}
+
 void PropertyPanel::applyAnnotationStyle()
 {
     if (!m_annot || m_updating)
@@ -719,6 +747,9 @@ void PropertyPanel::refreshFromItem()
     m_normallyClosed->setChecked(c.normallyClosed);
     m_polarized->setChecked(c.polarized);
 
+    // 受控源：增益按普通数字显示（0.5 不该写成 500 m）
+    m_gain->setText(QString::number(c.value, 'g', 6));
+
     m_updating = false;
     updateSubtitle();
 }
@@ -741,7 +772,11 @@ void PropertyPanel::updateVisibility()
 
     const bool isMos = c.type == ComponentType::Nmos || c.type == ComponentType::Pmos
         || c.type == ComponentType::Igbt;
+    const bool controlled = isControlledSource(c.type);
     m_form->setRowVisible(m_polarized, c.type == ComponentType::Capacitor);
+    m_form->setRowVisible(m_gain, controlled);
+    // 受控源的「数值」就是增益，别同时出现两个输入框
+    m_form->setRowVisible(m_value, !controlled);
     m_form->setRowVisible(m_k, isMos);
     m_form->setRowVisible(m_vf, c.type == ComponentType::Igbt
                                       || c.type == ComponentType::Zener

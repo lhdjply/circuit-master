@@ -260,6 +260,7 @@ struct Problem {
     int nBranches = 0;
     QHash<int, int> branchOf;
     QHash<int, QVector<int>> windingBranches;  // 变压器：各绕组的支路编号
+    QHash<int, int> senseBranch;               // 电流控制型受控源：取样支路的编号
     QHash<int, int> referenceNode;             // GroundKind → 该地网络的节点号
     QVector<QPair<int, int>> branchNodes;
     QVector<const Component*> elements; // 除接地符号外的所有元件
@@ -318,6 +319,13 @@ void addVccs(Matrix<T>& a, int outP, int outN, int ctlP, int ctlN, T g)
         a(on, cp) -= g;
     if (on >= 0 && cn >= 0)
         a(on, cn) += g;
+}
+
+/// 电流控制型受控源的取样支路没有自己的元件 id，借一个不冲突的负数当键，
+/// 这样 addBranch 能按同一个接口查 branchOf / branchNodes。
+int senseKey(const Component& comp)
+{
+    return -comp.id;
 }
 
 /// 支路元件（电压源 / 电感）：增加一个支路电流未知量，并写入 v1 - v2 - R*i = V。
@@ -482,7 +490,9 @@ Problem buildProblem(const Circuit& circuit, const Netlist& net)
             || (comp.type == ComponentType::Multimeter
                 && (comp.multimeterMode == MultimeterMode::Current
                     || comp.multimeterMode == MultimeterMode::AcCurrent))
-            || comp.type == ComponentType::Ob2362; // GATE 输出当作电压源
+            || comp.type == ComponentType::Ob2362   // GATE 输出当作电压源
+            || comp.type == ComponentType::Vcvs     // 输出是理想电压源，需要支路电流
+            || comp.type == ComponentType::Ccvs;    // 同上（输出也是电压源）
         if (needsBranch) {
             int n1 = -1;
             int n2 = 0;
@@ -501,6 +511,19 @@ Problem buildProblem(const Circuit& circuit, const Netlist& net)
             p.branchOf.insert(comp.id, p.nBranches);
             p.branchNodes.append(qMakePair(n1, n2));
             ++p.nBranches;
+        }
+
+        // 电流控制型：控制端那一对引脚串一条 0 V 支路，它的电流就是控制量
+        if (isCurrentControlledSource(comp.type)) {
+            const int sp = net.nodeOf(comp.id, 2);
+            const int sn = net.nodeOf(comp.id, 3);
+            if (sp >= 0 && sn >= 0) {
+                p.senseBranch.insert(comp.id, p.nBranches);
+                // addBranch() 按「元件 id」查支路，取样支路借负 id 当键
+                p.branchOf.insert(-comp.id, p.nBranches);
+                p.branchNodes.append(qMakePair(sp, sn));
+                ++p.nBranches;
+            }
         }
     }
     return p;
@@ -670,6 +693,57 @@ void assembleReal(const Problem& p, const ElementState& st, bool transient, doub
         case ComponentType::VoltageSource:
             addBranch(a, b, p, comp.id, 0.0, comp.sourceValueAt(t));
             break;
+
+        case ComponentType::Vcvs:
+        case ComponentType::Ccvs: {
+            // 输出电压 = 增益 × 控制量；支路方程里再加控制量那一项。
+            // VCVS 的控制量是另一对节点的电压差，CCVS 是控制元件的支路电流
+            addBranch(a, b, p, comp.id, 0.0, 0.0);
+            const int row = p.nNodes + p.branchOf.value(comp.id, -1);
+            if (row < p.nNodes)
+                break;
+            if (comp.type == ComponentType::Vcvs) {
+                const int cp = p.nodeOf(comp.id, 2);
+                const int cn = p.nodeOf(comp.id, 3);
+                if (cp > 0)
+                    a(row, cp - 1) -= comp.value;
+                if (cn > 0)
+                    a(row, cn - 1) += comp.value;
+            } else {
+                // 取样支路是控制端那对引脚上的 0 V 支路，先把它建出来
+                addBranch(a, b, p, senseKey(comp), 0.0, 0.0);
+                const int sense = p.senseBranch.value(comp.id, -1);
+                if (sense >= 0)
+                    a(row, p.nNodes + sense) -= comp.value;
+            }
+            break;
+        }
+
+        case ComponentType::Vccs: {
+            // 电流从输出 + 流向输出 −（与独立电流源、VCCS 辅助函数同一约定）
+            const int n1o = p.nodeOf(comp.id, 0);
+            const int n2o = p.nodeOf(comp.id, 1);
+            const int cp = p.nodeOf(comp.id, 2);
+            const int cn = p.nodeOf(comp.id, 3);
+            addVccs(a, n1o, n2o, cp, cn, comp.value);
+            break;
+        }
+
+        case ComponentType::Cccs: {
+            // 取样支路（控制端 0 V 支路）的电流 × 增益，注入到输出端
+            addBranch(a, b, p, senseKey(comp), 0.0, 0.0);
+            const int n1o = p.nodeOf(comp.id, 0);
+            const int n2o = p.nodeOf(comp.id, 1);
+            const int sense = p.senseBranch.value(comp.id, -1);
+            if (sense >= 0) {
+                const int column = p.nNodes + sense;
+                if (n1o > 0)
+                    a(n1o - 1, column) += comp.value;
+                if (n2o > 0)
+                    a(n2o - 1, column) -= comp.value;
+            }
+            break;
+        }
 
         case ComponentType::SignalGenerator:
             // 和电压源一样是理想电压支路，只是波形由 waveform 决定
@@ -1308,6 +1382,8 @@ void sample(const Problem& p, const std::vector<double>& x, const ElementState& 
         case ComponentType::SignalGenerator:
         case ComponentType::VoltageSource:
         case ComponentType::OpAmp:
+        case ComponentType::Vcvs:
+        case ComponentType::Ccvs:
         case ComponentType::CurrentProbe: {
             const int br = p.branchOf.value(comp.id, -1);
             if (br >= 0)
@@ -1317,6 +1393,21 @@ void sample(const Problem& p, const std::vector<double>& x, const ElementState& 
         case ComponentType::CurrentSource:
             current = comp.sourceValueAt(t);
             break;
+        case ComponentType::Vccs: {
+            // 输出电流 = 增益 × 控制电压；VCCS 两端节点是 0/1
+            const int cp = p.nodeOf(comp.id, 2);
+            const int cn = p.nodeOf(comp.id, 3);
+            current = comp.value * (p.voltage(x, cp) - p.voltage(x, cn));
+            break;
+        }
+        case ComponentType::Cccs: {
+            const int sense = p.senseBranch.value(comp.id, -1);
+            if (sense >= 0) {
+                const size_t idx = size_t(p.nNodes + sense);
+                current = comp.value * (idx < x.size() ? x[idx] : 0.0);
+            }
+            break;
+        }
         case ComponentType::Diode:
         case ComponentType::Led: {
             const DiodeModel model = diodeModelFor(comp, dm.vt);
@@ -1699,6 +1790,54 @@ void assembleAc(const Problem& p, const ElementState& st, double omega, Matrix<C
         case ComponentType::Resistor:
             addG(a, n1, n2, Cx(1.0 / std::max(comp.value, 1e-9), 0.0));
             break;
+
+        case ComponentType::Vcvs:
+        case ComponentType::Ccvs: {
+            // 和时域同一套方程，只是量都是复数
+            addBranch(a, b, p, comp.id, Cx(0.0, 0.0), Cx(0.0, 0.0));
+            const int row = p.nNodes + p.branchOf.value(comp.id, -1);
+            if (row < p.nNodes)
+                break;
+            if (comp.type == ComponentType::Vcvs) {
+                const int cp = p.nodeOf(comp.id, 2);
+                const int cn = p.nodeOf(comp.id, 3);
+                if (cp > 0)
+                    a(row, cp - 1) -= comp.value;
+                if (cn > 0)
+                    a(row, cn - 1) += comp.value;
+            } else {
+                // 取样支路是控制端那对引脚上的 0 V 支路，先把它建出来
+                addBranch(a, b, p, senseKey(comp), Cx(0.0, 0.0), Cx(0.0, 0.0));
+                const int sense = p.senseBranch.value(comp.id, -1);
+                if (sense >= 0)
+                    a(row, p.nNodes + sense) -= comp.value;
+            }
+            break;
+        }
+
+        case ComponentType::Vccs: {
+            const int n1o = p.nodeOf(comp.id, 0);
+            const int n2o = p.nodeOf(comp.id, 1);
+            const int cp = p.nodeOf(comp.id, 2);
+            const int cn = p.nodeOf(comp.id, 3);
+            addVccs(a, n1o, n2o, cp, cn, Cx(comp.value, 0.0));
+            break;
+        }
+
+        case ComponentType::Cccs: {
+            addBranch(a, b, p, senseKey(comp), Cx(0.0, 0.0), Cx(0.0, 0.0));
+            const int n1o = p.nodeOf(comp.id, 0);
+            const int n2o = p.nodeOf(comp.id, 1);
+            const int sense = p.senseBranch.value(comp.id, -1);
+            if (sense >= 0) {
+                const int column = p.nNodes + sense;
+                if (n1o > 0)
+                    a(n1o - 1, column) += comp.value;
+                if (n2o > 0)
+                    a(n2o - 1, column) -= comp.value;
+            }
+            break;
+        }
         case ComponentType::Capacitor:
             addG(a, n1, n2, Cx(0.0, omega * std::max(comp.value, 1e-15)));
             break;

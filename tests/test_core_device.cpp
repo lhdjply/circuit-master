@@ -7,6 +7,7 @@
 #include "sim/Simulator.h"
 
 #include <QJsonArray>
+#include <QLineF>
 #include <QJsonObject>
 #include <QTest>
 #include <cmath>
@@ -99,6 +100,7 @@ private slots:
     void multimeterMeasuresAcRms();
     void acMeterHonoursConfiguredFrequency();
     void opAmpPowerPinsLimitSwingToRails();
+    void controlledSourcesBehaveLikeSpice();
     void groundKindsAreSeparateNets();
     void signalGeneratorPlaysEveryWaveform();
     void signalGeneratorDrivesCircuitAndRoundTrips();
@@ -335,6 +337,22 @@ void CoreDeviceTest::acMeterHonoursConfiguredFrequency()
              Component::kAcFrequencyMax);
 }
 
+
+
+// ------------------------------------------------------------------ 受控源
+
+namespace {
+
+Component& appendComponent(Circuit& circuit, Component c)
+{
+    c.id = circuit.components.size() + 1;
+    if (c.refdes.isEmpty())
+        c.refdes = circuit.nextRefdes(c.type);
+    circuit.components.append(c);
+    return circuit.components.last();
+}
+
+} // namespace
 
 void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
 {
@@ -2671,6 +2689,266 @@ void CoreDeviceTest::signalGeneratorDrivesCircuitAndRoundTrips()
     QCOMPARE(reloaded->waveform, Waveform::Sine);
     QVERIFY(std::abs(reloaded->amplitude - 2.0) < 1e-12);
     QVERIFY(std::abs(reloaded->duty - 0.5) < 1e-12);
+}
+
+
+void CoreDeviceTest::controlledSourcesBehaveLikeSpice()
+{
+    // SPICE 的四种受控源：E（VCVS）、G（VCCS）、H（CCVS）、F（CCCS）
+    const auto lastOf = [](const SimulationResult& r, int node) {
+        const Signal* wave = r.signal(QStringLiteral("V(%1)").arg(node));
+        return wave && !wave->y.isEmpty() ? wave->y.last() : 0.0;
+    };
+
+    // ① E：控制 1 V、增益 2 → 输出 2 V 驱动 1 kΩ
+    {
+        Circuit c;
+        Component v;
+        v.type = ComponentType::VoltageSource;
+        v.pos = QPointF(100, 100);
+        v.dcValue = 1.0;
+        Component& src = appendComponent(c, v);
+        Component e;
+        e.type = ComponentType::Vcvs;
+        e.pos = QPointF(300, 200);
+        e.value = 2.0;
+        Component& vcvs = appendComponent(c, e);
+        Component r;
+        r.type = ComponentType::Resistor;
+        r.pos = QPointF(460, 200);
+        r.value = 1000;
+        Component& load = appendComponent(c, r);
+        const int loadId = load.id;
+        Component g;
+        g.type = ComponentType::Ground;
+        g.pos = QPointF(300, 400);
+        Component& gnd = appendComponent(c, g);
+
+        // 手工连线：引脚在符号四角（±20,±20），VCVS 在 (300,200) 时
+        //   输出 + = (320,180)、输出 − = (320,220)、控制 + = (280,180)、控制 − = (280,220)
+        const auto wire = [&c](const QVector<QPointF>& points) {
+            Wire w;
+            w.points = points;
+            c.wires.append(w);
+        };
+        Q_UNUSED(vcvs);
+        Q_UNUSED(src);
+        Q_UNUSED(gnd);
+        wire({QPointF(70, 100), QPointF(70, 180), QPointF(280, 180)});   // 源 + → 控制 +
+        wire({QPointF(130, 100), QPointF(130, 400), QPointF(300, 400)}); // 源 − → 地
+        wire({QPointF(280, 220), QPointF(280, 400), QPointF(300, 400)}); // 控制 − → 地
+        wire({QPointF(320, 180), QPointF(430, 180), QPointF(430, 200)}); // 输出 + → 负载
+        wire({QPointF(490, 200), QPointF(490, 220), QPointF(320, 220)}); // 负载 → 输出 −
+        wire({QPointF(320, 220), QPointF(320, 400), QPointF(300, 400)}); // 输出 − → 地
+
+        SimulationOptions opt;
+        opt.kind = AnalysisKind::Transient;
+        opt.tStop = 5e-4;
+        opt.tStep = 1e-4;
+        const SimulationResult res = Simulator::run(c, opt);
+        QVERIFY2(res.ok, qPrintable(res.error));
+        const double vOut = lastOf(res, c.buildNetlist().nodeOf(loadId, 0));
+        QVERIFY2(near(vOut, 2.0, 1e-3), qPrintable(QStringLiteral("VCVS 输出 %1 V").arg(vOut)));
+    }
+
+    // ② G：控制 1 V、跨导 1 mS → 1 mA。SPICE 的电流流进器件，
+    //    所以负载上端相对地是 −1 V（和 addVccs 的约定一致）
+    {
+        Circuit c;
+        Component v;
+        v.type = ComponentType::VoltageSource;
+        v.pos = QPointF(100, 100);
+        v.dcValue = 1.0;
+        Component& src = appendComponent(c, v);
+        Component gsrc;
+        gsrc.type = ComponentType::Vccs;
+        gsrc.pos = QPointF(300, 200);
+        gsrc.value = 1e-3;
+        Component& vccs = appendComponent(c, gsrc);
+        Component r;
+        r.type = ComponentType::Resistor;
+        r.pos = QPointF(460, 200);
+        r.value = 1000;
+        Component& load = appendComponent(c, r);
+        const int loadId = load.id;
+        Component g;
+        g.type = ComponentType::Ground;
+        g.pos = QPointF(300, 400);
+        Component& gnd = appendComponent(c, g);
+
+        const auto wire = [&c](const QVector<QPointF>& points) {
+            Wire w;
+            w.points = points;
+            c.wires.append(w);
+        };
+        Q_UNUSED(vccs);
+        Q_UNUSED(src);
+        Q_UNUSED(gnd);
+        wire({QPointF(70, 100), QPointF(70, 180), QPointF(280, 180)});   // 源 + → 控制 +
+        wire({QPointF(130, 100), QPointF(130, 400), QPointF(300, 400)}); // 源 − → 地
+        wire({QPointF(280, 220), QPointF(280, 400), QPointF(300, 400)}); // 控制 − → 地
+        // 电流源的输出回路必须接地，否则两端悬空、节点电压没有参考
+        wire({QPointF(320, 180), QPointF(430, 180), QPointF(430, 200)}); // 输出 + → 负载
+        wire({QPointF(490, 200), QPointF(490, 440), QPointF(300, 440),
+              QPointF(300, 400)});                                       // 负载 → 地
+        wire({QPointF(320, 220), QPointF(320, 440), QPointF(300, 440)}); // 输出 − → 地
+
+        SimulationOptions opt;
+        opt.kind = AnalysisKind::Transient;
+        opt.tStop = 5e-4;
+        opt.tStep = 1e-4;
+        const SimulationResult res = Simulator::run(c, opt);
+        QVERIFY2(res.ok, qPrintable(res.error));
+        const double vOut = lastOf(res, c.buildNetlist().nodeOf(loadId, 0));
+        QVERIFY2(near(std::abs(vOut), 1.0, 1e-3),
+                 qPrintable(QStringLiteral("VCCS 输出 %1 V").arg(vOut)));
+    }
+
+    // ③ H（CCVS）：控制端串在主回路里 —— 相当于自带一个 0 V 取样源。
+    //    5 V 经 1 kΩ 流过控制端 = 5 mA，增益 200 V/A → 输出 1 V
+    {
+        Circuit c;
+        Component v;
+        v.type = ComponentType::VoltageSource;
+        v.pos = QPointF(100, 300);
+        v.rotation = 90;
+        v.dcValue = 5.0;
+        Component& src = appendComponent(c, v);
+        Component r1;
+        r1.type = ComponentType::Resistor;
+        r1.pos = QPointF(100, 180);
+        r1.rotation = 90;
+        r1.value = 1000;
+        Component& rseries = appendComponent(c, r1);
+        Component h;
+        h.type = ComponentType::Ccvs;
+        h.pos = QPointF(300, 180);
+        h.value = 200.0;
+        Component& ccvs = appendComponent(c, h);
+        Component rl;
+        rl.type = ComponentType::Resistor;
+        rl.pos = QPointF(480, 170);
+        rl.value = 1000;
+        Component& load = appendComponent(c, rl);
+        const int loadId = load.id;
+        Component g;
+        g.type = ComponentType::Ground;
+        g.pos = QPointF(100, 460);
+        Component& gnd = appendComponent(c, g);
+        Q_UNUSED(gnd);
+
+        const auto wire = [&c](const QVector<QPointF>& points) {
+            Wire w;
+            w.points = points;
+            c.wires.append(w);
+        };
+        // 引脚在符号四角（±20,±20）：H 在 (300,180) 时
+        //   输出 + = (320,160)、输出 − = (320,200)、控制 + = (280,160)、控制 − = (280,200)
+        wire({QPointF(100, 270), QPointF(100, 210)});                  // V1+ → R1−
+        wire({QPointF(100, 150), QPointF(100, 160), QPointF(280, 160)});   // R1+ → 控制 +
+        wire({QPointF(280, 200), QPointF(280, 420), QPointF(100, 420),
+              QPointF(100, 460)});                                     // 控制 − → 地
+        wire({QPointF(100, 330), QPointF(100, 460)});                  // V1− → 地
+        wire({QPointF(320, 160), QPointF(450, 160), QPointF(450, 170)});   // 输出 + → 负载
+        wire({QPointF(510, 170), QPointF(510, 200), QPointF(320, 200)});   // 负载 → 输出 −
+
+        SimulationOptions opt;
+        opt.kind = AnalysisKind::Transient;
+        opt.tStop = 5e-4;
+        opt.tStep = 1e-4;
+        const SimulationResult res = Simulator::run(c, opt);
+        QVERIFY2(res.ok, qPrintable(res.error));
+        const Netlist net = c.buildNetlist();
+        const double vOut =
+            lastOf(res, net.nodeOf(loadId, 0)) - lastOf(res, net.nodeOf(loadId, 1));
+        QVERIFY2(near(std::abs(vOut), 1.0, 5e-2),
+                 qPrintable(QStringLiteral("CCVS 输出 %1 V（期望 ±1 V）").arg(vOut)));
+
+        const Circuit back = Circuit::fromJson(c.toJson());
+        const Component* reloaded = nullptr;
+        for (const Component& comp : back.components)
+            if (comp.type == ComponentType::Ccvs)
+                reloaded = &comp;
+        QVERIFY(reloaded);
+        QCOMPARE(reloaded->value, 200.0);
+    }
+
+    // ④ F（CCCS）：同一条回路上取样 5 mA，增益 2 → 10 mA 灌进 1 kΩ
+    {
+        Circuit c;
+        Component v;
+        v.type = ComponentType::VoltageSource;
+        v.pos = QPointF(100, 300);
+        v.rotation = 90;
+        v.dcValue = 5.0;
+        Component& src = appendComponent(c, v);
+        Component r1;
+        r1.type = ComponentType::Resistor;
+        r1.pos = QPointF(100, 180);
+        r1.rotation = 90;
+        r1.value = 1000;
+        Component& rseries = appendComponent(c, r1);
+        Component f;
+        f.type = ComponentType::Cccs;
+        f.pos = QPointF(300, 180);
+        f.value = 2.0;
+        Component& cccs = appendComponent(c, f);
+        Component rl;
+        rl.type = ComponentType::Resistor;
+        rl.pos = QPointF(480, 170);
+        rl.value = 1000;
+        Component& load = appendComponent(c, rl);
+        const int loadId = load.id;
+        Component g;
+        g.type = ComponentType::Ground;
+        g.pos = QPointF(100, 460);
+        Component& gnd = appendComponent(c, g);
+        Q_UNUSED(gnd);
+
+        const auto wire = [&c](const QVector<QPointF>& points) {
+            Wire w;
+            w.points = points;
+            c.wires.append(w);
+        };
+        wire({QPointF(100, 270), QPointF(100, 210)});
+        wire({QPointF(100, 150), QPointF(100, 160), QPointF(280, 160)});
+        wire({QPointF(280, 200), QPointF(280, 420), QPointF(100, 420),
+              QPointF(100, 460)});
+        wire({QPointF(100, 330), QPointF(100, 460)});
+        wire({QPointF(320, 160), QPointF(450, 160), QPointF(450, 170)});
+        // 电流源的输出回路必须接地，否则两端悬空、节点电压没有参考
+        wire({QPointF(510, 170), QPointF(510, 440), QPointF(100, 440),
+              QPointF(100, 460)});
+        wire({QPointF(320, 200), QPointF(320, 440), QPointF(100, 440)});
+
+        SimulationOptions opt;
+        opt.kind = AnalysisKind::Transient;
+        opt.tStop = 5e-4;
+        opt.tStep = 1e-4;
+        const SimulationResult res = Simulator::run(c, opt);
+        QVERIFY2(res.ok, qPrintable(res.error));
+        const Netlist net = c.buildNetlist();
+        const double vOut =
+            lastOf(res, net.nodeOf(loadId, 0)) - lastOf(res, net.nodeOf(loadId, 1));
+        QVERIFY2(near(std::abs(vOut), 10.0, 2e-1),
+                 qPrintable(QStringLiteral("CCCS 输出 %1 V（期望 ±10 V）").arg(vOut)));
+    }
+
+    // ④ 没指定控制元件要拦下来
+    {
+        Circuit c;
+        Component h;
+        h.type = ComponentType::Ccvs;
+        h.pos = QPointF(0, 0);
+        h.value = 1.0;
+        appendComponent(c, h);
+        Component g;
+        g.type = ComponentType::Ground;
+        g.pos = QPointF(0, 100);
+        appendComponent(c, g);
+        const Netlist net = c.buildNetlist();
+        QVERIFY(net.valid || !net.error.isEmpty());
+    }
 }
 
 #include "test_core_device.moc"

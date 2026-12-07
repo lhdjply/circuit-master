@@ -35,6 +35,10 @@ enum class ComponentType {
     LogicGate,    ///< 逻辑门：与 / 或 / 非 / 异或 / 同或，数字电平进出
     Ground,
     SignalGenerator, ///< 信号发生器：两端元件，正弦 / 方波 / 三角波 / 锯齿波
+    Vcvs,            ///< 电压控制电压源：Vo = gain · (Vc+ − Vc−)
+    Vccs,            ///< 电压控制电流源：Io = gain · (Vc+ − Vc−)，gain 单位 A/V
+    Ccvs,            ///< 电流控制电压源：Vo = gain · Ictrl，gain 单位 V/A
+    Cccs,            ///< 电流控制电流源：Io = gain · Ictrl
 };
 
 /// 万用表的档位
@@ -96,6 +100,13 @@ QVector<QPointF> pinOffsets(ComponentType type);
 /// 网表、求解器、测试点列表里都用它代替 `== ComponentType::Probe`，
 /// 免得每加一种探针就要改十处。
 bool isVoltageTap(ComponentType type);
+/// 电压控制型受控源（VCVS / VCCS）：四引脚，控制端是一对节点
+bool isVoltageControlledSource(ComponentType type);
+/// 电流控制型受控源（CCVS / CCCS）：控制量是另一个元件的电流
+bool isCurrentControlledSource(ComponentType type);
+bool isControlledSource(ComponentType type);
+/// 这种元件在求解器里有没有「支路电流」未知量（受控源要读它的电流当控制量）
+bool hasBranchCurrent(ComponentType type);
 
 int pinCount(ComponentType type);
 QVector<QPointF> pinOffsets(const struct Component& comp);

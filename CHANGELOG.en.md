@@ -8,6 +8,15 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
+### Added
+
+- **Controlled sources**: VCVS, VCCS, CCVS and CCCS in the library's "Sources" category.
+  They show as SRC1, SRC2… on the sheet and are stored as E / G / H / F (SPICE tags). Four
+  terminals: the right pair is the output, the left pair the control input — voltage-controlled
+  types sense the voltage across the control pair, current-controlled types sense the current
+  **through** it (an implicit 0 V sensor, so no extra source is needed). The gain lives in the
+  property panel, with the unit following the type (V/V, A/V, V/A, A/A).
+
 ### Changed
 
 - **Opening a drawing fits the page**: opening a file or a new tab zooms so the whole sheet

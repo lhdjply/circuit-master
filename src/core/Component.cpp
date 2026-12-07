@@ -77,10 +77,53 @@ QVector<QPointF> pinOffsets(ComponentType type)
     if (type == ComponentType::Optocoupler)
         return {QPointF(-30.0, -10.0), QPointF(-30.0, 10.0), QPointF(30.0, -10.0),
                 QPointF(30.0, 10.0)};
+    // 受控源：四端 —— 0/1 = 输出 +/−（右侧），2/3 = 控制 +/−（左侧）。
+    // 四个引脚落在正方形四角（40×40），符号的宽高看起来一致
+    //   电压控制型：控制量是这两个引脚之间的电压
+    //   电流控制型：控制量是流经这两个引脚的电流（相当于串一个 0 V 取样源）
+    if (isControlledSource(type))
+        return {QPointF(20.0, -20.0), QPointF(20.0, 20.0), QPointF(-20.0, -20.0),
+                QPointF(-20.0, 20.0)};
     // 三极管 / MOSFET / IGBT：0 = 集电极(漏极)，1 = 基极(栅极)，2 = 发射极(源极)
     if (isThreeTerminalDevice(type))
         return {QPointF(30.0, -30.0), QPointF(-30.0, 0.0), QPointF(30.0, 30.0)};
     return {QPointF(-30.0, 0.0), QPointF(30.0, 0.0)};
+}
+
+bool isVoltageControlledSource(ComponentType type)
+{
+    return type == ComponentType::Vcvs || type == ComponentType::Vccs;
+}
+
+bool isCurrentControlledSource(ComponentType type)
+{
+    return type == ComponentType::Ccvs || type == ComponentType::Cccs;
+}
+
+bool isControlledSource(ComponentType type)
+{
+    return isVoltageControlledSource(type) || isCurrentControlledSource(type);
+}
+
+bool hasBranchCurrent(ComponentType type)
+{
+    // 与求解器的分支分配保持一致：电压源、电感、电流探针、电流档万用表、运放输出、
+    // OB2362 的 GATE、以及两种「电压型」受控源（支路方程里带电流未知量）
+    switch (type) {
+    case ComponentType::VoltageSource:
+    case ComponentType::SignalGenerator:
+    case ComponentType::Inductor:
+    case ComponentType::CurrentProbe:
+    case ComponentType::OpAmp:
+    case ComponentType::Ob2362:
+    case ComponentType::Vcvs:
+    case ComponentType::Ccvs:
+        return true;
+    case ComponentType::Multimeter:
+        return true;   // 电流档有支路；电压档没有，由求解器分别处理
+    default:
+        return false;
+    }
 }
 
 bool isVoltageTap(ComponentType type)
@@ -171,6 +214,11 @@ QString typeName(ComponentType type)
     case ComponentType::NetLabel:      return CSM_TR("Net label");
     case ComponentType::LogicGate:     return CSM_TR("Logic gate");
     case ComponentType::Ground:        return CSM_TR("Ground");
+    // 名字只用缩写：它是往报错信息里塞的（"SRC1 (VCVS)"），全称太长
+    case ComponentType::Vcvs:          return QStringLiteral("VCVS");
+    case ComponentType::Vccs:          return QStringLiteral("VCCS");
+    case ComponentType::Ccvs:          return QStringLiteral("CCVS");
+    case ComponentType::Cccs:          return QStringLiteral("CCCS");
     }
     return QString();
 }
@@ -207,6 +255,12 @@ QString typeSymbol(ComponentType type)
     case ComponentType::NetLabel:      return QStringLiteral("NET");
     case ComponentType::LogicGate:     return QStringLiteral("U");
     case ComponentType::Ground:        return QStringLiteral("GND");
+    // 图上显示 SRC1 / SRC2 …（和常见画图软件一致）；文件里的标签仍是 SPICE 的
+    // E / G / H / F，见 Circuit.cpp 的 typeToTag
+    case ComponentType::Vcvs:
+    case ComponentType::Vccs:
+    case ComponentType::Ccvs:
+    case ComponentType::Cccs:          return QStringLiteral("SRC");
     }
     return QString();
 }
@@ -436,6 +490,10 @@ QString Component::unitName() const
     case ComponentType::PushButton:    return QStringLiteral("Ω");
     case ComponentType::Probe:
     case ComponentType::Ground:        return QString();
+    case ComponentType::Vcvs:          return QStringLiteral("V/V");
+    case ComponentType::Vccs:          return QStringLiteral("A/V");
+    case ComponentType::Ccvs:          return QStringLiteral("V/A");
+    case ComponentType::Cccs:          return QStringLiteral("A/A");
     case ComponentType::CurrentProbe:  return QStringLiteral("A");
     case ComponentType::MeasureProbe:  return QString(); // 读数来自仿真，没有可设的数值
     case ComponentType::Multimeter:    return QString(); // 万用表没有可设的数值
@@ -478,6 +536,13 @@ QString Component::displayValue() const
 
     case ComponentType::OpAmp:
         return QStringLiteral("A = ") + formatEng(value, QString(), 3);
+
+    case ComponentType::Vcvs:
+    case ComponentType::Vccs:
+    case ComponentType::Ccvs:
+    case ComponentType::Cccs:
+        // 增益用普通数字：0.5 不该显示成 500 m
+        return QStringLiteral("K = ") + QString::number(value, 'g', 4);
 
     case ComponentType::LogicGate:
         return gateKindName(gateKind) + QStringLiteral("  ")

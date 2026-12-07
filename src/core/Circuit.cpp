@@ -49,6 +49,11 @@ QString typeToTag(ComponentType type)
     case ComponentType::LogicGate:     return QStringLiteral("GATE");
     case ComponentType::CurrentProbe:  return QStringLiteral("IP");
     case ComponentType::Ground:        return QStringLiteral("GND");
+    // 按 SPICE 的写法：E = VCVS、G = VCCS、H = CCVS、F = CCCS
+    case ComponentType::Vcvs:          return QStringLiteral("E");
+    case ComponentType::Vccs:          return QStringLiteral("G");
+    case ComponentType::Ccvs:          return QStringLiteral("H");
+    case ComponentType::Cccs:          return QStringLiteral("F");
     }
     return QStringLiteral("R");
 }
@@ -84,6 +89,11 @@ ComponentType tagToType(const QString& tag, bool* known)
     if (tag == QLatin1String("NET")) return ComponentType::NetLabel;
     if (tag == QLatin1String("GATE")) return ComponentType::LogicGate;
     if (tag == QLatin1String("IP")) return ComponentType::CurrentProbe;
+    // SPICE 的单字母标签；全名也认，手改过的文件不至于打不开
+    if (tag == QLatin1String("E") || tag == QLatin1String("VCVS")) return ComponentType::Vcvs;
+    if (tag == QLatin1String("G") || tag == QLatin1String("VCCS")) return ComponentType::Vccs;
+    if (tag == QLatin1String("H") || tag == QLatin1String("CCVS")) return ComponentType::Ccvs;
+    if (tag == QLatin1String("F") || tag == QLatin1String("CCCS")) return ComponentType::Cccs;
     if (tag == QLatin1String("GND")) return ComponentType::Ground;
     // 认不出的标签：返回的型号只是占位，调用方必须看 *known 决定是否丢弃
     if (known)
@@ -207,6 +217,13 @@ void writeComponentFields(QJsonObject& o, const Component& c)
     case ComponentType::Diode:
     case ComponentType::Led:
         put("vf", c.vf);
+        break;
+
+    case ComponentType::Vcvs:
+    case ComponentType::Vccs:
+    case ComponentType::Ccvs:
+    case ComponentType::Cccs:
+        put("value", c.value);   // 增益（量纲随类型不同）
         break;
 
     case ComponentType::Zener:

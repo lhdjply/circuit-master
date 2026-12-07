@@ -264,6 +264,28 @@ Netlist Netlist::build(const Circuit& circuit)
         net.compPins.insert(comp.id, nodes);
     }
 
+    // 4b. 受控源：四个引脚都要接上，控制端不能和自己短接
+    for (const Component& comp : circuit.components) {
+        if (!isControlledSource(comp.type))
+            continue;
+        const int outP = net.nodeOf(comp.id, 0);
+        const int outN = net.nodeOf(comp.id, 1);
+        const int ctlP = net.nodeOf(comp.id, 2);
+        const int ctlN = net.nodeOf(comp.id, 3);
+        if (ctlP == ctlN) {
+            net.valid = false;
+            net.error = CSM_TR(
+                "%1 (%2): both control pins sit on the same net, so the control quantity "
+                "is always zero. Wire the control pair to the sensing points.")
+                .arg(comp.refdes, typeName(comp.type));
+            return net;
+        }
+        if (isCurrentControlledSource(comp.type) && outP == outN) {
+            // 电流控制型的控制端是「串进去」的取样支路；输出端被短接则没有意义
+            net.warnings << CSM_TR("%1: output pins are shorted.").arg(comp.refdes);
+        }
+    }
+
     net.nodeCount = nextNode - 1;
     net.nodeNames.reserve(net.nodeCount + 1);
     for (int i = 1; i <= net.nodeCount; ++i)

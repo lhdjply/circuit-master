@@ -180,6 +180,15 @@ QPainterPath symbolShape(ComponentType type)
         path.addRoundedRect(QRectF(-26.0, -26.0, 52.0, 52.0), 4.0, 4.0);
         return path;
     }
+    if (isControlledSource(type)) {
+        // 没有外框了，命中区由几段窄条组成：上下引线、左右两支路、圆圈
+        path.addRect(QRectF(-20.0, -22.0, 40.0, 4.0));
+        path.addRect(QRectF(-20.0, 18.0, 40.0, 4.0));
+        path.addRect(QRectF(-12.0, -20.0, 4.0, 40.0));
+        path.addRect(QRectF(8.0, -20.0, 4.0, 40.0));
+        path.addEllipse(QPointF(10.0, 0.0), 9.0, 9.0);
+        return path;
+    }
     if (type == ComponentType::OpAmp) {
         // 三角形本体即可，别把整块外接矩形都算成命中区，否则会把背后的导线抢走
         QPolygonF tri;
@@ -876,6 +885,98 @@ void paintSymbol(QPainter* p, const Component& comp, bool selected, bool showPin
         p->drawRoundedRect(QRectF(-13.5, -12.0, 27.0, 24.0), 5.0, 5.0);
         p->setBrush(Qt::NoBrush);
         drawPinPolarity(p, rotation, mirrorX, mirrorY);
+        break;
+    }
+
+    case ComponentType::Vcvs:
+    case ComponentType::Vccs:
+    case ComponentType::Ccvs:
+    case ComponentType::Cccs: {
+        // 参照常见画法：不画外框，四条引线进来，中间并排两支路 ——
+        // 右边是「输出」（电压型画圆圈、电流型圈里画箭头），
+        // 左边是「控制」（电压型画向下的箭头并标 +/−，电流型用虚线表示测的是电流）
+        const bool voltageControlled = isVoltageControlledSource(comp.type);
+        const bool voltageOutput = comp.type == ComponentType::Vcvs
+            || comp.type == ComponentType::Ccvs;
+
+        // 不画外框：左右各一条「横—竖—横」的连续折线，箭头 / 圆圈另画
+        // 引脚在正方形四角（±20,±20）：宽高一致。引线横着进来，两支路竖着并排
+        QPainterPath rightBranch;
+        rightBranch.moveTo(20.0, -20.0);
+        rightBranch.lineTo(10.0, -20.0);
+        rightBranch.lineTo(10.0, -8.0);
+        rightBranch.moveTo(10.0, 8.0);
+        rightBranch.lineTo(10.0, 20.0);
+        rightBranch.lineTo(20.0, 20.0);
+
+        QPainterPath leftBranch;
+        leftBranch.moveTo(-20.0, -20.0);
+        leftBranch.lineTo(-10.0, -20.0);
+        leftBranch.lineTo(-10.0, 20.0);
+        leftBranch.lineTo(-20.0, 20.0);
+
+        p->setBrush(Qt::NoBrush);
+        p->drawPath(rightBranch);
+        p->drawPath(leftBranch);
+
+        // 极性标记像电压源那样画在引线上（引脚旁边），不画在方框里
+        const auto mark = [&](double x, double y, const QString& text) {
+            QFont font = p->font();
+            font.setPointSizeF(7.0);
+            font.setBold(true);
+            p->save();
+            p->setFont(font);
+            p->translate(x, y);
+            p->rotate(-double(rotation));
+            p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
+            p->drawText(QRectF(-7.0, -7.0, 14.0, 14.0), Qt::AlignCenter, text);
+            p->restore();
+        };
+        // 输出支路（右）：竖线上骑一个圆圈，电压型留空、电流型圈里画箭头
+        p->setBrush(Theme::symbolFill());
+        p->drawEllipse(QPointF(10.0, 0.0), 8.0, 8.0);
+        p->setBrush(Qt::NoBrush);
+        if (!voltageOutput) {
+            p->drawLine(QPointF(10.0, -4.5), QPointF(10.0, 0.6));
+            QPolygonF head;
+            head << QPointF(10.0, 4.6) << QPointF(7.2, 0.2) << QPointF(12.8, 0.2);
+            p->setPen(Qt::NoPen);
+            p->setBrush(color);
+            p->drawPolygon(head);
+            p->setBrush(Qt::NoBrush);
+            p->setPen(symbolPen(color, 2.0));
+        }
+
+        // 引脚旁边的 + / −（和电压源同一套画法）。
+        // 只有「电压」侧才标极性：电流源 / 电流控制端靠箭头表示方向，没有正负
+        if (voltageControlled) {
+            mark(-15.0, -26.0, QStringLiteral("+"));
+            mark(-15.0, 26.0, QStringLiteral("−"));
+        }
+        if (voltageOutput) {
+            mark(15.0, -26.0, QStringLiteral("+"));
+            mark(15.0, 26.0, QStringLiteral("−"));
+        }
+
+        // 控制支路（左）：箭头单独画在竖线上，箭尖稍微离底边远一点
+        if (voltageControlled) {
+            QPolygonF head;
+            head << QPointF(-10.0, 12.0) << QPointF(-13.4, 6.4) << QPointF(-6.6, 6.4);
+            p->setPen(Qt::NoPen);
+            p->setBrush(color);
+            p->drawPolygon(head);
+            p->setBrush(Qt::NoBrush);
+            p->setPen(pen);
+        } else {
+            QPolygonF head;
+            head << QPointF(-10.0, 12.0) << QPointF(-13.4, 6.4) << QPointF(-6.6, 6.4);
+            p->setPen(Qt::NoPen);
+            p->setBrush(color);
+            p->drawPolygon(head);
+            p->setBrush(Qt::NoBrush);
+            p->setPen(pen);
+        }
+
         break;
     }
 

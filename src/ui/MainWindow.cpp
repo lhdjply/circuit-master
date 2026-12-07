@@ -1726,6 +1726,11 @@ void MainWindow::buildLibrary()
         {ComponentType::VoltageSource, CSM_TR("Voltage source"), CSM_TR("Sources")},
         {ComponentType::CurrentSource, CSM_TR("Current source"), CSM_TR("Sources")},
         {ComponentType::SignalGenerator, CSM_TR("Signal generator"), CSM_TR("Sources")},
+        // 元件库里只写中文全称：型号缩写对用户没意义，看图上的 SRC1 就够了
+        {ComponentType::Vcvs, CSM_TR("Voltage-controlled voltage source"), CSM_TR("Sources")},
+        {ComponentType::Vccs, CSM_TR("Voltage-controlled current source"), CSM_TR("Sources")},
+        {ComponentType::Ccvs, CSM_TR("Current-controlled voltage source"), CSM_TR("Sources")},
+        {ComponentType::Cccs, CSM_TR("Current-controlled current source"), CSM_TR("Sources")},
 
         {ComponentType::Switch, CSM_TR("Switch"), CSM_TR("Switches and Grounds")},
         {ComponentType::PushButton, CSM_TR("Push button"), CSM_TR("Switches and Grounds")},
