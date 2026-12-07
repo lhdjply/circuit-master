@@ -6,6 +6,13 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- **Opening a drawing fits the page**: opening a file or a new tab zooms so the whole sheet
+  fills the view — whatever size it is (A4, A3 or custom), no need to press "Fit Page".
+
 ## [v0.8.1] - 2026-12-03
 
 This release rounds out what happens after you draw: annotations and wires rotate too,

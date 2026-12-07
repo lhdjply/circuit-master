@@ -102,6 +102,7 @@ private slots:
     void spaceRotatesAnnotationsAndWires();
     void draggingAwayFromATouchingPinAddsAWire();
     void escapeKeepsTheWireBeingDrawn();
+    void openingAFileFitsThePage();
     void escCancelsWireThroughTheAction();
     void measureProbeReadsTheWire();
     void measureProbeUsesTheNearerWireEnd();
@@ -3273,6 +3274,34 @@ void UiEditorTest::escapeKeepsTheWireBeingDrawn()
     QTest::keyClick(view, Qt::Key_Escape);
     settle();
     QCOMPARE(scene->wireItems().size(), 1);
+}
+
+
+void UiEditorTest::openingAFileFitsThePage()
+{
+    // 打开图纸后应当把整张纸铺满视图（「适应图纸」），而不是停在 100%
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QVERIFY(window.openPath(QStringLiteral(CSM_SOURCE_DIR "/resources/examples/01_rc_charge.csm")));
+    settle();
+    settle();   // 适配是在事件循环下一轮做的
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    const QRectF page = scene->pageSetup().sceneRect();
+    const QRectF visible = view->mapToScene(view->viewport()->rect()).boundingRect();
+    QVERIFY2(visible.contains(page),
+             qPrintable(QStringLiteral("整张纸应当可见：纸 %1×%2，可见 %3×%4")
+                            .arg(page.width()).arg(page.height())
+                            .arg(visible.width()).arg(visible.height())));
+    // 也别为了装下纸就把内容缩得看不见
+    QVERIFY2(view->transform().m11() > 0.2,
+             qPrintable(QStringLiteral("缩放只有 %1").arg(view->transform().m11())));
 }
 
 int main(int argc, char* argv[])

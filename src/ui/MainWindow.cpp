@@ -575,6 +575,13 @@ Document* MainWindow::addDocument(const QString& name, const QString& path)
     m_tabs->setCurrentWidget(document->view);
     switchToDocument(m_documents.indexOf(document));
     resetHistory(); // 空白电路本身就是第一个历史点
+
+    // 新标签同样按纸适配：窗口大小、纸张尺寸（A4 / A3 / 自定义）都定下来之后
+    // 再算，否则缩放值是按还没显示出来的视口算的
+    QTimer::singleShot(0, this, [this, document] {
+        if (document == doc() && m_view == document->view)
+            m_view->zoomFitPage();
+    });
     return document;
 }
 
@@ -2314,9 +2321,12 @@ Document* MainWindow::loadCircuitData(const Circuit& circuit, const QString& tit
     updateRunAction();
     resetHistory();
 
+    // 打开 / 新建之后把整张纸铺满视图：图纸是 A4、A3 还是自定义尺寸都在文件里，
+    // 不按纸来适配的话小图会缩在角落、大图又会超出视野。
+    // 延到事件循环下一轮再做 —— 这时标签页才真正显示出来，视口尺寸才是对的
     QTimer::singleShot(0, this, [this, target] {
         if (target == doc() && m_view)
-            m_view->zoomFit();
+            m_view->zoomFitPage();
     });
     return target;
 }

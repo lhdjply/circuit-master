@@ -347,6 +347,9 @@ QPainterPath ShapeItem::shape() const
     for (const QPointF& handle : {m_start, m_end})
         path.addRect(QRectF(handle.x() - kGrabRadius, handle.y() - kGrabRadius,
                             kGrabRadius * 2.0, kGrabRadius * 2.0));
+    // 默认的奇偶填充会把「矩形 + 角上的方形」重叠处算成外面 —— 角点正好是
+    // 重叠区，于是拖角改大小在有些位置点不中。改成非零绕数，重叠仍算命中。
+    path.setFillRule(Qt::WindingFill);
     return path;
 }
 
