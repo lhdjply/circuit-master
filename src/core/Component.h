@@ -35,6 +35,7 @@ enum class ComponentType {
     LogicGate,    ///< 逻辑门：与 / 或 / 非 / 异或 / 同或，数字电平进出
     Ground,
     SignalGenerator, ///< 信号发生器：两端元件，正弦 / 方波 / 三角波 / 锯齿波
+    DiffProbe,       ///< 差分电压测试点：量两个引脚之间的电压（两端，不接地）
     Vcvs,            ///< 电压控制电压源：Vo = gain · (Vc+ − Vc−)
     Vccs,            ///< 电压控制电流源：Io = gain · (Vc+ − Vc−)，gain 单位 A/V
     Ccvs,            ///< 电流控制电压源：Vo = gain · Ictrl，gain 单位 V/A

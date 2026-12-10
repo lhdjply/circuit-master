@@ -415,6 +415,12 @@ ComponentItem* SchematicScene::placeComponent(ComponentType type, const QPointF&
     case ComponentType::LogicGate:
         // 门类型与高电平取默认值；从元件库拖进来时会带着具体类型
         break;
+    case ComponentType::Vcvs:
+    case ComponentType::Vccs:
+    case ComponentType::Ccvs:
+    case ComponentType::Cccs:
+        comp.value = 1.0;   // 增益默认 1
+        break;
     case ComponentType::Resistor:
         comp.value = 1000.0;
         break;
@@ -501,6 +507,7 @@ ComponentItem* SchematicScene::placeComponent(ComponentType type, const QPointF&
     }
     case ComponentType::MeasureProbe:
     case ComponentType::Probe:
+    case ComponentType::DiffProbe:
     case ComponentType::CurrentProbe:
     case ComponentType::Multimeter:
     case ComponentType::Diode:

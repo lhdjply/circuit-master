@@ -283,6 +283,14 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit& circuit, const Netlis
                 label = QStringLiteral("%1 (V(%2,%3))").arg(comp.refdes).arg(node).arg(ref);
             }
             probes.append({label, signal});
+        } else if (comp.type == ComponentType::DiffProbe) {
+            const int a = net.nodeOf(comp.id, 0);
+            const int b = net.nodeOf(comp.id, 1);
+            if (a == b)
+                continue;   // 两端接在同一个网络上，读数是 0，列出来没意义
+            // probeSpecs 的 pair 是（显示名, 信号名）
+            probes.append({QStringLiteral("%1 (V(%2,%3))").arg(comp.refdes).arg(a).arg(b),
+                           QStringLiteral("V(%1,%2)").arg(a).arg(b)});
         } else if (comp.type == ComponentType::CurrentProbe) {
             probes.append({QStringLiteral("%1 (I)").arg(comp.refdes),
                            QStringLiteral("I(%1)").arg(comp.refdes)});
@@ -296,35 +304,12 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit& circuit, const Netlis
 
 /// 只保留测试点波形：电压测试点取节点电压，电流测试点取支路电流。
 /// 电路中没有测试点时清空波形，返回 false。
+///
+/// 测试点列表只从 probeSpecs() 拿 —— 以前这里和它各写了一份「谁算测试点、信号叫什么」，
+/// 加差分电压测试点时两份写反了一处，动态示波器就找不到信号。
 bool applyProbeSignals(const Circuit& circuit, const Netlist& net, SimulationResult& result)
 {
-    struct ProbeRef {
-        QString signalName;
-        QString displayName;
-    };
-
-    QVector<ProbeRef> probes;
-    QSet<int> seenNodes;
-    for (const Component& comp : circuit.components) {
-        if (isVoltageTap(comp.type)) {
-            const int node = net.nodeOf(comp.id, 0);
-            if (node <= 0 || seenNodes.contains(node))
-                continue;
-            seenNodes.insert(node);
-            if (comp.groundKind != GroundKind::Gnd) {
-                const int ref = referenceNodeFor(circuit, net, comp.groundKind);
-                probes.append({QStringLiteral("V(%1,%2)").arg(node).arg(ref),
-                               QStringLiteral("%1 (V(%2,%3))").arg(comp.refdes).arg(node).arg(ref)});
-            } else {
-                probes.append({QStringLiteral("V(%1)").arg(node),
-                               QStringLiteral("%1 (V(%2))").arg(comp.refdes).arg(node)});
-            }
-        } else if (comp.type == ComponentType::CurrentProbe) {
-            probes.append({QStringLiteral("I(%1)").arg(comp.refdes),
-                           QStringLiteral("%1 (I)").arg(comp.refdes)});
-        }
-        // 万用表不列进波形页（读数走它自己的窗口），只保留 TP / IP
-    }
+    const QVector<QPair<QString, QString>> probes = probeSpecs(circuit, net);   // （显示名, 信号名）
     if (probes.isEmpty()) {
         result.waves.clear();
         result.probeWaves.clear();
@@ -338,12 +323,12 @@ bool applyProbeSignals(const Circuit& circuit, const Netlist& net, SimulationRes
     }
 
     QVector<Signal> ordered;
-    for (const ProbeRef& probe : probes) {
-        const Signal* wave = result.signal(probe.signalName);
+    for (const auto& probe : probes) {
+        const Signal* wave = result.signal(probe.second);
         if (!wave)
             continue;
         Signal copy = *wave;
-        copy.name = probe.displayName;
+        copy.name = probe.first;
         ordered.append(copy);
     }
     if (ordered.isEmpty())
@@ -1740,6 +1725,7 @@ void MainWindow::buildLibrary()
 
         {ComponentType::MeasureProbe, CSM_TR("Measurement probe"), CSM_TR("Measurement")},
         {ComponentType::Probe, CSM_TR("Voltage probe"), CSM_TR("Measurement")},
+        {ComponentType::DiffProbe, CSM_TR("Differential voltage probe"), CSM_TR("Measurement")},
         {ComponentType::CurrentProbe, CSM_TR("Current probe"), CSM_TR("Measurement")},
         {ComponentType::Multimeter, CSM_TR("Multimeter"), CSM_TR("Measurement")},
     };

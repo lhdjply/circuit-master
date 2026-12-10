@@ -89,6 +89,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>速度 %1/s</translation>
     </message>
     <message>
+        <source>%1: both ends sit on the same net, so the reading is 0 V.</source>
+        <translation>%1：两端接在同一个网络上，读数为 0 V。</translation>
+    </message>
+    <message>
         <source>%1: output pins are shorted.</source>
         <translation>%1：输出两端被短接了。</translation>
     </message>
@@ -631,6 +635,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Differential resistance between the + and − inputs.</source>
         <translation>接在 +/− 两个输入之间的差模电阻。</translation>
+    </message>
+    <message>
+        <source>Differential voltage probe</source>
+        <translation>差分电压测试点</translation>
     </message>
     <message>
         <source>Digital logic</source>

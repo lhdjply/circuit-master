@@ -228,6 +228,10 @@ QPainterPath symbolShape(ComponentType type)
         path.addRoundedRect(QRectF(-16.0, -16.0, 52.0, 32.0), 4.0, 4.0);
         return path;
     }
+    if (type == ComponentType::DiffProbe) {
+        path.addRect(QRectF(-30.0, -11.0, 60.0, 22.0));
+        return path;
+    }
     if (type == ComponentType::MeasureProbe) {
         // 探针本体 = 黄框 + 一小段引线 + 接点小球
         QPainterPath probe;
@@ -1009,6 +1013,43 @@ void paintSymbol(QPainter* p, const Component& comp, bool selected, bool showPin
         p->setBrush(Theme::symbolFill());
         p->drawEllipse(QPointF(0.0, 0.0), 3.5, 3.5);
         p->setBrush(Qt::NoBrush);
+        break;
+    }
+
+    case ComponentType::DiffProbe: {
+        // 两端测试点：两根引线各接一个端子，中间一个带「V」的圆圈 ——
+        // 和单端测试点（只有一根引线）一眼分开
+        p->setPen(symbolPen(color, 1.6));
+        p->drawLine(QPointF(-30.0, 0.0), QPointF(-9.0, 0.0));
+        p->drawLine(QPointF(9.0, 0.0), QPointF(30.0, 0.0));
+        p->setBrush(Theme::symbolFill());
+        p->drawEllipse(QPointF(0.0, 0.0), 9.0, 9.0);
+        p->setBrush(Qt::NoBrush);
+        QFont font = p->font();
+        font.setPointSizeF(8.0);
+        font.setBold(true);
+        p->setFont(font);
+        p->save();
+        p->translate(0.0, 0.0);
+        p->rotate(-double(rotation));
+        p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
+        p->drawText(QRectF(-8.0, -7.0, 16.0, 14.0), Qt::AlignCenter, QStringLiteral("V"));
+        p->restore();
+
+        // 两端各一个小「+」「−」，一眼看出量的是哪一个方向
+        QFont tiny = p->font();
+        tiny.setPointSizeF(7.0);
+        p->setFont(tiny);
+        const auto mark = [&](double x, const QString& text) {
+            p->save();
+            p->translate(x, -8.0);
+            p->rotate(-double(rotation));
+            p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
+            p->drawText(QRectF(-7.0, -7.0, 14.0, 14.0), Qt::AlignCenter, text);
+            p->restore();
+        };
+        mark(-20.0, QStringLiteral("+"));
+        mark(20.0, QStringLiteral("−"));
         break;
     }
 

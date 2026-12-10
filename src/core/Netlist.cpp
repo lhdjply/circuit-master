@@ -286,6 +286,15 @@ Netlist Netlist::build(const Circuit& circuit)
         }
     }
 
+    // 差分电压测试点的两端接在同一个网络上时读数是 0，多半是接错了
+    for (const Component& comp : circuit.components) {
+        if (comp.type != ComponentType::DiffProbe)
+            continue;
+        if (net.nodeOf(comp.id, 0) == net.nodeOf(comp.id, 1))
+            net.warnings << CSM_TR("%1: both ends sit on the same net, so the reading is 0 V.")
+                                .arg(comp.refdes);
+    }
+
     net.nodeCount = nextNode - 1;
     net.nodeNames.reserve(net.nodeCount + 1);
     for (int i = 1; i <= net.nodeCount; ++i)

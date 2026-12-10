@@ -101,6 +101,7 @@ private slots:
     void acMeterHonoursConfiguredFrequency();
     void opAmpPowerPinsLimitSwingToRails();
     void controlledSourcesBehaveLikeSpice();
+    void differentialProbeReportsNodeDifference();
     void groundKindsAreSeparateNets();
     void signalGeneratorPlaysEveryWaveform();
     void signalGeneratorDrivesCircuitAndRoundTrips();
@@ -2949,6 +2950,93 @@ void CoreDeviceTest::controlledSourcesBehaveLikeSpice()
         const Netlist net = c.buildNetlist();
         QVERIFY(net.valid || !net.error.isEmpty());
     }
+}
+
+void CoreDeviceTest::differentialProbeReportsNodeDifference()
+{
+    // 差分电压测试点是两端、高阻：量两个引脚之间的电压，不接地、不出电流
+    Circuit c;
+    Component v;
+    v.type = ComponentType::VoltageSource;
+    v.pos = QPointF(100, 100);
+    v.dcValue = 5.0;
+    Component& src = appendComponent(c, v);
+    Component r1;
+    r1.type = ComponentType::Resistor;
+    r1.pos = QPointF(250, 100);
+    r1.rotation = 90;
+    r1.value = 1000;
+    Component& upper = appendComponent(c, r1);
+    Component r2;
+    r2.type = ComponentType::Resistor;
+    r2.pos = QPointF(250, 260);
+    r2.rotation = 90;
+    r2.value = 1000;
+    Component& lower = appendComponent(c, r2);
+    const int lowerId = lower.id;
+    Component p;
+    p.type = ComponentType::DiffProbe;
+    p.pos = QPointF(420, 180);
+    p.rotation = 90;
+    Component& probe = appendComponent(c, p);
+    const int probeId = probe.id;   // 后面还会 append，引用会失效
+    Component g;
+    g.type = ComponentType::Ground;
+    g.pos = QPointF(100, 400);
+    Component& gnd = appendComponent(c, g);
+    Q_UNUSED(src);
+    Q_UNUSED(upper);
+    Q_UNUSED(gnd);
+
+    const auto wire = [&c](const QVector<QPointF>& points) {
+        Wire w;
+        w.points = points;
+        c.wires.append(w);
+    };
+    // 源不旋转，引脚在 (70,100) / (130,100)
+    wire({QPointF(70, 100), QPointF(70, 70), QPointF(250, 70)});     // 源 + → R1 上端
+    wire({QPointF(250, 130), QPointF(250, 230)});    // R1 下端 → R2 上端（中点）
+    wire({QPointF(250, 290), QPointF(250, 400), QPointF(100, 400)});
+    wire({QPointF(130, 100), QPointF(130, 400), QPointF(100, 400)});  // 源 − → 地
+    // 测试点：+ 端接 R1 上端（5 V），− 端接中点（2.5 V）→ 读数 2.5 V
+    wire({QPointF(250, 70), QPointF(420, 70), QPointF(420, 150)});
+    wire({QPointF(250, 230), QPointF(450, 230), QPointF(450, 210),
+          QPointF(420, 210)});
+
+    const Netlist net = c.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+
+    SimulationOptions opt;
+    opt.kind = AnalysisKind::Transient;
+    opt.tStop = 5e-4;
+    opt.tStep = 1e-4;
+    const SimulationResult res = Simulator::run(c, opt);
+    QVERIFY2(res.ok, qPrintable(res.error));
+
+    const QString name = QStringLiteral("V(%1,%2)")
+                             .arg(net.nodeOf(probeId, 0))
+                             .arg(net.nodeOf(probeId, 1));
+    const Signal* wave = res.signal(name);
+    QVERIFY2(wave, qPrintable(QStringLiteral("找不到信号 %1").arg(name)));
+    QVERIFY2(near(wave->y.last(), 2.5, 1e-2),
+             qPrintable(QStringLiteral("差分读数 %1 V（期望 2.5 V）").arg(wave->y.last())));
+
+    // 测试点本身不改变电路：中点仍是 2.5 V
+    const Signal* mid = res.signal(QStringLiteral("V(%1)").arg(net.nodeOf(lowerId, 0)));
+    QVERIFY(mid);
+    QVERIFY(near(mid->y.last(), 2.5, 1e-2));
+
+    // 两端接在同一个网络上时给警告
+    Circuit loop = c;
+    Wire shortWire;
+    shortWire.points = {QPointF(420, 150), QPointF(420, 210)};
+    loop.wires.append(shortWire);
+    const Netlist bad = loop.buildNetlist();
+    // 警告文案会跟着界面语言变，不比对文字：短接后警告条数应当变多
+    QVERIFY2(!bad.valid || bad.warnings.size() > net.warnings.size(),
+             qPrintable(QStringLiteral("两端短接时应当多一条提示（原本 %1 条，现在 %2 条）")
+                            .arg(net.warnings.size())
+                            .arg(bad.warnings.size())));
 }
 
 #include "test_core_device.moc"

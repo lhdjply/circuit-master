@@ -86,6 +86,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</translat
         <translation>%1/s</translation>
     </message>
     <message>
+        <source>%1: both ends sit on the same net, so the reading is 0 V.</source>
+        <translation>%1: both ends sit on the same net, so the reading is 0 V.</translation>
+    </message>
+    <message>
         <source>%1: output pins are shorted.</source>
         <translation>%1: output pins are shorted.</translation>
     </message>
@@ -628,6 +632,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Differential resistance between the + and − inputs.</source>
         <translation>Differential resistance between the + and − inputs.</translation>
+    </message>
+    <message>
+        <source>Differential voltage probe</source>
+        <translation>Differential voltage probe</translation>
     </message>
     <message>
         <source>Digital logic</source>

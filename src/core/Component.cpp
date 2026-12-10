@@ -81,6 +81,9 @@ QVector<QPointF> pinOffsets(ComponentType type)
     // 四个引脚落在正方形四角（40×40），符号的宽高看起来一致
     //   电压控制型：控制量是这两个引脚之间的电压
     //   电流控制型：控制量是流经这两个引脚的电流（相当于串一个 0 V 取样源）
+    // 差分电压测试点：两端元件，两个引脚之间不出电流
+    if (type == ComponentType::DiffProbe)
+        return {QPointF(-30.0, 0.0), QPointF(30.0, 0.0)};
     if (isControlledSource(type))
         return {QPointF(20.0, -20.0), QPointF(20.0, 20.0), QPointF(-20.0, -20.0),
                 QPointF(-20.0, 20.0)};
@@ -208,6 +211,7 @@ QString typeName(ComponentType type)
     case ComponentType::CurrentSource: return CSM_TR("Current source");
     case ComponentType::SignalGenerator: return CSM_TR("Signal generator");
     case ComponentType::Probe:         return CSM_TR("Voltage probe");
+    case ComponentType::DiffProbe:     return CSM_TR("Differential voltage probe");
     case ComponentType::CurrentProbe:  return CSM_TR("Current probe");
     case ComponentType::MeasureProbe:  return CSM_TR("Measurement probe");
     case ComponentType::Multimeter:    return CSM_TR("Multimeter");
@@ -249,6 +253,7 @@ QString typeSymbol(ComponentType type)
     case ComponentType::CurrentSource: return QStringLiteral("I");
     case ComponentType::SignalGenerator: return QStringLiteral("FG");
     case ComponentType::Probe:         return QStringLiteral("TP");
+    case ComponentType::DiffProbe:     return QStringLiteral("DP");
     case ComponentType::CurrentProbe:  return QStringLiteral("IP");
     case ComponentType::MeasureProbe:  return QStringLiteral("MP");
     case ComponentType::Multimeter:    return QStringLiteral("XMM");
@@ -489,6 +494,7 @@ QString Component::unitName() const
     case ComponentType::Switch:
     case ComponentType::PushButton:    return QStringLiteral("Ω");
     case ComponentType::Probe:
+    case ComponentType::DiffProbe:
     case ComponentType::Ground:        return QString();
     case ComponentType::Vcvs:          return QStringLiteral("V/V");
     case ComponentType::Vccs:          return QStringLiteral("A/V");
@@ -506,6 +512,9 @@ QString Component::unitName() const
 QString Component::displayValue() const
 {
     switch (type) {
+    case ComponentType::DiffProbe:
+        // 直流工作点下画个「ΔV」提示，具体读数在波形页
+        return QStringLiteral("ΔV");
     case ComponentType::Resistor:
     case ComponentType::Capacitor:
     case ComponentType::Inductor:

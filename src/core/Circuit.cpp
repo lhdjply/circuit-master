@@ -43,6 +43,7 @@ QString typeToTag(ComponentType type)
     case ComponentType::CurrentSource: return QStringLiteral("I");
     case ComponentType::SignalGenerator: return QStringLiteral("SG");
     case ComponentType::Probe:         return QStringLiteral("TP");
+    case ComponentType::DiffProbe:     return QStringLiteral("DPROBE");
     case ComponentType::MeasureProbe:  return QStringLiteral("MPR");
     case ComponentType::Multimeter:    return QStringLiteral("XMM");
     case ComponentType::NetLabel:      return QStringLiteral("NET");
@@ -90,6 +91,7 @@ ComponentType tagToType(const QString& tag, bool* known)
     if (tag == QLatin1String("GATE")) return ComponentType::LogicGate;
     if (tag == QLatin1String("IP")) return ComponentType::CurrentProbe;
     // SPICE 的单字母标签；全名也认，手改过的文件不至于打不开
+    if (tag == QLatin1String("DPROBE")) return ComponentType::DiffProbe;
     if (tag == QLatin1String("E") || tag == QLatin1String("VCVS")) return ComponentType::Vcvs;
     if (tag == QLatin1String("G") || tag == QLatin1String("VCCS")) return ComponentType::Vccs;
     if (tag == QLatin1String("H") || tag == QLatin1String("CCVS")) return ComponentType::Ccvs;
@@ -213,6 +215,9 @@ void writeComponentFields(QJsonObject& o, const Component& c)
         if (c.polarized)
             o.insert(QStringLiteral("polarized"), true);
         break;
+
+    case ComponentType::DiffProbe:
+        break;   // 没有可存的参数，位置与编号走公共字段
 
     case ComponentType::Diode:
     case ComponentType::Led:

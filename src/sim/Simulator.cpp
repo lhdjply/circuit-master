@@ -1095,6 +1095,7 @@ void assembleReal(const Problem& p, const ElementState& st, bool transient, doub
         }
         case ComponentType::MeasureProbe:
         case ComponentType::Probe:
+        case ComponentType::DiffProbe:   // 高阻测量：不进矩阵
         case ComponentType::NetLabel:
             break;
         }
@@ -1461,6 +1462,7 @@ void sample(const Problem& p, const std::vector<double>& x, const ElementState& 
         }
         case ComponentType::MeasureProbe:
         case ComponentType::Probe:
+        case ComponentType::DiffProbe:
             break;
         case ComponentType::Multimeter:
             // 读数走专属的 XMM 信号（与 makeSignals 末尾的顺序一致），这里不产生元件电流
@@ -1476,6 +1478,16 @@ void sample(const Problem& p, const std::vector<double>& x, const ElementState& 
         const int a = p.nodeOf(cp->id, 0);
         const int b = p.referenceNode.value(int(cp->groundKind), 0);
         if (a > 0)
+            out.append(p.voltage(x, a) - p.voltage(x, b));
+    }
+
+    // 与 makeSignals 的顺序保持一致：差分电压测试点
+    for (const Component* cp : p.elements) {
+        if (cp->type != ComponentType::DiffProbe)
+            continue;
+        const int a = p.nodeOf(cp->id, 0);
+        const int b = p.nodeOf(cp->id, 1);
+        if (a > 0 || b > 0)
             out.append(p.voltage(x, a) - p.voltage(x, b));
     }
 
@@ -1526,6 +1538,17 @@ QVector<Signal> makeSignals(const Problem& p)
         const int a = p.nodeOf(cp->id, 0);
         const int b = p.referenceNode.value(int(cp->groundKind), 0);
         if (a > 0)
+            list.append(Signal{QStringLiteral("V(%1,%2)").arg(a).arg(b), QStringLiteral("V"),
+                               {}, {}});
+    }
+
+    // 差分电压测试点：V(a) − V(b)
+    for (const Component* cp : p.elements) {
+        if (cp->type != ComponentType::DiffProbe)
+            continue;
+        const int a = p.nodeOf(cp->id, 0);
+        const int b = p.nodeOf(cp->id, 1);
+        if (a > 0 || b > 0)
             list.append(Signal{QStringLiteral("V(%1,%2)").arg(a).arg(b), QStringLiteral("V"),
                                {}, {}});
     }
@@ -2032,6 +2055,7 @@ void assembleAc(const Problem& p, const ElementState& st, double omega, Matrix<C
         }
         case ComponentType::MeasureProbe:
         case ComponentType::Probe:
+        case ComponentType::DiffProbe:
         case ComponentType::NetLabel:
             break;
         }
@@ -2093,28 +2117,11 @@ bool LiveTransient::start(const Circuit& circuit, double step, QString* error)
         return false;
     updateState(d.problem, d.state, d.x);
 
+    // 采样向量的名字直接取 makeSignals()：以前这里另抄了一份顺序，
+    // 每加一种信号（差分测试点）就得同步两处，漏一处就画不出曲线
     d.names.clear();
-    for (int i = 1; i <= d.problem.nNodes; ++i)
-        d.names << QStringLiteral("V(%1)").arg(i);
-    for (const Component* comp : d.problem.elements) {
-        const int count = currentSlotCount(d.problem, *comp);
-        for (int slot = 0; slot < count; ++slot)
-            d.names << currentSignalName(*comp, slot);
-    }
-    // 带参考地的测试点：与 sample()/makeSignals() 一致，补一条差分信号
-    for (const Component* comp : d.problem.elements) {
-        if (!isVoltageTap(comp->type) || comp->groundKind == GroundKind::Gnd)
-            continue;
-        const int a = d.problem.nodeOf(comp->id, 0);
-        const int b = d.problem.referenceNode.value(int(comp->groundKind), 0);
-        if (a > 0)
-            d.names << QStringLiteral("V(%1,%2)").arg(a).arg(b);
-    }
-    // 万用表：与 makeSignals 的末尾顺序一致（名字就是参考编号，单位随档位）
-    for (const Component* comp : d.problem.elements) {
-        if (comp->type == ComponentType::Multimeter)
-            d.names << comp->refdes;
-    }
+    for (const Signal& signal : makeSignals(d.problem))
+        d.names << signal.name;
 
     d.started = true;
     return true;
@@ -2185,6 +2192,15 @@ bool LiveTransient::updateCircuit(const Circuit& circuit, QString* error)
         const int a = d.problem.nodeOf(comp->id, 0);
         const int b = d.problem.referenceNode.value(int(comp->groundKind), 0);
         if (a > 0)
+            d.names << QStringLiteral("V(%1,%2)").arg(a).arg(b);
+    }
+    // 差分电压测试点：与 sample()/makeSignals() 一致
+    for (const Component* comp : d.problem.elements) {
+        if (comp->type != ComponentType::DiffProbe)
+            continue;
+        const int a = d.problem.nodeOf(comp->id, 0);
+        const int b = d.problem.nodeOf(comp->id, 1);
+        if (a > 0 || b > 0)
             d.names << QStringLiteral("V(%1,%2)").arg(a).arg(b);
     }
     // 万用表：与 makeSignals 的末尾顺序一致（名字就是参考编号，单位随档位）

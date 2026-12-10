@@ -995,7 +995,7 @@ void UiPanelTest::libraryFiltersByCategory()
     // 电压源 / 电流源 / 信号发生器 / 四种受控源
     QCOMPARE(counts.value(QStringLiteral("电源")), 7);
     QCOMPARE(counts.value(QStringLiteral("开关与接地")), 4);  // 开关 / 按钮开关 / 接地 / 网络标签
-    QCOMPARE(counts.value(QStringLiteral("测量")), 4);        // TP / IP / 万用表 / 测量探针
+    QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
 
     int sum = 0;
     for (int n : counts)

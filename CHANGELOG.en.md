@@ -10,6 +10,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Added
 
+- **Differential voltage probe**: a two-terminal probe that measures the voltage between its
+  two pins (`V(a) − V(b)`) instead of node-to-ground. It is high impedance, so it does not
+  disturb the circuit — drop it across a resistor, a transistor's collector-emitter or any
+  branch to see that difference as a waveform. A warning is shown when both ends sit on the
+  same net.
 - **Controlled sources**: VCVS, VCCS, CCVS and CCCS in the library's "Sources" category.
   They show as SRC1, SRC2… on the sheet and are stored as E / G / H / F (SPICE tags). Four
   terminals: the right pair is the output, the left pair the control input — voltage-controlled

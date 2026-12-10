@@ -83,6 +83,7 @@ class CoreModelTest : public QObject {
 private slots:
     void netLabelsWithSameNameConnectNets();
     void loaderRepairsBadFiles();
+    void everyComponentTypeSurvivesSaveAndLoad();
     void quantitiesWithUnits();
     void unitsRoundTrip();
     void netlistFindsNodes();
@@ -739,6 +740,42 @@ void CoreModelTest::autosaveWritesAndClearsRecovery()
     QCOMPARE(Autosave::recoveryEnabled(), true);
     QDir(dataHome).removeRecursively();
     QFile::remove(QSettings().fileName());
+}
+
+void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
+{
+    // 存盘用的标签与读盘认的标签必须成对出现。
+    // 之前加「差分电压测试点」时只写了存盘的 DPROBE，读盘那边漏了 ——
+    // 存出来能看见，再打开却报「认不出的型号」并把它跳过。
+    static const ComponentType kTypes[] = {
+        ComponentType::Resistor,      ComponentType::Capacitor,     ComponentType::Inductor,
+        ComponentType::Diode,         ComponentType::Zener,         ComponentType::Led,
+        ComponentType::Npn,           ComponentType::Pnp,           ComponentType::Nmos,
+        ComponentType::Pmos,          ComponentType::Igbt,          ComponentType::Optocoupler,
+        ComponentType::Tl431,         ComponentType::Transformer,   ComponentType::Ob2362,
+        ComponentType::OpAmp,         ComponentType::Switch,        ComponentType::PushButton,
+        ComponentType::VoltageSource, ComponentType::CurrentSource, ComponentType::Probe,
+        ComponentType::DiffProbe,     ComponentType::MeasureProbe,  ComponentType::CurrentProbe,
+        ComponentType::Multimeter,    ComponentType::NetLabel,      ComponentType::LogicGate,
+        ComponentType::Ground,        ComponentType::SignalGenerator, ComponentType::Vcvs,
+        ComponentType::Vccs,          ComponentType::Ccvs,          ComponentType::Cccs,
+    };
+
+    for (ComponentType type : kTypes) {
+        Circuit c;
+        Component comp = makeComp(type, QPointF(100, 100), 1.0);
+        addComponent(c, comp);
+
+        QString error;
+        QStringList warnings;
+        const Circuit back = Circuit::fromJson(c.toJson(), &error, &warnings);
+        QVERIFY2(error.isEmpty(), qPrintable(typeName(type) + QStringLiteral("：") + error));
+        QVERIFY2(warnings.isEmpty(),
+                 qPrintable(typeName(type) + QStringLiteral("：") + warnings.join(QStringLiteral(" / "))));
+        QCOMPARE(back.components.size(), 1);
+        QVERIFY2(back.components.first().type == type,
+                 qPrintable(QStringLiteral("%1 存盘后变成了别的型号").arg(typeName(type))));
+    }
 }
 
 #include "test_core_model.moc"
