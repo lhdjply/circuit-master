@@ -233,6 +233,13 @@ QPainterPath symbolShape(ComponentType type)
         path.addRect(QRectF(-6.0, -30.0, 12.0, 22.0));
         return path;
     }
+    if (type == ComponentType::Multimeter) {
+        // 表盘半径 15，比通用两端元件的命中区（±12）大一圈，按通用的给会
+        // 既点不中表盘上下沿、标签也会压在圆圈上
+        path.addEllipse(QPointF(0.0, 0.0), 16.0, 16.0);
+        path.addRect(QRectF(-30.0, -11.0, 60.0, 22.0));
+        return path;
+    }
     if (type == ComponentType::DiffProbe) {
         path.addRect(QRectF(-30.0, -11.0, 60.0, 22.0));
         return path;

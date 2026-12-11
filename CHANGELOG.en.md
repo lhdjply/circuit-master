@@ -30,6 +30,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Labels sit closer to the symbol**: the reference designator and value are now placed from
+  the symbol's actual bounds instead of a fixed offset, so large parts no longer float far away
+  and small ones do not leave a big gap. Three-winding transformers, potentiometers, TL431,
+  OB2362, controlled sources and probes keep their own tweaks. Both labels can still be dragged
+  individually and the position is saved with the file.
 - **Opening a drawing fits the page**: opening a file or a new tab zooms so the whole sheet
   fills the view — whatever size it is (A4, A3 or custom), no need to press "Fit Page".
 

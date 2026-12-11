@@ -505,27 +505,65 @@ void ComponentItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
 void ComponentItem::labelLayout(QRectF* refRect, int* refAlign, QRectF* valueRect,
                                 int* valueAlign) const
 {
+    // 标签位置按符号实际占的范围算：贴着符号、留 5 px 缝，不再统一写死 ±43/±25。
+    // 这样大符号（运放、三极管）不会离得老远，小符号（电阻）也不会压上去。
+    QRectF bounds = symbolShape(m_comp.type).boundingRect();
+    // 电感的弧线只画到 ±7（命中区是 ±12），按命中区排会让标签空出一截。
+    // 电容的极板本来就是 ±13，不用动
+    if (m_comp.type == ComponentType::Inductor)
+        bounds.adjust(0.0, 5.0, 0.0, -5.0);
+    constexpr double kGap = 1.0;
+    constexpr double kHeight = 16.0;
+
     // 竖直放置时把标签放到两侧，避免压住符号
     const int rot = ((m_comp.rotation % 360) + 360) % 360;
     const bool vertical = (rot == 90 || rot == 270);
     if (vertical) {
-        *refRect = QRectF(20.0, -9.0, 140.0, 18.0);
-        *valueRect = QRectF(-160.0, -9.0, 140.0, 18.0);
+        *refRect = QRectF(bounds.right() + kGap, -9.0, 140.0, kHeight);
+        *valueRect = QRectF(bounds.left() - kGap - 140.0, -9.0, 140.0, kHeight);
         *refAlign = Qt::AlignLeft | Qt::AlignVCenter;
         *valueAlign = Qt::AlignRight | Qt::AlignVCenter;
     } else {
-        // 运放三角形较高，标签再向外让一点；三绕组变压器更高，再往下让
-        const bool opamp = m_comp.type == ComponentType::OpAmp;
+        double top = bounds.top() - kGap - kHeight;
+        double bottom = bounds.bottom() + kGap;
+
+        // 几个手调过的手位保持不变：
+        //  - 三绕组变压器比 symbolShape 报的还高（绕组 y −40…40）
+        //  - 电位器下方还有滑臂条，数值要落在条上面
+        //  - 测试点与接地按原来的位置，它们的读数框/文字另有安排
         const bool tallTransformer = m_comp.type == ComponentType::Transformer
             && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-        // 电位器：滑臂引脚在正上方，位号再往上让一档，别压住引脚小球；
-        // 数值仍在符号正下方，滑臂条排在它下面
-        const bool pot = m_comp.type == ComponentType::Potentiometer;
-        *refRect = QRectF(-75.0, pot ? -54.0 : (opamp ? -51.0 : (tallTransformer ? -76.0 : -43.0)),
-                          150.0, 18.0);
-        *valueRect = QRectF(-80.0,
-                            opamp ? 33.0 : (tallTransformer ? 62.0 : (pot ? 10.0 : 25.0)),
-                            160.0, 18.0);
+        if (tallTransformer) {
+            top = -76.0;
+            bottom = 62.0;
+        } else if (m_comp.type == ComponentType::Potentiometer) {
+            top = -54.0;
+            bottom = 10.0;
+        } else if (m_comp.type == ComponentType::Ob2362
+                   || isControlledSource(m_comp.type)) {
+            // 这两个符号的引脚名 / 极性标记就在盒子上下沿，标签要让开一点
+            top = -52.0;
+            bottom = isControlledSource(m_comp.type) ? 34.0 : 40.0;
+        } else if (m_comp.type == ComponentType::Tl431) {
+            // 符号自己在下方印了「Vref」，数值再往下让一档
+            top = -54.0;
+            bottom = 40.0;
+        } else if (m_comp.type == ComponentType::Multimeter) {
+            // 表盘半径 15，档位字母离圆圈留一点空，看着才不挤
+            top = -34.0;
+            bottom = 21.0;
+        } else if (isVoltageTap(m_comp.type)) {
+            // 测试点只有一根短棍 + 一个小圈，位号贴着圈上方
+            top = -36.0;
+            bottom = 25.0;
+        } else if (m_comp.type == ComponentType::Ground
+                   || m_comp.type == ComponentType::MeasureProbe) {
+            top = -43.0;
+            bottom = 25.0;
+        }
+
+        *refRect = QRectF(-75.0, top, 150.0, kHeight);
+        *valueRect = QRectF(-80.0, bottom, 160.0, kHeight);
         *refAlign = Qt::AlignCenter;
         *valueAlign = Qt::AlignCenter;
     }
