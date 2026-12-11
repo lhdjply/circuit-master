@@ -147,6 +147,8 @@ QPainterPath ComponentItem::shape() const
     } else {
         path = symbolTransform.map(symbolShape(m_comp.type));
     }
+    if (m_comp.type == ComponentType::Potentiometer)
+        path.addRect(symbolTransform.mapRect(sliderRect()));
 
     // 标号也并进命中区 —— 点「TP1」这种文字应当能选中元件。
     // 关键是 refLabelRect() 给的是「贴着文字」的小矩形，
@@ -313,6 +315,29 @@ void ComponentItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
     painter->rotate(double(m_comp.rotation));
     paintSymbol(painter, m_comp, selected, true, m_comp.rotation, m_comp.mirrorX,
                 m_comp.mirrorY, m_ledBrightness, heat);
+
+    // 电位器：符号下方画一根滑臂条，直接拖着就能改百分比
+    if (m_comp.type == ComponentType::Potentiometer) {
+        const QRectF track = sliderRect();
+        const QColor ink = selected ? Theme::selected() : Theme::symbol();
+        painter->setPen(QPen(ink, 1.2));
+        painter->setBrush(Theme::surface());
+        painter->drawRoundedRect(track, 3.0, 3.0);
+
+        QRectF filled = track.adjusted(1.5, 1.5, -1.5, -1.5);
+        filled.setWidth(filled.width() * std::clamp(m_comp.wiper, 0.0, 1.0));
+        if (filled.width() > 0.5) {
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(ink);
+            painter->drawRoundedRect(filled, 2.0, 2.0);
+        }
+
+        const double knobX = track.left() + 1.5
+            + (track.width() - 3.0) * std::clamp(m_comp.wiper, 0.0, 1.0);
+        painter->setPen(QPen(ink, 1.2));
+        painter->setBrush(Theme::surface());
+        painter->drawEllipse(QPointF(knobX, track.center().y()), 4.2, 4.2);
+    }
 
     painter->restore();
 
@@ -493,8 +518,14 @@ void ComponentItem::labelLayout(QRectF* refRect, int* refAlign, QRectF* valueRec
         const bool opamp = m_comp.type == ComponentType::OpAmp;
         const bool tallTransformer = m_comp.type == ComponentType::Transformer
             && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-        *refRect = QRectF(-75.0, opamp ? -51.0 : (tallTransformer ? -76.0 : -43.0), 150.0, 18.0);
-        *valueRect = QRectF(-80.0, opamp ? 33.0 : (tallTransformer ? 62.0 : 25.0), 160.0, 18.0);
+        // 电位器：滑臂引脚在正上方，位号再往上让一档，别压住引脚小球；
+        // 数值仍在符号正下方，滑臂条排在它下面
+        const bool pot = m_comp.type == ComponentType::Potentiometer;
+        *refRect = QRectF(-75.0, pot ? -54.0 : (opamp ? -51.0 : (tallTransformer ? -76.0 : -43.0)),
+                          150.0, 18.0);
+        *valueRect = QRectF(-80.0,
+                            opamp ? 33.0 : (tallTransformer ? 62.0 : (pot ? 10.0 : 25.0)),
+                            160.0, 18.0);
         *refAlign = Qt::AlignCenter;
         *valueAlign = Qt::AlignCenter;
     }
@@ -547,6 +578,12 @@ QPointF ComponentItem::probeLabelAnchor() const
     return QPointF(40.0 * std::sin(rad), -40.0 * std::cos(rad)) + m_comp.refLabelOffset;
 }
 
+QRectF ComponentItem::sliderRect() const
+{
+    // 数值文字在符号正下方，滑臂条再往下一条 —— 顺序是「符号 → 数值 → 滑臂条」
+    return QRectF(-20.0, 32.0, 40.0, 8.0);
+}
+
 QRectF ComponentItem::symbolRect() const
 {
     // 变换必须和 shape() / paint() 一致：先镜像再旋转
@@ -590,11 +627,43 @@ QRectF ComponentItem::valueLabelRect() const
     return tightenLabelRect(valueRect, valueAlign, text, false);
 }
 
+bool ComponentItem::sliderContains(const QPointF& itemPos) const
+{
+    if (m_comp.type != ComponentType::Potentiometer)
+        return false;
+    return sliderRect().adjusted(-3.0, -3.0, 3.0, 3.0).contains(itemPos);
+}
+
+void ComponentItem::setWiperFromSlider(const QPointF& itemPos)
+{
+    const QRectF track = sliderRect();
+    const double wiper = std::clamp((itemPos.x() - track.left() - 1.5)
+                                        / (track.width() - 3.0),
+                                    0.0, 1.0);
+    if (qFuzzyCompare(wiper + 1.0, m_comp.wiper + 1.0))
+        return;
+    m_comp.wiper = wiper;
+    update();
+    emit componentChanged();
+}
+
 void ComponentItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {
     // 按在标号 / 数值上时拖的是标签，不是元件本身
     if (event->button() == Qt::LeftButton) {
         const QPointF p = event->pos();
+        // 电位器的滑臂条：先按坐标换算到符号空间（它跟着符号一起转）
+        QTransform symbolTransform;
+        symbolTransform.scale(m_comp.mirrorX ? -1.0 : 1.0, m_comp.mirrorY ? -1.0 : 1.0);
+        symbolTransform.rotate(double(m_comp.rotation));
+        const QPointF symbolPoint = symbolTransform.inverted().map(p);
+        if (sliderContains(symbolPoint)) {
+            m_sliderDrag = true;
+            setWiperFromSlider(symbolPoint);
+            setSelected(true);
+            event->accept();
+            return;
+        }
         // 压在符号本体上一律算拖元件；只有落在符号外面、又确实在文字上时才拖标签，
         // 免得旋转之后「拖本体」变成「拖位号」
         if (symbolContains(p)) {
@@ -622,6 +691,15 @@ void ComponentItem::mousePressEvent(QGraphicsSceneMouseEvent* event)
 
 void ComponentItem::mouseMoveEvent(QGraphicsSceneMouseEvent* event)
 {
+    if (m_sliderDrag) {
+        QTransform symbolTransform;
+        symbolTransform.scale(m_comp.mirrorX ? -1.0 : 1.0, m_comp.mirrorY ? -1.0 : 1.0);
+        symbolTransform.rotate(double(m_comp.rotation));
+        setWiperFromSlider(symbolTransform.inverted().map(event->pos()));
+        event->accept();
+        return;
+    }
+
     if (m_labelDrag == LabelDrag::None) {
         QGraphicsObject::mouseMoveEvent(event);
         return;
@@ -640,6 +718,12 @@ void ComponentItem::mouseMoveEvent(QGraphicsSceneMouseEvent* event)
 
 void ComponentItem::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
 {
+    if (m_sliderDrag) {
+        m_sliderDrag = false;
+        event->accept();
+        emit componentChanged();   // 拖动结束再记一次，历史里落在最终位置
+        return;
+    }
     if (m_labelDrag != LabelDrag::None) {
         m_labelDrag = LabelDrag::None;
         event->accept();

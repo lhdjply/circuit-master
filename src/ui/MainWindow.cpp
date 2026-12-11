@@ -1679,6 +1679,7 @@ void MainWindow::buildLibrary()
     const QVector<Entry> entries = {
         // 按分类排好，同类的挨在一起，「全部」列表也有顺序
         {ComponentType::Resistor, CSM_TR("Resistor"), CSM_TR("Basic")},
+        {ComponentType::Potentiometer, CSM_TR("Potentiometer"), CSM_TR("Basic")},
         {ComponentType::Capacitor, CSM_TR("Capacitor"), CSM_TR("Basic")},
         {ComponentType::Inductor, CSM_TR("Inductor"), CSM_TR("Basic")},
         {ComponentType::Transformer, CSM_TR("Transformer"), CSM_TR("Basic")},

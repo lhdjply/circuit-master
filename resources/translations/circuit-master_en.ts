@@ -150,6 +150,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</translat
         <translation>. Check for shorted voltage sources or parallel ideal sources, or for floating nodes that are not connected.</translation>
     </message>
     <message>
+        <source>0–100 %</source>
+        <translation>0–100 %</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</translation>
     </message>
@@ -1416,6 +1420,10 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Portrait</translation>
     </message>
     <message>
+        <source>Potentiometer</source>
+        <translation>Potentiometer</translation>
+    </message>
+    <message>
         <source>Power pins</source>
         <translation>Power pins</translation>
     </message>
@@ -2190,6 +2198,18 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>Windings</source>
         <translation>Windings</translation>
+    </message>
+    <message>
+        <source>Wiper</source>
+        <translation>Wiper</translation>
+    </message>
+    <message>
+        <source>Wiper position must be between 0 and 100 %</source>
+        <translation>Wiper position must be between 0 and 100 %</translation>
+    </message>
+    <message>
+        <source>Wiper position: 0 % = left end, 100 % = right end</source>
+        <translation>Wiper position: 0 % = left end, 100 % = right end</translation>
     </message>
     <message>
         <source>Wire</source>

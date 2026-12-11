@@ -76,6 +76,8 @@ public:
     /// 符号本体在场景坐标下的矩形（不含标号 / 数值标签）。
     /// 对齐、分布都按它算 —— 用 boundingRect() 的话，标号文字的长短会影响对齐结果
     QRectF symbolRect() const;
+    /// 电位器符号下方的滑臂条（符号坐标，未旋转）
+    QRectF sliderRect() const;
     QRectF refLabelRect() const;
     QRectF valueLabelRect() const;
 
@@ -95,6 +97,10 @@ protected:
     void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
     void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
     void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
+    /// 电位器滑臂条：把控件坐标换算到符号坐标，看是不是落在条上
+    bool sliderContains(const QPointF& itemPos) const;
+    /// 按滑臂条的横坐标改滑臂位置
+    void setWiperFromSlider(const QPointF& itemPos);
     void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
@@ -109,6 +115,7 @@ private:
     enum class LabelDrag { None, Refdes, Value };
 
     Component m_comp;
+    bool m_sliderDrag = false;   // 正在拖电位器的滑臂条
     LabelDrag m_labelDrag = LabelDrag::None;
     QPointF m_labelPressPos;    // 按下时的 item 坐标
     QPointF m_labelStartOffset; // 按下时该标签的偏移

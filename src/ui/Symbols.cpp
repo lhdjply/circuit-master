@@ -228,6 +228,11 @@ QPainterPath symbolShape(ComponentType type)
         path.addRoundedRect(QRectF(-16.0, -16.0, 52.0, 32.0), 4.0, 4.0);
         return path;
     }
+    if (type == ComponentType::Potentiometer) {
+        path.addRoundedRect(QRectF(-22.0, -10.0, 44.0, 20.0), 3.0, 3.0);
+        path.addRect(QRectF(-6.0, -30.0, 12.0, 22.0));
+        return path;
+    }
     if (type == ComponentType::DiffProbe) {
         path.addRect(QRectF(-30.0, -11.0, 60.0, 22.0));
         return path;
@@ -272,6 +277,27 @@ void paintSymbol(QPainter* p, const Component& comp, bool selected, bool showPin
     p->setBrush(Qt::NoBrush);
 
     switch (comp.type) {
+    case ComponentType::Potentiometer: {
+        // 和电阻一样的折线本体，滑臂从上方箭头指到本体中间 —— 一眼能认出「可调」
+        p->drawLine(QPointF(-30.0, 0.0), QPointF(-20.0, 0.0));
+        p->drawLine(QPointF(20.0, 0.0), QPointF(30.0, 0.0));
+        QPolygonF zigzag;
+        zigzag << QPointF(-20.0, 0.0) << QPointF(-15.0, -8.0) << QPointF(-5.0, 8.0)
+               << QPointF(5.0, -8.0) << QPointF(15.0, 8.0) << QPointF(20.0, 0.0);
+        p->drawPolyline(zigzag);
+
+        // 滑臂：引线 + 向下的实心箭头，箭尖落在本体上
+        p->drawLine(QPointF(0.0, -30.0), QPointF(0.0, -14.0));
+        p->setPen(Qt::NoPen);
+        p->setBrush(color);
+        QPolygonF head;
+        head << QPointF(0.0, -7.0) << QPointF(-4.5, -14.0) << QPointF(4.5, -14.0);
+        p->drawPolygon(head);
+        p->setBrush(Qt::NoBrush);
+        p->setPen(symbolPen(color, selected ? 2.4 : 2.0));
+        break;
+    }
+
     case ComponentType::Resistor: {
         p->drawLine(QPointF(-30.0, 0.0), QPointF(-20.0, 0.0));
         p->drawLine(QPointF(20.0, 0.0), QPointF(30.0, 0.0));

@@ -153,6 +153,10 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>。请检查是否存在电压源短路回路、理想电压源并联，或未连接的悬空节点。</translation>
     </message>
     <message>
+        <source>0–100 %</source>
+        <translation>0–100 %</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;三步完成一次仿真&lt;/b&gt;&lt;ol&gt;&lt;li&gt;从左侧&lt;b&gt;元件库&lt;/b&gt;把元件拖到画布上；选中后按 &lt;b&gt;%1&lt;/b&gt; 旋转。&lt;/li&gt;&lt;li&gt;点击工具栏&lt;b&gt;连线&lt;/b&gt;（%2），在引脚处单击并拖出折线，双击结束。&lt;br&gt;导线端点吸附到引脚后会自动出现连接点。&lt;/li&gt;&lt;li&gt;双击元件修改数值（可直接写 10kΩ、4.7µF、1mH，不写单位按默认单位），按 &lt;b&gt;%3&lt;/b&gt; 运行仿真，波形显示在查看器中。&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;注意&lt;/b&gt;：电路必须包含接地符号（GND），否则无法确定参考电位。&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;提示：菜单「仿真 → 示例电路」内置多个可直接运行的例子。&lt;/span&gt;</translation>
     </message>
@@ -1418,6 +1422,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>纵向</translation>
     </message>
     <message>
+        <source>Potentiometer</source>
+        <translation>电位器</translation>
+    </message>
+    <message>
         <source>Power pins</source>
         <translation>电源引脚</translation>
     </message>
@@ -2192,6 +2200,18 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Windings</source>
         <translation>绕组形式</translation>
+    </message>
+    <message>
+        <source>Wiper</source>
+        <translation>滑臂</translation>
+    </message>
+    <message>
+        <source>Wiper position must be between 0 and 100 %</source>
+        <translation>滑臂位置要在 0 ~ 100 % 之间</translation>
+    </message>
+    <message>
+        <source>Wiper position: 0 % = left end, 100 % = right end</source>
+        <translation>滑臂位置：0 % 在左端，100 % 在右端</translation>
     </message>
     <message>
         <source>Wire</source>

@@ -36,6 +36,7 @@ enum class ComponentType {
     Ground,
     SignalGenerator, ///< 信号发生器：两端元件，正弦 / 方波 / 三角波 / 锯齿波
     DiffProbe,       ///< 差分电压测试点：量两个引脚之间的电压（两端，不接地）
+    Potentiometer,   ///< 电位器：三端可变电阻（两端 + 滑臂），滑臂位置可调
     Vcvs,            ///< 电压控制电压源：Vo = gain · (Vc+ − Vc−)
     Vccs,            ///< 电压控制电流源：Io = gain · (Vc+ − Vc−)，gain 单位 A/V
     Ccvs,            ///< 电流控制电压源：Vo = gain · Ictrl，gain 单位 V/A
@@ -249,6 +250,9 @@ struct Component {
     // offset 是直流偏置，duty 是方波的占空比（0..1）。
     Waveform waveform = Waveform::Sine;
     double duty = 0.5;
+
+    /// 电位器的滑臂位置（0 = 滑到左端，1 = 滑到右端）
+    double wiper = 0.5;
 
     bool closed = true; // 开关 / 按钮（按钮：按住时与静止状态相反）
     /// 按钮开关的静止状态：false = 常开（按下才接通），true = 常闭（按下才断开）

@@ -1084,6 +1084,18 @@ void assembleReal(const Problem& p, const ElementState& st, bool transient, doub
             addG(a, n1, n2, 1.0 / r);
             break;
         }
+        case ComponentType::Potentiometer: {
+            // 三端：左端—滑臂、右端—滑臂各一段，两段之和等于总阻值。
+            // 滑到端点时那一段是 0 Ω，用 1 mΩ 兜住（和开关的闭合电阻一致），
+            // 否则矩阵会奇异
+            const int wiper = p.nodeOf(comp.id, 2);
+            const double total = std::max(comp.value, 1e-3);
+            const double left = std::max(total * comp.wiper, 1e-3);
+            const double right = std::max(total * (1.0 - comp.wiper), 1e-3);
+            addG(a, n1, wiper, 1.0 / left);
+            addG(a, n2, wiper, 1.0 / right);
+            break;
+        }
         case ComponentType::Ground: {
             // 各种地之间默认是**隔离**的：GND 是参考节点，AGND/DGND/PGND/EARTH
             // 各自成网，只通过 1 MΩ 漏电阻接到主地（数值上保证矩阵不奇异，
@@ -1437,6 +1449,14 @@ void sample(const Problem& p, const std::vector<double>& x, const ElementState& 
         case ComponentType::PushButton:
             current = v / (comp.closed ? 1e-3 : 1e9);
             break;
+        case ComponentType::Potentiometer: {
+            // 报左边那一段的电流；滑臂到端点时另一段没有电流
+            const int wiper = p.nodeOf(comp.id, 2);
+            const double total = std::max(comp.value, 1e-3);
+            const double left = std::max(total * comp.wiper, 1e-3);
+            current = (p.voltage(x, n1) - p.voltage(x, wiper)) / left;
+            break;
+        }
         case ComponentType::Npn:
         case ComponentType::Pnp: {
             const double vbe = st.bjtVbe.value(comp.id, 0.0);
@@ -2047,6 +2067,15 @@ void assembleAc(const Problem& p, const ElementState& st, double omega, Matrix<C
         case ComponentType::PushButton:
             addG(a, n1, n2, Cx(1.0 / (comp.closed ? 1e-3 : 1e9), 0.0));
             break;
+        case ComponentType::Potentiometer: {
+            const int wiper = p.nodeOf(comp.id, 2);
+            const double total = std::max(comp.value, 1e-3);
+            const double left = std::max(total * comp.wiper, 1e-3);
+            const double right = std::max(total * (1.0 - comp.wiper), 1e-3);
+            addG(a, n1, wiper, Cx(1.0 / left, 0.0));
+            addG(a, n2, wiper, Cx(1.0 / right, 0.0));
+            break;
+        }
         case ComponentType::Ground: {
             // 非主地只通过 1 MΩ 漏电阻接主地（相当于隔离）
             if (comp.groundKind != GroundKind::Gnd)

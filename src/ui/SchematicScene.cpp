@@ -422,6 +422,7 @@ ComponentItem* SchematicScene::placeComponent(ComponentType type, const QPointF&
         comp.value = 1.0;   // 增益默认 1
         break;
     case ComponentType::Resistor:
+    case ComponentType::Potentiometer:
         comp.value = 1000.0;
         break;
     case ComponentType::Capacitor:

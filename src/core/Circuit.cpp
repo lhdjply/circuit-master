@@ -44,6 +44,7 @@ QString typeToTag(ComponentType type)
     case ComponentType::SignalGenerator: return QStringLiteral("SG");
     case ComponentType::Probe:         return QStringLiteral("TP");
     case ComponentType::DiffProbe:     return QStringLiteral("DPROBE");
+    case ComponentType::Potentiometer: return QStringLiteral("POT");
     case ComponentType::MeasureProbe:  return QStringLiteral("MPR");
     case ComponentType::Multimeter:    return QStringLiteral("XMM");
     case ComponentType::NetLabel:      return QStringLiteral("NET");
@@ -92,6 +93,7 @@ ComponentType tagToType(const QString& tag, bool* known)
     if (tag == QLatin1String("IP")) return ComponentType::CurrentProbe;
     // SPICE 的单字母标签；全名也认，手改过的文件不至于打不开
     if (tag == QLatin1String("DPROBE")) return ComponentType::DiffProbe;
+    if (tag == QLatin1String("POT")) return ComponentType::Potentiometer;
     if (tag == QLatin1String("E") || tag == QLatin1String("VCVS")) return ComponentType::Vcvs;
     if (tag == QLatin1String("G") || tag == QLatin1String("VCCS")) return ComponentType::Vccs;
     if (tag == QLatin1String("H") || tag == QLatin1String("CCVS")) return ComponentType::Ccvs;
@@ -214,6 +216,11 @@ void writeComponentFields(QJsonObject& o, const Component& c)
         put("value", c.value);
         if (c.polarized)
             o.insert(QStringLiteral("polarized"), true);
+        break;
+
+    case ComponentType::Potentiometer:
+        put("value", c.value);    // 总阻值
+        put("wiper", c.wiper);    // 滑臂位置 0..1
         break;
 
     case ComponentType::DiffProbe:
@@ -550,6 +557,8 @@ Circuit Circuit::fromJson(const QJsonObject& obj, QString* error, QStringList* w
         c.duty = num("duty", 0.5);
         c.closed = o.value(QStringLiteral("closed")).toBool(true);
         c.polarized = o.value(QStringLiteral("polarized")).toBool(false);
+        // 滑臂位置夹到 0..1，坏数据不至于把电阻算成负数
+        c.wiper = std::clamp(num("wiper", 0.5), 0.0, 1.0);
         c.beta = num("beta", 100.0);
         c.vth = num("vth", 2.0);
         c.k = num("k", 2e-3);

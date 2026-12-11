@@ -57,6 +57,7 @@ private:
     void refreshFromAnnotation();
     void applyAnnotationStyle();
     void applyGain();
+    void applyWiper();
     void refreshFromText();
     void applyTextStyle();
 
@@ -85,6 +86,8 @@ private:
     QLineEdit* m_value = nullptr;
     /// 受控源：增益（量纲随类型不同）
     QLineEdit* m_gain = nullptr;
+    /// 电位器：滑臂位置 0–100 %
+    QLineEdit* m_wiper = nullptr;
     QCheckBox* m_polarized = nullptr;
     QLineEdit* m_k = nullptr;
     QLineEdit* m_vf = nullptr;

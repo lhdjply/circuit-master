@@ -102,6 +102,7 @@ private slots:
     void opAmpPowerPinsLimitSwingToRails();
     void controlledSourcesBehaveLikeSpice();
     void differentialProbeReportsNodeDifference();
+    void potentiometerSplitsByWiperPosition();
     void groundKindsAreSeparateNets();
     void signalGeneratorPlaysEveryWaveform();
     void signalGeneratorDrivesCircuitAndRoundTrips();
@@ -3037,6 +3038,73 @@ void CoreDeviceTest::differentialProbeReportsNodeDifference()
              qPrintable(QStringLiteral("两端短接时应当多一条提示（原本 %1 条，现在 %2 条）")
                             .arg(net.warnings.size())
                             .arg(bad.warnings.size())));
+}
+
+void CoreDeviceTest::potentiometerSplitsByWiperPosition()
+{
+    // 电位器 = 两段电阻：左端—滑臂 = R·w，右端—滑臂 = R·(1−w)
+    Circuit c;
+    Component v;
+    v.type = ComponentType::VoltageSource;
+    v.pos = QPointF(100, 300);
+    v.rotation = 90;
+    v.dcValue = 10.0;
+    Component& src = appendComponent(c, v);
+    Component pot;
+    pot.type = ComponentType::Potentiometer;
+    pot.pos = QPointF(250, 200);
+    pot.value = 10000.0;
+    pot.wiper = 0.25;
+    Component& rv = appendComponent(c, pot);
+    const int potId = rv.id;
+    Component g;
+    g.type = ComponentType::Ground;
+    g.pos = QPointF(250, 420);
+    Component& gnd = appendComponent(c, g);
+
+    const auto wire = [&c](const QVector<QPointF>& points) {
+        Wire w;
+        w.points = points;
+        c.wires.append(w);
+    };
+    // 源 + → 左端，右端 → 地，滑臂悬空（只经两段电阻接到两端）
+    wire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
+    wire({QPointF(100, 330), QPointF(100, 420), QPointF(250, 420)});
+    wire({QPointF(280, 200), QPointF(400, 200), QPointF(400, 420), QPointF(250, 420)});
+    Q_UNUSED(src);
+    Q_UNUSED(gnd);
+
+    const Netlist net = c.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+    const int wiperNode = net.nodeOf(potId, 2);
+    QVERIFY(wiperNode > 0);
+
+    const auto wiperVoltage = [&](double wiper) {
+        Circuit copy = c;
+        for (Component& comp : copy.components)
+            if (comp.id == potId)
+                comp.wiper = wiper;
+        SimulationOptions opt;
+        opt.kind = AnalysisKind::Transient;
+        opt.tStop = 5e-4;
+        opt.tStep = 1e-4;
+        const SimulationResult res = Simulator::run(copy, opt);
+        const Signal* wave = res.signal(QStringLiteral("V(%1)").arg(wiperNode));
+        return wave && !wave->y.isEmpty() ? wave->y.last() : -1e9;
+    };
+
+    // 滑臂在 25%：下端 2.5 kΩ、上端 7.5 kΩ，10 V 分压在滑臂上得到 7.5 V
+    QVERIFY2(near(wiperVoltage(0.25), 7.5, 1e-2),
+             qPrintable(QStringLiteral("w=0.25 时 %1 V").arg(wiperVoltage(0.25))));
+    // 一半：5 V
+    QVERIFY2(near(wiperVoltage(0.5), 5.0, 1e-2),
+             qPrintable(QStringLiteral("w=0.50 时 %1 V").arg(wiperVoltage(0.5))));
+    // 滑到左端（接源那一侧）：滑臂就是 10 V
+    QVERIFY2(near(wiperVoltage(0.0), 10.0, 1e-2),
+             qPrintable(QStringLiteral("w=0 时 %1 V").arg(wiperVoltage(0.0))));
+    // 滑到右端（接地那一侧）：0 V，而且不能因为 0 Ω 段把矩阵搞奇异
+    QVERIFY2(near(wiperVoltage(1.0), 0.0, 1e-2),
+             qPrintable(QStringLiteral("w=1 时 %1 V").arg(wiperVoltage(1.0))));
 }
 
 #include "test_core_device.moc"

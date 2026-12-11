@@ -81,6 +81,9 @@ QVector<QPointF> pinOffsets(ComponentType type)
     // 四个引脚落在正方形四角（40×40），符号的宽高看起来一致
     //   电压控制型：控制量是这两个引脚之间的电压
     //   电流控制型：控制量是流经这两个引脚的电流（相当于串一个 0 V 取样源）
+    // 电位器：0 = 左端、1 = 右端、2 = 滑臂（上方）
+    if (type == ComponentType::Potentiometer)
+        return {QPointF(-30.0, 0.0), QPointF(30.0, 0.0), QPointF(0.0, -30.0)};
     // 差分电压测试点：两端元件，两个引脚之间不出电流
     if (type == ComponentType::DiffProbe)
         return {QPointF(-30.0, 0.0), QPointF(30.0, 0.0)};
@@ -212,6 +215,7 @@ QString typeName(ComponentType type)
     case ComponentType::SignalGenerator: return CSM_TR("Signal generator");
     case ComponentType::Probe:         return CSM_TR("Voltage probe");
     case ComponentType::DiffProbe:     return CSM_TR("Differential voltage probe");
+    case ComponentType::Potentiometer: return CSM_TR("Potentiometer");
     case ComponentType::CurrentProbe:  return CSM_TR("Current probe");
     case ComponentType::MeasureProbe:  return CSM_TR("Measurement probe");
     case ComponentType::Multimeter:    return CSM_TR("Multimeter");
@@ -254,6 +258,7 @@ QString typeSymbol(ComponentType type)
     case ComponentType::SignalGenerator: return QStringLiteral("FG");
     case ComponentType::Probe:         return QStringLiteral("TP");
     case ComponentType::DiffProbe:     return QStringLiteral("DP");
+    case ComponentType::Potentiometer: return QStringLiteral("RW");   // 电位器常用 RW
     case ComponentType::CurrentProbe:  return QStringLiteral("IP");
     case ComponentType::MeasureProbe:  return QStringLiteral("MP");
     case ComponentType::Multimeter:    return QStringLiteral("XMM");
@@ -473,6 +478,7 @@ QString Component::unitName() const
 {
     switch (type) {
     case ComponentType::Resistor:      return QStringLiteral("Ω");
+    case ComponentType::Potentiometer: return QStringLiteral("Ω");
     case ComponentType::Capacitor:     return QStringLiteral("F");
     case ComponentType::Inductor:      return QStringLiteral("H");
     case ComponentType::VoltageSource: return QStringLiteral("V");
@@ -519,6 +525,10 @@ QString Component::displayValue() const
     case ComponentType::Capacitor:
     case ComponentType::Inductor:
         return formatEng(value, unitName());
+
+    case ComponentType::Potentiometer:
+        return formatEng(value, unitName()) + QStringLiteral("  ")
+            + QString::number(std::lround(wiper * 100.0)) + QStringLiteral("%");
 
     case ComponentType::VoltageSource:
     case ComponentType::CurrentSource: {

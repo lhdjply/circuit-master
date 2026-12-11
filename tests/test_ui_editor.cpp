@@ -91,6 +91,7 @@ private slots:
     void textBoxEnterConfirmsAltEnterWraps();
     void contextMenuOffersCopyForAnySelection();
     void rectangleAndLineToolsDrawAnnotations();
+    void potentiometerSliderChangesWiper();
     void circleToolDrawsAnEllipse();
     void shapeToolRightClickCancelsAndReturnsToSelect();
     void shiftConstrainsShapes();
@@ -4023,6 +4024,54 @@ void UiEditorTest::escCancelsWireThroughTheAction()
     QTest::keyClick(view, Qt::Key_Escape);
     settle();
     QVERIFY2(scene->selectedItems().isEmpty(), "Esc 应当取消选择");
+}
+
+
+void UiEditorTest::potentiometerSliderChangesWiper()
+{
+    // 电位器符号下方有一根滑臂条：点一下、拖一下就能改百分比，
+    // 而且不会把元件本身拖走
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* newAction = nullptr;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        if (action->text().startsWith(QStringLiteral("新建")))
+            newAction = action;
+    }
+    QVERIFY(newAction);
+    newAction->trigger();
+    settle();
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    ComponentItem* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
+    QVERIFY(pot);
+    settle();
+    QCOMPARE(pot->component().wiper, 0.5);
+    const QPointF origin = pot->pos();
+
+    // 点滑臂条 3/4 处（滑臂条在符号下方 y≈36，x = +10）
+    const QPointF spot = origin + QPointF(10.0, 36.0);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(spot));
+    settle();
+    QVERIFY2(std::abs(pot->component().wiper - 0.75) < 0.05,
+             qPrintable(QStringLiteral("点击后滑臂 %1").arg(pot->component().wiper)));
+
+    // 拖到最左端
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(origin + QPointF(-18.0, 36.0)));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(origin + QPointF(-40.0, 36.0)));
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(origin + QPointF(-40.0, 36.0)));
+    settle();
+    QCOMPARE(pot->component().wiper, 0.0);
+    QCOMPARE(pot->pos(), origin);   // 元件本身没被拖走
 }
 
 #include "test_ui_editor.moc"

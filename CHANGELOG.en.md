@@ -10,6 +10,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Added
 
+- **Potentiometer (RW)**: a three-terminal variable resistor (two ends plus a wiper). The
+  property panel sets the total resistance and the wiper position (0–100 %); the solver splits
+  it into two segments — left end to wiper = R·w, right end to wiper = R·(1−w) — with a 1 mΩ
+  floor so an end stop does not make the matrix singular. The sheet shows the value and
+  position, e.g. "10 kΩ  40%". A slider sits right under the symbol — click or drag it to
+  change the percentage without going to the property panel.
 - **Differential voltage probe**: a two-terminal probe that measures the voltage between its
   two pins (`V(a) − V(b)`) instead of node-to-ground. It is high impedance, so it does not
   disturb the circuit — drop it across a resistor, a transistor's collector-emitter or any
