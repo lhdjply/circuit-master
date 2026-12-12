@@ -153,18 +153,18 @@ QPainterPath ComponentItem::shape() const
     // 标号也并进命中区 —— 点「TP1」这种文字应当能选中元件。
     // 关键是 refLabelRect() 给的是「贴着文字」的小矩形，
     // 而不是画文字用的那个 80 px 宽的空盒子，否则符号周围一大片空白都能点中。
+    //
+    // 用「加子路径 + Winding 填充」而不是 united()：标签贴得近时，标签矩形会和
+    // 符号本体重叠一小块，而 united() 在这种贴边的情况下会算出退化的结果
+    // （270° 时整块命中区高度变成 0，元件就点不中了）。Winding 下重叠部分
+    // 的绕数更大，仍算「在里面」。
+    path.setFillRule(Qt::WindingFill);
     const QRectF refRect = refLabelRect();
-    if (!refRect.isEmpty()) {
-        QPainterPath extra;
-        extra.addRect(refRect);
-        path = path.united(extra);
-    }
+    if (!refRect.isEmpty())
+        path.addRect(refRect);
     const QRectF valueRect = valueLabelRect();
-    if (!valueRect.isEmpty()) {
-        QPainterPath extra;
-        extra.addRect(valueRect);
-        path = path.united(extra);
-    }
+    if (!valueRect.isEmpty())
+        path.addRect(valueRect);
     return path;
 }
 
@@ -552,10 +552,6 @@ void ComponentItem::labelLayout(QRectF* refRect, int* refAlign, QRectF* valueRec
             // 表盘半径 15，档位字母离圆圈留一点空，看着才不挤
             top = -34.0;
             bottom = 21.0;
-        } else if (isVoltageTap(m_comp.type)) {
-            // 测试点只有一根短棍 + 一个小圈，位号贴着圈上方
-            top = -36.0;
-            bottom = 25.0;
         } else if (m_comp.type == ComponentType::Ground
                    || m_comp.type == ComponentType::MeasureProbe) {
             top = -43.0;
@@ -612,8 +608,9 @@ QPointF ComponentItem::probeLabelAnchor() const
             return QPointF(0.0, box.bottom() + 14.0) + m_comp.refLabelOffset; // 框在下
         return QPointF(box.center().x(), box.top() - 14.0) + m_comp.refLabelOffset; // 框在左/右
     }
+    // 距引脚 33：标签底边离小圆圈只差一点点（原来是 40，看着空出一截）
     const double rad = qDegreesToRadians(double(m_comp.rotation));
-    return QPointF(40.0 * std::sin(rad), -40.0 * std::cos(rad)) + m_comp.refLabelOffset;
+    return QPointF(33.0 * std::sin(rad), -33.0 * std::cos(rad)) + m_comp.refLabelOffset;
 }
 
 QRectF ComponentItem::sliderRect() const
