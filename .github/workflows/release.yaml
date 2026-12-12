@@ -629,11 +629,11 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Install Qt
-        run: |
-          brew install qt
-          prefix="$(brew --prefix qt)"
-          echo "QT_PREFIX=$prefix" >> "$GITHUB_ENV"
-          echo "$prefix/bin" >> "$GITHUB_PATH"
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          modules: 'qtcharts'
+          cache: true
 
       - name: Verify Qt version
         run: |
@@ -642,7 +642,7 @@ jobs:
           else
             version="$(qmake6 -query QT_VERSION)"
           fi
-          echo "Qt $version（$QT_PREFIX）"
+          echo "Qt $version（$QT_ROOT_DIR）"
           major=${version%%.*}
           rest=${version#*.}
           minor=${rest%%.*}
@@ -656,7 +656,7 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
           -DCSM_BUILD_TESTS=OFF
-          -DCMAKE_PREFIX_PATH="$QT_PREFIX"
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
 
       - name: Build
         run: cmake --build build --parallel
@@ -712,12 +712,12 @@ jobs:
       - name: Deploy the Qt runtime (macdeployqt)
         run: |
           set -euo pipefail
-          deploy=$(ls "$QT_PREFIX"/bin/macdeployqt 2>/dev/null | head -1)
+          deploy=$(ls "$QT_ROOT_DIR"/bin/macdeployqt 2>/dev/null | head -1)
           if [ -z "$deploy" ]; then
-            deploy=$(find "$QT_PREFIX" -maxdepth 3 -name macdeployqt | head -1)
+            deploy=$(find "$QT_ROOT_DIR" -maxdepth 3 -name macdeployqt | head -1)
           fi
           if [ -z "$deploy" ]; then
-            echo "::error::macdeployqt not found under $QT_PREFIX"
+            echo "::error::macdeployqt not found under $QT_ROOT_DIR"
             exit 1
           fi
           echo "using $deploy"
@@ -729,9 +729,9 @@ jobs:
           # 程序启动时会到那里找（见 ui/I18n.cpp）
           qm=""
           for candidate in \
-            "$QT_PREFIX/share/qt6/translations/qtbase_zh_CN.qm" \
-            "$QT_PREFIX/share/qt/translations/qtbase_zh_CN.qm" \
-            "$("$QT_PREFIX/bin/qmake" -query QT_INSTALL_TRANSLATIONS 2>/dev/null)/qtbase_zh_CN.qm"; do
+            "$QT_ROOT_DIR/share/qt6/translations/qtbase_zh_CN.qm" \
+            "$QT_ROOT_DIR/share/qt/translations/qtbase_zh_CN.qm" \
+            "$("$QT_ROOT_DIR/bin/qmake" -query QT_INSTALL_TRANSLATIONS 2>/dev/null)/qtbase_zh_CN.qm"; do
             if [ -f "$candidate" ]; then
               qm="$candidate"
               break

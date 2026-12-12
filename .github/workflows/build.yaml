@@ -263,18 +263,18 @@ jobs:
   # 这里只验证「能不能编出来」，不做打包 —— 打包在 release.yaml 里。
   build-macos:
     name: Build (macOS)
-    runs-on: macos-26-intel
+    runs-on: macos-26
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       - name: Install Qt
-        run: |
-          brew install qt
-          prefix="$(brew --prefix qt)"
-          echo "QT_PREFIX=$prefix" >> "$GITHUB_ENV"
-          echo "$prefix/bin" >> "$GITHUB_PATH"
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          modules: 'qtcharts'
+          cache: true
 
       - name: Verify Qt version
         run: |
@@ -283,7 +283,7 @@ jobs:
           else
             version="$(qmake6 -query QT_VERSION)"
           fi
-          echo "Qt $version（$QT_PREFIX）"
+          echo "Qt $version（$QT_ROOT_DIR）"
           major=${version%%.*}
           rest=${version#*.}
           minor=${rest%%.*}
@@ -297,7 +297,7 @@ jobs:
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=RelWithDebInfo
           -DCSM_BUILD_TESTS=OFF
-          -DCMAKE_PREFIX_PATH="$QT_PREFIX"
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
 
       - name: Build
         run: cmake --build build --parallel
