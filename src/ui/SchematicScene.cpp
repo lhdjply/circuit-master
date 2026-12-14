@@ -1623,12 +1623,41 @@ void SchematicScene::drawForeground(QPainter* painter, const QRectF& rect)
 {
     Q_UNUSED(rect);
 
+    // 交点画在导线上面，所以单独统计「哪些交点压在选中的东西上」——
+    // 选中的导线变橙色时，它上面的小圆点也得跟着变，否则中间留一个蓝点
+    QVector<QLineF> selectedSegments;
+    QVector<QPointF> selectedPins;
+    for (QGraphicsItem* item : selectedItems()) {
+        if (item->type() == WireItem::Type) {
+            const QVector<QPointF> pts = static_cast<WireItem*>(item)->scenePoints();
+            for (int i = 1; i < pts.size(); ++i)
+                selectedSegments.append(QLineF(pts.at(i - 1), pts.at(i)));
+        } else if (item->type() == ComponentItem::Type) {
+            selectedPins += static_cast<ComponentItem*>(item)->pinScenePositions();
+        }
+    }
+
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setPen(QPen(Qt::white, 1.5));
-    painter->setBrush(Theme::junction());
-    for (const QPointF& p : m_junctions)
+    for (const QPointF& p : m_junctions) {
+        bool onSelection = false;
+        for (const QPointF& pin : selectedPins) {
+            if (QLineF(pin, p).length() < 0.5) {
+                onSelection = true;
+                break;
+            }
+        }
+        for (int i = 0; i < selectedSegments.size() && !onSelection; ++i) {
+            const QLineF& seg = selectedSegments.at(i);
+            if (strictlyInsideSegment(seg, p) || QLineF(seg.p1(), p).length() < 0.5
+                || QLineF(seg.p2(), p).length() < 0.5) {
+                onSelection = true;
+            }
+        }
+        painter->setBrush(onSelection ? Theme::selected() : Theme::junction());
         painter->drawEllipse(p, 3.4, 3.4);
+    }
     painter->restore();
 }
 

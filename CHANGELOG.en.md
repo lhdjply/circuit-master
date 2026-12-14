@@ -13,6 +13,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - Colour buttons in the property panel now show a small colour swatch, so you no longer have to read the #RRGGBB value to tell them apart.
 - A selected component now draws its value in the selection colour too, like its reference
   designator (the ground's "GND" label as well), instead of half orange and half grey.
+- Junction dots on a selected wire now use the selection colour as well, instead of staying
+  blue in the middle of an orange wire.
 - A selected text box now uses the selection colour for both its text and its dashed frame, like rectangles, lines and circles. While editing it shows white text on a selection-coloured band, so you can still read what you are typing.
 
 ## [v0.8.2] - 2026-12-14

@@ -62,6 +62,7 @@ private slots:
     void alignAndDistributeDoTheExpectedThing();
     void selectedTextBoxUsesSelectionColour();
     void selectedComponentValueUsesSelectionColour();
+    void selectedWireColoursItsJunction();
     void switchTogglesOnClickOnlyWhileSimulating();
     void pushButtonActsOnlyWhileHeld();
     void hitAreaFollowsRotation();
@@ -4298,6 +4299,71 @@ void UiEditorTest::selectedComponentValueUsesSelectionColour()
     }
     QVERIFY2(orange > grey,
              qPrintable(QStringLiteral("接地：选中色 %1 / 常规色 %2").arg(orange).arg(grey)));
+}
+
+
+void UiEditorTest::selectedWireColoursItsJunction()
+{
+    // 交点画在导线上面，选中导线时它也得跟着变橙，否则中间留一个蓝点
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    scene->addWire({QPointF(80, 200), QPointF(320, 200)});
+    scene->addWire({QPointF(200, 100), QPointF(200, 200)});
+    settle();
+
+    const QColor selected = Theme::selected();
+    const QColor wire = Theme::wire();
+    // 交点颜色和导线颜色本来就不同，正好用来判断
+    QVERIFY(selected != wire);
+
+    const auto junctionColour = [&] {
+        settle();
+        // 目标与源同尺寸：render() 默认按比例缩放并居中，尺寸不一样就对不准了
+        const QRectF source(40, 60, 300, 200);
+        QImage image(300, 200, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+        painter.end();
+        // 交点就在 (200,200)：取它周围一小圈里最深的像素
+        const int cx = int(200.0 - source.left());
+        const int cy = int(200.0 - source.top());
+        QColor darkest(Qt::white);
+        for (int dy = -6; dy <= 6; ++dy) {
+            for (int dx = -6; dx <= 6; ++dx) {
+                const int x = cx + dx, y = cy + dy;
+                if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
+                    continue;
+                const QColor c = image.pixelColor(x, y);
+                if (c.lightness() < darkest.lightness())
+                    darkest = c;
+            }
+        }
+        return darkest;
+    };
+
+    const QColor plain = junctionColour();
+    const auto distance = [](const QColor& a, const QColor& b) {
+        return std::hypot(std::hypot(a.red() - b.red(), a.green() - b.green()),
+                          a.blue() - b.blue());
+    };
+    QVERIFY2(distance(plain, wire) < distance(plain, selected),
+             qPrintable(QStringLiteral("没选中时交点颜色 %1 不该像选中色").arg(plain.name())));
+
+    for (QGraphicsItem* item : scene->items())
+        if (item->type() == WireItem::Type)
+            item->setSelected(true);
+
+    const QColor highlighted = junctionColour();
+    QVERIFY2(distance(highlighted, selected) < distance(highlighted, wire),
+             qPrintable(QStringLiteral("选中后交点颜色还是 %1").arg(highlighted.name())));
 }
 
 #include "test_ui_editor.moc"
