@@ -78,6 +78,7 @@ private slots:
     void rotationMovesPins();
     void colorDialogOffersSwatchesAndHex();
     void annotationColorButtonsShowSwatch();
+    void potentiometerPanelHasValueAndWiper();
     void editBoxContextMenuUsesOurIcons();
     void transformerHasFourPinsAndPanel();
     void transformerWindingKindSwitchable();
@@ -1798,6 +1799,56 @@ void UiPanelTest::annotationColorButtonsShowSwatch()
                  qPrintable(QStringLiteral("%1 的色块是白的").arg(text)));
     }
     QCOMPARE(checked, 2);   // 描边色 + 填充色
+}
+
+
+void UiPanelTest::potentiometerPanelHasValueAndWiper()
+{
+    // 电位器要能改「总阻值」和「滑臂位置」—— 少了阻值就没法用
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+    auto* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
+    QVERIFY(pot);
+    settle();
+
+    auto* panel = window.findChild<PropertyPanel*>();
+    QVERIFY(panel);
+    panel->setComponent(pot);
+    settle();
+
+    // 两个可编辑框：阻值（带 Ω 提示）与滑臂
+    QLineEdit* valueEdit = nullptr;
+    QLineEdit* wiperEdit = nullptr;
+    for (QLineEdit* edit : panel->findChildren<QLineEdit*>()) {
+        if (!edit->isVisible())
+            continue;
+        if (edit->placeholderText().contains(QStringLiteral("Ω")))
+            valueEdit = edit;
+        else if (edit->placeholderText().contains(QLatin1Char('%')))
+            wiperEdit = edit;
+    }
+    QVERIFY2(valueEdit, "属性面板里没有阻值输入框");
+    QVERIFY2(wiperEdit, "属性面板里没有滑臂输入框");
+    QCOMPARE(valueEdit->text(), QStringLiteral("1 k"));
+
+    // 改阻值要真的写回元件
+    valueEdit->setText(QStringLiteral("4.7k"));
+    emit valueEdit->editingFinished();
+    settle();
+    QVERIFY2(std::abs(pot->component().value - 4700.0) < 1.0,
+             qPrintable(QStringLiteral("阻值变成了 %1").arg(pot->component().value)));
+
+    // 滑臂同理
+    wiperEdit->setText(QStringLiteral("80"));
+    emit wiperEdit->editingFinished();
+    settle();
+    QVERIFY2(std::abs(pot->component().wiper - 0.8) < 1e-6,
+             qPrintable(QStringLiteral("滑臂变成了 %1").arg(pot->component().wiper)));
 }
 
 #include "test_ui_panel.moc"

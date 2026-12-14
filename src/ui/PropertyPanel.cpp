@@ -814,7 +814,8 @@ void PropertyPanel::updateVisibility()
     const bool generator = (c.type == ComponentType::SignalGenerator);
     const bool source = isSource(c.type) && !generator;
     const bool analog = c.type == ComponentType::Resistor || c.type == ComponentType::Capacitor
-        || c.type == ComponentType::Inductor || c.type == ComponentType::OpAmp
+        || c.type == ComponentType::Inductor || c.type == ComponentType::Potentiometer
+        || c.type == ComponentType::OpAmp
         || c.type == ComponentType::Diode || c.type == ComponentType::Zener
         || c.type == ComponentType::Led
         || c.type == ComponentType::Optocoupler
@@ -850,6 +851,7 @@ void PropertyPanel::updateVisibility()
     if (m_valueLabel) {
         switch (c.type) {
         case ComponentType::Resistor:
+        case ComponentType::Potentiometer:
             m_valueLabel->setText(CSM_TR("Value (Ω)"));
             m_value->setPlaceholderText(CSM_TR("e.g. 10kΩ / 4.7k"));
             break;

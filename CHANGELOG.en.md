@@ -30,6 +30,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- The potentiometer's property panel shows its resistance again — only the wiper was there, so
+  the total resistance could not be changed.
 - With the rectangle / line / circle / text tool active, the cursor now stays a crosshair even
   over existing shapes and components, instead of switching back to an arrow.
 
