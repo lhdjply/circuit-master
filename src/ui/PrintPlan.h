@@ -10,17 +10,18 @@
 #include <QRectF>
 #include <QVector>
 
-namespace csm {
+namespace csm
+{
 
 /// 一页怎么画：把位图的 src 区域画到页面的 dst 区域
 struct PrintPageRect {
-    QRectF dst;
-    QRectF src;
+  QRectF dst;
+  QRectF src;
 };
 
 struct PrintPlan {
-    double scale = 1.0;
-    QVector<PrintPageRect> pages;
+  double scale = 1.0;
+  QVector<PrintPageRect> pages;
 };
 
 /// 计算分页方案
@@ -30,7 +31,7 @@ struct PrintPlan {
 ///   scaleMode   ：0 = 适应图纸，1 = 实际大小(1:1)，2 = 自定义百分比
 ///   exactScale  ：1:1 时「位图像素 → 设备像素」的系数（打印分辨率 / 300）
 ///   percent     ：自定义百分比（仅 scaleMode == 2 用）
-PrintPlan planPrint(const QSizeF& imagePx, const QSizeF& pagePx, const QSizeF& printablePx,
+PrintPlan planPrint(const QSizeF & imagePx, const QSizeF & pagePx, const QSizeF & printablePx,
                     int scaleMode, double exactScale, double percent = 100.0);
 
 } // namespace csm

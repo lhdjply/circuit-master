@@ -15,9 +15,11 @@
 #include <QString>
 #include <QVector>
 
-namespace csm {
+namespace csm
+{
 
-namespace Autosave {
+namespace Autosave
+{
 
 /// 是否启用（默认开）
 bool enabled();
@@ -42,25 +44,25 @@ QString directory();
 
 /// 一份待恢复的记录
 struct Record {
-    QString id;             // 文档的稳定标识，用作文文件名
-    QString originalPath;   // 原文件路径；未保存过的新图纸为空
-    QDateTime savedAt;
-    QJsonObject circuit;
+  QString id;             // 文档的稳定标识，用作文文件名
+  QString originalPath;   // 原文件路径；未保存过的新图纸为空
+  QDateTime savedAt;
+  QJsonObject circuit;
 };
 
 /// 写一份记录（覆盖同 id 的旧记录）。
 /// 失败时（磁盘满、目录只读、配额用尽）返回 false 并填 error —— 调用方必须
 /// 让用户知道：崩溃恢复副本没写成，等于这次会话没有保护。
-bool write(const Record& record, QString* error = nullptr);
+bool write(const Record & record, QString * error = nullptr);
 
 /// 列出所有可恢复记录，按保存时间从新到旧
 QVector<Record> pending();
 
 /// 读一份记录
-bool read(const QString& id, Record* out);
+bool read(const QString & id, Record * out);
 
 /// 删掉某份记录
-void remove(const QString& id);
+void remove(const QString & id);
 
 /// 删除全部记录（正常退出时调用）
 void clearAll();

@@ -13,11 +13,13 @@
 
 class QImage;
 
-namespace csm {
-namespace SafeWrite {
+namespace csm
+{
+namespace SafeWrite
+{
 
 /// 原子写一张图片，格式由扩展名决定（PNG 最常用）
-bool image(const QImage& image, const QString& path, QString* error);
+bool image(const QImage & image, const QString & path, QString * error);
 
 } // namespace SafeWrite
 } // namespace csm

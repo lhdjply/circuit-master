@@ -13,14 +13,16 @@
 #include <QByteArray>
 #include <QString>
 
-namespace csm {
-namespace SafeWrite {
+namespace csm
+{
+namespace SafeWrite
+{
 
 /// 原子写一段字节；失败时把原因写进 error（可为空指针）
-bool bytes(const QString& path, const QByteArray& data, QString* error);
+bool bytes(const QString & path, const QByteArray & data, QString * error);
 
 /// 便捷版：按 UTF-8 写字符串，不做换行转换
-bool text(const QString& path, const QString& content, QString* error);
+bool text(const QString & path, const QString & content, QString * error);
 
 } // namespace SafeWrite
 } // namespace csm

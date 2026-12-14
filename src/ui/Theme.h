@@ -19,13 +19,15 @@ class QWidget;
 class QStyle;
 class QWidget;
 
-namespace csm {
-namespace Theme {
+namespace csm
+{
+namespace Theme
+{
 
 enum class Mode {
-    System, ///< 跟随系统
-    Light,
-    Dark,
+  System, ///< 跟随系统
+  Light,
+  Dark,
 };
 
 /// 启动时从 QSettings 读回来（没存过就用「跟随系统」）
@@ -42,7 +44,7 @@ bool isDark();
 /// 应用样式：Fusion + 关掉禁用文字的浮雕。
 /// Fusion 会给禁用态文字加一层浅色偏移阴影（SH_EtchDisabledText），浅底上看着
 /// 像凹进去，深底上就变成明显的**重影** —— 所以这里直接关掉。
-QStyle* appStyle();
+QStyle * appStyle();
 
 /// 登记一个「主题需要重新应用」的回调。跟随系统模式下，系统深浅色一变就会调它。
 /// 主窗口在这里接上自己的 applyTheme()（它负责刷新图标、元件库等）。
@@ -50,12 +52,12 @@ void setChangeHandler(std::function<void()> handler);
 
 /// 按当前模式给 QApplication 装调色板，并把登记过的控件样式重建一遍
 /// （main 启动时、切换主题时都要调）
-void apply(QApplication& app);
+void apply(QApplication & app);
 
 /// 登记一个「样式依赖主题色」的控件。切换主题时会重新调用 builder 生成样式。
 /// 直接用 setStyleSheet(Theme::...) 的话，颜色在构造那一刻就固化了，
 /// 运行中切主题不会变 —— 所以这里统一走登记。
-void styleWidget(QWidget* widget, std::function<QString()> builder);
+void styleWidget(QWidget * widget, std::function<QString()> builder);
 
 // ---- 画布与符号 ----
 QColor canvas();

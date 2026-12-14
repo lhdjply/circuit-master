@@ -11,27 +11,38 @@ class QMenu;
 class QGraphicsPathItem;
 class QGraphicsTextItem;
 
-namespace csm {
+namespace csm
+{
 
 class SchematicScene;
 class ComponentItem;
 class ShapeItem;
 
 /// 原理图视图：工具切换、连线交互、缩放与平移。
-class SchematicView : public QGraphicsView {
+class SchematicView : public QGraphicsView
+{
     Q_OBJECT
-public:
+  public:
     enum class Tool { Select, Wire, Rect, Line, Circle, Text };
 
-    explicit SchematicView(SchematicScene* scene, QWidget* parent = nullptr);
+    explicit SchematicView(SchematicScene * scene, QWidget * parent = nullptr);
 
     void setTool(Tool tool);
     /// 提示文字里的按键取自真实快捷键 —— 用户改过设置后要跟着变
-    void setKeyHints(const QString& rotate, const QString& run);
+    void setKeyHints(const QString & rotate, const QString & run);
     /// 由主窗口在实时仿真启停时同步：决定点击开关是「拨动」还是「选中」
-    void setLiveRunning(bool running) { m_liveRunning = running; }
-    bool liveRunning() const { return m_liveRunning; }
-    Tool tool() const { return m_tool; }
+    void setLiveRunning(bool running)
+    {
+      m_liveRunning = running;
+    }
+    bool liveRunning() const
+    {
+      return m_liveRunning;
+    }
+    Tool tool() const
+    {
+      return m_tool;
+    }
     /// 当前工具该用的光标。元件 / 标注悬停时也要用它 ——
     /// 画图工具下必须一直是十字，不能被悬停光标顶掉
     QCursor toolCursor() const;
@@ -42,7 +53,7 @@ public:
     void zoomFitPage();
     /// 拼出右键菜单（不弹出）。抽出来是为了能测：菜单里该有哪些项，
     /// 靠模态 exec 是测不到的
-    QMenu* buildContextMenu(const QPoint& pos);
+    QMenu * buildContextMenu(const QPoint & pos);
     void rotateSelection();
     void deleteSelection();
     void cancelWire();
@@ -58,71 +69,71 @@ public:
     /// 收起随光标走的文本框
     void cancelTextPlacement();
     /// pos（控件坐标）下面有没有元件
-    ComponentItem* componentAt(const QPoint& pos) const;
+    ComponentItem * componentAt(const QPoint & pos) const;
 
-signals:
-    void scenePositionChanged(const QPointF& pos);
-    void hintChanged(const QString& hint);
-    void componentPlaced(ComponentItem* item);
+  signals:
+    void scenePositionChanged(const QPointF & pos);
+    void hintChanged(const QString & hint);
+    void componentPlaced(ComponentItem * item);
     void scaleChanged(double scale);
     void toolChanged();
-    void componentEditRequested(ComponentItem* item);
+    void componentEditRequested(ComponentItem * item);
     /// 右键菜单里选了「页面设置」：由主窗口弹对话框并写回场景
     void pageSetupRequested();
     /// 仿真运行中点了一下开关：由上层决定怎么改电路
-    void switchToggled(ComponentItem* item);
+    void switchToggled(ComponentItem * item);
     /// 仿真运行中按住 / 松开按钮开关
-    void pushButtonPressed(ComponentItem* item);
-    void pushButtonReleased(ComponentItem* item);
+    void pushButtonPressed(ComponentItem * item);
+    void pushButtonReleased(ComponentItem * item);
 
-protected:
-    void mousePressEvent(QMouseEvent* event) override;
-    void mouseMoveEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent* event) override;
-    void mouseDoubleClickEvent(QMouseEvent* event) override;
-    void wheelEvent(QWheelEvent* event) override;
-    void keyPressEvent(QKeyEvent* event) override;
-    void contextMenuEvent(QContextMenuEvent* event) override;
+  protected:
+    void mousePressEvent(QMouseEvent * event) override;
+    void mouseMoveEvent(QMouseEvent * event) override;
+    void mouseReleaseEvent(QMouseEvent * event) override;
+    void mouseDoubleClickEvent(QMouseEvent * event) override;
+    void wheelEvent(QWheelEvent * event) override;
+    void keyPressEvent(QKeyEvent * event) override;
+    void contextMenuEvent(QContextMenuEvent * event) override;
     /// 在 pos（控件坐标）处弹出右键菜单：右键没拖动时也算一次普通点击
-    void showContextMenuAt(const QPoint& pos);
-    void dragEnterEvent(QDragEnterEvent* event) override;
-    void dragMoveEvent(QDragMoveEvent* event) override;
-    void dropEvent(QDropEvent* event) override;
+    void showContextMenuAt(const QPoint & pos);
+    void dragEnterEvent(QDragEnterEvent * event) override;
+    void dragMoveEvent(QDragMoveEvent * event) override;
+    void dropEvent(QDropEvent * event) override;
 
-private:
-    void startWire(const QPointF& scenePos);
-    void addWirePoint(const QPointF& scenePos);
-    void updatePreview(const QPointF& scenePos);
+  private:
+    void startWire(const QPointF & scenePos);
+    void addWirePoint(const QPointF & scenePos);
+    void updatePreview(const QPointF & scenePos);
     void finishWire();
     /// 收掉画线时的两件临时图元（实线的已落段 + 虚线的橡皮筋）
     void clearWirePreview();
     void updateCursorAndHint();
 
-    SchematicScene* m_scene = nullptr;
+    SchematicScene * m_scene = nullptr;
     Tool m_tool = Tool::Select;
     QString m_rotateKey;   // 旋转的按键文本，如「空格」
     QString m_runKey;      // 运行仿真的按键文本，如「F5」
     /// 实时仿真是否在跑。跑的时候左键点开关就是拨动它，不进入拖动
     bool m_liveRunning = false;
     /// 当前被按住的那个按钮开关（松开时用来还原）；同时只会有一个
-    ComponentItem* m_pressedButton = nullptr;
+    ComponentItem * m_pressedButton = nullptr;
 
     /// 正在画的矩形 / 直线：起点 + 预览图元（松开鼠标才真正落进场景）
     /// 这一次右键已经被工具消费掉了（取消画标注 / 结束连线），
     /// 随后到达的 contextMenuEvent 不要再弹菜单
     bool m_suppressContextMenu = false;
     QPointF m_shapeStart;
-    ShapeItem* m_shapePreview = nullptr;
+    ShapeItem * m_shapePreview = nullptr;
     /// 跟着光标走的文本框预览（左键落下才真正创建）。
     /// 用普通的 QGraphicsTextItem 而不是 TextItem —— 后者算「图纸上的标注」，
     /// 预览不该出现在 toCircuit() / 存盘 / 选中计数里。
-    QGraphicsTextItem* m_textPreview = nullptr;
+    QGraphicsTextItem * m_textPreview = nullptr;
     QPointF m_lastCursorScenePos;
     QVector<QPointF> m_wirePoints;
     /// 已经落下的那几段：实线（点了左键就该看到确定的线）
-    QGraphicsPathItem* m_wirePlaced = nullptr;
+    QGraphicsPathItem * m_wirePlaced = nullptr;
     /// 从最后一个落点到光标的橡皮筋：虚线
-    QGraphicsPathItem* m_preview = nullptr;
+    QGraphicsPathItem * m_preview = nullptr;
     /// 这一段的拐角选哪一边：0 = 还没定、1 = 先横后竖（拐角在右上）、2 = 先竖后横（左下）。
     /// 定下来就一直保持，只有光标和落点「对齐」（某条腿长度归零）时才重新认方向 ——
     /// 所以往下滑过去再往右拐，拐角会留在左下，不会跟着最后一段乱翻。

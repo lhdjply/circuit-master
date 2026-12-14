@@ -10,9 +10,10 @@
 
 class QApplication;
 
-namespace csm {
+namespace csm
+{
 
 /// 在主窗口构造前调用一次。之后再创建的输入框也会被接管（过滤器挂在 qApp 上）。
-void installEditContextMenu(QApplication& app);
+void installEditContextMenu(QApplication & app);
 
 } // namespace csm

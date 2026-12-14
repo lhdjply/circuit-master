@@ -5,14 +5,15 @@
 class QComboBox;
 class QLabel;
 
-namespace csm {
+namespace csm
+{
 
 enum class MultimeterMode;
 enum class MultimeterDigits {
-    Half3, // 3½ 位：满量程 1999
-    Half4, // 4½ 位：满量程 19999
-    Half5, // 5½ 位：满量程 199999
-    Half6, // 6½ 位：满量程 1999999
+  Half3, // 3½ 位：满量程 1999
+  Half4, // 4½ 位：满量程 19999
+  Half5, // 5½ 位：满量程 199999
+  Half6, // 6½ 位：满量程 1999999
 };
 
 /// 七段码「8」字显示：深色底、亮段数字，仿真时实时刷新读数。
@@ -20,12 +21,12 @@ enum class MultimeterDigits {
 class SevenSegmentDisplay : public QWidget
 {
     Q_OBJECT
-public:
-    explicit SevenSegmentDisplay(QWidget* parent = nullptr);
+  public:
+    explicit SevenSegmentDisplay(QWidget * parent = nullptr);
 
     void setValue(double value);           // NaN 表示无数据（画横杠）
     void setDigits(MultimeterDigits digits);
-    void setUnit(const QString& unit);     // 基本单位：V / A / Ω
+    void setUnit(const QString & unit);    // 基本单位：V / A / Ω
     /// 是否为负号预留一格（直流档打开）：负数画「−」，正数留空。
     /// 留空而不是不占位，是为了让位数在正负之间切换时不左右跳。
     /// 交流档与电阻档关掉 —— 读数永远非负，不需要这一格。
@@ -34,17 +35,20 @@ public:
     QString displayedUnit() const;
     /// 当前显示的纯数字部分（不含单位），例如 "1.0000"（测试与调试用）
     QString readoutText() const;
-    double value() const { return m_value; }
+    double value() const
+    {
+      return m_value;
+    }
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
+  protected:
+    void paintEvent(QPaintEvent * event) override;
 
-private:
+  private:
     struct Reading {
-        bool valid = false;
-        bool negative = false;
-        QString digitsText; // 只含 0-9 与 '.'
-        QString prefix;     // 工程前缀（m / k / M …）
+      bool valid = false;
+      bool negative = false;
+      QString digitsText; // 只含 0-9 与 '.'
+      QString prefix;     // 工程前缀（m / k / M …）
     };
     Reading formatReading(double value) const;
     /// 按当前读数更新量程（带迟滞）
@@ -69,27 +73,33 @@ private:
 class MultimeterWindow : public QWidget
 {
     Q_OBJECT
-public:
-    MultimeterWindow(const QString& refdes, MultimeterMode mode, QWidget* parent = nullptr);
+  public:
+    MultimeterWindow(const QString & refdes, MultimeterMode mode, QWidget * parent = nullptr);
 
     void setValue(double value);
     /// 档位在属性面板里改了之后同步过来（表头文字、单位、符号位都要跟着变）
     void setMode(MultimeterMode mode);
-    MultimeterMode mode() const { return m_mode; }
-    QString refdes() const { return m_refdes; }
+    MultimeterMode mode() const
+    {
+      return m_mode;
+    }
+    QString refdes() const
+    {
+      return m_refdes;
+    }
 
-signals:
-    void closed(MultimeterWindow* window);
+  signals:
+    void closed(MultimeterWindow * window);
 
-protected:
-    void closeEvent(QCloseEvent* event) override;
+  protected:
+    void closeEvent(QCloseEvent * event) override;
 
-private:
+  private:
     QString m_refdes;
     MultimeterMode m_mode;
-    QLabel* m_modeLabel = nullptr;
+    QLabel * m_modeLabel = nullptr;
     double m_lastValue = std::numeric_limits<double>::quiet_NaN();
-    SevenSegmentDisplay* m_display = nullptr;
+    SevenSegmentDisplay * m_display = nullptr;
 };
 
 } // namespace csm

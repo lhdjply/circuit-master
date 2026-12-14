@@ -3,56 +3,67 @@
 #include <QGraphicsObject>
 #include <QPainterPath>
 
-namespace csm {
+namespace csm
+{
 
 /// 原理图导线（折线）。
-class WireItem : public QGraphicsObject {
+class WireItem : public QGraphicsObject
+{
     Q_OBJECT
-public:
+  public:
     enum { Type = UserType + 101 };
 
-    explicit WireItem(const QVector<QPointF>& points, QGraphicsItem* parent = nullptr);
+    explicit WireItem(const QVector<QPointF> & points, QGraphicsItem * parent = nullptr);
 
-    int type() const override { return Type; }
+    int type() const override
+    {
+      return Type;
+    }
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+    void paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget) override;
 
-    const QVector<QPointF>& points() const { return m_points; }
+    const QVector<QPointF> & points() const
+    {
+      return m_points;
+    }
     QVector<QPointF> scenePoints() const;
-    void setPoints(const QVector<QPointF>& points);
+    void setPoints(const QVector<QPointF> & points);
     /// 用场景坐标设置顶点（内部换算到图元坐标）
-    void setScenePoints(const QVector<QPointF>& points);
+    void setScenePoints(const QVector<QPointF> & points);
     /// 把斜段整理成直角拐点（拖元件带走端点后调用，保持横平竖直）
     void orthogonalize();
     /// 绕整条线的中心逆时针旋转 90°（直角会保持直角，但两端不再贴着原引脚）
     void rotateCcw();
     /// 绕指定场景坐标点逆时针旋转 90°（多选时几条线作为整体转）
-    void rotateAbout(const QPointF& centre);
+    void rotateAbout(const QPointF & centre);
 
     /// 端点拖拽：抓取半径内的首个/末个顶点会被单独拖动，其余位置整体平移
-    int draggedEndpoint() const { return m_dragIndex; }
+    int draggedEndpoint() const
+    {
+      return m_dragIndex;
+    }
     /// 点中时高亮的那一段（-1 表示整条高亮，例如框选）
     int activeSegment() const;
 
-signals:
+  signals:
     void wireChanged();
 
-protected:
-    QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
-    void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
-    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
-    void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
-    void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
-    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
+  protected:
+    QVariant itemChange(GraphicsItemChange change, const QVariant & value) override;
+    void hoverEnterEvent(QGraphicsSceneHoverEvent * event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent * event) override;
+    void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
+    void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
 
-private:
+  private:
     void rebuild();
     /// 事件位置最靠近哪一段（返回该段起点下标，-1 表示不在线上）
-    int segmentAt(const QPointF& itemPos) const;
+    int segmentAt(const QPointF & itemPos) const;
     /// 事件位置落在哪个端点附近（0 = 首点，size-1 = 末点，-1 = 都不是）
-    int endpointAt(const QPointF& itemPos) const;
+    int endpointAt(const QPointF & itemPos) const;
 
     QVector<QPointF> m_points;
     QPainterPath m_path;

@@ -10,8 +10,10 @@
 //  选择存在 QSettings（grid/size），启动时 load() 读回来。
 // ---------------------------------------------------------------------------
 
-namespace csm {
-namespace Grid {
+namespace csm
+{
+namespace Grid
+{
 
 /// 当前网格间距（逻辑像素），默认 10
 double size();

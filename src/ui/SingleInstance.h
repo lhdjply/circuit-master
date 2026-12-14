@@ -20,35 +20,40 @@
 
 class QLocalServer;
 
-namespace csm {
+namespace csm
+{
 
-class SingleInstance : public QObject {
+class SingleInstance : public QObject
+{
     Q_OBJECT
-public:
+  public:
     /// key 决定套接字名字；同一台机器上同名的进程互相排斥
-    explicit SingleInstance(const QString& key, QObject* parent = nullptr);
+    explicit SingleInstance(const QString & key, QObject * parent = nullptr);
     ~SingleInstance() override;
 
     /// 加锁。返回 true 表示本进程就是唯一的那个，继续跑；
     /// 返回 false 表示已经有实例在跑 —— 要打开的文件已经转发过去，本进程应当退出。
-    bool promote(const QStringList& files);
+    bool promote(const QStringList & files);
 
     /// 套接字名字（带用户名），测试里用来确认两个对象用的是同一个
-    static QString socketName(const QString& key);
+    static QString socketName(const QString & key);
 
     /// 本进程是否真的在监听。监听失败时 promote() 仍返回 true（宁可多开一个
     /// 窗口也不能起不来），调用方可以据此判断「单实例」到底生效没有
-    bool listening() const { return m_server != nullptr; }
+    bool listening() const
+    {
+      return m_server != nullptr;
+    }
 
-signals:
+  signals:
     /// 另一个实例发来了「打开这些文件」的请求
-    void filesReceived(const QStringList& files);
+    void filesReceived(const QStringList & files);
 
-private:
+  private:
     void acceptConnection();
 
     QString m_socketName;
-    QLocalServer* m_server = nullptr;
+    QLocalServer * m_server = nullptr;
 };
 
 } // namespace csm

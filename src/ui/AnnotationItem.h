@@ -14,51 +14,62 @@
 #include <functional>
 #include <QGraphicsTextItem>
 
-namespace csm {
+namespace csm
+{
 
 // ------------------------------------------------------------------ 文本框
 
-class TextItem : public QGraphicsTextItem {
+class TextItem : public QGraphicsTextItem
+{
     Q_OBJECT
 
-public:
+  public:
     enum { Type = UserType + 4 };
 
-    explicit TextItem(const QString& text = QString(), QGraphicsItem* parent = nullptr);
+    explicit TextItem(const QString & text = QString(), QGraphicsItem * parent = nullptr);
 
-    int type() const override { return Type; }
+    int type() const override
+    {
+      return Type;
+    }
 
     /// 是否正在就地编辑（编辑时拖动要禁用，否则选不中文字）
-    bool editing() const { return m_editing; }
+    bool editing() const
+    {
+      return m_editing;
+    }
     void beginEditing();
     void endEditing();
 
     /// 应用字体族 / 字号 / 颜色（空字符串与 0 表示跟随默认）
-    void applyStyle(const QString& family, double pointSize, const QString& color);
+    void applyStyle(const QString & family, double pointSize, const QString & color);
 
     /// 逆时针旋转 90°（绕自身中心，位置不动）
     void rotateCcw();
     /// 绕指定场景坐标点逆时针旋转 90°（多选时作为一个整体转）
-    void rotateAbout(const QPointF& centre);
+    void rotateAbout(const QPointF & centre);
     /// 当前旋转角度（度，0/90/180/270）
-    int rotationAngle() const { return m_rotation; }
+    int rotationAngle() const
+    {
+      return m_rotation;
+    }
     void setRotationAngle(int degrees);
 
-signals:
+  signals:
     /// 编辑结束（双击进来改完、失焦或按 Esc）
     void editingFinished();
     /// 拖动结束
     void moved();
 
-protected:
-    QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
-               QWidget* widget) override;
-    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
-    void focusOutEvent(QFocusEvent* event) override;
-    void keyPressEvent(QKeyEvent* event) override;
+  protected:
+    QVariant itemChange(GraphicsItemChange change, const QVariant & value) override;
+    void paint(QPainter * painter, const QStyleOptionGraphicsItem * option,
+               QWidget * widget) override;
+    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
+    void focusOutEvent(QFocusEvent * event) override;
+    void keyPressEvent(QKeyEvent * event) override;
 
-private:
+  private:
     /// 绕自身中心旋转：中心跟着内容尺寸变，每次改文字都要重算
     void updateRotationOrigin();
 
@@ -70,53 +81,69 @@ private:
 
 /// 按住 Shift 时的约束：矩形 / 圆变成正方形（圆就成正圆），直线只走横或竖。
 /// 画的时候和拖动改大小时共用同一份规则。
-QPointF constrainShapeEnd(const QPointF& start, const QPointF& end, ShapeNote::Kind kind,
+QPointF constrainShapeEnd(const QPointF & start, const QPointF & end, ShapeNote::Kind kind,
                           bool shift);
 
-class ShapeItem : public QGraphicsItem {
-public:
+class ShapeItem : public QGraphicsItem
+{
+  public:
     enum { Type = UserType + 5 };
 
-    ShapeItem(ShapeNote::Kind kind, const QPointF& start, const QPointF& end,
-              QGraphicsItem* parent = nullptr);
+    ShapeItem(ShapeNote::Kind kind, const QPointF & start, const QPointF & end,
+              QGraphicsItem * parent = nullptr);
 
-    int type() const override { return Type; }
+    int type() const override
+    {
+      return Type;
+    }
 
-    ShapeNote::Kind kind() const { return m_kind; }
-    QPointF startPoint() const { return m_start; }
-    QPointF endPoint() const { return m_end; }
+    ShapeNote::Kind kind() const
+    {
+      return m_kind;
+    }
+    QPointF startPoint() const
+    {
+      return m_start;
+    }
+    QPointF endPoint() const
+    {
+      return m_end;
+    }
     /// 改终点（拖动画线时用）
-    void setEndPoint(const QPointF& end);
+    void setEndPoint(const QPointF & end);
     ShapeNote note() const;
 
     /// 逆时针旋转 90°：两个端点绕自身中心转（单个图形时的行为）
     void rotateCcw();
     /// 绕指定场景坐标点逆时针旋转 90°（多选时几个图形作为整体转）
-    void rotateAbout(const QPointF& centre);
+    void rotateAbout(const QPointF & centre);
     /// 应用一份样式（线宽 / 描边色 / 填充 / 填充色）
-    void applyStyle(double penWidth, const QString& stroke, bool filled, const QString& fill);
+    void applyStyle(double penWidth, const QString & stroke, bool filled, const QString & fill);
 
     QRectF boundingRect() const override;
     QPainterPath shape() const override;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
-               QWidget* widget) override;
+    void paint(QPainter * painter, const QStyleOptionGraphicsItem * option,
+               QWidget * widget) override;
 
     /// 尺寸变了（拖动过程中也会调，用来让场景标脏）
-    void setChangedHandler(std::function<void()> handler) { m_changed = std::move(handler); }
+    void setChangedHandler(std::function<void()> handler)
+    {
+      m_changed = std::move(handler);
+    }
     /// 一次拖动结束：记历史
     void setResizeFinishedHandler(std::function<void()> handler)
     {
-        m_resizeFinished = std::move(handler);
+      m_resizeFinished = std::move(handler);
     }
 
-protected:
-    QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
-    void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
-    void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
-    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
-    void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
+  protected:
+    QVariant itemChange(GraphicsItemChange change, const QVariant & value) override;
+    void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
+    void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
+    void hoverMoveEvent(QGraphicsSceneHoverEvent * event) override;
 
-private:
+  private:
     enum class Grab { None, Start, End };
     void notifyChanged();
 

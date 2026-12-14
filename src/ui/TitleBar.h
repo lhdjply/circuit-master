@@ -13,53 +13,54 @@
 #include <QAbstractButton>
 #include <QWidget>
 
-namespace csm {
+namespace csm
+{
 
 class WindowButton : public QAbstractButton
 {
     Q_OBJECT
-public:
+  public:
     enum class Glyph { Minimize, Maximize, Restore, Close };
 
-    explicit WindowButton(Glyph glyph, QWidget* parent = nullptr);
+    explicit WindowButton(Glyph glyph, QWidget * parent = nullptr);
     void setGlyph(Glyph glyph);
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
-    void enterEvent(QEnterEvent* event) override;
-    void leaveEvent(QEvent* event) override;
+  protected:
+    void paintEvent(QPaintEvent * event) override;
+    void enterEvent(QEnterEvent * event) override;
+    void leaveEvent(QEvent * event) override;
 
-private:
+  private:
     Glyph m_glyph;
 };
 
 class TitleBar : public QWidget
 {
     Q_OBJECT
-public:
-    explicit TitleBar(QWidget* parent = nullptr);
+  public:
+    explicit TitleBar(QWidget * parent = nullptr);
 
     /// 最大化状态变了：最大化按钮换图标（□ ↔ 还原）
     void setMaximized(bool maximized);
 
-signals:
+  signals:
     void minimizeRequested();
     void maximizeRequested();
     void closeRequested();
 
-protected:
-    void mousePressEvent(QMouseEvent* event) override;
-    void mouseMoveEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent* event) override;
-    void mouseDoubleClickEvent(QMouseEvent* event) override;
+  protected:
+    void mousePressEvent(QMouseEvent * event) override;
+    void mouseMoveEvent(QMouseEvent * event) override;
+    void mouseReleaseEvent(QMouseEvent * event) override;
+    void mouseDoubleClickEvent(QMouseEvent * event) override;
 
-private:
+  private:
     /// startSystemMove() 不被窗口管理器支持时，自己按偏移量搬窗口
     bool m_dragging = false;
     QPoint m_dragOffset;
-    WindowButton* m_minimize = nullptr;
-    WindowButton* m_maximize = nullptr;
-    WindowButton* m_close = nullptr;
+    WindowButton * m_minimize = nullptr;
+    WindowButton * m_maximize = nullptr;
+    WindowButton * m_close = nullptr;
 };
 
 } // namespace csm

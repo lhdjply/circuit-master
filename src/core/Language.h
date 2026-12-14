@@ -15,11 +15,12 @@
 #include <QCoreApplication>
 #include <QString>
 
-namespace csm {
+namespace csm
+{
 
 enum class Language {
-    Chinese,
-    English,
+  Chinese,
+  English,
 };
 
 /// 启动时读设置并装上对应的翻译

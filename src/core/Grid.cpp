@@ -4,47 +4,51 @@
 
 #include <algorithm>
 
-namespace csm {
-namespace Grid {
+namespace csm
+{
+namespace Grid
+{
 
-namespace {
+namespace
+{
 double g_size = 10.0;
 
 double clamp(double value)
 {
-    return std::clamp(value, 1.0, 100.0);
+  return std::clamp(value, 1.0, 100.0);
 }
 } // namespace
 
 double size()
 {
-    return g_size;
+  return g_size;
 }
 
 void setSize(double value)
 {
-    g_size = clamp(value);
-    QSettings().setValue(QStringLiteral("grid/size"), g_size);
+  g_size = clamp(value);
+  QSettings().setValue(QStringLiteral("grid/size"), g_size);
 }
 
 void load()
 {
-    const double saved = QSettings().value(QStringLiteral("grid/size"), 10.0).toDouble();
-    g_size = clamp(saved > 0.0 ? saved : 10.0);
+  const double saved = QSettings().value(QStringLiteral("grid/size"), 10.0).toDouble();
+  g_size = clamp(saved > 0.0 ? saved : 10.0);
 }
 
-namespace {
+namespace
+{
 bool g_snappingSuppressed = false;
 }
 
 bool snappingSuppressed()
 {
-    return g_snappingSuppressed;
+  return g_snappingSuppressed;
 }
 
 void setSnappingSuppressed(bool suppressed)
 {
-    g_snappingSuppressed = suppressed;
+  g_snappingSuppressed = suppressed;
 }
 
 } // namespace Grid

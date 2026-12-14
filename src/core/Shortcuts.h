@@ -10,15 +10,17 @@
 
 #include <QString>
 
-namespace csm {
+namespace csm
+{
 
-namespace Shortcuts {
+namespace Shortcuts
+{
 
 /// 读出某个命令的覆盖值；没有记录时返回 fallbackText
-QString load(const QString& id, const QString& fallbackText);
+QString load(const QString & id, const QString & fallbackText);
 
 /// 保存覆盖值；与默认相同时删掉记录，保持配置文件干净
-void save(const QString& id, const QString& sequenceText, const QString& fallbackText);
+void save(const QString & id, const QString & sequenceText, const QString & fallbackText);
 
 /// 清掉所有覆盖，全部回到默认
 void clearAll();

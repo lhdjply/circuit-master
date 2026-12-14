@@ -19,38 +19,40 @@
 
 class QWidget;
 
-namespace csm {
+namespace csm
+{
 
-class Dialogs {
-public:
+class Dialogs
+{
+  public:
     /// 给自建对话框套上与本程序其它提示框一致的观感（底色、按钮样式、
     /// 去掉系统主题给按钮加的小图标）。设置窗口用它，别自己再写一套 QSS。
-    static void applyStyle(QDialog& dialog);
+    static void applyStyle(QDialog & dialog);
     /// 把对话框锁成内容需要的大小：不留拖拽区、不能被拉大拉小。
     /// 在构造函数的最后（内容都加完之后）调用。
-    static void lockSize(QDialog& dialog, int minimumWidth = 0, int minimumHeight = 0);
+    static void lockSize(QDialog & dialog, int minimumWidth = 0, int minimumHeight = 0);
     /// 普通提示（对应 QMessageBox::Information）
-    static void info(QWidget* parent, const QString& title, const QString& text);
+    static void info(QWidget * parent, const QString & title, const QString & text);
     /// 警告（对应 QMessageBox::Warning）
-    static void warn(QWidget* parent, const QString& title, const QString& text);
+    static void warn(QWidget * parent, const QString & title, const QString & text);
     /// 错误（对应 QMessageBox::Critical）
-    static void error(QWidget* parent, const QString& title, const QString& text);
+    static void error(QWidget * parent, const QString & title, const QString & text);
 
     /// 是 / 否。返回 true 表示用户选了「是」。
-    static bool confirm(QWidget* parent, const QString& title, const QString& text);
+    static bool confirm(QWidget * parent, const QString & title, const QString & text);
 
     /// 保存 / 丢弃 / 取消。返回用户选的按钮（三者之一）。
-    static QMessageBox::StandardButton askSaveDiscardCancel(QWidget* parent, const QString& title,
-                                                            const QString& text);
+    static QMessageBox::StandardButton askSaveDiscardCancel(QWidget * parent, const QString & title,
+                                                            const QString & text);
 
     /// 富文本说明（「快速上手」这类比较长的内容），比 info() 宽一些
-    static void guide(QWidget* parent, const QString& title, const QString& richText);
+    static void guide(QWidget * parent, const QString & title, const QString & richText);
 
     /// 「关于」窗口：左边应用图标，右边版本与简介
-    static void about(QWidget* parent, const QString& version);
+    static void about(QWidget * parent, const QString & version);
 
     /// 「更新日志」窗口：把编进程序的 CHANGELOG.md 按 Markdown 渲染出来
-    static void changelog(QWidget* parent);
+    static void changelog(QWidget * parent);
 };
 
 } // namespace csm
