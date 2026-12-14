@@ -1,4 +1,5 @@
 #include "ui/SchematicScene.h"
+#include "ui/SchematicView.h"
 #include "core/Grid.h"
 
 #include "ui/ComponentItem.h"
@@ -1617,6 +1618,26 @@ void SchematicScene::drawBackground(QPainter* painter, const QRectF& rect)
     }
 
     painter->restore();
+}
+
+bool SchematicScene::drawingToolActive() const
+{
+    for (QGraphicsView* view : views()) {
+        if (auto* schematic = qobject_cast<SchematicView*>(view))
+            return schematic->tool() != SchematicView::Tool::Select;
+    }
+    return false;
+}
+
+QCursor SchematicScene::drawingToolCursor() const
+{
+    for (QGraphicsView* view : views()) {
+        if (auto* schematic = qobject_cast<SchematicView*>(view)) {
+            if (schematic->tool() != SchematicView::Tool::Select)
+                return schematic->toolCursor();
+        }
+    }
+    return QCursor();
 }
 
 void SchematicScene::drawForeground(QPainter* painter, const QRectF& rect)

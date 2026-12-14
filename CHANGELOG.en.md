@@ -8,14 +8,22 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
+### Added
+
+- Colour buttons in the property panel now show a small colour swatch, so you no longer have
+  to read the #RRGGBB value to tell them apart.
+
 ### Changed
 
-- Colour buttons in the property panel now show a small colour swatch, so you no longer have to read the #RRGGBB value to tell them apart.
-- A selected component now draws its value in the selection colour too, like its reference
-  designator (the ground's "GND" label as well), instead of half orange and half grey.
-- Junction dots on a selected wire now use the selection colour as well, instead of staying
-  blue in the middle of an orange wire.
-- A selected text box now uses the selection colour for both its text and its dashed frame, like rectangles, lines and circles. While editing it shows white text on a selection-coloured band, so you can still read what you are typing.
+- Selection colours are now consistent: a text box, a component's value, a ground's "GND"
+  label and junction dots on a wire all use the selection colour like the reference designator,
+  so it is obvious what is selected. A text box being edited shows white text on a
+  selection-coloured band, so you can still read what you are typing.
+
+### Fixed
+
+- With the rectangle / line / circle / text tool active, the cursor now stays a crosshair even
+  over existing shapes and components, instead of switching back to an arrow.
 
 ## [v0.8.2] - 2026-12-14
 

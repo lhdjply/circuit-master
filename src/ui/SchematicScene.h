@@ -117,6 +117,12 @@ public:
     void setPageSetup(const PageSetup& page);
     /// 打印 / 导出时置真：纸画成纯白，而不是跟着主题走（深色主题下否则是深色纸）
     void setPrintMode(bool on) { m_printMode = on; }
+
+    /// 当前是不是「画东西」的工具（矩形 / 直线 / 圆 / 文本框 / 导线）。
+    /// 这类工具下光标要一直是十字，不能被元件 / 标注的悬停光标抢走。
+    bool drawingToolActive() const;
+    /// 画图工具下的光标（十字 / 文本 I 形）；没有视图或处于选择工具时返回空光标
+    QCursor drawingToolCursor() const;
     /// 画布范围 = 纸张 ∪ 内容：默认纸是 A4，比纸大的图仍然能滚到、能编辑
     void updateCanvasRect();
     const PageSetup& pageSetup() const { return m_page; }

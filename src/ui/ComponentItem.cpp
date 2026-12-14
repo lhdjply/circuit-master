@@ -894,7 +894,12 @@ void ComponentItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event)
 void ComponentItem::hoverEnterEvent(QGraphicsSceneHoverEvent* event)
 {
     m_hover = true;
-    setCursor(QCursor(Qt::PointingHandCursor));
+    // 画图工具下保持十字，别被元件的手形光标抢走
+    auto* schematic = scene() ? qobject_cast<SchematicScene*>(scene()) : nullptr;
+    if (schematic && schematic->drawingToolActive())
+        setCursor(schematic->drawingToolCursor());
+    else
+        setCursor(QCursor(Qt::PointingHandCursor));
     update();
     QGraphicsObject::hoverEnterEvent(event);
 }

@@ -113,35 +113,39 @@ void SchematicView::setKeyHints(const QString& rotate, const QString& run)
     updateCursorAndHint();
 }
 
-void SchematicView::updateCursorAndHint()
+QCursor SchematicView::toolCursor() const
 {
     switch (m_tool) {
+    case Tool::Select: return QCursor(Qt::ArrowCursor);
+    case Tool::Text:   return QCursor(Qt::IBeamCursor);
+    default:           return QCursor(Qt::CrossCursor);
+    }
+}
+
+void SchematicView::updateCursorAndHint()
+{
+    viewport()->setCursor(toolCursor());
+    switch (m_tool) {
     case Tool::Select:
-        viewport()->setCursor(Qt::ArrowCursor);
         emit hintChanged(CSM_TR("Select mode: drag to move, double-click to edit, %1 to rotate")
                              .arg(m_rotateKey));
         break;
     case Tool::Wire:
-        viewport()->setCursor(Qt::CrossCursor);
         emit hintChanged(CSM_TR("Wire mode: click to add a corner, double-click or right-click to finish, Esc to cancel"));
         break;
     case Tool::Rect:
-        viewport()->setCursor(Qt::CrossCursor);
         emit hintChanged(CSM_TR("Rectangle: click to set the first corner, click again to finish, "
                                 "hold Shift for a square, right-click to cancel"));
         break;
     case Tool::Line:
-        viewport()->setCursor(Qt::CrossCursor);
         emit hintChanged(CSM_TR("Line: click to set the start, click again to finish, "
                                 "hold Shift for horizontal or vertical, right-click to cancel"));
         break;
     case Tool::Text:
-        viewport()->setCursor(Qt::IBeamCursor);
         emit hintChanged(CSM_TR("Text box: move the mouse to position it, left-click to place, "
                                 "right-click to cancel"));
         break;
     case Tool::Circle:
-        viewport()->setCursor(Qt::CrossCursor);
         emit hintChanged(CSM_TR("Circle: click to set the first corner, click again to finish, "
                                 "hold Shift for a perfect circle, right-click to cancel"));
         break;

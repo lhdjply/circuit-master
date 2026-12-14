@@ -32,6 +32,9 @@ public:
     void setLiveRunning(bool running) { m_liveRunning = running; }
     bool liveRunning() const { return m_liveRunning; }
     Tool tool() const { return m_tool; }
+    /// 当前工具该用的光标。元件 / 标注悬停时也要用它 ——
+    /// 画图工具下必须一直是十字，不能被悬停光标顶掉
+    QCursor toolCursor() const;
 
     void zoomBy(double factor);
     void zoomFit();

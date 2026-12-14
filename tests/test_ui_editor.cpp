@@ -63,6 +63,7 @@ private slots:
     void selectedTextBoxUsesSelectionColour();
     void selectedComponentValueUsesSelectionColour();
     void selectedWireColoursItsJunction();
+    void drawingToolKeepsCrosshairOverShapes();
     void switchTogglesOnClickOnlyWhileSimulating();
     void pushButtonActsOnlyWhileHeld();
     void hitAreaFollowsRotation();
@@ -4364,6 +4365,46 @@ void UiEditorTest::selectedWireColoursItsJunction()
     const QColor highlighted = junctionColour();
     QVERIFY2(distance(highlighted, selected) < distance(highlighted, wire),
              qPrintable(QStringLiteral("选中后交点颜色还是 %1").arg(highlighted.name())));
+}
+
+
+void UiEditorTest::drawingToolKeepsCrosshairOverShapes()
+{
+    // 用矩形工具在一个已有矩形上再画一个时，鼠标不能变回箭头 ——
+    // 那样看着像工具被取消了
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(260, 200));
+    settle();
+
+    // 选中工具：悬停在已有图形上，光标是箭头（可以拖）
+    view->setTool(SchematicView::Tool::Select);
+    settle();
+    const QPoint onShape = view->mapFromScene(QPointF(180, 150));
+    QTest::mouseMove(view->viewport(), onShape);
+    settle();
+    QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
+
+    // 换成矩形工具：同一个位置，光标必须是十字
+    view->setTool(SchematicView::Tool::Rect);
+    settle();
+    QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+    // 鼠标划过已有图形之后仍然是十字
+    QTest::mouseMove(view->viewport(), onShape);
+    QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(200, 160)));
+    settle();
+    QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+    view->setTool(SchematicView::Tool::Select);
+    settle();
 }
 
 #include "test_ui_editor.moc"

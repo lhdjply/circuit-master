@@ -1,4 +1,5 @@
 #include "ui/AnnotationItem.h"
+#include "ui/SchematicScene.h"
 
 #include "core/Grid.h"
 #include "ui/Theme.h"
@@ -534,7 +535,13 @@ void ShapeItem::hoverMoveEvent(QGraphicsSceneHoverEvent* event)
             if (QLineF(handle, event->pos()).length() <= kGrabRadius)
                 onHandle = true;
     }
-    setCursor(onHandle ? Qt::SizeFDiagCursor : Qt::ArrowCursor);
+    // 正在用矩形 / 直线 / 圆 / 文本框工具时，光标要一直是十字 ——
+    // 否则鼠标划过已有的图形就变回箭头，看着像工具被取消了
+    auto* schematic = scene() ? qobject_cast<SchematicScene*>(scene()) : nullptr;
+    if (schematic && schematic->drawingToolActive())
+        setCursor(schematic->drawingToolCursor());
+    else
+        setCursor(onHandle ? Qt::SizeFDiagCursor : Qt::ArrowCursor);
     QGraphicsItem::hoverMoveEvent(event);
 }
 
