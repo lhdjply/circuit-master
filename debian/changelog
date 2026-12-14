@@ -1,3 +1,13 @@
+circuit-master (0.8.2) unstable; urgency=medium
+
+  * 新增：受控源 VCVS / VCCS / CCVS / CCCS 四种，增益可调。
+  * 新增：电位器 RW，符号下方可拖动滑臂。
+  * 新增：差分电压测试点 DP，量两点之间的电压。
+  * 变更：标号与数值贴着符号放。
+  * 变更：打开图纸后自动铺满视图。
+
+ -- lhdjply <lhdjply@126.com>  Mon, 14 Dec 2026 09:20:00 +0800
+
 circuit-master (0.8.1) unstable; urgency=medium
 
   * 新增：标注与导线也能用空格旋转；多选时作为一个整体转，相对位置不变。

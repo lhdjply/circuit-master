@@ -6,37 +6,22 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v0.8.2] - 2026-12-14
 
 ### Added
 
-- **Potentiometer (RW)**: a three-terminal variable resistor (two ends plus a wiper). The
-  property panel sets the total resistance and the wiper position (0–100 %); the solver splits
-  it into two segments — left end to wiper = R·w, right end to wiper = R·(1−w) — with a 1 mΩ
-  floor so an end stop does not make the matrix singular. The sheet shows the value and
-  position, e.g. "10 kΩ  40%". A slider sits right under the symbol — click or drag it to
-  change the percentage without going to the property panel.
-- **Differential voltage probe**: a two-terminal probe that measures the voltage between its
-  two pins (`V(a) − V(b)`) instead of node-to-ground. It is high impedance, so it does not
-  disturb the circuit — drop it across a resistor, a transistor's collector-emitter or any
-  branch to see that difference as a waveform. A warning is shown when both ends sit on the
-  same net.
-- **Controlled sources**: VCVS, VCCS, CCVS and CCCS in the library's "Sources" category.
-  They show as SRC1, SRC2… on the sheet and are stored as E / G / H / F (SPICE tags). Four
-  terminals: the right pair is the output, the left pair the control input — voltage-controlled
-  types sense the voltage across the control pair, current-controlled types sense the current
-  **through** it (an implicit 0 V sensor, so no extra source is needed). The gain lives in the
-  property panel, with the unit following the type (V/V, A/V, V/A, A/A).
+- **Controlled sources**: VCVS, VCCS, CCVS and CCCS, in the library's "Sources" category.
+  Four terminals — the right pair is the output, the left pair the control input — with the
+  gain set in the property panel.
+- **Potentiometer (RW)**: a three-terminal variable resistor. A slider under the symbol sets
+  the wiper position — just click or drag it.
+- **Differential voltage probe**: a two-terminal probe that measures the voltage between two
+  points, not just node-to-ground.
 
 ### Changed
 
-- **Labels sit closer to the symbol**: the reference designator and value are now placed from
-  the symbol's actual bounds instead of a fixed offset, so large parts no longer float far away
-  and small ones do not leave a big gap. Three-winding transformers, potentiometers, TL431,
-  OB2362, controlled sources and probes keep their own tweaks. Both labels can still be dragged
-  individually and the position is saved with the file.
-- **Opening a drawing fits the page**: opening a file or a new tab zooms so the whole sheet
-  fills the view — whatever size it is (A4, A3 or custom), no need to press "Fit Page".
+- Reference designators and values now sit close to their symbol instead of floating away.
+- Opening a file fits the whole sheet into the view.
 
 ## [v0.8.1] - 2026-12-03
 

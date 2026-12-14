@@ -245,7 +245,7 @@ arm64 的原生构建与 CI 的 ctest 作业覆盖。
 dpkg-buildpackage -us -uc -b
 
 # 从 .deb 生成便携 tar.gz
-scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.8.1_amd64.deb
+scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.8.2_amd64.deb
 ```
 
 ### 发版
@@ -277,7 +277,7 @@ git tag v0.8.2 && git push origin v0.8.2      # 打 tag 触发发布
 
 ## 已知限制与路线图
 
-当前版本 **0.8.1**。已知限制：
+当前版本 **0.8.2**。已知限制：
 
 - 导线中间拐点不能单独拖动（只能拖首尾端点，或拖动导线主体让它变形）
 - 二极管模型不含串联电阻与结电容；开关是理想电阻模型
