@@ -86,159 +86,6 @@ private slots:
     void signalGeneratorDrivesCircuitAndRoundTrips();
 };
 
-void CoreMeasureTest::acMeterHonoursConfiguredFrequency()
-{
-    // 交流档的测量窗口 = 1 / 频率。频率必须按这只表自己填的算：
-    // 以前窗口写死 0.02 s（50 Hz），而且属性面板的输入框根本没写回元件 ——
-    // 填 400 Hz 也没用，读数会跟着窗口乱跳。
-    auto build = [](double signalHz, double meterHz) {
-        Circuit c;
-        Component v;
-        v.id = 1;
-        v.type = ComponentType::VoltageSource;
-        v.pos = QPointF(100, 350);
-        v.rotation = 90;
-        v.refdes = QStringLiteral("V1");
-        v.function = SourceFunction::Sine;
-        v.amplitude = 220.0;
-        v.frequency = signalHz;
-        c.components.append(v);
-
-        Component mm;
-        mm.id = 2;
-        mm.type = ComponentType::Multimeter;
-        mm.pos = QPointF(250, 350);
-        mm.rotation = 90;
-        mm.refdes = QStringLiteral("XMM1");
-        mm.multimeterMode = MultimeterMode::AcVoltage;
-        mm.acFrequency = meterHz;
-        c.components.append(mm);
-
-        Component r;
-        r.id = 3;
-        r.type = ComponentType::Resistor;
-        r.pos = QPointF(350, 200);
-        r.refdes = QStringLiteral("R1");
-        r.value = 1000.0;
-        c.components.append(r);
-
-        Component g;
-        g.id = 4;
-        g.type = ComponentType::Ground;
-        g.pos = QPointF(100, 500);
-        g.refdes = QStringLiteral("GND");
-        c.components.append(g);
-
-        c.wires.append(Wire{{QPointF(100, 320), QPointF(100, 200), QPointF(320, 200)}});
-        c.wires.append(Wire{{QPointF(380, 200), QPointF(400, 200), QPointF(400, 320)}});
-        c.wires.append(Wire{{QPointF(400, 380), QPointF(400, 500), QPointF(100, 500)}});
-        c.wires.append(Wire{{QPointF(100, 380), QPointF(100, 500)}});
-        c.wires.append(Wire{{QPointF(250, 200), QPointF(250, 320)}});
-        c.wires.append(Wire{{QPointF(250, 380), QPointF(250, 500)}});
-        return c;
-    };
-
-    const auto readBatch = [&build](double signalHz, double meterHz, double tStop) {
-        const Circuit c = build(signalHz, meterHz);
-        SimulationOptions opt;
-        opt.kind = AnalysisKind::Transient;
-        opt.tStop = tStop;
-        opt.tStep = 1.0 / (meterHz * 200.0);
-        const SimulationResult r = Simulator::run(c, opt);
-        if (!r.ok)
-            return -1.0;
-        const Signal* sig = r.signal(QStringLiteral("XMM1"));
-        return sig ? sig->y.last() : -1.0;
-    };
-
-    // ① 窗口长度就是 1/频率：300 Hz 的窗口 3.3 ms，跑到 5 ms 早该有读数
-    const double at5ms300 = readBatch(300.0, 300.0, 0.005);
-    QVERIFY2(std::isfinite(at5ms300),
-             qPrintable(QStringLiteral("300 Hz 窗口 5 ms 时应当已有读数，实际 %1")
-                            .arg(at5ms300)));
-    // 同一时刻把表填成 50 Hz（窗口 20 ms）还攒不满 —— 读数必须是 NaN（界面显示横杠）。
-    // 这一条正是「频率没生效」的照妖镜：以前两条路径都按 50 Hz 取窗口。
-    const double at5ms50 = readBatch(300.0, 50.0, 0.005);
-    QVERIFY2(std::isnan(at5ms50),
-             qPrintable(QStringLiteral("50 Hz 窗口 5 ms 时不该有读数，实际 %1")
-                            .arg(at5ms50)));
-
-    // ② 220 V 有效值、400 Hz：表也填 400 Hz 时读数应当准
-    const double at400 = readBatch(400.0, 400.0, 0.05);
-    QVERIFY2(near(at400, 220.0, 2.0),
-             qPrintable(QStringLiteral("400 Hz 时读 %1 V").arg(at400)));
-
-    // ③ 实时仿真走的必须是同一个窗口（以前那条路径把周期写死成 0.02 s）
-    const auto liveReading = [&build](double meterHz, double seconds) {
-        const Circuit c = build(400.0, meterHz);
-        LiveTransient live;
-        QString error;
-        const double h = 1.0 / (meterHz * 200.0);
-        if (!live.start(c, h, &error))
-            return -1.0;
-        const int index = live.signalNames().indexOf(QStringLiteral("XMM1"));
-        if (index < 0)
-            return -1.0;
-        if (!live.advance(int(std::lround(seconds / h)), &error))
-            return -1.0;
-        return live.values().at(index);
-    };
-    const double live400 = liveReading(400.0, 0.05);
-    QVERIFY2(near(live400, 220.0, 2.0),
-             qPrintable(QStringLiteral("实时仿真 400 Hz 读 %1 V").arg(live400)));
-    const double live5ms300 = liveReading(300.0, 0.005);
-    QVERIFY2(std::isfinite(live5ms300),
-             qPrintable(QStringLiteral("实时仿真 300 Hz 窗口 5 ms 时应当已有读数，实际 %1")
-                            .arg(live5ms300)));
-
-    // 频率范围 20~500 Hz：越界按边界算，没填按 50 Hz
-    Component meter;
-    meter.type = ComponentType::Multimeter;
-    meter.multimeterMode = MultimeterMode::AcVoltage;
-    meter.acFrequency = 0.0;
-    QCOMPARE(meter.acMeterFrequency(), 50.0);
-    meter.acFrequency = 5.0;
-    QCOMPARE(meter.acMeterFrequency(), Component::kAcFrequencyMin);
-    meter.acFrequency = 1000.0;
-    QCOMPARE(meter.acMeterFrequency(), Component::kAcFrequencyMax);
-    meter.acFrequency = 300.0;
-    QCOMPARE(meter.acMeterFrequency(), 300.0);
-
-    // 存盘往返：这个值以前写出去却从来不读回来，存一次就退回 50 Hz
-    meter.acFrequency = 400.0;
-    Circuit saved;
-    saved.components.append(meter);
-    const Circuit back = Circuit::fromJson(saved.toJson());
-    QCOMPARE(back.components.first().acFrequency, 400.0);
-
-    // 读盘时越界值也要钳住
-    QJsonObject raw = saved.toJson();
-    QJsonArray comps = raw.value(QStringLiteral("components")).toArray();
-    QJsonObject first = comps.at(0).toObject();
-    first.insert(QStringLiteral("acFrequency"), 5000.0);
-    comps.replace(0, first);
-    raw.insert(QStringLiteral("components"), comps);
-    QCOMPARE(Circuit::fromJson(raw).components.first().acFrequency,
-             Component::kAcFrequencyMax);
-}
-
-
-
-// ------------------------------------------------------------------ 受控源
-
-namespace {
-
-Component& appendComponent(Circuit& circuit, Component c)
-{
-    c.id = circuit.components.size() + 1;
-    if (c.refdes.isEmpty())
-        c.refdes = circuit.nextRefdes(c.type);
-    circuit.components.append(c);
-    return circuit.components.last();
-}
-
-} // namespace
-
 void CoreMeasureTest::liveScopeSignalsLineUpWithValues()
 {
     // 动态示波器用 LiveTransient：signalNames() 与 values() 必须一一对应。
@@ -589,211 +436,156 @@ void CoreMeasureTest::multimeterMeasuresAcRms()
     QVERIFY2(r3.ok, qPrintable(r3.error));
 }
 
-void CoreMeasureTest::groundKindsAreSeparateNets()
+void CoreMeasureTest::acMeterHonoursConfiguredFrequency()
 {
-    // GND 是节点 0；AGND 是独立节点，只通过 1 mΩ 单点连到主地
-    Circuit c;
-    Component v;
-    v.id = 1;
-    v.type = ComponentType::VoltageSource;
-    v.pos = QPointF(100, 300);
-    v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.dcValue = 10.0;
-    c.components.append(v);
+    // 交流档的测量窗口 = 1 / 频率。频率必须按这只表自己填的算：
+    // 以前窗口写死 0.02 s（50 Hz），而且属性面板的输入框根本没写回元件 ——
+    // 填 400 Hz 也没用，读数会跟着窗口乱跳。
+    auto build = [](double signalHz, double meterHz) {
+        Circuit c;
+        Component v;
+        v.id = 1;
+        v.type = ComponentType::VoltageSource;
+        v.pos = QPointF(100, 350);
+        v.rotation = 90;
+        v.refdes = QStringLiteral("V1");
+        v.function = SourceFunction::Sine;
+        v.amplitude = 220.0;
+        v.frequency = signalHz;
+        c.components.append(v);
 
-    Component r1;
-    r1.id = 2;
-    r1.type = ComponentType::Resistor;
-    r1.pos = QPointF(200, 200);
-    r1.refdes = QStringLiteral("R1");
-    r1.value = 1000.0;
-    c.components.append(r1);
+        Component mm;
+        mm.id = 2;
+        mm.type = ComponentType::Multimeter;
+        mm.pos = QPointF(250, 350);
+        mm.rotation = 90;
+        mm.refdes = QStringLiteral("XMM1");
+        mm.multimeterMode = MultimeterMode::AcVoltage;
+        mm.acFrequency = meterHz;
+        c.components.append(mm);
 
-    Component r2;
-    r2.id = 3;
-    r2.type = ComponentType::Resistor;
-    r2.pos = QPointF(400, 200);
-    r2.refdes = QStringLiteral("R2");
-    r2.value = 1000.0;
-    c.components.append(r2);
+        Component r;
+        r.id = 3;
+        r.type = ComponentType::Resistor;
+        r.pos = QPointF(350, 200);
+        r.refdes = QStringLiteral("R1");
+        r.value = 1000.0;
+        c.components.append(r);
 
-    Component gnd;
-    gnd.id = 4;
-    gnd.type = ComponentType::Ground;
-    gnd.pos = QPointF(100, 400);
-    gnd.refdes = QStringLiteral("GND");
-    c.components.append(gnd);
+        Component g;
+        g.id = 4;
+        g.type = ComponentType::Ground;
+        g.pos = QPointF(100, 500);
+        g.refdes = QStringLiteral("GND");
+        c.components.append(g);
 
-    Component agnd;
-    agnd.id = 5;
-    agnd.type = ComponentType::Ground;
-    agnd.pos = QPointF(500, 400);
-    agnd.refdes = QStringLiteral("AGND");
-    agnd.groundKind = GroundKind::Agnd;
-    c.components.append(agnd);
+        c.wires.append(Wire{{QPointF(100, 320), QPointF(100, 200), QPointF(320, 200)}});
+        c.wires.append(Wire{{QPointF(380, 200), QPointF(400, 200), QPointF(400, 320)}});
+        c.wires.append(Wire{{QPointF(400, 380), QPointF(400, 500), QPointF(100, 500)}});
+        c.wires.append(Wire{{QPointF(100, 380), QPointF(100, 500)}});
+        c.wires.append(Wire{{QPointF(250, 200), QPointF(250, 320)}});
+        c.wires.append(Wire{{QPointF(250, 380), QPointF(250, 500)}});
+        return c;
+    };
 
-    Component tp;
-    tp.id = 6;
-    tp.type = ComponentType::Probe;
-    tp.pos = QPointF(300, 200);
-    tp.refdes = QStringLiteral("TP1");
-    tp.groundKind = GroundKind::Agnd;
-    c.components.append(tp);
+    const auto readBatch = [&build](double signalHz, double meterHz, double tStop) {
+        const Circuit c = build(signalHz, meterHz);
+        SimulationOptions opt;
+        opt.kind = AnalysisKind::Transient;
+        opt.tStop = tStop;
+        opt.tStep = 1.0 / (meterHz * 200.0);
+        const SimulationResult r = Simulator::run(c, opt);
+        if (!r.ok)
+            return -1.0;
+        const Signal* sig = r.signal(QStringLiteral("XMM1"));
+        return sig ? sig->y.last() : -1.0;
+    };
 
-    // V1 → R1 → R2 → AGND
-    c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)}});
-    c.wires.append(Wire{{QPointF(230, 200), QPointF(300, 200), QPointF(370, 200)}});
-    c.wires.append(Wire{{QPointF(430, 200), QPointF(500, 200), QPointF(500, 400)}});
-    c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
+    // ① 窗口长度就是 1/频率：300 Hz 的窗口 3.3 ms，跑到 5 ms 早该有读数
+    const double at5ms300 = readBatch(300.0, 300.0, 0.005);
+    QVERIFY2(std::isfinite(at5ms300),
+             qPrintable(QStringLiteral("300 Hz 窗口 5 ms 时应当已有读数，实际 %1")
+                            .arg(at5ms300)));
+    // 同一时刻把表填成 50 Hz（窗口 20 ms）还攒不满 —— 读数必须是 NaN（界面显示横杠）。
+    // 这一条正是「频率没生效」的照妖镜：以前两条路径都按 50 Hz 取窗口。
+    const double at5ms50 = readBatch(300.0, 50.0, 0.005);
+    QVERIFY2(std::isnan(at5ms50),
+             qPrintable(QStringLiteral("50 Hz 窗口 5 ms 时不该有读数，实际 %1")
+                            .arg(at5ms50)));
 
-    const Netlist net = c.buildNetlist();
-    QVERIFY2(net.valid, qPrintable(net.error));
-    QCOMPARE(net.nodeOf(4, 0), 0);              // 主地 = 节点 0
-    QVERIFY(net.nodeOf(5, 0) > 0);              // AGND 是独立节点
+    // ② 220 V 有效值、400 Hz：表也填 400 Hz 时读数应当准
+    const double at400 = readBatch(400.0, 400.0, 0.05);
+    QVERIFY2(near(at400, 220.0, 2.0),
+             qPrintable(QStringLiteral("400 Hz 时读 %1 V").arg(at400)));
 
-    SimulationOptions tr;
-    tr.kind = AnalysisKind::Transient;
-    tr.tStop = 1e-4;
-    tr.tStep = 1e-5;
-    const SimulationResult result = Simulator::run(c, tr);
-    QVERIFY2(result.ok, qPrintable(result.error));
+    // ③ 实时仿真走的必须是同一个窗口（以前那条路径把周期写死成 0.02 s）
+    const auto liveReading = [&build](double meterHz, double seconds) {
+        const Circuit c = build(400.0, meterHz);
+        LiveTransient live;
+        QString error;
+        const double h = 1.0 / (meterHz * 200.0);
+        if (!live.start(c, h, &error))
+            return -1.0;
+        const int index = live.signalNames().indexOf(QStringLiteral("XMM1"));
+        if (index < 0)
+            return -1.0;
+        if (!live.advance(int(std::lround(seconds / h)), &error))
+            return -1.0;
+        return live.values().at(index);
+    };
+    const double live400 = liveReading(400.0, 0.05);
+    QVERIFY2(near(live400, 220.0, 2.0),
+             qPrintable(QStringLiteral("实时仿真 400 Hz 读 %1 V").arg(live400)));
+    const double live5ms300 = liveReading(300.0, 0.005);
+    QVERIFY2(std::isfinite(live5ms300),
+             qPrintable(QStringLiteral("实时仿真 300 Hz 窗口 5 ms 时应当已有读数，实际 %1")
+                            .arg(live5ms300)));
 
-    // 测试点带参考地时会有 V(a,b) 的差分信号
-    const int nodeA = net.nodeOf(6, 0);
-    const int nodeB = net.nodeOf(5, 0);
-    const Signal* diff = result.signal(QStringLiteral("V(%1,%2)").arg(nodeA).arg(nodeB));
-    QVERIFY2(diff, "带参考地的测试点应当产生差分信号");
-    const Signal* va = result.signal(QStringLiteral("V(%1)").arg(nodeA));
-    const Signal* vb = result.signal(QStringLiteral("V(%1)").arg(nodeB));
-    QVERIFY(va && vb);
-    QVERIFY(std::abs(diff->y.last() - (va->y.last() - vb->y.last())) < 1e-9);
+    // 频率范围 20~500 Hz：越界按边界算，没填按 50 Hz
+    Component meter;
+    meter.type = ComponentType::Multimeter;
+    meter.multimeterMode = MultimeterMode::AcVoltage;
+    meter.acFrequency = 0.0;
+    QCOMPARE(meter.acMeterFrequency(), 50.0);
+    meter.acFrequency = 5.0;
+    QCOMPARE(meter.acMeterFrequency(), Component::kAcFrequencyMin);
+    meter.acFrequency = 1000.0;
+    QCOMPARE(meter.acMeterFrequency(), Component::kAcFrequencyMax);
+    meter.acFrequency = 300.0;
+    QCOMPARE(meter.acMeterFrequency(), 300.0);
+
+    // 存盘往返：这个值以前写出去却从来不读回来，存一次就退回 50 Hz
+    meter.acFrequency = 400.0;
+    Circuit saved;
+    saved.components.append(meter);
+    const Circuit back = Circuit::fromJson(saved.toJson());
+    QCOMPARE(back.components.first().acFrequency, 400.0);
+
+    // 读盘时越界值也要钳住
+    QJsonObject raw = saved.toJson();
+    QJsonArray comps = raw.value(QStringLiteral("components")).toArray();
+    QJsonObject first = comps.at(0).toObject();
+    first.insert(QStringLiteral("acFrequency"), 5000.0);
+    comps.replace(0, first);
+    raw.insert(QStringLiteral("components"), comps);
+    QCOMPARE(Circuit::fromJson(raw).components.first().acFrequency,
+             Component::kAcFrequencyMax);
 }
 
+// ------------------------------------------------------------------ 受控源
 
+namespace {
 
-
-void CoreMeasureTest::signalGeneratorPlaysEveryWaveform()
+Component& appendComponent(Circuit& circuit, Component c)
 {
-    Component sg;
-    sg.type = ComponentType::SignalGenerator;
-    sg.refdes = QStringLiteral("FG1");
-    sg.amplitude = 2.0;    // 峰值
-    sg.frequency = 1000.0;
-    sg.offset = 0.0;
-    const double period = 1.0 / sg.frequency;
-    const auto at = [&](double fraction) { return sg.signalValueAt(period * fraction); };
-
-    // 正弦：1/4 周期到正峰、3/4 周期到负峰
-    sg.waveform = Waveform::Sine;
-    QVERIFY(std::abs(at(0.25) - 2.0) < 1e-9);
-    QVERIFY(std::abs(at(0.75) + 2.0) < 1e-9);
-
-    // 方波：占空比 25 %，前四分之一高、其余低
-    sg.waveform = Waveform::Square;
-    sg.duty = 0.25;
-    QCOMPARE(at(0.10), 2.0);
-    QCOMPARE(at(0.50), -2.0);
-    QCOMPARE(at(0.90), -2.0);
-
-    // 三角波：0 → +峰 → 0 → −峰
-    sg.waveform = Waveform::Triangle;
-    QVERIFY(std::abs(at(0.0)) < 1e-9);
-    QVERIFY(std::abs(at(0.25) - 2.0) < 1e-9);
-    QVERIFY(std::abs(at(0.50)) < 1e-9);
-    QVERIFY(std::abs(at(0.75) + 2.0) < 1e-9);
-
-    // 锯齿波：从 −峰 线性升到 +峰
-    sg.waveform = Waveform::Sawtooth;
-    QVERIFY(std::abs(at(0.0001) + 2.0) < 1e-3);
-    QVERIFY(std::abs(at(0.9999) - 2.0) < 1e-3);
-
-    // 相位：正弦超前 90° 时 t=0 就是正峰；方波移相 180° 时高低对调
-    sg.waveform = Waveform::Sine;
-    sg.phaseDeg = 90.0;
-    QVERIFY(std::abs(at(0.0) - 2.0) < 1e-9);
-
-    sg.waveform = Waveform::Square;
-    sg.duty = 0.25;
-    sg.phaseDeg = 180.0;
-    QCOMPARE(at(0.10), -2.0);
-    QCOMPARE(at(0.60), 2.0);
-    sg.phaseDeg = 0.0;
-
-    // 直流偏置整体抬升
-    sg.offset = 1.5;
-    sg.waveform = Waveform::Square;
-    QCOMPARE(at(0.10), 3.5);
-    QCOMPARE(at(0.50), -0.5);
+    c.id = circuit.components.size() + 1;
+    if (c.refdes.isEmpty())
+        c.refdes = circuit.nextRefdes(c.type);
+    circuit.components.append(c);
+    return circuit.components.last();
 }
 
-void CoreMeasureTest::signalGeneratorDrivesCircuitAndRoundTrips()
-{
-    // FG1 串一个 1 kΩ 到地：节点电压应当跟着波形走，且幅度等于设定峰值
-    Circuit circuit;
-    Component sg;
-    sg.type = ComponentType::SignalGenerator;
-    sg.id = 1;
-    sg.refdes = QStringLiteral("FG1");
-    sg.waveform = Waveform::Sine;
-    sg.amplitude = 2.0;
-    sg.frequency = 1000.0;
-    sg.pos = QPointF(100.0, 200.0);
-    Component r;
-    r.type = ComponentType::Resistor;
-    r.id = 2;
-    r.refdes = QStringLiteral("R1");
-    r.value = 1000.0;
-    r.pos = QPointF(300.0, 200.0);
-    Component gnd;
-    gnd.type = ComponentType::Ground;
-    gnd.id = 3;
-    gnd.refdes = QStringLiteral("GND");
-    gnd.pos = QPointF(100.0, 300.0);
-    circuit.components = {sg, r, gnd};
-    Wire w1;
-    w1.points = {sg.pinPosition(1), r.pinPosition(0)};
-    Wire w2;
-    w2.points = {r.pinPosition(1), gnd.pinPosition(0)};
-    Wire w3;
-    w3.points = {sg.pinPosition(0), gnd.pinPosition(0)};
-    circuit.wires = {w1, w2, w3};
-
-    const Netlist net = circuit.buildNetlist();
-    const int node = net.nodeOf(sg.id, 1);
-    QVERIFY(node > 0);
-
-    SimulationOptions options;
-    options.kind = AnalysisKind::Transient;
-    options.tStop = 1e-3;
-    options.tStep = 1e-6;
-    const SimulationResult result = Simulator::run(circuit, options);
-    QVERIFY2(result.ok, qPrintable(result.error));
-    const Signal* wave = result.signal(QStringLiteral("V(%1)").arg(node));
-    QVERIFY(wave);
-    double lo = wave->y.first();
-    double hi = wave->y.first();
-    for (double v : wave->y) {
-        lo = std::min(lo, v);
-        hi = std::max(hi, v);
-    }
-    // 引脚 0 接地，所以测到的是源的反相输出；幅度必须等于设定的峰值
-    QVERIFY2(std::abs(hi - lo - 4.0) < 0.05, qPrintable(QStringLiteral("峰峰值 %1").arg(hi - lo)));
-
-    // JSON 往返：波形与占空比要存得住
-    Circuit back = Circuit::fromJson(circuit.toJson());
-    const Component* reloaded = nullptr;
-    for (const Component& c : back.components) {
-        if (c.refdes == QLatin1String("FG1"))
-            reloaded = &c;
-    }
-    QVERIFY(reloaded);
-    QCOMPARE(reloaded->type, ComponentType::SignalGenerator);
-    QCOMPARE(reloaded->waveform, Waveform::Sine);
-    QVERIFY(std::abs(reloaded->amplitude - 2.0) < 1e-12);
-    QVERIFY(std::abs(reloaded->duty - 0.5) < 1e-12);
-}
-
+} // namespace
 
 void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
 {
@@ -1206,6 +998,208 @@ void CoreMeasureTest::potentiometerSplitsByWiperPosition()
     // 滑到右端（接地那一侧）：0 V，而且不能因为 0 Ω 段把矩阵搞奇异
     QVERIFY2(near(wiperVoltage(1.0), 0.0, 1e-2),
              qPrintable(QStringLiteral("w=1 时 %1 V").arg(wiperVoltage(1.0))));
+}
+
+void CoreMeasureTest::groundKindsAreSeparateNets()
+{
+    // GND 是节点 0；AGND 是独立节点，只通过 1 mΩ 单点连到主地
+    Circuit c;
+    Component v;
+    v.id = 1;
+    v.type = ComponentType::VoltageSource;
+    v.pos = QPointF(100, 300);
+    v.rotation = 90;
+    v.refdes = QStringLiteral("V1");
+    v.dcValue = 10.0;
+    c.components.append(v);
+
+    Component r1;
+    r1.id = 2;
+    r1.type = ComponentType::Resistor;
+    r1.pos = QPointF(200, 200);
+    r1.refdes = QStringLiteral("R1");
+    r1.value = 1000.0;
+    c.components.append(r1);
+
+    Component r2;
+    r2.id = 3;
+    r2.type = ComponentType::Resistor;
+    r2.pos = QPointF(400, 200);
+    r2.refdes = QStringLiteral("R2");
+    r2.value = 1000.0;
+    c.components.append(r2);
+
+    Component gnd;
+    gnd.id = 4;
+    gnd.type = ComponentType::Ground;
+    gnd.pos = QPointF(100, 400);
+    gnd.refdes = QStringLiteral("GND");
+    c.components.append(gnd);
+
+    Component agnd;
+    agnd.id = 5;
+    agnd.type = ComponentType::Ground;
+    agnd.pos = QPointF(500, 400);
+    agnd.refdes = QStringLiteral("AGND");
+    agnd.groundKind = GroundKind::Agnd;
+    c.components.append(agnd);
+
+    Component tp;
+    tp.id = 6;
+    tp.type = ComponentType::Probe;
+    tp.pos = QPointF(300, 200);
+    tp.refdes = QStringLiteral("TP1");
+    tp.groundKind = GroundKind::Agnd;
+    c.components.append(tp);
+
+    // V1 → R1 → R2 → AGND
+    c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)}});
+    c.wires.append(Wire{{QPointF(230, 200), QPointF(300, 200), QPointF(370, 200)}});
+    c.wires.append(Wire{{QPointF(430, 200), QPointF(500, 200), QPointF(500, 400)}});
+    c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
+
+    const Netlist net = c.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+    QCOMPARE(net.nodeOf(4, 0), 0);              // 主地 = 节点 0
+    QVERIFY(net.nodeOf(5, 0) > 0);              // AGND 是独立节点
+
+    SimulationOptions tr;
+    tr.kind = AnalysisKind::Transient;
+    tr.tStop = 1e-4;
+    tr.tStep = 1e-5;
+    const SimulationResult result = Simulator::run(c, tr);
+    QVERIFY2(result.ok, qPrintable(result.error));
+
+    // 测试点带参考地时会有 V(a,b) 的差分信号
+    const int nodeA = net.nodeOf(6, 0);
+    const int nodeB = net.nodeOf(5, 0);
+    const Signal* diff = result.signal(QStringLiteral("V(%1,%2)").arg(nodeA).arg(nodeB));
+    QVERIFY2(diff, "带参考地的测试点应当产生差分信号");
+    const Signal* va = result.signal(QStringLiteral("V(%1)").arg(nodeA));
+    const Signal* vb = result.signal(QStringLiteral("V(%1)").arg(nodeB));
+    QVERIFY(va && vb);
+    QVERIFY(std::abs(diff->y.last() - (va->y.last() - vb->y.last())) < 1e-9);
+}
+
+void CoreMeasureTest::signalGeneratorPlaysEveryWaveform()
+{
+    Component sg;
+    sg.type = ComponentType::SignalGenerator;
+    sg.refdes = QStringLiteral("FG1");
+    sg.amplitude = 2.0;    // 峰值
+    sg.frequency = 1000.0;
+    sg.offset = 0.0;
+    const double period = 1.0 / sg.frequency;
+    const auto at = [&](double fraction) { return sg.signalValueAt(period * fraction); };
+
+    // 正弦：1/4 周期到正峰、3/4 周期到负峰
+    sg.waveform = Waveform::Sine;
+    QVERIFY(std::abs(at(0.25) - 2.0) < 1e-9);
+    QVERIFY(std::abs(at(0.75) + 2.0) < 1e-9);
+
+    // 方波：占空比 25 %，前四分之一高、其余低
+    sg.waveform = Waveform::Square;
+    sg.duty = 0.25;
+    QCOMPARE(at(0.10), 2.0);
+    QCOMPARE(at(0.50), -2.0);
+    QCOMPARE(at(0.90), -2.0);
+
+    // 三角波：0 → +峰 → 0 → −峰
+    sg.waveform = Waveform::Triangle;
+    QVERIFY(std::abs(at(0.0)) < 1e-9);
+    QVERIFY(std::abs(at(0.25) - 2.0) < 1e-9);
+    QVERIFY(std::abs(at(0.50)) < 1e-9);
+    QVERIFY(std::abs(at(0.75) + 2.0) < 1e-9);
+
+    // 锯齿波：从 −峰 线性升到 +峰
+    sg.waveform = Waveform::Sawtooth;
+    QVERIFY(std::abs(at(0.0001) + 2.0) < 1e-3);
+    QVERIFY(std::abs(at(0.9999) - 2.0) < 1e-3);
+
+    // 相位：正弦超前 90° 时 t=0 就是正峰；方波移相 180° 时高低对调
+    sg.waveform = Waveform::Sine;
+    sg.phaseDeg = 90.0;
+    QVERIFY(std::abs(at(0.0) - 2.0) < 1e-9);
+
+    sg.waveform = Waveform::Square;
+    sg.duty = 0.25;
+    sg.phaseDeg = 180.0;
+    QCOMPARE(at(0.10), -2.0);
+    QCOMPARE(at(0.60), 2.0);
+    sg.phaseDeg = 0.0;
+
+    // 直流偏置整体抬升
+    sg.offset = 1.5;
+    sg.waveform = Waveform::Square;
+    QCOMPARE(at(0.10), 3.5);
+    QCOMPARE(at(0.50), -0.5);
+}
+
+void CoreMeasureTest::signalGeneratorDrivesCircuitAndRoundTrips()
+{
+    // FG1 串一个 1 kΩ 到地：节点电压应当跟着波形走，且幅度等于设定峰值
+    Circuit circuit;
+    Component sg;
+    sg.type = ComponentType::SignalGenerator;
+    sg.id = 1;
+    sg.refdes = QStringLiteral("FG1");
+    sg.waveform = Waveform::Sine;
+    sg.amplitude = 2.0;
+    sg.frequency = 1000.0;
+    sg.pos = QPointF(100.0, 200.0);
+    Component r;
+    r.type = ComponentType::Resistor;
+    r.id = 2;
+    r.refdes = QStringLiteral("R1");
+    r.value = 1000.0;
+    r.pos = QPointF(300.0, 200.0);
+    Component gnd;
+    gnd.type = ComponentType::Ground;
+    gnd.id = 3;
+    gnd.refdes = QStringLiteral("GND");
+    gnd.pos = QPointF(100.0, 300.0);
+    circuit.components = {sg, r, gnd};
+    Wire w1;
+    w1.points = {sg.pinPosition(1), r.pinPosition(0)};
+    Wire w2;
+    w2.points = {r.pinPosition(1), gnd.pinPosition(0)};
+    Wire w3;
+    w3.points = {sg.pinPosition(0), gnd.pinPosition(0)};
+    circuit.wires = {w1, w2, w3};
+
+    const Netlist net = circuit.buildNetlist();
+    const int node = net.nodeOf(sg.id, 1);
+    QVERIFY(node > 0);
+
+    SimulationOptions options;
+    options.kind = AnalysisKind::Transient;
+    options.tStop = 1e-3;
+    options.tStep = 1e-6;
+    const SimulationResult result = Simulator::run(circuit, options);
+    QVERIFY2(result.ok, qPrintable(result.error));
+    const Signal* wave = result.signal(QStringLiteral("V(%1)").arg(node));
+    QVERIFY(wave);
+    double lo = wave->y.first();
+    double hi = wave->y.first();
+    for (double v : wave->y) {
+        lo = std::min(lo, v);
+        hi = std::max(hi, v);
+    }
+    // 引脚 0 接地，所以测到的是源的反相输出；幅度必须等于设定的峰值
+    QVERIFY2(std::abs(hi - lo - 4.0) < 0.05, qPrintable(QStringLiteral("峰峰值 %1").arg(hi - lo)));
+
+    // JSON 往返：波形与占空比要存得住
+    Circuit back = Circuit::fromJson(circuit.toJson());
+    const Component* reloaded = nullptr;
+    for (const Component& c : back.components) {
+        if (c.refdes == QLatin1String("FG1"))
+            reloaded = &c;
+    }
+    QVERIFY(reloaded);
+    QCOMPARE(reloaded->type, ComponentType::SignalGenerator);
+    QCOMPARE(reloaded->waveform, Waveform::Sine);
+    QVERIFY(std::abs(reloaded->amplitude - 2.0) < 1e-12);
+    QVERIFY(std::abs(reloaded->duty - 0.5) < 1e-12);
 }
 
 int main(int argc, char** argv)

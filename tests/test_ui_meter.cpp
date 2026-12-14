@@ -58,7 +58,6 @@ private:
         return nullptr;
     }
 
-
     /// 搭一个能跑实时仿真的最小电路：源 + 电阻 + 万用表（跨在电阻两端）+ 地。
     /// 读数窗口只在实时仿真运行时才允许打开，所以用例得先把仿真跑起来。
     static ComponentItem* buildLiveCircuit(MainWindow& window, bool withGround = true)
@@ -394,39 +393,6 @@ void UiMeterTest::sevenSegmentRoundsUpWithoutLosingADigit()
     }
 }
 
-void UiMeterTest::monitorNeedsGroundButMeterDoesNot()
-{
-    // 没有 GND 的电路（参考点由万用表负端顶替）：仿真照常能跑、万用表读数窗口
-    // 能开，但**波形监控不给开** —— 节点电压之间没有统一基准，画出来没意义。
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    ComponentItem* item = buildLiveCircuit(window, /*withGround=*/false);
-    QVERIFY(item);
-
-    window.runSimulation();
-    settle();
-    if (!livePanel(window) || !livePanel(window)->isLive())
-        QSKIP("本机没能进入实时仿真，跳过");
-
-    QAction* monitor = nullptr;
-    for (QAction* action : window.findChildren<QAction*>()) {
-        if (action->text() == QStringLiteral("波形监控"))
-            monitor = action;
-    }
-    QVERIFY(monitor);
-    QVERIFY2(!monitor->isEnabled(),
-             "没有 GND 时波形监控不应当可用（参考点由万用表负端顶替）");
-
-    // 但万用表读数窗口照常能开
-    item->setSelected(true);
-    settle();
-    QVERIFY2(window.findChild<MultimeterWindow*>() != nullptr,
-             "没有 GND 时万用表读数窗口仍应能打开");
-}
-
 void UiMeterTest::meterWindowFollowsMode()
 {
     // 属性面板改了档位，读数窗口的表头 / 单位要跟着变
@@ -472,6 +438,39 @@ void UiMeterTest::meterWindowFollowsMode()
     QCOMPARE(meter->mode(), MultimeterMode::Voltage);
     QVERIFY2(display->displayedUnit().endsWith(QStringLiteral("V")),
              qPrintable(display->displayedUnit()));
+}
+
+void UiMeterTest::monitorNeedsGroundButMeterDoesNot()
+{
+    // 没有 GND 的电路（参考点由万用表负端顶替）：仿真照常能跑、万用表读数窗口
+    // 能开，但**波形监控不给开** —— 节点电压之间没有统一基准，画出来没意义。
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    ComponentItem* item = buildLiveCircuit(window, /*withGround=*/false);
+    QVERIFY(item);
+
+    window.runSimulation();
+    settle();
+    if (!livePanel(window) || !livePanel(window)->isLive())
+        QSKIP("本机没能进入实时仿真，跳过");
+
+    QAction* monitor = nullptr;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        if (action->text() == QStringLiteral("波形监控"))
+            monitor = action;
+    }
+    QVERIFY(monitor);
+    QVERIFY2(!monitor->isEnabled(),
+             "没有 GND 时波形监控不应当可用（参考点由万用表负端顶替）");
+
+    // 但万用表读数窗口照常能开
+    item->setSelected(true);
+    settle();
+    QVERIFY2(window.findChild<MultimeterWindow*>() != nullptr,
+             "没有 GND 时万用表读数窗口仍应能打开");
 }
 
 void UiMeterTest::netLabelFromPanelAndLibrary()

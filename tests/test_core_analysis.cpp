@@ -125,45 +125,6 @@ private slots:
     void logicGateChainSettles();
 };
 
-
-void CoreAnalysisTest::liveParameterChangeKeepsCapacitorVoltage()
-{
-    // 充电到一半时改电阻：电容电压不能突变（改了数值不该等于重新求工作点）
-    Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
-                            ComponentType::Capacitor, 1e-6, 0.0);
-    Component& v = c.components[0];
-    v.function = SourceFunction::Pulse;
-    v.pulseV1 = 0.0;
-    v.pulseV2 = 5.0;
-    v.pulseRise = 1e-9;
-    v.pulseFall = 1e-9;
-    v.pulseWidth = 0.05;
-    v.pulsePeriod = 0.1;
-
-    LiveTransient live;
-    QString error;
-    QVERIFY2(live.start(c, 1e-5, &error), qPrintable(error));
-    QVERIFY2(live.advance(101, &error), qPrintable(error));   // t ≈ 1.01 ms ≈ τ
-    const int index = live.signalNames().indexOf(QStringLiteral("V(2)"));
-    QVERIFY(index >= 0);
-
-    const double before = live.values().at(index);
-    // 前提：确实在充电途中（τ = 1 ms，t ≈ τ 时应为 5·(1−e⁻¹) ≈ 3.17 V）
-    QVERIFY2(near(before, 3.17, 0.1), qPrintable(QString::number(before)));
-
-    c.components[1].value = 2000.0;   // 1 kΩ → 2 kΩ，拓扑没变
-    QVERIFY2(live.updateCircuit(c, &error), qPrintable(error));
-    const double after = live.values().at(index);
-    QVERIFY2(near(after, before, 0.01),
-             qPrintable(QStringLiteral("改参数后电容电压跳了 %1 V").arg(after - before)));
-
-    // 继续走也应当接着充，而不是从 5 V 的稳态开始
-    QVERIFY2(live.advance(10, &error), qPrintable(error));
-    const double later = live.values().at(index);
-    QVERIFY2(near(later, before, 0.1), qPrintable(QString::number(later)));
-    QVERIFY2(later < 4.5, qPrintable(QString::number(later)));
-}
-
 void CoreAnalysisTest::suggestedStepUsesPulseWidthNotEdge()
 {
     // 步长不该被「边沿有多陡」绑架。
@@ -309,6 +270,44 @@ void CoreAnalysisTest::liveTransientMatchesBatch()
              qPrintable(QString::number(liveCap - s->y.last())));
 }
 
+void CoreAnalysisTest::liveParameterChangeKeepsCapacitorVoltage()
+{
+    // 充电到一半时改电阻：电容电压不能突变（改了数值不该等于重新求工作点）
+    Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
+                            ComponentType::Capacitor, 1e-6, 0.0);
+    Component& v = c.components[0];
+    v.function = SourceFunction::Pulse;
+    v.pulseV1 = 0.0;
+    v.pulseV2 = 5.0;
+    v.pulseRise = 1e-9;
+    v.pulseFall = 1e-9;
+    v.pulseWidth = 0.05;
+    v.pulsePeriod = 0.1;
+
+    LiveTransient live;
+    QString error;
+    QVERIFY2(live.start(c, 1e-5, &error), qPrintable(error));
+    QVERIFY2(live.advance(101, &error), qPrintable(error));   // t ≈ 1.01 ms ≈ τ
+    const int index = live.signalNames().indexOf(QStringLiteral("V(2)"));
+    QVERIFY(index >= 0);
+
+    const double before = live.values().at(index);
+    // 前提：确实在充电途中（τ = 1 ms，t ≈ τ 时应为 5·(1−e⁻¹) ≈ 3.17 V）
+    QVERIFY2(near(before, 3.17, 0.1), qPrintable(QString::number(before)));
+
+    c.components[1].value = 2000.0;   // 1 kΩ → 2 kΩ，拓扑没变
+    QVERIFY2(live.updateCircuit(c, &error), qPrintable(error));
+    const double after = live.values().at(index);
+    QVERIFY2(near(after, before, 0.01),
+             qPrintable(QStringLiteral("改参数后电容电压跳了 %1 V").arg(after - before)));
+
+    // 继续走也应当接着充，而不是从 5 V 的稳态开始
+    QVERIFY2(live.advance(10, &error), qPrintable(error));
+    const double later = live.values().at(index);
+    QVERIFY2(near(later, before, 0.1), qPrintable(QString::number(later)));
+    QVERIFY2(later < 4.5, qPrintable(QString::number(later)));
+}
+
 void CoreAnalysisTest::voltageDividerDc()
 {
     Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
@@ -404,7 +403,6 @@ void CoreAnalysisTest::opAmpInvertingDc()
     QCOMPARE(loaded.find(op->id)->type, ComponentType::OpAmp);
 }
 
-
 namespace {
 
 /// 反相放大器，可指定运放的全部参数；返回 (电路, 输出节点号)
@@ -456,6 +454,27 @@ double opAmpOutput(const QPair<Circuit, int>& stage)
 }
 
 } // namespace
+
+void CoreAnalysisTest::opAmpInvertingAc()
+{
+    Circuit c = opAmpInverting(1.0);
+    const Netlist net = c.buildNetlist();
+    const int outNode = net.nodeOf(c.components.at(3).id, 2);
+
+    SimulationOptions opt;
+    opt.kind = AnalysisKind::AC;
+    opt.fStart = 1000.0;
+    opt.fStop = 1000.0001;
+    opt.acPoints = 2;
+    const SimulationResult r = Simulator::run(c, opt);
+    QVERIFY2(r.ok, qPrintable(r.error));
+
+    const Signal* out = r.signal(QStringLiteral("V(%1)").arg(outNode));
+    QVERIFY(out);
+    QVERIFY(!out->y.isEmpty());
+    // 反相 10 倍 → 20 dB
+    QVERIFY2(near(out->y.first(), 20.0, 0.1), qPrintable(QString::number(out->y.first())));
+}
 
 void CoreAnalysisTest::opAmpOutputSaturates()
 {
@@ -554,7 +573,6 @@ void CoreAnalysisTest::opAmpSlewRateLimitsStep()
     QVERIFY2(slow > fast * 3.0, "压摆率调大十倍，边沿应当明显变陡");
 }
 
-
 void CoreAnalysisTest::opAmpFollowerClipsAtRail()
 {
     // 跟随器 + 输出限幅：输入峰值 7.07 V、运放限幅 ±7 V，输出应当是「削顶」的正弦。
@@ -642,7 +660,6 @@ void CoreAnalysisTest::opAmpFollowerClipsAtRail()
     QVERIFY2(lo2 < -4.0, qPrintable(QStringLiteral("卡在正轨没下来：%1").arg(lo2)));
 }
 
-
 void CoreAnalysisTest::suggestedStepRespectsSlewRate()
 {
     // 运放：一步最多走输出量程的 1/20。不设这个上限时，±5 V 限幅 + 50 V/µs
@@ -680,7 +697,6 @@ void CoreAnalysisTest::suggestedStepRespectsSlewRate()
     const SimulationResult r = Simulator::run(c, tr);
     QVERIFY2(r.ok, qPrintable(r.error));
 }
-
 
 void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
 {
@@ -721,7 +737,6 @@ void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
     QCOMPARE(back.components.at(1).vos, 0.005);
     QCOMPARE(back.components.at(2).type, ComponentType::Ground);
 }
-
 
 namespace {
 
@@ -890,27 +905,6 @@ void CoreAnalysisTest::opAmpParametersRoundTrip()
     QCOMPARE(got.ibias, 2e-7);
     QCOMPARE(got.rin, 4.7e6);
     QCOMPARE(got.rout, 75.0);
-}
-
-void CoreAnalysisTest::opAmpInvertingAc()
-{
-    Circuit c = opAmpInverting(1.0);
-    const Netlist net = c.buildNetlist();
-    const int outNode = net.nodeOf(c.components.at(3).id, 2);
-
-    SimulationOptions opt;
-    opt.kind = AnalysisKind::AC;
-    opt.fStart = 1000.0;
-    opt.fStop = 1000.0001;
-    opt.acPoints = 2;
-    const SimulationResult r = Simulator::run(c, opt);
-    QVERIFY2(r.ok, qPrintable(r.error));
-
-    const Signal* out = r.signal(QStringLiteral("V(%1)").arg(outNode));
-    QVERIFY(out);
-    QVERIFY(!out->y.isEmpty());
-    // 反相 10 倍 → 20 dB
-    QVERIFY2(near(out->y.first(), 20.0, 0.1), qPrintable(QString::number(out->y.first())));
 }
 
 void CoreAnalysisTest::rcLowPassAc()
@@ -1086,7 +1080,6 @@ void CoreAnalysisTest::allPinsLandOnGrid()
     }
 }
 
-
 /// 搭一个「两个理想源驱动一个逻辑门，输出接 1 kΩ 到地」的电路，
 /// 返回输出节点在仿真结束时的电压（失败返回 -1）。
 /// 源用 rotation 90：0 号引脚（+）在上，1 号引脚（−）在下。
@@ -1163,6 +1156,201 @@ double gateOutput(GateKind kind, double va, double vb)
     if (!out || out->y.isEmpty())
         return -1.0;
     return out->y.last();
+}
+
+void CoreAnalysisTest::groundRequired()
+{
+    Circuit c;
+    addComponent(c, makeComp(ComponentType::Resistor, QPointF(0, 0), 100.0));
+    addComponent(c, makeComp(ComponentType::VoltageSource, QPointF(-60, 0), 5.0));
+    const Netlist net = c.buildNetlist();
+    QVERIFY(!net.valid);
+    QVERIFY(!net.error.isEmpty());
+}
+
+void CoreAnalysisTest::meterServesAsReferenceWithoutGround()
+{
+    // 没有 GND，但有万用表：拿它的负端（1 号引脚，真表上的 COM）当参考节点，
+    // 仿真照常能跑 —— 万用表本来就是两脚表，读数只看两端之差。
+    Circuit c;
+
+    Component source;
+    source.id = 1;
+    source.type = ComponentType::VoltageSource;
+    source.pos = QPointF(100, 300);
+    source.rotation = 90;
+    source.refdes = QStringLiteral("V1");
+    source.dcValue = 10.0;
+    c.components.append(source);
+
+    Component resistor;
+    resistor.id = 2;
+    resistor.type = ComponentType::Resistor;
+    resistor.pos = QPointF(300, 200);
+    resistor.refdes = QStringLiteral("R1");
+    resistor.value = 1000.0;
+    c.components.append(resistor);
+
+    Component meter;
+    meter.id = 3;
+    meter.type = ComponentType::Multimeter;
+    meter.pos = QPointF(300, 340);
+    meter.refdes = QStringLiteral("XMM1");
+    meter.multimeterMode = MultimeterMode::Voltage;
+    c.components.append(meter);
+
+    // V1+ → R1 左 → 万用表+；R1 右 → 万用表− → V1−
+    c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(270, 200)}});
+    c.wires.append(Wire{{QPointF(270, 200), QPointF(270, 340)}});
+    c.wires.append(Wire{{QPointF(330, 200), QPointF(420, 200), QPointF(420, 400),
+                         QPointF(100, 400), QPointF(100, 330)}});
+    c.wires.append(Wire{{QPointF(330, 340), QPointF(330, 400)}});
+
+    const Netlist net = c.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+    // 得说清楚参考节点是怎么来的，不能悄悄换掉
+    bool told = false;
+    for (const QString& warning : net.warnings) {
+        if (warning.contains(QStringLiteral("XMM1")) && warning.contains(QStringLiteral("参考节点")))
+            told = true;
+    }
+    QVERIFY2(told, "应当提示已把万用表负端当作参考节点");
+
+    // 万用表负端就是节点 0，正端读到 10 V
+    QCOMPARE(net.nodeOf(meter.id, 1), 0);
+    QVERIFY(net.nodeOf(meter.id, 0) > 0);
+
+    SimulationOptions options;
+    options.kind = AnalysisKind::Transient;
+    options.tStop = 1e-3;
+    options.tStep = 1e-4;
+    const SimulationResult result = Simulator::run(c, options);
+    QVERIFY2(result.ok, qPrintable(result.error));
+    const Signal* reading = result.signal(QStringLiteral("XMM1"));
+    QVERIFY(reading);
+    QVERIFY2(near(reading->y.last(), 10.0, 1e-6),
+             qPrintable(QString::number(reading->y.last())));
+
+    // 既没有 GND 也没有万用表时，仍然要报错（groundRequired 覆盖的另一半）
+    Circuit bare;
+    addComponent(bare, makeComp(ComponentType::Resistor, QPointF(0, 0), 100.0));
+    addComponent(bare, makeComp(ComponentType::VoltageSource, QPointF(-60, 0), 5.0));
+    QVERIFY(!bare.buildNetlist().valid);
+}
+
+void CoreAnalysisTest::anyGroundKindCanServeAsReference()
+{
+    // 只画了 AGND、没画 GND 的电路也要能仿真：参考点取哪一个只影响读数基准，
+    // 不影响电路本身的方程。「五种地相互隔离」说的是它们各自成网，不是
+    // 「必须有 GND」。
+    Circuit c;
+
+    Component source;
+    source.id = 1;
+    source.type = ComponentType::VoltageSource;
+    source.pos = QPointF(300, 200);
+    source.refdes = QStringLiteral("V1");
+    source.dcValue = 10.0;
+    c.components.append(source);
+
+    // 源的两个引脚正好落在两个元件的位置上：不需要画线也算连接
+    Component probe;
+    probe.id = 2;
+    probe.type = ComponentType::Probe;
+    probe.pos = QPointF(270, 200); // 落在 V1 的 0 号引脚上
+    probe.refdes = QStringLiteral("TP1");
+    probe.groundKind = GroundKind::Agnd; // 以 AGND 为参考
+    c.components.append(probe);
+
+    Component agnd;
+    agnd.id = 3;
+    agnd.type = ComponentType::Ground;
+    agnd.pos = QPointF(330, 200); // 落在 V1 的 1 号引脚上
+    agnd.refdes = QStringLiteral("GND1");
+    agnd.groundKind = GroundKind::Agnd; // 只画了 AGND，没有 GND
+    c.components.append(agnd);
+
+    const Netlist net = c.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+    // 参考节点是 AGND 那个根
+    QCOMPARE(net.nodeOf(agnd.id, 0), 0);
+    QVERIFY(net.nodeOf(source.id, 0) > 0);
+    // 应当说清楚参考点是怎么来的
+    bool told = false;
+    for (const QString& warning : net.warnings) {
+        if (warning.contains(QStringLiteral("AGND")) && warning.contains(QStringLiteral("参考节点")))
+            told = true;
+    }
+    QVERIFY2(told, "应当提示已把 AGND 当作参考节点");
+
+    SimulationOptions options;
+    options.kind = AnalysisKind::Transient;
+    options.tStop = 1e-3;
+    options.tStep = 1e-4;
+    const SimulationResult result = Simulator::run(c, options);
+    QVERIFY2(result.ok, qPrintable(result.error));
+    // AGND 是节点 0，源的正端就是 10 V
+    const Signal* reading = result.signal(QStringLiteral("V(%1)").arg(net.nodeOf(source.id, 0)));
+    QVERIFY(reading);
+    QVERIFY2(near(reading->y.last(), 10.0, 1e-6),
+             qPrintable(QString::number(reading->y.last())));
+
+    // 同时画了 GND 和 AGND 时，AGND 仍然是独立网络（原有行为不变）
+    Circuit mixed;
+    Component g;
+    g.id = 1;
+    g.type = ComponentType::Ground;
+    g.pos = QPointF(0, 0);
+    g.refdes = QStringLiteral("GND1");
+    mixed.components.append(g);
+    Component a;
+    a.id = 2;
+    a.type = ComponentType::Ground;
+    a.pos = QPointF(200, 0);
+    a.refdes = QStringLiteral("GND2");
+    a.groundKind = GroundKind::Agnd;
+    mixed.components.append(a);
+    const Netlist mixedNet = mixed.buildNetlist();
+    QVERIFY(mixedNet.valid);
+    QCOMPARE(mixedNet.nodeOf(g.id, 0), 0);
+    QVERIFY(mixedNet.nodeOf(a.id, 0) > 0); // AGND 不是 0
+}
+
+void CoreAnalysisTest::logicGatesFollowTruthTable()
+{
+    // 五个门逐一核对真值表。输出按「理想电平 + 100 Ω 内阻」等效，
+    // 接 1 kΩ 到地时仍是干净的电平（高 5 V / 低 0 V）
+    auto high = [](double v) { return v > 2.5; };
+    auto low = [](double v) { return v >= 0.0 && v < 0.2; };
+
+    // 与门：只有两个输入都高才输出高
+    const double andOut = gateOutput(GateKind::And, 5.0, 5.0);
+    QVERIFY2(high(andOut), qPrintable(QString::number(andOut)));
+    QVERIFY(low(gateOutput(GateKind::And, 5.0, 0.0)));
+    QVERIFY(low(gateOutput(GateKind::And, 0.0, 5.0)));
+    QVERIFY(low(gateOutput(GateKind::And, 0.0, 0.0)));
+
+    // 或门：有一个高就高
+    QVERIFY(high(gateOutput(GateKind::Or, 5.0, 0.0)));
+    QVERIFY(high(gateOutput(GateKind::Or, 0.0, 5.0)));
+    QVERIFY(high(gateOutput(GateKind::Or, 5.0, 5.0)));
+    QVERIFY(low(gateOutput(GateKind::Or, 0.0, 0.0)));
+
+    // 非门：一个输入，反相
+    QVERIFY(low(gateOutput(GateKind::Not, 5.0, 0.0)));
+    QVERIFY(high(gateOutput(GateKind::Not, 0.0, 0.0)));
+
+    // 异或门：两个不一样才高
+    QVERIFY(high(gateOutput(GateKind::Xor, 5.0, 0.0)));
+    QVERIFY(high(gateOutput(GateKind::Xor, 0.0, 5.0)));
+    QVERIFY(low(gateOutput(GateKind::Xor, 5.0, 5.0)));
+    QVERIFY(low(gateOutput(GateKind::Xor, 0.0, 0.0)));
+
+    // 同或门：两个一样才高
+    QVERIFY(high(gateOutput(GateKind::Xnor, 5.0, 5.0)));
+    QVERIFY(high(gateOutput(GateKind::Xnor, 0.0, 0.0)));
+    QVERIFY(low(gateOutput(GateKind::Xnor, 5.0, 0.0)));
+    QVERIFY(low(gateOutput(GateKind::Xnor, 0.0, 5.0)));
 }
 
 void CoreAnalysisTest::logicGateChainSettles()
@@ -1245,201 +1433,6 @@ void CoreAnalysisTest::logicGateChainSettles()
     // 与门两个输入都是 5 V → 输出 5 V；非门再反相 → 0 V
     QVERIFY2(andSignal->y.last() > 4.9, qPrintable(QString::number(andSignal->y.last())));
     QVERIFY2(notSignal->y.last() < 0.01, qPrintable(QString::number(notSignal->y.last())));
-}
-
-void CoreAnalysisTest::logicGatesFollowTruthTable()
-{
-    // 五个门逐一核对真值表。输出按「理想电平 + 100 Ω 内阻」等效，
-    // 接 1 kΩ 到地时仍是干净的电平（高 5 V / 低 0 V）
-    auto high = [](double v) { return v > 2.5; };
-    auto low = [](double v) { return v >= 0.0 && v < 0.2; };
-
-    // 与门：只有两个输入都高才输出高
-    const double andOut = gateOutput(GateKind::And, 5.0, 5.0);
-    QVERIFY2(high(andOut), qPrintable(QString::number(andOut)));
-    QVERIFY(low(gateOutput(GateKind::And, 5.0, 0.0)));
-    QVERIFY(low(gateOutput(GateKind::And, 0.0, 5.0)));
-    QVERIFY(low(gateOutput(GateKind::And, 0.0, 0.0)));
-
-    // 或门：有一个高就高
-    QVERIFY(high(gateOutput(GateKind::Or, 5.0, 0.0)));
-    QVERIFY(high(gateOutput(GateKind::Or, 0.0, 5.0)));
-    QVERIFY(high(gateOutput(GateKind::Or, 5.0, 5.0)));
-    QVERIFY(low(gateOutput(GateKind::Or, 0.0, 0.0)));
-
-    // 非门：一个输入，反相
-    QVERIFY(low(gateOutput(GateKind::Not, 5.0, 0.0)));
-    QVERIFY(high(gateOutput(GateKind::Not, 0.0, 0.0)));
-
-    // 异或门：两个不一样才高
-    QVERIFY(high(gateOutput(GateKind::Xor, 5.0, 0.0)));
-    QVERIFY(high(gateOutput(GateKind::Xor, 0.0, 5.0)));
-    QVERIFY(low(gateOutput(GateKind::Xor, 5.0, 5.0)));
-    QVERIFY(low(gateOutput(GateKind::Xor, 0.0, 0.0)));
-
-    // 同或门：两个一样才高
-    QVERIFY(high(gateOutput(GateKind::Xnor, 5.0, 5.0)));
-    QVERIFY(high(gateOutput(GateKind::Xnor, 0.0, 0.0)));
-    QVERIFY(low(gateOutput(GateKind::Xnor, 5.0, 0.0)));
-    QVERIFY(low(gateOutput(GateKind::Xnor, 0.0, 5.0)));
-}
-
-void CoreAnalysisTest::anyGroundKindCanServeAsReference()
-{
-    // 只画了 AGND、没画 GND 的电路也要能仿真：参考点取哪一个只影响读数基准，
-    // 不影响电路本身的方程。「五种地相互隔离」说的是它们各自成网，不是
-    // 「必须有 GND」。
-    Circuit c;
-
-    Component source;
-    source.id = 1;
-    source.type = ComponentType::VoltageSource;
-    source.pos = QPointF(300, 200);
-    source.refdes = QStringLiteral("V1");
-    source.dcValue = 10.0;
-    c.components.append(source);
-
-    // 源的两个引脚正好落在两个元件的位置上：不需要画线也算连接
-    Component probe;
-    probe.id = 2;
-    probe.type = ComponentType::Probe;
-    probe.pos = QPointF(270, 200); // 落在 V1 的 0 号引脚上
-    probe.refdes = QStringLiteral("TP1");
-    probe.groundKind = GroundKind::Agnd; // 以 AGND 为参考
-    c.components.append(probe);
-
-    Component agnd;
-    agnd.id = 3;
-    agnd.type = ComponentType::Ground;
-    agnd.pos = QPointF(330, 200); // 落在 V1 的 1 号引脚上
-    agnd.refdes = QStringLiteral("GND1");
-    agnd.groundKind = GroundKind::Agnd; // 只画了 AGND，没有 GND
-    c.components.append(agnd);
-
-    const Netlist net = c.buildNetlist();
-    QVERIFY2(net.valid, qPrintable(net.error));
-    // 参考节点是 AGND 那个根
-    QCOMPARE(net.nodeOf(agnd.id, 0), 0);
-    QVERIFY(net.nodeOf(source.id, 0) > 0);
-    // 应当说清楚参考点是怎么来的
-    bool told = false;
-    for (const QString& warning : net.warnings) {
-        if (warning.contains(QStringLiteral("AGND")) && warning.contains(QStringLiteral("参考节点")))
-            told = true;
-    }
-    QVERIFY2(told, "应当提示已把 AGND 当作参考节点");
-
-    SimulationOptions options;
-    options.kind = AnalysisKind::Transient;
-    options.tStop = 1e-3;
-    options.tStep = 1e-4;
-    const SimulationResult result = Simulator::run(c, options);
-    QVERIFY2(result.ok, qPrintable(result.error));
-    // AGND 是节点 0，源的正端就是 10 V
-    const Signal* reading = result.signal(QStringLiteral("V(%1)").arg(net.nodeOf(source.id, 0)));
-    QVERIFY(reading);
-    QVERIFY2(near(reading->y.last(), 10.0, 1e-6),
-             qPrintable(QString::number(reading->y.last())));
-
-    // 同时画了 GND 和 AGND 时，AGND 仍然是独立网络（原有行为不变）
-    Circuit mixed;
-    Component g;
-    g.id = 1;
-    g.type = ComponentType::Ground;
-    g.pos = QPointF(0, 0);
-    g.refdes = QStringLiteral("GND1");
-    mixed.components.append(g);
-    Component a;
-    a.id = 2;
-    a.type = ComponentType::Ground;
-    a.pos = QPointF(200, 0);
-    a.refdes = QStringLiteral("GND2");
-    a.groundKind = GroundKind::Agnd;
-    mixed.components.append(a);
-    const Netlist mixedNet = mixed.buildNetlist();
-    QVERIFY(mixedNet.valid);
-    QCOMPARE(mixedNet.nodeOf(g.id, 0), 0);
-    QVERIFY(mixedNet.nodeOf(a.id, 0) > 0); // AGND 不是 0
-}
-
-void CoreAnalysisTest::meterServesAsReferenceWithoutGround()
-{
-    // 没有 GND，但有万用表：拿它的负端（1 号引脚，真表上的 COM）当参考节点，
-    // 仿真照常能跑 —— 万用表本来就是两脚表，读数只看两端之差。
-    Circuit c;
-
-    Component source;
-    source.id = 1;
-    source.type = ComponentType::VoltageSource;
-    source.pos = QPointF(100, 300);
-    source.rotation = 90;
-    source.refdes = QStringLiteral("V1");
-    source.dcValue = 10.0;
-    c.components.append(source);
-
-    Component resistor;
-    resistor.id = 2;
-    resistor.type = ComponentType::Resistor;
-    resistor.pos = QPointF(300, 200);
-    resistor.refdes = QStringLiteral("R1");
-    resistor.value = 1000.0;
-    c.components.append(resistor);
-
-    Component meter;
-    meter.id = 3;
-    meter.type = ComponentType::Multimeter;
-    meter.pos = QPointF(300, 340);
-    meter.refdes = QStringLiteral("XMM1");
-    meter.multimeterMode = MultimeterMode::Voltage;
-    c.components.append(meter);
-
-    // V1+ → R1 左 → 万用表+；R1 右 → 万用表− → V1−
-    c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(270, 200)}});
-    c.wires.append(Wire{{QPointF(270, 200), QPointF(270, 340)}});
-    c.wires.append(Wire{{QPointF(330, 200), QPointF(420, 200), QPointF(420, 400),
-                         QPointF(100, 400), QPointF(100, 330)}});
-    c.wires.append(Wire{{QPointF(330, 340), QPointF(330, 400)}});
-
-    const Netlist net = c.buildNetlist();
-    QVERIFY2(net.valid, qPrintable(net.error));
-    // 得说清楚参考节点是怎么来的，不能悄悄换掉
-    bool told = false;
-    for (const QString& warning : net.warnings) {
-        if (warning.contains(QStringLiteral("XMM1")) && warning.contains(QStringLiteral("参考节点")))
-            told = true;
-    }
-    QVERIFY2(told, "应当提示已把万用表负端当作参考节点");
-
-    // 万用表负端就是节点 0，正端读到 10 V
-    QCOMPARE(net.nodeOf(meter.id, 1), 0);
-    QVERIFY(net.nodeOf(meter.id, 0) > 0);
-
-    SimulationOptions options;
-    options.kind = AnalysisKind::Transient;
-    options.tStop = 1e-3;
-    options.tStep = 1e-4;
-    const SimulationResult result = Simulator::run(c, options);
-    QVERIFY2(result.ok, qPrintable(result.error));
-    const Signal* reading = result.signal(QStringLiteral("XMM1"));
-    QVERIFY(reading);
-    QVERIFY2(near(reading->y.last(), 10.0, 1e-6),
-             qPrintable(QString::number(reading->y.last())));
-
-    // 既没有 GND 也没有万用表时，仍然要报错（groundRequired 覆盖的另一半）
-    Circuit bare;
-    addComponent(bare, makeComp(ComponentType::Resistor, QPointF(0, 0), 100.0));
-    addComponent(bare, makeComp(ComponentType::VoltageSource, QPointF(-60, 0), 5.0));
-    QVERIFY(!bare.buildNetlist().valid);
-}
-
-void CoreAnalysisTest::groundRequired()
-{
-    Circuit c;
-    addComponent(c, makeComp(ComponentType::Resistor, QPointF(0, 0), 100.0));
-    addComponent(c, makeComp(ComponentType::VoltageSource, QPointF(-60, 0), 5.0));
-    const Netlist net = c.buildNetlist();
-    QVERIFY(!net.valid);
-    QVERIFY(!net.error.isEmpty());
 }
 
 int main(int argc, char** argv)

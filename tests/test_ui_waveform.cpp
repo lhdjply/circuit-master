@@ -157,59 +157,6 @@ void UiWaveformTest::initTestCase()
     csm::installQtTranslations(qApp);
 }
 
-void UiWaveformTest::meterIsNotListedInWaveformMonitor()
-{
-    // 波形页只列电压测试点（TP）与电流测试点（IP）。万用表的读数交给它自己的
-    // 七段码窗口，不进波形列表 —— 否则一个 10 MΩ 内阻的支路混在时域曲线上，
-    // 既占地方又容易被误读。
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = window.findChild<SchematicScene*>();
-    QVERIFY(scene);
-
-    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
-    source->setRotationAngle(90);
-    Component src = source->component();
-    src.dcValue = 10.0;
-    source->setComponent(src);
-
-    scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
-    scene->placeComponent(ComponentType::Probe, QPointF(300, 120));   // TP1
-    scene->placeComponent(ComponentType::Multimeter, QPointF(300, 360));
-    scene->placeComponent(ComponentType::Ground, QPointF(100, 500));
-
-    scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(270, 200)});
-    scene->addWire({QPointF(300, 150), QPointF(300, 200)});           // TP1 引脚接到 R1 左
-    scene->addWire({QPointF(270, 200), QPointF(270, 360)});           // 表 +
-    scene->addWire({QPointF(330, 200), QPointF(330, 460), QPointF(100, 460), QPointF(100, 500)});
-    scene->addWire({QPointF(100, 330), QPointF(100, 500)});
-    settle();
-
-    window.runSimulation();
-    settle();
-    openMonitor(window, 0);
-    settle();
-
-    auto* plot = plotPanel(window);
-    QVERIFY(plot);
-    auto* list = plot->findChild<QListWidget*>();
-    QVERIFY(list);
-    QVERIFY2(list->count() > 0, "波形页应当有信号");
-
-    bool hasProbe = false;
-    for (int i = 0; i < list->count(); ++i) {
-        const QString text = list->item(i)->text();
-        QVERIFY2(!text.contains(QStringLiteral("XMM")),
-                 qPrintable(QStringLiteral("万用表不该出现在波形页：%1").arg(text)));
-        if (text.contains(QStringLiteral("TP1")))
-            hasProbe = true;
-    }
-    QVERIFY2(hasProbe, "电压测试点应当出现在波形页");
-}
-
 void UiWaveformTest::yAxisAlwaysCoversTheData()
 {
     // applyFixedTicks 先按范围/6 取漂亮步长、再定上下限。以前上限写成
@@ -305,6 +252,59 @@ void UiWaveformTest::yAxisAlwaysCoversTheData()
                                 .arg(value->max())
                                 .arg(hi)));
     }
+}
+
+void UiWaveformTest::meterIsNotListedInWaveformMonitor()
+{
+    // 波形页只列电压测试点（TP）与电流测试点（IP）。万用表的读数交给它自己的
+    // 七段码窗口，不进波形列表 —— 否则一个 10 MΩ 内阻的支路混在时域曲线上，
+    // 既占地方又容易被误读。
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+
+    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+    source->setRotationAngle(90);
+    Component src = source->component();
+    src.dcValue = 10.0;
+    source->setComponent(src);
+
+    scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
+    scene->placeComponent(ComponentType::Probe, QPointF(300, 120));   // TP1
+    scene->placeComponent(ComponentType::Multimeter, QPointF(300, 360));
+    scene->placeComponent(ComponentType::Ground, QPointF(100, 500));
+
+    scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(270, 200)});
+    scene->addWire({QPointF(300, 150), QPointF(300, 200)});           // TP1 引脚接到 R1 左
+    scene->addWire({QPointF(270, 200), QPointF(270, 360)});           // 表 +
+    scene->addWire({QPointF(330, 200), QPointF(330, 460), QPointF(100, 460), QPointF(100, 500)});
+    scene->addWire({QPointF(100, 330), QPointF(100, 500)});
+    settle();
+
+    window.runSimulation();
+    settle();
+    openMonitor(window, 0);
+    settle();
+
+    auto* plot = plotPanel(window);
+    QVERIFY(plot);
+    auto* list = plot->findChild<QListWidget*>();
+    QVERIFY(list);
+    QVERIFY2(list->count() > 0, "波形页应当有信号");
+
+    bool hasProbe = false;
+    for (int i = 0; i < list->count(); ++i) {
+        const QString text = list->item(i)->text();
+        QVERIFY2(!text.contains(QStringLiteral("XMM")),
+                 qPrintable(QStringLiteral("万用表不该出现在波形页：%1").arg(text)));
+        if (text.contains(QStringLiteral("TP1")))
+            hasProbe = true;
+    }
+    QVERIFY2(hasProbe, "电压测试点应当出现在波形页");
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()
@@ -718,6 +718,79 @@ void UiWaveformTest::liveScopeWorksWithReferenceGround()
     settle();
 }
 
+void UiWaveformTest::liveScopeShowsDifferentialProbe()
+{
+    // 差分电压测试点要能被动态示波器认出来：名字配对（显示名, 信号名）以前写反过，
+    // 结果波形页里看得见条目、却一条曲线也画不出来
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+
+    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 260));
+    source->setRotationAngle(90);
+    Component src = source->component();
+    src.dcValue = 5.0;
+    source->setComponent(src);
+
+    auto* r1 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
+    r1->setRotationAngle(90);
+    Component upper = r1->component();
+    upper.value = 1000.0;
+    r1->setComponent(upper);
+
+    auto* r2 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 320));
+    r2->setRotationAngle(90);
+    Component lower = r2->component();
+    lower.value = 1000.0;
+    r2->setComponent(lower);
+
+    QVERIFY(scene->placeComponent(ComponentType::DiffProbe, QPointF(420, 200)));
+    // 按类型找，别用 last()：componentItems() 的顺序不是插入顺序
+    ComponentItem* probe = nullptr;
+    for (ComponentItem* item : scene->componentItems())
+        if (item->component().type == ComponentType::DiffProbe)
+            probe = item;
+    QVERIFY(probe);
+    probe->setRotationAngle(90);
+    scene->placeComponent(ComponentType::Ground, QPointF(100, 420));
+
+    scene->addWire({QPointF(100, 230), QPointF(100, 170), QPointF(250, 170)});
+    scene->addWire({QPointF(250, 230), QPointF(250, 290)});
+    scene->addWire({QPointF(250, 350), QPointF(250, 420), QPointF(100, 420)});
+    scene->addWire({QPointF(100, 290), QPointF(100, 420)});
+    // 测试点跨在上面那个电阻上：+ 端接 5 V，− 端接中点
+    scene->addWire({QPointF(420, 170), QPointF(350, 170), QPointF(250, 170)});
+    scene->addWire({QPointF(420, 230), QPointF(350, 230), QPointF(250, 230)});
+    settle();
+
+    QAction* run = window.findChild<QAction*>(QStringLiteral("actRun"));
+    QVERIFY(run);
+    run->trigger();
+    settle();
+
+    auto* live = livePanel(window);
+    QVERIFY(live);
+    QVERIFY(live->isLive());
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveTime() > 0.005, 20000);
+
+    auto* view = live->findChild<QChartView*>();
+    QVERIFY(view && view->chart());
+    double last = 0.0;
+    for (QAbstractSeries* series : view->chart()->series())
+        if (auto* line = qobject_cast<QLineSeries*>(series))
+            if (!line->points().isEmpty())
+                last = std::max(last, std::abs(line->points().last().y()));
+    QVERIFY2(std::abs(last - 2.5) < 0.3,
+             qPrintable(QStringLiteral("差分曲线末值 %1 V（期望 2.5 V）").arg(last)));
+
+    run->trigger();
+    settle();
+}
+
 void UiWaveformTest::constantSignalKeepsUsableAxis()
 {
     // 纯直流电路：波形是水平直线，Y 轴不能塌成一条线
@@ -1122,80 +1195,6 @@ int main(int argc, char* argv[])
     }
     QFile::remove(logPath);
     return failures;
-}
-
-
-void UiWaveformTest::liveScopeShowsDifferentialProbe()
-{
-    // 差分电压测试点要能被动态示波器认出来：名字配对（显示名, 信号名）以前写反过，
-    // 结果波形页里看得见条目、却一条曲线也画不出来
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = window.findChild<SchematicScene*>();
-    QVERIFY(scene);
-
-    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 260));
-    source->setRotationAngle(90);
-    Component src = source->component();
-    src.dcValue = 5.0;
-    source->setComponent(src);
-
-    auto* r1 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
-    r1->setRotationAngle(90);
-    Component upper = r1->component();
-    upper.value = 1000.0;
-    r1->setComponent(upper);
-
-    auto* r2 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 320));
-    r2->setRotationAngle(90);
-    Component lower = r2->component();
-    lower.value = 1000.0;
-    r2->setComponent(lower);
-
-    QVERIFY(scene->placeComponent(ComponentType::DiffProbe, QPointF(420, 200)));
-    // 按类型找，别用 last()：componentItems() 的顺序不是插入顺序
-    ComponentItem* probe = nullptr;
-    for (ComponentItem* item : scene->componentItems())
-        if (item->component().type == ComponentType::DiffProbe)
-            probe = item;
-    QVERIFY(probe);
-    probe->setRotationAngle(90);
-    scene->placeComponent(ComponentType::Ground, QPointF(100, 420));
-
-    scene->addWire({QPointF(100, 230), QPointF(100, 170), QPointF(250, 170)});
-    scene->addWire({QPointF(250, 230), QPointF(250, 290)});
-    scene->addWire({QPointF(250, 350), QPointF(250, 420), QPointF(100, 420)});
-    scene->addWire({QPointF(100, 290), QPointF(100, 420)});
-    // 测试点跨在上面那个电阻上：+ 端接 5 V，− 端接中点
-    scene->addWire({QPointF(420, 170), QPointF(350, 170), QPointF(250, 170)});
-    scene->addWire({QPointF(420, 230), QPointF(350, 230), QPointF(250, 230)});
-    settle();
-
-    QAction* run = window.findChild<QAction*>(QStringLiteral("actRun"));
-    QVERIFY(run);
-    run->trigger();
-    settle();
-
-    auto* live = livePanel(window);
-    QVERIFY(live);
-    QVERIFY(live->isLive());
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveTime() > 0.005, 20000);
-
-    auto* view = live->findChild<QChartView*>();
-    QVERIFY(view && view->chart());
-    double last = 0.0;
-    for (QAbstractSeries* series : view->chart()->series())
-        if (auto* line = qobject_cast<QLineSeries*>(series))
-            if (!line->points().isEmpty())
-                last = std::max(last, std::abs(line->points().last().y()));
-    QVERIFY2(std::abs(last - 2.5) < 0.3,
-             qPrintable(QStringLiteral("差分曲线末值 %1 V（期望 2.5 V）").arg(last)));
-
-    run->trigger();
-    settle();
 }
 
 #include "test_ui_waveform.moc"

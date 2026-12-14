@@ -96,7 +96,6 @@ private:
         return nullptr;
     }
 
-
     /// 把窗口截图存到 build/shots/ 下（目录不存在就建出来）。
     /// 拆成独立可执行文件后，不能再指望「别的用例先建好了目录」——
     /// 干净构建时 shots/ 并不存在，grab().save() 会直接失败。
@@ -896,116 +895,73 @@ void UiWorkflowTest::runWithoutProbesStillRuns()
     QVERIFY(!live->isLive());
 }
 
-void UiWorkflowTest::secondLaunchOpensInExistingWindow()
+void UiWorkflowTest::buildAndSimulate()
 {
-    // 单实例：第二个进程把文件转发给已经在跑的那个，自己退出；
-    // 运行中的窗口收到后在**新标签页**里打开。
-    const QString key = QStringLiteral("csm-test-%1").arg(QCoreApplication::applicationPid());
-
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
 
-    SingleInstance primary(key);
-    QVERIFY2(primary.promote({}), "第一个实例应当拿到锁");
-    if (!primary.listening()) {
-        // 受限环境（某些 CI 沙箱、只读的临时目录）里建不了本地套接字。
-        // promote() 那时会退化成「不启用单实例」，这里跳过而不是误报失败。
-        QSKIP("本机无法创建本地套接字，单实例不可用");
-    }
-
-    // 运行中的窗口接到请求就开标签（和 main.cpp 里的接线一致）
-    int received = 0;
-    connect(&primary, &SingleInstance::filesReceived, &window,
-            [&window, &received](const QStringList& files) {
-                ++received;
-                for (const QString& file : files)
-                    window.openPath(file);
-            });
-
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = dir.filePath(QStringLiteral("forwarded.csm"));
-    Circuit circuit;
-    Component resistor;
-    resistor.id = 1;
-    resistor.type = ComponentType::Resistor;
-    resistor.pos = QPointF(300, 300);
-    resistor.refdes = QStringLiteral("R1");
-    resistor.value = 1000.0;
-    circuit.components.append(resistor);
-    {
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
-        file.write(QJsonDocument(circuit.toJson()).toJson());
-    }
-
-    QTabWidget* tabs = nullptr;
-    for (QTabWidget* candidate : window.findChildren<QTabWidget*>()) {
-        if (candidate->count() > 0 && candidate->tabText(0) != QStringLiteral("静态波形"))
-            tabs = candidate;
-    }
-    QVERIFY(tabs);
-    // 先在当前标签放个元件：空标签会被「打开文件」直接复用（不新开页），
-    // 这里要验的是「已经画了东西时另开一个标签」
-    currentScene(window)->placeComponent(ComponentType::Capacitor, QPointF(400, 300));
-    settle();
-    const int before = tabs->count();
-
-    // 第二个实例：同一个 key，应当转发而不是抢锁
-    SingleInstance secondary(key);
-    QVERIFY2(!secondary.promote({path}), "已有实例时不该再抢到锁，应当转发后退出");
-
-    // 转发是异步的：跑几轮事件循环等它到达
-    QTRY_VERIFY_WITH_TIMEOUT(received == 1, 3000);
-    settle();
-    QCOMPARE(tabs->count(), before + 1);
-    QCOMPARE(currentScene(window)->componentItems().size(), 1);
-}
-
-void UiWorkflowTest::changelogIsBuiltInAndReachable()
-{
-    // 每个版本的更新日志编进程序里：「帮助 → 更新日志」能直接看，不依赖网络
-    QFile file(QStringLiteral(":/docs/CHANGELOG.md"));
-    QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text),
-             "更新日志应当被编进资源（:/docs/CHANGELOG.md）");
-    const QString markdown = QString::fromUtf8(file.readAll());
-    file.close();
-    QVERIFY(!markdown.trimmed().isEmpty());
-
-    // 里面必须有当前版本这一节
-    const QString heading = QStringLiteral("## [%1]").arg(QStringLiteral(CSM_VERSION_STRING));
-    QVERIFY2(markdown.contains(heading),
-             qPrintable(QStringLiteral("更新日志里找不到 %1 这一节").arg(heading)));
-
-    // 入口只在「关于」窗口里，帮助菜单里不再单列一项
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
+    QAction* newAction = nullptr;
     for (QAction* action : window.findChildren<QAction*>()) {
-        QVERIFY2(action->text() != QStringLiteral("更新日志"),
-                 "帮助菜单里不该再有「更新日志」（入口在「关于」窗口里）");
+        if (action->text().startsWith(QStringLiteral("新建")))
+            newAction = action;
     }
+    QVERIFY(newAction);
+    newAction->trigger();
+    settle();
 
-    // 「关于」窗口里的那颗按钮
-    int changelogButtons = 0;
-    QTimer::singleShot(150, [&changelogButtons] {
-        for (QWidget* widget : QApplication::topLevelWidgets()) {
-            auto* dialog = qobject_cast<QDialog*>(widget);
-            if (!dialog || !dialog->isVisible())
-                continue;
-            for (QPushButton* button : dialog->findChildren<QPushButton*>()) {
-                if (button->text() == QStringLiteral("更新日志"))
-                    ++changelogButtons;
-            }
-            dialog->accept(); // 结束 exec()
-        }
-    });
-    Dialogs::about(&window, QStringLiteral(CSM_VERSION_STRING));
-    QCOMPARE(changelogButtons, 1);
+    // 「新建」开的是新标签页，重新取当前文档的 scene
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    auto* resistor = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
+    auto* capacitor = scene->placeComponent(ComponentType::Capacitor, QPointF(300, 300));
+    capacitor->setRotationAngle(90);
+    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+    source->setRotationAngle(90);
+    scene->placeComponent(ComponentType::Ground, QPointF(200, 400));
+
+    Component sourceComponent = source->component();
+    sourceComponent.function = SourceFunction::Pulse;
+    sourceComponent.pulseV1 = 0.0;
+    sourceComponent.pulseV2 = 5.0;
+    sourceComponent.pulseRise = 1e-6;
+    sourceComponent.pulseFall = 1e-6;
+    sourceComponent.pulseWidth = 4e-3;
+    sourceComponent.pulsePeriod = 10e-3;
+    source->setComponent(sourceComponent);
+
+    scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)});
+    scene->addWire({QPointF(230, 200), QPointF(300, 200), QPointF(300, 270)});
+    scene->addWire({QPointF(300, 330), QPointF(300, 400), QPointF(100, 400),
+                    QPointF(100, 330)});
+
+    const Circuit circuit = scene->toCircuit();
+    QCOMPARE(circuit.components.size(), 4);
+
+    QSet<int> ids;
+    for (const Component& comp : circuit.components) {
+        QVERIFY(comp.id > 0);
+        ids.insert(comp.id);
+    }
+    QCOMPARE(ids.size(), circuit.components.size());
+
+    const Netlist net = circuit.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+    QCOMPARE(net.nodeCount, 2);
+    QCOMPARE(net.nodeOf(resistor->component().id, 0), 1);
+    QCOMPARE(net.nodeOf(resistor->component().id, 1), 2);
+    QCOMPARE(net.nodeOf(capacitor->component().id, 1), 0);
+
+    window.runSimulation();
+    openStaticWave(window);
+    auto* wave = waitWaveWindow(window);
+
+    // 没有测试点时波形为空
+    auto* list = wave->findChild<QListWidget*>();
+    QVERIFY(list);
+    QCOMPARE(list->count(), 0);
 }
 
 void UiWorkflowTest::multipleDocumentsInTabs()
@@ -1113,73 +1069,116 @@ void UiWorkflowTest::multipleDocumentsInTabs()
     QCOMPARE(secondScene->componentItems().size(), 2);
 }
 
-void UiWorkflowTest::buildAndSimulate()
+void UiWorkflowTest::changelogIsBuiltInAndReachable()
 {
+    // 每个版本的更新日志编进程序里：「帮助 → 更新日志」能直接看，不依赖网络
+    QFile file(QStringLiteral(":/docs/CHANGELOG.md"));
+    QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text),
+             "更新日志应当被编进资源（:/docs/CHANGELOG.md）");
+    const QString markdown = QString::fromUtf8(file.readAll());
+    file.close();
+    QVERIFY(!markdown.trimmed().isEmpty());
+
+    // 里面必须有当前版本这一节
+    const QString heading = QStringLiteral("## [%1]").arg(QStringLiteral(CSM_VERSION_STRING));
+    QVERIFY2(markdown.contains(heading),
+             qPrintable(QStringLiteral("更新日志里找不到 %1 这一节").arg(heading)));
+
+    // 入口只在「关于」窗口里，帮助菜单里不再单列一项
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
 
-    QAction* newAction = nullptr;
     for (QAction* action : window.findChildren<QAction*>()) {
-        if (action->text().startsWith(QStringLiteral("新建")))
-            newAction = action;
+        QVERIFY2(action->text() != QStringLiteral("更新日志"),
+                 "帮助菜单里不该再有「更新日志」（入口在「关于」窗口里）");
     }
-    QVERIFY(newAction);
-    newAction->trigger();
+
+    // 「关于」窗口里的那颗按钮
+    int changelogButtons = 0;
+    QTimer::singleShot(150, [&changelogButtons] {
+        for (QWidget* widget : QApplication::topLevelWidgets()) {
+            auto* dialog = qobject_cast<QDialog*>(widget);
+            if (!dialog || !dialog->isVisible())
+                continue;
+            for (QPushButton* button : dialog->findChildren<QPushButton*>()) {
+                if (button->text() == QStringLiteral("更新日志"))
+                    ++changelogButtons;
+            }
+            dialog->accept(); // 结束 exec()
+        }
+    });
+    Dialogs::about(&window, QStringLiteral(CSM_VERSION_STRING));
+    QCOMPARE(changelogButtons, 1);
+}
+
+void UiWorkflowTest::secondLaunchOpensInExistingWindow()
+{
+    // 单实例：第二个进程把文件转发给已经在跑的那个，自己退出；
+    // 运行中的窗口收到后在**新标签页**里打开。
+    const QString key = QStringLiteral("csm-test-%1").arg(QCoreApplication::applicationPid());
+
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    SingleInstance primary(key);
+    QVERIFY2(primary.promote({}), "第一个实例应当拿到锁");
+    if (!primary.listening()) {
+        // 受限环境（某些 CI 沙箱、只读的临时目录）里建不了本地套接字。
+        // promote() 那时会退化成「不启用单实例」，这里跳过而不是误报失败。
+        QSKIP("本机无法创建本地套接字，单实例不可用");
+    }
+
+    // 运行中的窗口接到请求就开标签（和 main.cpp 里的接线一致）
+    int received = 0;
+    connect(&primary, &SingleInstance::filesReceived, &window,
+            [&window, &received](const QStringList& files) {
+                ++received;
+                for (const QString& file : files)
+                    window.openPath(file);
+            });
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("forwarded.csm"));
+    Circuit circuit;
+    Component resistor;
+    resistor.id = 1;
+    resistor.type = ComponentType::Resistor;
+    resistor.pos = QPointF(300, 300);
+    resistor.refdes = QStringLiteral("R1");
+    resistor.value = 1000.0;
+    circuit.components.append(resistor);
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+        file.write(QJsonDocument(circuit.toJson()).toJson());
+    }
+
+    QTabWidget* tabs = nullptr;
+    for (QTabWidget* candidate : window.findChildren<QTabWidget*>()) {
+        if (candidate->count() > 0 && candidate->tabText(0) != QStringLiteral("静态波形"))
+            tabs = candidate;
+    }
+    QVERIFY(tabs);
+    // 先在当前标签放个元件：空标签会被「打开文件」直接复用（不新开页），
+    // 这里要验的是「已经画了东西时另开一个标签」
+    currentScene(window)->placeComponent(ComponentType::Capacitor, QPointF(400, 300));
     settle();
+    const int before = tabs->count();
 
-    // 「新建」开的是新标签页，重新取当前文档的 scene
-    auto* scene = currentScene(window);
-    QVERIFY(scene);
+    // 第二个实例：同一个 key，应当转发而不是抢锁
+    SingleInstance secondary(key);
+    QVERIFY2(!secondary.promote({path}), "已有实例时不该再抢到锁，应当转发后退出");
 
-    auto* resistor = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
-    auto* capacitor = scene->placeComponent(ComponentType::Capacitor, QPointF(300, 300));
-    capacitor->setRotationAngle(90);
-    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
-    source->setRotationAngle(90);
-    scene->placeComponent(ComponentType::Ground, QPointF(200, 400));
-
-    Component sourceComponent = source->component();
-    sourceComponent.function = SourceFunction::Pulse;
-    sourceComponent.pulseV1 = 0.0;
-    sourceComponent.pulseV2 = 5.0;
-    sourceComponent.pulseRise = 1e-6;
-    sourceComponent.pulseFall = 1e-6;
-    sourceComponent.pulseWidth = 4e-3;
-    sourceComponent.pulsePeriod = 10e-3;
-    source->setComponent(sourceComponent);
-
-    scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)});
-    scene->addWire({QPointF(230, 200), QPointF(300, 200), QPointF(300, 270)});
-    scene->addWire({QPointF(300, 330), QPointF(300, 400), QPointF(100, 400),
-                    QPointF(100, 330)});
-
-    const Circuit circuit = scene->toCircuit();
-    QCOMPARE(circuit.components.size(), 4);
-
-    QSet<int> ids;
-    for (const Component& comp : circuit.components) {
-        QVERIFY(comp.id > 0);
-        ids.insert(comp.id);
-    }
-    QCOMPARE(ids.size(), circuit.components.size());
-
-    const Netlist net = circuit.buildNetlist();
-    QVERIFY2(net.valid, qPrintable(net.error));
-    QCOMPARE(net.nodeCount, 2);
-    QCOMPARE(net.nodeOf(resistor->component().id, 0), 1);
-    QCOMPARE(net.nodeOf(resistor->component().id, 1), 2);
-    QCOMPARE(net.nodeOf(capacitor->component().id, 1), 0);
-
-    window.runSimulation();
-    openStaticWave(window);
-    auto* wave = waitWaveWindow(window);
-
-    // 没有测试点时波形为空
-    auto* list = wave->findChild<QListWidget*>();
-    QVERIFY(list);
-    QCOMPARE(list->count(), 0);
+    // 转发是异步的：跑几轮事件循环等它到达
+    QTRY_VERIFY_WITH_TIMEOUT(received == 1, 3000);
+    settle();
+    QCOMPARE(tabs->count(), before + 1);
+    QCOMPARE(currentScene(window)->componentItems().size(), 1);
 }
 
 void UiWorkflowTest::ledLightsUpAfterSimulation()
@@ -1416,6 +1415,7 @@ void UiWorkflowTest::captureMainWindow()
 }
 
 // 测试入口放在按文件名排序的最后一个文件里（原来那个只做入口的
+
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);

@@ -100,83 +100,6 @@ private slots:
     void pageSetupRoundTripsThroughJson();
 };
 
-
-void CoreModelTest::pageSetupSizesAndOrientation()
-{
-    // 纸张尺寸按 ISO 216：竖版 A4 是 210 × 297，横向就反过来
-    PageSetup page;
-    page.size = PaperSize::A4;
-    page.landscape = false;
-    QCOMPARE(page.sizeMm(), QSizeF(210.0, 297.0));
-    page.landscape = true;
-    QCOMPARE(page.sizeMm(), QSizeF(297.0, 210.0));
-
-    // A5 也在可选范围内（打印对话框要用）
-    PageSetup a5;
-    a5.size = PaperSize::A5;
-    a5.landscape = true;
-    QCOMPARE(a5.sizeMm(), QSizeF(210.0, 148.0));
-    a5.landscape = false;
-    QCOMPARE(a5.sizeMm(), QSizeF(148.0, 210.0));
-
-    // 打印用的竖版基础尺寸：横向纸张也要给出 210×297，交给驱动去转
-    QCOMPARE(page.portraitSizeMm(), QSizeF(210.0, 297.0));
-
-    // 画布坐标：1 mm = 96/25.4 个单位
-    const QRectF rect = page.sceneRect();
-    QVERIFY2(std::abs(rect.width() - 297.0 * 96.0 / 25.4) < 0.01,
-             qPrintable(QStringLiteral("宽 %1").arg(rect.width())));
-    QVERIFY2(std::abs(rect.height() - 210.0 * 96.0 / 25.4) < 0.01, "高对不上");
-    // 左上角钉在原点
-    QCOMPARE(rect.topLeft(), QPointF(0.0, 0.0));
-
-    // 自定义尺寸：横向时宽取大的那个，别让「选自定义 + 点横向」毫无反应
-    page.size = PaperSize::Custom;
-    page.customWidthMm = 400.0;
-    page.customHeightMm = 300.0;
-    page.landscape = true;
-    QCOMPARE(page.sizeMm(), QSizeF(400.0, 300.0));
-    page.landscape = false;
-    QCOMPARE(page.sizeMm(), QSizeF(300.0, 400.0));
-}
-
-void CoreModelTest::pageSetupDefaultIsA4Landscape()
-{
-    // 默认图纸就是 A4 横向，而且默认值不写进文件
-    const PageSetup fallback = PageSetup::fromJson(QJsonObject());
-    QCOMPARE(fallback.size, PaperSize::A4);
-    QCOMPARE(fallback.landscape, true);
-    QVERIFY(fallback.isDefault());
-
-    PageSetup portrait = fallback;
-    portrait.landscape = false;
-    QVERIFY(!portrait.isDefault());
-
-    PageSetup a3 = fallback;
-    a3.size = PaperSize::A3;
-    QVERIFY(!a3.isDefault());
-}
-
-void CoreModelTest::pageSetupRoundTripsThroughJson()
-{
-    PageSetup page;
-    page.size = PaperSize::Custom;
-    page.landscape = false;
-    page.customWidthMm = 320.0;
-    page.customHeightMm = 240.0;
-
-    const PageSetup back = PageSetup::fromJson(page.toJson());
-    QCOMPARE(back.size, PaperSize::Custom);
-    QCOMPARE(back.landscape, false);
-    QCOMPARE(back.customWidthMm, 320.0);
-    QCOMPARE(back.customHeightMm, 240.0);
-
-    // 缺键的老文件：默认 A4 横向
-    const PageSetup fallback = PageSetup::fromJson(QJsonObject());
-    QCOMPARE(fallback.size, PaperSize::A4);
-    QCOMPARE(fallback.landscape, true);
-}
-
 void CoreModelTest::netLabelsWithSameNameConnectNets()
 {
     // 两个互不相连的子电路，靠同名网络标签并成一个网络
@@ -262,7 +185,6 @@ void CoreModelTest::netLabelsWithSameNameConnectNets()
     QCOMPARE(back.components.at(4).netLabel, QStringLiteral("VCC"));
     QCOMPARE(back.components.at(4).type, ComponentType::NetLabel);
 }
-
 
 void CoreModelTest::loaderRepairsBadFiles()
 {
@@ -350,6 +272,43 @@ void CoreModelTest::loaderRepairsBadFiles()
         QVERIFY(int(c.components.at(0).groundKind) <= int(GroundKind::Earth));
         QVERIFY(int(c.components.at(1).multimeterMode) >= 0);
         QVERIFY(int(c.components.at(1).multimeterMode) <= int(MultimeterMode::AcCurrent));
+    }
+}
+
+void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
+{
+    // 存盘用的标签与读盘认的标签必须成对出现。
+    // 之前加「差分电压测试点」时只写了存盘的 DPROBE，读盘那边漏了 ——
+    // 存出来能看见，再打开却报「认不出的型号」并把它跳过。
+    static const ComponentType kTypes[] = {
+        ComponentType::Resistor,      ComponentType::Capacitor,     ComponentType::Inductor,
+        ComponentType::Diode,         ComponentType::Zener,         ComponentType::Led,
+        ComponentType::Npn,           ComponentType::Pnp,           ComponentType::Nmos,
+        ComponentType::Pmos,          ComponentType::Igbt,          ComponentType::Optocoupler,
+        ComponentType::Tl431,         ComponentType::Transformer,   ComponentType::Ob2362,
+        ComponentType::OpAmp,         ComponentType::Switch,        ComponentType::PushButton,
+        ComponentType::VoltageSource, ComponentType::CurrentSource, ComponentType::Probe,
+        ComponentType::DiffProbe,     ComponentType::MeasureProbe,  ComponentType::CurrentProbe,
+        ComponentType::Multimeter,    ComponentType::NetLabel,      ComponentType::LogicGate,
+        ComponentType::Ground,        ComponentType::SignalGenerator, ComponentType::Vcvs,
+        ComponentType::Vccs,          ComponentType::Ccvs,          ComponentType::Cccs,
+        ComponentType::Potentiometer,
+    };
+
+    for (ComponentType type : kTypes) {
+        Circuit c;
+        Component comp = makeComp(type, QPointF(100, 100), 1.0);
+        addComponent(c, comp);
+
+        QString error;
+        QStringList warnings;
+        const Circuit back = Circuit::fromJson(c.toJson(), &error, &warnings);
+        QVERIFY2(error.isEmpty(), qPrintable(typeName(type) + QStringLiteral("：") + error));
+        QVERIFY2(warnings.isEmpty(),
+                 qPrintable(typeName(type) + QStringLiteral("：") + warnings.join(QStringLiteral(" / "))));
+        QCOMPARE(back.components.size(), 1);
+        QVERIFY2(back.components.first().type == type,
+                 qPrintable(QStringLiteral("%1 存盘后变成了别的型号").arg(typeName(type))));
     }
 }
 
@@ -516,6 +475,107 @@ void CoreModelTest::jsonRoundTrip()
     QCOMPARE(net.nodeCount, 2);
 }
 
+void CoreModelTest::shortcutOverridesRoundTrip()
+{
+    // QSettings 需要组织名 / 程序名才落到文件上，而 QTEST_GUILESS_MAIN 不设这两个；
+    // 这里临时指到系统临时目录下的 ini，既不污染真实配置，也能验证读写
+    QCoreApplication::setOrganizationName(QStringLiteral("CircuitMasterTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("CircuitMasterTest"));
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::tempPath());
+
+    // 没有记录时用默认值；存过之后用存的值；与默认相同则不落记录
+    Shortcuts::clearAll();
+    QCOMPARE(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")),
+             QStringLiteral("Ctrl+T"));
+
+    Shortcuts::save(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+Shift+T"),
+                    QStringLiteral("Ctrl+T"));
+    QCOMPARE(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")),
+             QStringLiteral("Ctrl+Shift+T"));
+
+    // 空串表示「不绑定」，要能存住（不能被当成"没有记录"）
+    Shortcuts::save(QStringLiteral("test.cmd"), QString(), QStringLiteral("Ctrl+T"));
+    QVERIFY(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")).isEmpty());
+
+    // 改回与默认一致时把记录删掉
+    Shortcuts::save(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T"), QStringLiteral("Ctrl+T"));
+    QCOMPARE(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")),
+             QStringLiteral("Ctrl+T"));
+
+    Shortcuts::clearAll();
+    QFile::remove(QSettings().fileName());
+}
+
+void CoreModelTest::autosaveWritesAndClearsRecovery()
+{
+    // QSettings 要落到能写的地方：单独跑这个用例时没有别的用例替它设过路径
+    QCoreApplication::setOrganizationName(QStringLiteral("CircuitMasterTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("CircuitMasterTest"));
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::tempPath());
+    QFile::remove(QSettings().fileName());   // 上一轮跑剩的配置会污染「默认值」断言
+
+    // 恢复文件放在应用数据目录下；测试时改到临时目录，别碰用户真实数据
+    const QString dataHome = QDir::tempPath() + QStringLiteral("/csm-autosave-test");
+    QDir(dataHome).removeRecursively();
+    qputenv("XDG_DATA_HOME", dataHome.toUtf8());
+    Autosave::clearAll();
+
+    QCOMPARE(Autosave::enabled(), true);          // 默认开
+    QCOMPARE(Autosave::intervalMinutes(), 10);    // 默认 10 分钟
+
+    Autosave::setIntervalMinutes(0);              // 小于下限被夹到 1
+    QCOMPARE(Autosave::intervalMinutes(), 1);
+    Autosave::setIntervalMinutes(999);            // 大于上限被夹到 120
+    QCOMPARE(Autosave::intervalMinutes(), 120);
+    Autosave::setIntervalMinutes(10);
+
+    Autosave::Record record;
+    record.id = QStringLiteral("doc-1");
+    record.originalPath = QStringLiteral("/tmp/foo.csm");
+    record.savedAt = QDateTime::currentDateTime();
+    record.circuit = QJsonObject{{QStringLiteral("components"), QJsonArray{1, 2}}};
+    QVERIFY(Autosave::write(record));
+
+    const QVector<Autosave::Record> pending = Autosave::pending();
+    QCOMPARE(pending.size(), 1);
+    QCOMPARE(pending.first().id, QStringLiteral("doc-1"));
+    QCOMPARE(pending.first().originalPath, QStringLiteral("/tmp/foo.csm"));
+    QCOMPARE(pending.first().circuit.value(QStringLiteral("components")).toArray().size(), 2);
+
+    Autosave::Record back;
+    QVERIFY(Autosave::read(QStringLiteral("doc-1"), &back));
+    QCOMPARE(back.id, QStringLiteral("doc-1"));
+
+    Autosave::remove(QStringLiteral("doc-1"));
+    QVERIFY(Autosave::pending().isEmpty());
+
+    // 关掉开关要存得住
+    Autosave::write(record);
+    QCOMPARE(Autosave::pending().size(), 1);
+    Autosave::clearAll();
+    QVERIFY(Autosave::pending().isEmpty());
+
+    Autosave::setEnabled(false);
+    QCOMPARE(Autosave::enabled(), false);
+    Autosave::setEnabled(true);
+
+    // 「崩溃恢复」是另一个独立开关，默认开；它有自己的间隔（默认 2 分钟）
+    QCOMPARE(Autosave::recoveryEnabled(), true);
+    QCOMPARE(Autosave::recoveryIntervalMinutes(), 2);
+    Autosave::setRecoveryIntervalMinutes(0);       // 夹到下限 1
+    QCOMPARE(Autosave::recoveryIntervalMinutes(), 1);
+    Autosave::setRecoveryIntervalMinutes(999);     // 夹到上限
+    QCOMPARE(Autosave::recoveryIntervalMinutes(), 60);
+    Autosave::setRecoveryIntervalMinutes(2);
+    Autosave::setRecoveryEnabled(false);
+    QCOMPARE(Autosave::recoveryEnabled(), false);
+    Autosave::setRecoveryEnabled(true);
+    QCOMPARE(Autosave::recoveryEnabled(), true);
+    QDir(dataHome).removeRecursively();
+    QFile::remove(QSettings().fileName());
+}
 
 void CoreModelTest::autosaveReportsWriteFailures()
 {
@@ -638,145 +698,80 @@ void CoreModelTest::tl431ExampleLoads()
 
 QTEST_GUILESS_MAIN(CoreModelTest)
 
-
-void CoreModelTest::shortcutOverridesRoundTrip()
+void CoreModelTest::pageSetupSizesAndOrientation()
 {
-    // QSettings 需要组织名 / 程序名才落到文件上，而 QTEST_GUILESS_MAIN 不设这两个；
-    // 这里临时指到系统临时目录下的 ini，既不污染真实配置，也能验证读写
-    QCoreApplication::setOrganizationName(QStringLiteral("CircuitMasterTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("CircuitMasterTest"));
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::tempPath());
+    // 纸张尺寸按 ISO 216：竖版 A4 是 210 × 297，横向就反过来
+    PageSetup page;
+    page.size = PaperSize::A4;
+    page.landscape = false;
+    QCOMPARE(page.sizeMm(), QSizeF(210.0, 297.0));
+    page.landscape = true;
+    QCOMPARE(page.sizeMm(), QSizeF(297.0, 210.0));
 
-    // 没有记录时用默认值；存过之后用存的值；与默认相同则不落记录
-    Shortcuts::clearAll();
-    QCOMPARE(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")),
-             QStringLiteral("Ctrl+T"));
+    // A5 也在可选范围内（打印对话框要用）
+    PageSetup a5;
+    a5.size = PaperSize::A5;
+    a5.landscape = true;
+    QCOMPARE(a5.sizeMm(), QSizeF(210.0, 148.0));
+    a5.landscape = false;
+    QCOMPARE(a5.sizeMm(), QSizeF(148.0, 210.0));
 
-    Shortcuts::save(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+Shift+T"),
-                    QStringLiteral("Ctrl+T"));
-    QCOMPARE(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")),
-             QStringLiteral("Ctrl+Shift+T"));
+    // 打印用的竖版基础尺寸：横向纸张也要给出 210×297，交给驱动去转
+    QCOMPARE(page.portraitSizeMm(), QSizeF(210.0, 297.0));
 
-    // 空串表示「不绑定」，要能存住（不能被当成"没有记录"）
-    Shortcuts::save(QStringLiteral("test.cmd"), QString(), QStringLiteral("Ctrl+T"));
-    QVERIFY(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")).isEmpty());
+    // 画布坐标：1 mm = 96/25.4 个单位
+    const QRectF rect = page.sceneRect();
+    QVERIFY2(std::abs(rect.width() - 297.0 * 96.0 / 25.4) < 0.01,
+             qPrintable(QStringLiteral("宽 %1").arg(rect.width())));
+    QVERIFY2(std::abs(rect.height() - 210.0 * 96.0 / 25.4) < 0.01, "高对不上");
+    // 左上角钉在原点
+    QCOMPARE(rect.topLeft(), QPointF(0.0, 0.0));
 
-    // 改回与默认一致时把记录删掉
-    Shortcuts::save(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T"), QStringLiteral("Ctrl+T"));
-    QCOMPARE(Shortcuts::load(QStringLiteral("test.cmd"), QStringLiteral("Ctrl+T")),
-             QStringLiteral("Ctrl+T"));
-
-    Shortcuts::clearAll();
-    QFile::remove(QSettings().fileName());
+    // 自定义尺寸：横向时宽取大的那个，别让「选自定义 + 点横向」毫无反应
+    page.size = PaperSize::Custom;
+    page.customWidthMm = 400.0;
+    page.customHeightMm = 300.0;
+    page.landscape = true;
+    QCOMPARE(page.sizeMm(), QSizeF(400.0, 300.0));
+    page.landscape = false;
+    QCOMPARE(page.sizeMm(), QSizeF(300.0, 400.0));
 }
 
-
-void CoreModelTest::autosaveWritesAndClearsRecovery()
+void CoreModelTest::pageSetupDefaultIsA4Landscape()
 {
-    // QSettings 要落到能写的地方：单独跑这个用例时没有别的用例替它设过路径
-    QCoreApplication::setOrganizationName(QStringLiteral("CircuitMasterTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("CircuitMasterTest"));
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::tempPath());
-    QFile::remove(QSettings().fileName());   // 上一轮跑剩的配置会污染「默认值」断言
+    // 默认图纸就是 A4 横向，而且默认值不写进文件
+    const PageSetup fallback = PageSetup::fromJson(QJsonObject());
+    QCOMPARE(fallback.size, PaperSize::A4);
+    QCOMPARE(fallback.landscape, true);
+    QVERIFY(fallback.isDefault());
 
-    // 恢复文件放在应用数据目录下；测试时改到临时目录，别碰用户真实数据
-    const QString dataHome = QDir::tempPath() + QStringLiteral("/csm-autosave-test");
-    QDir(dataHome).removeRecursively();
-    qputenv("XDG_DATA_HOME", dataHome.toUtf8());
-    Autosave::clearAll();
+    PageSetup portrait = fallback;
+    portrait.landscape = false;
+    QVERIFY(!portrait.isDefault());
 
-    QCOMPARE(Autosave::enabled(), true);          // 默认开
-    QCOMPARE(Autosave::intervalMinutes(), 10);    // 默认 10 分钟
-
-    Autosave::setIntervalMinutes(0);              // 小于下限被夹到 1
-    QCOMPARE(Autosave::intervalMinutes(), 1);
-    Autosave::setIntervalMinutes(999);            // 大于上限被夹到 120
-    QCOMPARE(Autosave::intervalMinutes(), 120);
-    Autosave::setIntervalMinutes(10);
-
-    Autosave::Record record;
-    record.id = QStringLiteral("doc-1");
-    record.originalPath = QStringLiteral("/tmp/foo.csm");
-    record.savedAt = QDateTime::currentDateTime();
-    record.circuit = QJsonObject{{QStringLiteral("components"), QJsonArray{1, 2}}};
-    QVERIFY(Autosave::write(record));
-
-    const QVector<Autosave::Record> pending = Autosave::pending();
-    QCOMPARE(pending.size(), 1);
-    QCOMPARE(pending.first().id, QStringLiteral("doc-1"));
-    QCOMPARE(pending.first().originalPath, QStringLiteral("/tmp/foo.csm"));
-    QCOMPARE(pending.first().circuit.value(QStringLiteral("components")).toArray().size(), 2);
-
-    Autosave::Record back;
-    QVERIFY(Autosave::read(QStringLiteral("doc-1"), &back));
-    QCOMPARE(back.id, QStringLiteral("doc-1"));
-
-    Autosave::remove(QStringLiteral("doc-1"));
-    QVERIFY(Autosave::pending().isEmpty());
-
-    // 关掉开关要存得住
-    Autosave::write(record);
-    QCOMPARE(Autosave::pending().size(), 1);
-    Autosave::clearAll();
-    QVERIFY(Autosave::pending().isEmpty());
-
-    Autosave::setEnabled(false);
-    QCOMPARE(Autosave::enabled(), false);
-    Autosave::setEnabled(true);
-
-    // 「崩溃恢复」是另一个独立开关，默认开；它有自己的间隔（默认 2 分钟）
-    QCOMPARE(Autosave::recoveryEnabled(), true);
-    QCOMPARE(Autosave::recoveryIntervalMinutes(), 2);
-    Autosave::setRecoveryIntervalMinutes(0);       // 夹到下限 1
-    QCOMPARE(Autosave::recoveryIntervalMinutes(), 1);
-    Autosave::setRecoveryIntervalMinutes(999);     // 夹到上限
-    QCOMPARE(Autosave::recoveryIntervalMinutes(), 60);
-    Autosave::setRecoveryIntervalMinutes(2);
-    Autosave::setRecoveryEnabled(false);
-    QCOMPARE(Autosave::recoveryEnabled(), false);
-    Autosave::setRecoveryEnabled(true);
-    QCOMPARE(Autosave::recoveryEnabled(), true);
-    QDir(dataHome).removeRecursively();
-    QFile::remove(QSettings().fileName());
+    PageSetup a3 = fallback;
+    a3.size = PaperSize::A3;
+    QVERIFY(!a3.isDefault());
 }
 
-void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
+void CoreModelTest::pageSetupRoundTripsThroughJson()
 {
-    // 存盘用的标签与读盘认的标签必须成对出现。
-    // 之前加「差分电压测试点」时只写了存盘的 DPROBE，读盘那边漏了 ——
-    // 存出来能看见，再打开却报「认不出的型号」并把它跳过。
-    static const ComponentType kTypes[] = {
-        ComponentType::Resistor,      ComponentType::Capacitor,     ComponentType::Inductor,
-        ComponentType::Diode,         ComponentType::Zener,         ComponentType::Led,
-        ComponentType::Npn,           ComponentType::Pnp,           ComponentType::Nmos,
-        ComponentType::Pmos,          ComponentType::Igbt,          ComponentType::Optocoupler,
-        ComponentType::Tl431,         ComponentType::Transformer,   ComponentType::Ob2362,
-        ComponentType::OpAmp,         ComponentType::Switch,        ComponentType::PushButton,
-        ComponentType::VoltageSource, ComponentType::CurrentSource, ComponentType::Probe,
-        ComponentType::DiffProbe,     ComponentType::MeasureProbe,  ComponentType::CurrentProbe,
-        ComponentType::Multimeter,    ComponentType::NetLabel,      ComponentType::LogicGate,
-        ComponentType::Ground,        ComponentType::SignalGenerator, ComponentType::Vcvs,
-        ComponentType::Vccs,          ComponentType::Ccvs,          ComponentType::Cccs,
-        ComponentType::Potentiometer,
-    };
+    PageSetup page;
+    page.size = PaperSize::Custom;
+    page.landscape = false;
+    page.customWidthMm = 320.0;
+    page.customHeightMm = 240.0;
 
-    for (ComponentType type : kTypes) {
-        Circuit c;
-        Component comp = makeComp(type, QPointF(100, 100), 1.0);
-        addComponent(c, comp);
+    const PageSetup back = PageSetup::fromJson(page.toJson());
+    QCOMPARE(back.size, PaperSize::Custom);
+    QCOMPARE(back.landscape, false);
+    QCOMPARE(back.customWidthMm, 320.0);
+    QCOMPARE(back.customHeightMm, 240.0);
 
-        QString error;
-        QStringList warnings;
-        const Circuit back = Circuit::fromJson(c.toJson(), &error, &warnings);
-        QVERIFY2(error.isEmpty(), qPrintable(typeName(type) + QStringLiteral("：") + error));
-        QVERIFY2(warnings.isEmpty(),
-                 qPrintable(typeName(type) + QStringLiteral("：") + warnings.join(QStringLiteral(" / "))));
-        QCOMPARE(back.components.size(), 1);
-        QVERIFY2(back.components.first().type == type,
-                 qPrintable(QStringLiteral("%1 存盘后变成了别的型号").arg(typeName(type))));
-    }
+    // 缺键的老文件：默认 A4 横向
+    const PageSetup fallback = PageSetup::fromJson(QJsonObject());
+    QCOMPARE(fallback.size, PaperSize::A4);
+    QCOMPARE(fallback.landscape, true);
 }
 
 #include "test_core_model.moc"

@@ -141,6 +141,156 @@ void UiAnnotationTest::initTestCase()
     csm::installQtTranslations(qApp);
 }
 
+void UiAnnotationTest::selectedTextBoxUsesSelectionColour()
+{
+    // 选中后文本框要和矩形 / 圆一样变成选中色；就地编辑时也一样是选中色，
+    // 但不能糊成一整块实心色 —— 那样一个字都看不见
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    auto* text = scene->addText(QPointF(100, 100), QStringLiteral("文字"));
+    QVERIFY(text);
+    text->endEditing();
+    settle();
+
+    const QColor target = Theme::selected();
+    const auto render = [&] {
+        settle();
+        QImage image(240, 140, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QRectF box = text->sceneBoundingRect().adjusted(-10, -10, 10, 10);
+        scene->render(&painter, QRectF(0, 0, image.width(), image.height()), box);
+        painter.end();
+        return image;
+    };
+    const auto countNear = [&](const QImage& image, const QColor& want) {
+        int n = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor c = image.pixelColor(x, y);
+                if (std::abs(c.red() - want.red()) < 40
+                    && std::abs(c.green() - want.green()) < 40
+                    && std::abs(c.blue() - want.blue()) < 40) {
+                    ++n;
+                }
+            }
+        }
+        return n;
+    };
+
+    // 未选中：不是选中色
+    text->setSelected(false);
+    const int plain = countNear(render(), target);
+
+    // 选中：明显是选中色
+    text->setSelected(true);
+    const int highlighted = countNear(render(), target);
+    QVERIFY2(highlighted > plain + 20,
+             qPrintable(QStringLiteral("选中前 %1 个选中色像素，选中后 %2 个")
+                            .arg(plain).arg(highlighted)));
+
+    // 就地编辑：仍然是选中色（不能退回原来的颜色），而且是橙底白字
+    text->beginEditing();
+    const QImage editingImage = render();
+    text->endEditing();
+    const int editing = countNear(editingImage, target);
+    QVERIFY2(editing > plain + 20,
+             qPrintable(QStringLiteral("编辑时只有 %1 个选中色像素（未选中 %2 个）")
+                            .arg(editing).arg(plain)));
+
+    // 选中（不编辑）时也要有虚线框：颜色跟选中色走，和编辑时一致
+    {
+        const QImage framed = render();
+        // 框画在文字外框上，四条边各取中点，附近应当有选中色的像素
+        const QRectF box = text->sceneBoundingRect();
+        Q_UNUSED(box);
+        int edge = 0;
+        for (int x = 0; x < framed.width(); ++x) {
+            const QColor c = framed.pixelColor(x, framed.height() / 2);
+            if (std::abs(c.red() - target.red()) < 60
+                && std::abs(c.green() - target.green()) < 60
+                && std::abs(c.blue() - target.blue()) < 60) {
+                ++edge;
+            }
+        }
+        QVERIFY2(edge > 0, "选中（不编辑）时没有画出边框");
+    }
+
+    // 橙色底上要透出白字 —— 整块实心的话一个字也看不见
+    int left = editingImage.width(), right = -1, top = editingImage.height(), bottom = -1;
+    for (int y = 0; y < editingImage.height(); ++y) {
+        for (int x = 0; x < editingImage.width(); ++x) {
+            const QColor c = editingImage.pixelColor(x, y);
+            const bool orange = std::abs(c.red() - target.red()) < 40
+                && std::abs(c.green() - target.green()) < 40
+                && std::abs(c.blue() - target.blue()) < 40;
+            if (!orange)
+                continue;
+            left = std::min(left, x);
+            right = std::max(right, x);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y);
+        }
+    }
+    QVERIFY(right > left && bottom > top);
+    int whiteInside = 0;
+    for (int y = top; y <= bottom; ++y) {
+        for (int x = left; x <= right; ++x) {
+            const QColor c = editingImage.pixelColor(x, y);
+            if (c.red() > 240 && c.green() > 240 && c.blue() > 240)
+                ++whiteInside;
+        }
+    }
+    QVERIFY2(whiteInside > 20,
+             qPrintable(QStringLiteral("橙底上只有 %1 个白字像素，字被盖住了").arg(whiteInside)));
+}
+
+void UiAnnotationTest::drawingToolKeepsCrosshairOverShapes()
+{
+    // 用矩形工具在一个已有矩形上再画一个时，鼠标不能变回箭头 ——
+    // 那样看着像工具被取消了
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(260, 200));
+    settle();
+
+    // 选中工具：悬停在已有图形上，光标是箭头（可以拖）
+    view->setTool(SchematicView::Tool::Select);
+    settle();
+    const QPoint onShape = view->mapFromScene(QPointF(180, 150));
+    QTest::mouseMove(view->viewport(), onShape);
+    settle();
+    QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
+
+    // 换成矩形工具：同一个位置，光标必须是十字
+    view->setTool(SchematicView::Tool::Rect);
+    settle();
+    QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+    // 鼠标划过已有图形之后仍然是十字
+    QTest::mouseMove(view->viewport(), onShape);
+    QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(200, 160)));
+    settle();
+    QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+    view->setTool(SchematicView::Tool::Select);
+    settle();
+}
+
 void UiAnnotationTest::textBoxPlacesEditsAndPersists()
 {
     // 文本框不是元件：插进去、能改字、能存盘读回，而且不参与网表
@@ -223,7 +373,6 @@ void UiAnnotationTest::textBoxPlacesEditsAndPersists()
     QCOMPARE(scene->textItems().first()->toPlainText(), QStringLiteral("输入级：分压偏置"));
 }
 
-
 void UiAnnotationTest::textBoxEnterConfirmsAltEnterWraps()
 {
     // 编辑状态下：Enter 确认（结束编辑），Alt+Enter 换行，Esc 也收工。
@@ -260,7 +409,6 @@ void UiAnnotationTest::textBoxEnterConfirmsAltEnterWraps()
     settle();
     QVERIFY(!item->editing());
 }
-
 
 void UiAnnotationTest::rectangleAndLineToolsDrawAnnotations()
 {
@@ -353,7 +501,6 @@ void UiAnnotationTest::rectangleAndLineToolsDrawAnnotations()
     QCOMPARE(view->tool(), SchematicView::Tool::Select);
 }
 
-
 void UiAnnotationTest::circleToolDrawsAnEllipse()
 {
     // 圆形：按住拖出来的矩形里内接一个椭圆
@@ -410,7 +557,6 @@ void UiAnnotationTest::circleToolDrawsAnEllipse()
     plain.shapes.clear();
     QCOMPARE(back.buildNetlist().nodeCount, plain.buildNetlist().nodeCount);
 }
-
 
 void UiAnnotationTest::shapeToolRightClickCancelsAndReturnsToSelect()
 {
@@ -503,7 +649,6 @@ void UiAnnotationTest::shapeToolRightClickCancelsAndReturnsToSelect()
     QCOMPARE(scene->shapeItems().size(), 1);
 }
 
-
 void UiAnnotationTest::shiftConstrainsShapes()
 {
     // 按住 Shift：矩形 / 圆变正方形（圆就是正圆），直线只走横或竖
@@ -587,7 +732,6 @@ void UiAnnotationTest::shiftConstrainsShapes()
     QCOMPARE(last().end.x(), last().start.x());
 }
 
-
 void UiAnnotationTest::shapeCanBeResizedByItsCorner()
 {
     // 画好的标注选中后，拖它的角就能改大小；拖本体还是整体移动
@@ -656,7 +800,6 @@ void UiAnnotationTest::shapeCanBeResizedByItsCorner()
     QCOMPARE(size(), QSizeF(400.0, 300.0));      // 尺寸没变
 }
 
-
 void UiAnnotationTest::shapeStyleIsEditableAndPersisted()
 {
     // 图形标注的线宽 / 颜色 / 填充可以在属性面板里改，并且存盘读回不丢
@@ -720,7 +863,6 @@ void UiAnnotationTest::shapeStyleIsEditableAndPersisted()
     QCOMPARE(lineNote.filled, false);
 }
 
-
 void UiAnnotationTest::textStyleIsEditableAndPersisted()
 {
     // 文本框可以设字体 / 字号 / 颜色，并且存盘读回不丢
@@ -778,7 +920,6 @@ void UiAnnotationTest::textStyleIsEditableAndPersisted()
     QCOMPARE(item->font().pointSizeF(), 20.0);
 }
 
-
 void UiAnnotationTest::opensFileWithOnlyAnnotations()
 {
     // 只放了文字 / 图形的图纸是正常文件，不该被当成「没有元件」挡在门外
@@ -829,7 +970,6 @@ void UiAnnotationTest::opensFileWithOnlyAnnotations()
     QCOMPARE(blankScene->shapeItems().size(), 0);
     QVERIFY(blankScene->isEmptyDocument());
 }
-
 
 void UiAnnotationTest::spaceRotatesAnnotationsAndWires()
 {
@@ -965,158 +1105,6 @@ void UiAnnotationTest::spaceRotatesAnnotationsAndWires()
     const Circuit back = Circuit::fromJson(scene->toCircuit().toJson());
     QCOMPARE(back.texts.size(), 1);
     QCOMPARE(back.texts.first().rotation, 180);
-}
-
-
-void UiAnnotationTest::selectedTextBoxUsesSelectionColour()
-{
-    // 选中后文本框要和矩形 / 圆一样变成选中色；就地编辑时也一样是选中色，
-    // 但不能糊成一整块实心色 —— 那样一个字都看不见
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = currentScene(window);
-    QVERIFY(scene);
-
-    auto* text = scene->addText(QPointF(100, 100), QStringLiteral("文字"));
-    QVERIFY(text);
-    text->endEditing();
-    settle();
-
-    const QColor target = Theme::selected();
-    const auto render = [&] {
-        settle();
-        QImage image(240, 140, QImage::Format_ARGB32);
-        image.fill(Qt::white);
-        QPainter painter(&image);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        const QRectF box = text->sceneBoundingRect().adjusted(-10, -10, 10, 10);
-        scene->render(&painter, QRectF(0, 0, image.width(), image.height()), box);
-        painter.end();
-        return image;
-    };
-    const auto countNear = [&](const QImage& image, const QColor& want) {
-        int n = 0;
-        for (int y = 0; y < image.height(); ++y) {
-            for (int x = 0; x < image.width(); ++x) {
-                const QColor c = image.pixelColor(x, y);
-                if (std::abs(c.red() - want.red()) < 40
-                    && std::abs(c.green() - want.green()) < 40
-                    && std::abs(c.blue() - want.blue()) < 40) {
-                    ++n;
-                }
-            }
-        }
-        return n;
-    };
-
-    // 未选中：不是选中色
-    text->setSelected(false);
-    const int plain = countNear(render(), target);
-
-    // 选中：明显是选中色
-    text->setSelected(true);
-    const int highlighted = countNear(render(), target);
-    QVERIFY2(highlighted > plain + 20,
-             qPrintable(QStringLiteral("选中前 %1 个选中色像素，选中后 %2 个")
-                            .arg(plain).arg(highlighted)));
-
-    // 就地编辑：仍然是选中色（不能退回原来的颜色），而且是橙底白字
-    text->beginEditing();
-    const QImage editingImage = render();
-    text->endEditing();
-    const int editing = countNear(editingImage, target);
-    QVERIFY2(editing > plain + 20,
-             qPrintable(QStringLiteral("编辑时只有 %1 个选中色像素（未选中 %2 个）")
-                            .arg(editing).arg(plain)));
-
-    // 选中（不编辑）时也要有虚线框：颜色跟选中色走，和编辑时一致
-    {
-        const QImage framed = render();
-        // 框画在文字外框上，四条边各取中点，附近应当有选中色的像素
-        const QRectF box = text->sceneBoundingRect();
-        Q_UNUSED(box);
-        int edge = 0;
-        for (int x = 0; x < framed.width(); ++x) {
-            const QColor c = framed.pixelColor(x, framed.height() / 2);
-            if (std::abs(c.red() - target.red()) < 60
-                && std::abs(c.green() - target.green()) < 60
-                && std::abs(c.blue() - target.blue()) < 60) {
-                ++edge;
-            }
-        }
-        QVERIFY2(edge > 0, "选中（不编辑）时没有画出边框");
-    }
-
-    // 橙色底上要透出白字 —— 整块实心的话一个字也看不见
-    int left = editingImage.width(), right = -1, top = editingImage.height(), bottom = -1;
-    for (int y = 0; y < editingImage.height(); ++y) {
-        for (int x = 0; x < editingImage.width(); ++x) {
-            const QColor c = editingImage.pixelColor(x, y);
-            const bool orange = std::abs(c.red() - target.red()) < 40
-                && std::abs(c.green() - target.green()) < 40
-                && std::abs(c.blue() - target.blue()) < 40;
-            if (!orange)
-                continue;
-            left = std::min(left, x);
-            right = std::max(right, x);
-            top = std::min(top, y);
-            bottom = std::max(bottom, y);
-        }
-    }
-    QVERIFY(right > left && bottom > top);
-    int whiteInside = 0;
-    for (int y = top; y <= bottom; ++y) {
-        for (int x = left; x <= right; ++x) {
-            const QColor c = editingImage.pixelColor(x, y);
-            if (c.red() > 240 && c.green() > 240 && c.blue() > 240)
-                ++whiteInside;
-        }
-    }
-    QVERIFY2(whiteInside > 20,
-             qPrintable(QStringLiteral("橙底上只有 %1 个白字像素，字被盖住了").arg(whiteInside)));
-}
-
-
-void UiAnnotationTest::drawingToolKeepsCrosshairOverShapes()
-{
-    // 用矩形工具在一个已有矩形上再画一个时，鼠标不能变回箭头 ——
-    // 那样看着像工具被取消了
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = currentScene(window);
-    auto* view = currentView(window);
-    QVERIFY(scene && view);
-
-    scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(260, 200));
-    settle();
-
-    // 选中工具：悬停在已有图形上，光标是箭头（可以拖）
-    view->setTool(SchematicView::Tool::Select);
-    settle();
-    const QPoint onShape = view->mapFromScene(QPointF(180, 150));
-    QTest::mouseMove(view->viewport(), onShape);
-    settle();
-    QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
-
-    // 换成矩形工具：同一个位置，光标必须是十字
-    view->setTool(SchematicView::Tool::Rect);
-    settle();
-    QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
-
-    // 鼠标划过已有图形之后仍然是十字
-    QTest::mouseMove(view->viewport(), onShape);
-    QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(200, 160)));
-    settle();
-    QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
-
-    view->setTool(SchematicView::Tool::Select);
-    settle();
 }
 
 int main(int argc, char* argv[])

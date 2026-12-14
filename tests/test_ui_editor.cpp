@@ -153,163 +153,150 @@ void UiEditorTest::initTestCase()
     csm::installQtTranslations(qApp);
 }
 
-void UiEditorTest::pushButtonActsOnlyWhileHeld()
+void UiEditorTest::componentLabelsCanBeDragged()
 {
-    // 按钮开关是瞬时的：按住才动作，松手立刻回到静止状态。
-    // 电路和开关那条用例一样（5 V → R1 → 按钮 → 地，测点在 R1 与按钮之间）
+    // 标号与数值可以单独拖动，拖完之后元件本身不动、连线也不动
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
 
-    SchematicScene* scene = currentScene(window);
-    SchematicView* view = currentView(window);
-    QVERIFY(scene);
-    QVERIFY(view);
+    auto* scene = window.findChild<SchematicScene*>();
+    auto* view = window.findChild<SchematicView*>();
+    QVERIFY(scene && view);
 
-    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(150, 300));
-    source->setRotationAngle(90);
-    Component src = source->component();
-    src.dcValue = 5.0;
-    source->setComponent(src);
+    auto* item = scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+    QVERIFY(item);
+    settle();
+    const QPointF before = item->pos();
+    QCOMPARE(item->component().refLabelOffset, QPointF());
 
-    scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
-    auto* button = scene->placeComponent(ComponentType::PushButton, QPointF(450, 200));
-    scene->placeComponent(ComponentType::Probe, QPointF(330, 140));
-    scene->placeComponent(ComponentType::Ground, QPointF(150, 500));
-
-    scene->addWire({QPointF(150, 270), QPointF(150, 200), QPointF(270, 200)});
-    scene->addWire({QPointF(330, 200), QPointF(330, 140)});
-    scene->addWire({QPointF(330, 200), QPointF(420, 200)});
-    scene->addWire({QPointF(480, 200), QPointF(560, 200), QPointF(560, 480),
-                    QPointF(150, 480), QPointF(150, 500)});
-    scene->addWire({QPointF(150, 330), QPointF(150, 500)});
+    // 标号只有在元件选中之后才算进命中区（否则周围一大片空白都能点中）
+    item->setSelected(true);
     settle();
 
-    // 常开：放下来就不通
-    QVERIFY(!button->component().closed);
-    QCOMPARE(button->component().displayValue(), QStringLiteral("常开"));
+    // 在标号上按下并拖动
+    const QRectF refRect = item->refLabelRect();
+    QVERIFY(!refRect.isEmpty());
+    const QPointF from = item->mapToScene(refRect.center());
+    const QPointF to = from + QPointF(40.0, -50.0);
 
-    const QPoint clickPos = view->mapFromScene(button->pos());
+    auto* press = new QGraphicsSceneMouseEvent(QEvent::GraphicsSceneMousePress);
+    press->setButton(Qt::LeftButton);
+    press->setButtons(Qt::LeftButton);
+    press->setPos(from);
+    press->setScenePos(from);
+    press->setScreenPos(view->mapFromScene(from));
+    press->setButtonDownScenePos(Qt::LeftButton, from);
+    QApplication::sendEvent(scene, press);
+    delete press;
 
-    // 没跑仿真：按住也不动作
-    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    auto* move = new QGraphicsSceneMouseEvent(QEvent::GraphicsSceneMouseMove);
+    move->setButton(Qt::LeftButton);
+    move->setButtons(Qt::LeftButton);
+    move->setPos(to);
+    move->setScenePos(to);
+    move->setScreenPos(view->mapFromScene(to));
+    move->setButtonDownScenePos(Qt::LeftButton, from);
+    QApplication::sendEvent(scene, move);
+    delete move;
+
+    auto* release = new QGraphicsSceneMouseEvent(QEvent::GraphicsSceneMouseRelease);
+    release->setButton(Qt::LeftButton);
+    release->setButtons(Qt::NoButton);
+    release->setPos(to);
+    release->setScenePos(to);
+    release->setScreenPos(view->mapFromScene(to));
+    release->setButtonDownScenePos(Qt::LeftButton, from);
+    QApplication::sendEvent(scene, release);
+    delete release;
     settle();
-    QVERIFY2(!button->component().closed, "没在仿真时按住按钮不该接通");
-    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+
+    // 标号被挪走了，元件位置没变
+    QVERIFY2(item->component().refLabelOffset != QPointF(), "标号应当被拖动");
+    QCOMPARE(item->pos(), before);
+    QCOMPARE(item->component().valueLabelOffset, QPointF());
+
+    // 旋转之后标签位置要还原 —— 旋转会换掉默认摆放位置，旧偏移没意义了
+    item->setRotationAngle(90);
     settle();
+    QCOMPARE(item->component().refLabelOffset, QPointF());
+    QCOMPARE(item->component().valueLabelOffset, QPointF());
 
-    window.runSimulation();
+    // 手动「还原标签位置」同样有效
+    Component c = item->component();
+    c.refLabelOffset = QPointF(30.0, 30.0);
+    item->setComponent(c);
+    QVERIFY(item->component().refLabelOffset != QPointF());
+    item->resetLabelOffsets();
     settle();
-    WaveformWindow* live = livePanel(window);
-    if (!live || !live->isLive())
-        QSKIP("本机没能进入实时仿真，跳过");
-
-    // 测点在 R1 与按钮之间，也就是按钮的 0 号引脚（1 号引脚已经接到地了）
-    const int node = scene->toCircuit().buildNetlist().nodeOf(button->component().id, 0);
-    QVERIFY(node > 0);
-
-    // 测点在 R1 与按钮之间：按钮断开时没有电流，这一点被 R1 抬到 5 V；
-    // 接通时等于地的电位。
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
-
-    // 按住 → 接通 → 测点被拉到 0 V
-    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY2(button->component().closed, "仿真中按住按钮应当接通");
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
-
-    // 松手 → 回到常开状态 → 恢复 5 V
-    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY2(!button->component().closed, "松手后按钮应当回到常开状态");
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
-
-    // 常闭型：静止就通，按住才断开
-    Component comp = button->component();
-    comp.normallyClosed = true;
-    comp.closed = true;
-    button->setComponent(comp);
-    settle();
-    QCOMPARE(button->component().displayValue(), QStringLiteral("常闭"));
-
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
-
-    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY2(!button->component().closed, "常闭型按住应当断开");
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
-
-    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY2(button->component().closed, "常闭型松手应当恢复接通");
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
+    QCOMPARE(item->component().refLabelOffset, QPointF());
 }
 
-void UiEditorTest::switchTogglesOnClickOnlyWhileSimulating()
+void UiEditorTest::logicGatePinsStayOnGrid()
 {
-    // 仿真运行中左键点开关 = 拨动它；没跑仿真时点击还是普通的选中 / 拖动
+    // 逻辑门的引脚数随门类型变（非门 2 个、其余 3 个），引脚位置也必须落在
+    // 10 px 网格上 —— 否则斜放或旋转之后导线接不上去
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
 
     SchematicScene* scene = currentScene(window);
-    SchematicView* view = currentView(window);
     QVERIFY(scene);
-    QVERIFY(view);
 
-    // 5 V → R1 → 开关 → 地；测试点接在 R1 与开关之间：
-    // 开关闭合时这一点是 0 V，断开时等于 5 V，正好用来验证仿真真的跟着变了
-    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(150, 300));
-    source->setRotationAngle(90);
-    Component src = source->component();
-    src.dcValue = 5.0;
-    source->setComponent(src);
+    const QVector<QPair<GateKind, int>> expected = {
+        {GateKind::And, 3}, {GateKind::Or, 3}, {GateKind::Not, 2},
+        {GateKind::Xor, 3}, {GateKind::Xnor, 3}};
 
-    scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
-    auto* toggle = scene->placeComponent(ComponentType::Switch, QPointF(450, 200));
-    scene->placeComponent(ComponentType::Probe, QPointF(330, 140));
-    scene->placeComponent(ComponentType::Ground, QPointF(150, 500));
+    int index = 0;
+    for (const auto& entry : expected) {
+        auto* item = scene->placeComponent(ComponentType::LogicGate,
+                                           QPointF(200 + index * 120, 200));
+        QVERIFY(item);
+        Component comp = item->component();
+        comp.gateKind = entry.first;
+        QCOMPARE(gateInputCount(entry.first) + 1, entry.second);
+        item->setComponent(comp);
+        settle();
 
-    scene->addWire({QPointF(150, 270), QPointF(150, 200), QPointF(270, 200)});
-    scene->addWire({QPointF(330, 200), QPointF(330, 140)});                  // 测试点引脚
-    scene->addWire({QPointF(330, 200), QPointF(420, 200)});
-    scene->addWire({QPointF(480, 200), QPointF(560, 200), QPointF(560, 480),
-                    QPointF(150, 480), QPointF(150, 500)});
-    scene->addWire({QPointF(150, 330), QPointF(150, 500)});
-    settle();
+        // 直角旋转：位置在网格上时引脚也在网格上
+        for (int rotation : {0, 90, 180, 270}) {
+            Component c = item->component();
+            c.rotation = rotation;
+            item->setComponent(c);
+            settle();
 
-    QVERIFY(toggle->component().closed);
-    const QPoint clickPos = view->mapFromScene(toggle->pos());
+            const QVector<QPointF> pins = item->component().pinPositions();
+            QCOMPARE(pins.size(), entry.second);
+            for (const QPointF& pin : pins) {
+                QVERIFY2(std::abs(pin.x() / 10.0 - std::round(pin.x() / 10.0)) < 1e-9
+                             && std::abs(pin.y() / 10.0 - std::round(pin.y() / 10.0)) < 1e-9,
+                         qPrintable(QStringLiteral("%1 的引脚没在网格上：(%2, %3)")
+                                        .arg(gateKindName(entry.first))
+                                        .arg(pin.x())
+                                        .arg(pin.y())));
+            }
+        }
 
-    // 1) 没跑仿真：点一下不拨动
-    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY2(toggle->component().closed, "没在仿真时点开关不该拨动它");
-
-    // 2) 跑起来：点一下拨动
-    const int node = scene->toCircuit().buildNetlist().nodeOf(toggle->component().id, 0);
-    QVERIFY(node > 0);
-
-    window.runSimulation();
-    settle();
-    WaveformWindow* live = livePanel(window);
-    if (!live || !live->isLive())
-        QSKIP("本机没能进入实时仿真，跳过");
-
-    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY2(!toggle->component().closed, "仿真运行中点开关应当把它断开");
-
-    // 3) 实时引擎要跟着换拓扑：等去抖定时器（200 ms）过去
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
-
-    // 4) 再点一次，闭合回去
-    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-    settle();
-    QVERIFY(toggle->component().closed);
-    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
+        // 非直角：引脚按精确值转，不再取整到网格。取整会把整体旋转拆散 ——
+        // 图形按精确值转、引脚被吸到最近的网格点，两者错开几个像素就成了「断开」
+        {
+            Component c = item->component();
+            c.rotation = 45;
+            item->setComponent(c);
+            settle();
+            const QVector<QPointF> pins = item->component().pinPositions();
+            QCOMPARE(pins.size(), entry.second);
+            bool anyOffGrid = false;
+            for (const QPointF& pin : pins)
+                if (std::abs(pin.x() / 10.0 - std::round(pin.x() / 10.0)) > 1e-9
+                    || std::abs(pin.y() / 10.0 - std::round(pin.y() / 10.0)) > 1e-9)
+                    anyOffGrid = true;
+            QVERIFY2(anyOffGrid, "45° 时引脚应当按精确值转，不再取整");
+        }
+        ++index;
+    }
 }
 
 void UiEditorTest::alignAndDistributeDoTheExpectedThing()
@@ -401,150 +388,273 @@ void UiEditorTest::alignAndDistributeDoTheExpectedThing()
     QVERIFY2(!distributeH->isEnabled(), "选两个时分布还不够");
 }
 
-void UiEditorTest::logicGatePinsStayOnGrid()
+void UiEditorTest::selectedComponentValueUsesSelectionColour()
 {
-    // 逻辑门的引脚数随门类型变（非门 2 个、其余 3 个），引脚位置也必须落在
-    // 10 px 网格上 —— 否则斜放或旋转之后导线接不上去
+    // 选中元件时，位号和数值要一个颜色 —— 原来位号变橙、数值还是灰的，看着像半选中
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    auto* item = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
+    QVERIFY(item);
+    settle();
+
+    const QColor target = Theme::selected();
+
+    item->setSelected(true);
+    settle();
+
+    // 把两个标签所在的区域映射到渲染出来的图上
+    const QRectF refRect = item->mapToScene(item->refLabelRect()).boundingRect();
+    const QRectF valueRect = item->mapToScene(item->valueLabelRect()).boundingRect();
+    QVERIFY(!refRect.isEmpty());
+    QVERIFY(!valueRect.isEmpty());
+
+    const QRectF source = item->sceneBoundingRect().adjusted(-10, -10, 10, 10);
+    QImage image(400, 300, QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+    painter.end();
+
+    const auto toImage = [&](const QRectF& sceneRect) {
+        const double sx = image.width() / source.width();
+        const double sy = image.height() / source.height();
+        return QRectF((sceneRect.left() - source.left()) * sx,
+                      (sceneRect.top() - source.top()) * sy,
+                      sceneRect.width() * sx, sceneRect.height() * sy);
+    };
+
+    // 细体字的笔画是抗锯齿的，别要求纯色：数一数「更像选中色」还是「更像常规文字色」
+    const QColor plainText = Theme::textSecondary();
+    const auto closerToSelection = [&](const QRectF& where) {
+        int orange = 0, grey = 0;
+        for (int y = int(where.top()); y < int(where.bottom()); ++y) {
+            for (int x = int(where.left()); x < int(where.right()); ++x) {
+                if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
+                    continue;
+                const QColor c = image.pixelColor(x, y);
+                if (c.red() > 245 && c.green() > 245 && c.blue() > 245)
+                    continue;   // 底
+                const auto distance = [&](const QColor& a) {
+                    return std::hypot(std::hypot(c.red() - a.red(), c.green() - a.green()),
+                                      c.blue() - a.blue());
+                };
+                if (distance(target) < distance(plainText))
+                    ++orange;
+                else
+                    ++grey;
+            }
+        }
+        return std::make_pair(orange, grey);
+    };
+
+    const auto refInk = closerToSelection(toImage(refRect));
+    const auto valueInk = closerToSelection(toImage(valueRect));
+    QVERIFY2(refInk.first > refInk.second,
+             qPrintable(QStringLiteral("位号：选中色 %1 / 常规色 %2")
+                            .arg(refInk.first).arg(refInk.second)));
+    QVERIFY2(valueInk.first > valueInk.second,
+             qPrintable(QStringLiteral("数值：选中色 %1 / 常规色 %2，没跟上位号")
+                            .arg(valueInk.first).arg(valueInk.second)));
+
+    // 接地的那行「GND」是单独画的，也要跟着变
+    auto* ground = scene->placeComponent(ComponentType::Ground, QPointF(200, 400));
+    QVERIFY(ground);
+    ground->setSelected(true);
+    settle();
+
+    const QRectF groundSource = ground->sceneBoundingRect();
+    QImage groundImage(200, 200, QImage::Format_ARGB32);
+    groundImage.fill(Qt::white);
+    QPainter groundPainter(&groundImage);
+    groundPainter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&groundPainter, QRectF(0, 0, groundImage.width(), groundImage.height()),
+                  groundSource);
+    groundPainter.end();
+
+    int orange = 0, grey = 0;
+    for (int y = 0; y < groundImage.height(); ++y) {
+        for (int x = 0; x < groundImage.width(); ++x) {
+            const QColor c = groundImage.pixelColor(x, y);
+            if (c.red() > 245 && c.green() > 245 && c.blue() > 245)
+                continue;
+            const auto distance = [&](const QColor& a) {
+                return std::hypot(std::hypot(c.red() - a.red(), c.green() - a.green()),
+                                  c.blue() - a.blue());
+            };
+            if (distance(target) < distance(plainText))
+                ++orange;
+            else
+                ++grey;
+        }
+    }
+    QVERIFY2(orange > grey,
+             qPrintable(QStringLiteral("接地：选中色 %1 / 常规色 %2").arg(orange).arg(grey)));
+}
+
+void UiEditorTest::switchTogglesOnClickOnlyWhileSimulating()
+{
+    // 仿真运行中左键点开关 = 拨动它；没跑仿真时点击还是普通的选中 / 拖动
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
 
     SchematicScene* scene = currentScene(window);
+    SchematicView* view = currentView(window);
     QVERIFY(scene);
+    QVERIFY(view);
 
-    const QVector<QPair<GateKind, int>> expected = {
-        {GateKind::And, 3}, {GateKind::Or, 3}, {GateKind::Not, 2},
-        {GateKind::Xor, 3}, {GateKind::Xnor, 3}};
+    // 5 V → R1 → 开关 → 地；测试点接在 R1 与开关之间：
+    // 开关闭合时这一点是 0 V，断开时等于 5 V，正好用来验证仿真真的跟着变了
+    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(150, 300));
+    source->setRotationAngle(90);
+    Component src = source->component();
+    src.dcValue = 5.0;
+    source->setComponent(src);
 
-    int index = 0;
-    for (const auto& entry : expected) {
-        auto* item = scene->placeComponent(ComponentType::LogicGate,
-                                           QPointF(200 + index * 120, 200));
-        QVERIFY(item);
-        Component comp = item->component();
-        comp.gateKind = entry.first;
-        QCOMPARE(gateInputCount(entry.first) + 1, entry.second);
-        item->setComponent(comp);
-        settle();
+    scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
+    auto* toggle = scene->placeComponent(ComponentType::Switch, QPointF(450, 200));
+    scene->placeComponent(ComponentType::Probe, QPointF(330, 140));
+    scene->placeComponent(ComponentType::Ground, QPointF(150, 500));
 
-        // 直角旋转：位置在网格上时引脚也在网格上
-        for (int rotation : {0, 90, 180, 270}) {
-            Component c = item->component();
-            c.rotation = rotation;
-            item->setComponent(c);
-            settle();
+    scene->addWire({QPointF(150, 270), QPointF(150, 200), QPointF(270, 200)});
+    scene->addWire({QPointF(330, 200), QPointF(330, 140)});                  // 测试点引脚
+    scene->addWire({QPointF(330, 200), QPointF(420, 200)});
+    scene->addWire({QPointF(480, 200), QPointF(560, 200), QPointF(560, 480),
+                    QPointF(150, 480), QPointF(150, 500)});
+    scene->addWire({QPointF(150, 330), QPointF(150, 500)});
+    settle();
 
-            const QVector<QPointF> pins = item->component().pinPositions();
-            QCOMPARE(pins.size(), entry.second);
-            for (const QPointF& pin : pins) {
-                QVERIFY2(std::abs(pin.x() / 10.0 - std::round(pin.x() / 10.0)) < 1e-9
-                             && std::abs(pin.y() / 10.0 - std::round(pin.y() / 10.0)) < 1e-9,
-                         qPrintable(QStringLiteral("%1 的引脚没在网格上：(%2, %3)")
-                                        .arg(gateKindName(entry.first))
-                                        .arg(pin.x())
-                                        .arg(pin.y())));
-            }
-        }
+    QVERIFY(toggle->component().closed);
+    const QPoint clickPos = view->mapFromScene(toggle->pos());
 
-        // 非直角：引脚按精确值转，不再取整到网格。取整会把整体旋转拆散 ——
-        // 图形按精确值转、引脚被吸到最近的网格点，两者错开几个像素就成了「断开」
-        {
-            Component c = item->component();
-            c.rotation = 45;
-            item->setComponent(c);
-            settle();
-            const QVector<QPointF> pins = item->component().pinPositions();
-            QCOMPARE(pins.size(), entry.second);
-            bool anyOffGrid = false;
-            for (const QPointF& pin : pins)
-                if (std::abs(pin.x() / 10.0 - std::round(pin.x() / 10.0)) > 1e-9
-                    || std::abs(pin.y() / 10.0 - std::round(pin.y() / 10.0)) > 1e-9)
-                    anyOffGrid = true;
-            QVERIFY2(anyOffGrid, "45° 时引脚应当按精确值转，不再取整");
-        }
-        ++index;
-    }
+    // 1) 没跑仿真：点一下不拨动
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY2(toggle->component().closed, "没在仿真时点开关不该拨动它");
+
+    // 2) 跑起来：点一下拨动
+    const int node = scene->toCircuit().buildNetlist().nodeOf(toggle->component().id, 0);
+    QVERIFY(node > 0);
+
+    window.runSimulation();
+    settle();
+    WaveformWindow* live = livePanel(window);
+    if (!live || !live->isLive())
+        QSKIP("本机没能进入实时仿真，跳过");
+
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY2(!toggle->component().closed, "仿真运行中点开关应当把它断开");
+
+    // 3) 实时引擎要跟着换拓扑：等去抖定时器（200 ms）过去
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
+
+    // 4) 再点一次，闭合回去
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY(toggle->component().closed);
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
 }
 
-void UiEditorTest::componentLabelsCanBeDragged()
+void UiEditorTest::pushButtonActsOnlyWhileHeld()
 {
-    // 标号与数值可以单独拖动，拖完之后元件本身不动、连线也不动
+    // 按钮开关是瞬时的：按住才动作，松手立刻回到静止状态。
+    // 电路和开关那条用例一样（5 V → R1 → 按钮 → 地，测点在 R1 与按钮之间）
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
 
-    auto* scene = window.findChild<SchematicScene*>();
-    auto* view = window.findChild<SchematicView*>();
-    QVERIFY(scene && view);
+    SchematicScene* scene = currentScene(window);
+    SchematicView* view = currentView(window);
+    QVERIFY(scene);
+    QVERIFY(view);
 
-    auto* item = scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
-    QVERIFY(item);
-    settle();
-    const QPointF before = item->pos();
-    QCOMPARE(item->component().refLabelOffset, QPointF());
+    auto* source = scene->placeComponent(ComponentType::VoltageSource, QPointF(150, 300));
+    source->setRotationAngle(90);
+    Component src = source->component();
+    src.dcValue = 5.0;
+    source->setComponent(src);
 
-    // 标号只有在元件选中之后才算进命中区（否则周围一大片空白都能点中）
-    item->setSelected(true);
-    settle();
+    scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
+    auto* button = scene->placeComponent(ComponentType::PushButton, QPointF(450, 200));
+    scene->placeComponent(ComponentType::Probe, QPointF(330, 140));
+    scene->placeComponent(ComponentType::Ground, QPointF(150, 500));
 
-    // 在标号上按下并拖动
-    const QRectF refRect = item->refLabelRect();
-    QVERIFY(!refRect.isEmpty());
-    const QPointF from = item->mapToScene(refRect.center());
-    const QPointF to = from + QPointF(40.0, -50.0);
-
-    auto* press = new QGraphicsSceneMouseEvent(QEvent::GraphicsSceneMousePress);
-    press->setButton(Qt::LeftButton);
-    press->setButtons(Qt::LeftButton);
-    press->setPos(from);
-    press->setScenePos(from);
-    press->setScreenPos(view->mapFromScene(from));
-    press->setButtonDownScenePos(Qt::LeftButton, from);
-    QApplication::sendEvent(scene, press);
-    delete press;
-
-    auto* move = new QGraphicsSceneMouseEvent(QEvent::GraphicsSceneMouseMove);
-    move->setButton(Qt::LeftButton);
-    move->setButtons(Qt::LeftButton);
-    move->setPos(to);
-    move->setScenePos(to);
-    move->setScreenPos(view->mapFromScene(to));
-    move->setButtonDownScenePos(Qt::LeftButton, from);
-    QApplication::sendEvent(scene, move);
-    delete move;
-
-    auto* release = new QGraphicsSceneMouseEvent(QEvent::GraphicsSceneMouseRelease);
-    release->setButton(Qt::LeftButton);
-    release->setButtons(Qt::NoButton);
-    release->setPos(to);
-    release->setScenePos(to);
-    release->setScreenPos(view->mapFromScene(to));
-    release->setButtonDownScenePos(Qt::LeftButton, from);
-    QApplication::sendEvent(scene, release);
-    delete release;
+    scene->addWire({QPointF(150, 270), QPointF(150, 200), QPointF(270, 200)});
+    scene->addWire({QPointF(330, 200), QPointF(330, 140)});
+    scene->addWire({QPointF(330, 200), QPointF(420, 200)});
+    scene->addWire({QPointF(480, 200), QPointF(560, 200), QPointF(560, 480),
+                    QPointF(150, 480), QPointF(150, 500)});
+    scene->addWire({QPointF(150, 330), QPointF(150, 500)});
     settle();
 
-    // 标号被挪走了，元件位置没变
-    QVERIFY2(item->component().refLabelOffset != QPointF(), "标号应当被拖动");
-    QCOMPARE(item->pos(), before);
-    QCOMPARE(item->component().valueLabelOffset, QPointF());
+    // 常开：放下来就不通
+    QVERIFY(!button->component().closed);
+    QCOMPARE(button->component().displayValue(), QStringLiteral("常开"));
 
-    // 旋转之后标签位置要还原 —— 旋转会换掉默认摆放位置，旧偏移没意义了
-    item->setRotationAngle(90);
-    settle();
-    QCOMPARE(item->component().refLabelOffset, QPointF());
-    QCOMPARE(item->component().valueLabelOffset, QPointF());
+    const QPoint clickPos = view->mapFromScene(button->pos());
 
-    // 手动「还原标签位置」同样有效
-    Component c = item->component();
-    c.refLabelOffset = QPointF(30.0, 30.0);
-    item->setComponent(c);
-    QVERIFY(item->component().refLabelOffset != QPointF());
-    item->resetLabelOffsets();
+    // 没跑仿真：按住也不动作
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
     settle();
-    QCOMPARE(item->component().refLabelOffset, QPointF());
+    QVERIFY2(!button->component().closed, "没在仿真时按住按钮不该接通");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+
+    window.runSimulation();
+    settle();
+    WaveformWindow* live = livePanel(window);
+    if (!live || !live->isLive())
+        QSKIP("本机没能进入实时仿真，跳过");
+
+    // 测点在 R1 与按钮之间，也就是按钮的 0 号引脚（1 号引脚已经接到地了）
+    const int node = scene->toCircuit().buildNetlist().nodeOf(button->component().id, 0);
+    QVERIFY(node > 0);
+
+    // 测点在 R1 与按钮之间：按钮断开时没有电流，这一点被 R1 抬到 5 V；
+    // 接通时等于地的电位。
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
+
+    // 按住 → 接通 → 测点被拉到 0 V
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY2(button->component().closed, "仿真中按住按钮应当接通");
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
+
+    // 松手 → 回到常开状态 → 恢复 5 V
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY2(!button->component().closed, "松手后按钮应当回到常开状态");
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
+
+    // 常闭型：静止就通，按住才断开
+    Component comp = button->component();
+    comp.normallyClosed = true;
+    comp.closed = true;
+    button->setComponent(comp);
+    settle();
+    QCOMPARE(button->component().displayValue(), QStringLiteral("常闭"));
+
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
+
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY2(!button->component().closed, "常闭型按住应当断开");
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
+
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+    settle();
+    QVERIFY2(button->component().closed, "常闭型松手应当恢复接通");
+    QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
 }
 
 void UiEditorTest::hitAreaFollowsRotation()
@@ -1106,7 +1216,6 @@ void UiEditorTest::everyComponentTypeHasASymbol()
     }
 }
 
-
 void UiEditorTest::contextMenuOffersCopyForAnySelection()
 {
     // 右键菜单以前只在「点在元件上」时才有剪切 / 复制，点在导线或文本框上就没有。
@@ -1233,6 +1342,52 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
                             .arg(missingOnBlank.join(QStringLiteral(" / ")))));
 }
 
+void UiEditorTest::potentiometerSliderChangesWiper()
+{
+    // 电位器符号下方有一根滑臂条：点一下、拖一下就能改百分比，
+    // 而且不会把元件本身拖走
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* newAction = nullptr;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        if (action->text().startsWith(QStringLiteral("新建")))
+            newAction = action;
+    }
+    QVERIFY(newAction);
+    newAction->trigger();
+    settle();
+
+    auto* scene = currentScene(window);
+    auto* view = currentView(window);
+    QVERIFY(scene && view);
+
+    ComponentItem* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
+    QVERIFY(pot);
+    settle();
+    QCOMPARE(pot->component().wiper, 0.5);
+    const QPointF origin = pot->pos();
+
+    // 点滑臂条 3/4 处（滑臂条在符号下方 y≈36，x = +10）
+    const QPointF spot = origin + QPointF(10.0, 36.0);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(spot));
+    settle();
+    QVERIFY2(std::abs(pot->component().wiper - 0.75) < 0.05,
+             qPrintable(QStringLiteral("点击后滑臂 %1").arg(pot->component().wiper)));
+
+    // 拖到最左端
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(origin + QPointF(-18.0, 36.0)));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(origin + QPointF(-40.0, 36.0)));
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(origin + QPointF(-40.0, 36.0)));
+    settle();
+    QCOMPARE(pot->component().wiper, 0.0);
+    QCOMPARE(pot->pos(), origin);   // 元件本身没被拖走
+}
 
 void UiEditorTest::themeSwitchKeepsToolbarMetrics()
 {
@@ -1279,7 +1434,6 @@ void UiEditorTest::themeSwitchKeepsToolbarMetrics()
     settle();
     check("切回浅色后");
 }
-
 
 void UiEditorTest::measureProbeReadsTheWire()
 {
@@ -1356,7 +1510,6 @@ void UiEditorTest::measureProbeReadsTheWire()
     QCOMPARE(item->probeReadout().size(), 6);
 }
 
-
 void UiEditorTest::measureProbeUsesTheNearerWireEnd()
 {
     // 一根导线两端接着不同元件时，探针取「离自己更近」那一端的元件当电流来源。
@@ -1413,7 +1566,6 @@ void UiEditorTest::measureProbeUsesTheNearerWireEnd()
     QCOMPARE(mp1->probeTargetId(), 1);
     QCOMPARE(mp2->probeTargetId(), 2);
 }
-
 
 void UiEditorTest::measureProbeSumsTheSegmentCurrent()
 {
@@ -1473,7 +1625,6 @@ void UiEditorTest::measureProbeSumsTheSegmentCurrent()
     QCOMPARE(mp->probeTargetId(), -1);
 }
 
-
 void UiEditorTest::measureProbeBoxStaysReadableWhenRotated()
 {
     // 读数框里是横排的一行行文字，旋转只该改变框摆在哪一侧，
@@ -1510,7 +1661,6 @@ void UiEditorTest::measureProbeBoxStaysReadableWhenRotated()
                  qPrintable(QStringLiteral("%1° 时标号与读数框重叠").arg(angle)));
     }
 }
-
 
 void UiEditorTest::shortcutsWorkOnANewTab()
 {
@@ -1553,8 +1703,6 @@ void UiEditorTest::shortcutsWorkOnANewTab()
     settle();
     QVERIFY(scene->componentItems().isEmpty());
 }
-
-
 
 void UiEditorTest::rightButtonDragPansTheCanvas()
 {
@@ -1606,196 +1754,6 @@ void UiEditorTest::rightButtonDragPansTheCanvas()
     // 松手后光标恢复成箭头，不是一直握着
     QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
 }
-
-
-void UiEditorTest::potentiometerSliderChangesWiper()
-{
-    // 电位器符号下方有一根滑臂条：点一下、拖一下就能改百分比，
-    // 而且不会把元件本身拖走
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    QAction* newAction = nullptr;
-    for (QAction* action : window.findChildren<QAction*>()) {
-        if (action->text().startsWith(QStringLiteral("新建")))
-            newAction = action;
-    }
-    QVERIFY(newAction);
-    newAction->trigger();
-    settle();
-
-    auto* scene = currentScene(window);
-    auto* view = currentView(window);
-    QVERIFY(scene && view);
-
-    ComponentItem* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
-    QVERIFY(pot);
-    settle();
-    QCOMPARE(pot->component().wiper, 0.5);
-    const QPointF origin = pot->pos();
-
-    // 点滑臂条 3/4 处（滑臂条在符号下方 y≈36，x = +10）
-    const QPointF spot = origin + QPointF(10.0, 36.0);
-    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
-                      view->mapFromScene(spot));
-    settle();
-    QVERIFY2(std::abs(pot->component().wiper - 0.75) < 0.05,
-             qPrintable(QStringLiteral("点击后滑臂 %1").arg(pot->component().wiper)));
-
-    // 拖到最左端
-    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
-                      view->mapFromScene(origin + QPointF(-18.0, 36.0)));
-    QTest::mouseMove(view->viewport(), view->mapFromScene(origin + QPointF(-40.0, 36.0)));
-    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
-                        view->mapFromScene(origin + QPointF(-40.0, 36.0)));
-    settle();
-    QCOMPARE(pot->component().wiper, 0.0);
-    QCOMPARE(pot->pos(), origin);   // 元件本身没被拖走
-}
-
-
-void UiEditorTest::selectedComponentValueUsesSelectionColour()
-{
-    // 选中元件时，位号和数值要一个颜色 —— 原来位号变橙、数值还是灰的，看着像半选中
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = currentScene(window);
-    QVERIFY(scene);
-
-    auto* item = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
-    QVERIFY(item);
-    settle();
-
-    const QColor target = Theme::selected();
-
-    item->setSelected(true);
-    settle();
-
-    // 把两个标签所在的区域映射到渲染出来的图上
-    const QRectF refRect = item->mapToScene(item->refLabelRect()).boundingRect();
-    const QRectF valueRect = item->mapToScene(item->valueLabelRect()).boundingRect();
-    QVERIFY(!refRect.isEmpty());
-    QVERIFY(!valueRect.isEmpty());
-
-    const QRectF source = item->sceneBoundingRect().adjusted(-10, -10, 10, 10);
-    QImage image(400, 300, QImage::Format_ARGB32);
-    image.fill(Qt::white);
-    QPainter painter(&image);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
-    painter.end();
-
-    const auto toImage = [&](const QRectF& sceneRect) {
-        const double sx = image.width() / source.width();
-        const double sy = image.height() / source.height();
-        return QRectF((sceneRect.left() - source.left()) * sx,
-                      (sceneRect.top() - source.top()) * sy,
-                      sceneRect.width() * sx, sceneRect.height() * sy);
-    };
-
-    // 细体字的笔画是抗锯齿的，别要求纯色：数一数「更像选中色」还是「更像常规文字色」
-    const QColor plainText = Theme::textSecondary();
-    const auto closerToSelection = [&](const QRectF& where) {
-        int orange = 0, grey = 0;
-        for (int y = int(where.top()); y < int(where.bottom()); ++y) {
-            for (int x = int(where.left()); x < int(where.right()); ++x) {
-                if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
-                    continue;
-                const QColor c = image.pixelColor(x, y);
-                if (c.red() > 245 && c.green() > 245 && c.blue() > 245)
-                    continue;   // 底
-                const auto distance = [&](const QColor& a) {
-                    return std::hypot(std::hypot(c.red() - a.red(), c.green() - a.green()),
-                                      c.blue() - a.blue());
-                };
-                if (distance(target) < distance(plainText))
-                    ++orange;
-                else
-                    ++grey;
-            }
-        }
-        return std::make_pair(orange, grey);
-    };
-
-    const auto refInk = closerToSelection(toImage(refRect));
-    const auto valueInk = closerToSelection(toImage(valueRect));
-    QVERIFY2(refInk.first > refInk.second,
-             qPrintable(QStringLiteral("位号：选中色 %1 / 常规色 %2")
-                            .arg(refInk.first).arg(refInk.second)));
-    QVERIFY2(valueInk.first > valueInk.second,
-             qPrintable(QStringLiteral("数值：选中色 %1 / 常规色 %2，没跟上位号")
-                            .arg(valueInk.first).arg(valueInk.second)));
-
-    // 接地的那行「GND」是单独画的，也要跟着变
-    auto* ground = scene->placeComponent(ComponentType::Ground, QPointF(200, 400));
-    QVERIFY(ground);
-    ground->setSelected(true);
-    settle();
-
-    const QRectF groundSource = ground->sceneBoundingRect();
-    QImage groundImage(200, 200, QImage::Format_ARGB32);
-    groundImage.fill(Qt::white);
-    QPainter groundPainter(&groundImage);
-    groundPainter.setRenderHint(QPainter::Antialiasing, true);
-    scene->render(&groundPainter, QRectF(0, 0, groundImage.width(), groundImage.height()),
-                  groundSource);
-    groundPainter.end();
-
-    int orange = 0, grey = 0;
-    for (int y = 0; y < groundImage.height(); ++y) {
-        for (int x = 0; x < groundImage.width(); ++x) {
-            const QColor c = groundImage.pixelColor(x, y);
-            if (c.red() > 245 && c.green() > 245 && c.blue() > 245)
-                continue;
-            const auto distance = [&](const QColor& a) {
-                return std::hypot(std::hypot(c.red() - a.red(), c.green() - a.green()),
-                                  c.blue() - a.blue());
-            };
-            if (distance(target) < distance(plainText))
-                ++orange;
-            else
-                ++grey;
-        }
-    }
-    QVERIFY2(orange > grey,
-             qPrintable(QStringLiteral("接地：选中色 %1 / 常规色 %2").arg(orange).arg(grey)));
-}
-
-
-int main(int argc, char* argv[])
-{
-    QApplication app(argc, argv);
-
-    // QTest 的日志默认写 stdout，而 Windows CI 上**这个进程的 stdout 收不到**
-    // （实测一行都没进 ctest 的日志，QTest 的 PASS/FAIL 和 qwarn 全丢）。
-    // 所以让它写到文件，跑完原样倒到 stderr —— stderr 各平台都通。
-    QStringList args;
-    for (int i = 0; i < argc; ++i)
-        args << QString::fromLocal8Bit(argv[i]);
-    const QString logPath = QDir(QCoreApplication::applicationDirPath())
-                                .filePath(QStringLiteral("test_ui_editor-qtest.log"));
-    QFile::remove(logPath);
-    args << QStringLiteral("-o") << logPath + QStringLiteral(",txt");
-
-    UiEditorTest testCase;
-    const int failures = QTest::qExec(&testCase, args);
-
-    QFile logFile(logPath);
-    if (logFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        const QByteArray data = logFile.readAll();
-        logFile.close();
-        std::fwrite(data.constData(), 1, size_t(data.size()), stderr);
-        std::fflush(stderr);
-    }
-    QFile::remove(logPath);
-    return failures;
-}
-
 
 void UiEditorTest::rotatedLabelsSitCloseToTheSymbol()
 {
@@ -1861,6 +1819,35 @@ void UiEditorTest::rotatedLabelsSitCloseToTheSymbol()
              qPrintable(QStringLiteral("270° 时位号压住滑臂条（%1 px）").arg(potRef270.left() - potX)));
     QVERIFY2(potX - potValue270.right() >= 35.0,
              qPrintable(QStringLiteral("270° 时数值压住滑臂箭头（%1 px）").arg(potX - potValue270.right())));
+}
+
+int main(int argc, char* argv[])
+{
+    QApplication app(argc, argv);
+
+    // QTest 的日志默认写 stdout，而 Windows CI 上**这个进程的 stdout 收不到**
+    // （实测一行都没进 ctest 的日志，QTest 的 PASS/FAIL 和 qwarn 全丢）。
+    // 所以让它写到文件，跑完原样倒到 stderr —— stderr 各平台都通。
+    QStringList args;
+    for (int i = 0; i < argc; ++i)
+        args << QString::fromLocal8Bit(argv[i]);
+    const QString logPath = QDir(QCoreApplication::applicationDirPath())
+                                .filePath(QStringLiteral("test_ui_editor-qtest.log"));
+    QFile::remove(logPath);
+    args << QStringLiteral("-o") << logPath + QStringLiteral(",txt");
+
+    UiEditorTest testCase;
+    const int failures = QTest::qExec(&testCase, args);
+
+    QFile logFile(logPath);
+    if (logFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const QByteArray data = logFile.readAll();
+        logFile.close();
+        std::fwrite(data.constData(), 1, size_t(data.size()), stderr);
+        std::fflush(stderr);
+    }
+    QFile::remove(logPath);
+    return failures;
 }
 
 #include "test_ui_editor.moc"

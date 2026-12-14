@@ -150,6 +150,70 @@ void UiWireTest::initTestCase()
     csm::installQtTranslations(qApp);
 }
 
+void UiWireTest::selectedWireColoursItsJunction()
+{
+    // 交点画在导线上面，选中导线时它也得跟着变橙，否则中间留一个蓝点
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    scene->addWire({QPointF(80, 200), QPointF(320, 200)});
+    scene->addWire({QPointF(200, 100), QPointF(200, 200)});
+    settle();
+
+    const QColor selected = Theme::selected();
+    const QColor wire = Theme::wire();
+    // 交点颜色和导线颜色本来就不同，正好用来判断
+    QVERIFY(selected != wire);
+
+    const auto junctionColour = [&] {
+        settle();
+        // 目标与源同尺寸：render() 默认按比例缩放并居中，尺寸不一样就对不准了
+        const QRectF source(40, 60, 300, 200);
+        QImage image(300, 200, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+        painter.end();
+        // 交点就在 (200,200)：取它周围一小圈里最深的像素
+        const int cx = int(200.0 - source.left());
+        const int cy = int(200.0 - source.top());
+        QColor darkest(Qt::white);
+        for (int dy = -6; dy <= 6; ++dy) {
+            for (int dx = -6; dx <= 6; ++dx) {
+                const int x = cx + dx, y = cy + dy;
+                if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
+                    continue;
+                const QColor c = image.pixelColor(x, y);
+                if (c.lightness() < darkest.lightness())
+                    darkest = c;
+            }
+        }
+        return darkest;
+    };
+
+    const QColor plain = junctionColour();
+    const auto distance = [](const QColor& a, const QColor& b) {
+        return std::hypot(std::hypot(a.red() - b.red(), a.green() - b.green()),
+                          a.blue() - b.blue());
+    };
+    QVERIFY2(distance(plain, wire) < distance(plain, selected),
+             qPrintable(QStringLiteral("没选中时交点颜色 %1 不该像选中色").arg(plain.name())));
+
+    for (QGraphicsItem* item : scene->items())
+        if (item->type() == WireItem::Type)
+            item->setSelected(true);
+
+    const QColor highlighted = junctionColour();
+    QVERIFY2(distance(highlighted, selected) < distance(highlighted, wire),
+             qPrintable(QStringLiteral("选中后交点颜色还是 %1").arg(highlighted.name())));
+}
+
 void UiWireTest::splitDrawnWiresKeepJunction()
 {
     // 竖线一次穿过、横线分两次画到同一点：这里应当是一个交点，
@@ -862,7 +926,6 @@ void UiWireTest::drawWireWithMouse()
     QCOMPARE(points.last(), QPointF(270, 420));
 }
 
-
 void UiWireTest::wireDrawingStaysOrthogonal()
 {
     // 走线只走直角：斜着点两下，落笔的折线必须由水平 / 竖直段组成，
@@ -930,7 +993,6 @@ void UiWireTest::wireDrawingStaysOrthogonal()
         }
     }
 }
-
 
 void UiWireTest::wireElbowFollowsMousePath()
 {
@@ -1002,7 +1064,6 @@ void UiWireTest::wireElbowFollowsMousePath()
     QCOMPARE(foldBackAndRight.at(1), QPointF(200, 400));
     QCOMPARE(foldBackAndRight.at(2), QPointF(300, 400));
 }
-
 
 void UiWireTest::wireRightClickByStage()
 {
@@ -1080,7 +1141,6 @@ void UiWireTest::wireRightClickByStage()
     QCOMPARE(view->tool(), SchematicView::Tool::Select);
 }
 
-
 void UiWireTest::wirePreviewTurnsSolidAfterClick()
 {
     // 点了左键落下一点之后，已经确定的那几段要变成实线，只有橡皮筋还是虚线。
@@ -1144,7 +1204,6 @@ void UiWireTest::wirePreviewTurnsSolidAfterClick()
     QCOMPARE(countPaths(Qt::DashLine), 0);
     QCOMPARE(scene->wireItems().size(), 1);
 }
-
 
 void UiWireTest::draggingAwayFromATouchingPinAddsAWire()
 {
@@ -1228,7 +1287,6 @@ void UiWireTest::draggingAwayFromATouchingPinAddsAWire()
         QVERIFY2(wire->scenePoints().size() >= 2, "不该留下零长度的导线");
 }
 
-
 void UiWireTest::escapeKeepsTheWireBeingDrawn()
 {
     // 布线时按 Esc 只是退出工具，已经点出来的那条线要留下（和右键退出一致）；
@@ -1285,6 +1343,43 @@ void UiWireTest::escapeKeepsTheWireBeingDrawn()
     QCOMPARE(scene->wireItems().size(), 1);
 }
 
+void UiWireTest::escCancelsWireThroughTheAction()
+{
+    // Esc 现在是可改键的动作（「取消 / 取消选择」），不再是画布里写死的按键
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* cancel = window.findChild<QAction*>(QStringLiteral("actCancel"));
+    QVERIFY(cancel);
+    QCOMPARE(cancel->shortcut(), QKeySequence(Qt::Key_Escape));
+
+    auto* view = currentView(window);
+    QVERIFY(view);
+    view->setTool(SchematicView::Tool::Wire);
+    settle();
+    QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+
+    // 连线模式下按 Esc：取消连线并回到选择工具
+    view->setFocus();
+    settle();
+    QTest::keyClick(view, Qt::Key_Escape);
+    settle();
+    QCOMPARE(view->tool(), SchematicView::Tool::Select);
+
+    // 选择模式下按 Esc：取消选择
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+    ComponentItem* item = scene->placeComponent(ComponentType::Resistor, QPointF(300.0, 300.0));
+    QVERIFY(item);
+    item->setSelected(true);
+    settle();
+    QVERIFY(!scene->selectedItems().isEmpty());
+    QTest::keyClick(view, Qt::Key_Escape);
+    settle();
+    QVERIFY2(scene->selectedItems().isEmpty(), "Esc 应当取消选择");
+}
 
 void UiWireTest::draggingAComponentDoesNotPullUnrelatedWires()
 {
@@ -1331,111 +1426,6 @@ void UiWireTest::draggingAComponentDoesNotPullUnrelatedWires()
                  qPrintable(QStringLiteral("导线第 %1 个点被拖动了").arg(i)));
     }
 }
-
-
-void UiWireTest::escCancelsWireThroughTheAction()
-{
-    // Esc 现在是可改键的动作（「取消 / 取消选择」），不再是画布里写死的按键
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    QAction* cancel = window.findChild<QAction*>(QStringLiteral("actCancel"));
-    QVERIFY(cancel);
-    QCOMPARE(cancel->shortcut(), QKeySequence(Qt::Key_Escape));
-
-    auto* view = currentView(window);
-    QVERIFY(view);
-    view->setTool(SchematicView::Tool::Wire);
-    settle();
-    QCOMPARE(view->tool(), SchematicView::Tool::Wire);
-
-    // 连线模式下按 Esc：取消连线并回到选择工具
-    view->setFocus();
-    settle();
-    QTest::keyClick(view, Qt::Key_Escape);
-    settle();
-    QCOMPARE(view->tool(), SchematicView::Tool::Select);
-
-    // 选择模式下按 Esc：取消选择
-    auto* scene = currentScene(window);
-    QVERIFY(scene);
-    ComponentItem* item = scene->placeComponent(ComponentType::Resistor, QPointF(300.0, 300.0));
-    QVERIFY(item);
-    item->setSelected(true);
-    settle();
-    QVERIFY(!scene->selectedItems().isEmpty());
-    QTest::keyClick(view, Qt::Key_Escape);
-    settle();
-    QVERIFY2(scene->selectedItems().isEmpty(), "Esc 应当取消选择");
-}
-
-
-void UiWireTest::selectedWireColoursItsJunction()
-{
-    // 交点画在导线上面，选中导线时它也得跟着变橙，否则中间留一个蓝点
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = currentScene(window);
-    QVERIFY(scene);
-
-    scene->addWire({QPointF(80, 200), QPointF(320, 200)});
-    scene->addWire({QPointF(200, 100), QPointF(200, 200)});
-    settle();
-
-    const QColor selected = Theme::selected();
-    const QColor wire = Theme::wire();
-    // 交点颜色和导线颜色本来就不同，正好用来判断
-    QVERIFY(selected != wire);
-
-    const auto junctionColour = [&] {
-        settle();
-        // 目标与源同尺寸：render() 默认按比例缩放并居中，尺寸不一样就对不准了
-        const QRectF source(40, 60, 300, 200);
-        QImage image(300, 200, QImage::Format_ARGB32);
-        image.fill(Qt::white);
-        QPainter painter(&image);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
-        painter.end();
-        // 交点就在 (200,200)：取它周围一小圈里最深的像素
-        const int cx = int(200.0 - source.left());
-        const int cy = int(200.0 - source.top());
-        QColor darkest(Qt::white);
-        for (int dy = -6; dy <= 6; ++dy) {
-            for (int dx = -6; dx <= 6; ++dx) {
-                const int x = cx + dx, y = cy + dy;
-                if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
-                    continue;
-                const QColor c = image.pixelColor(x, y);
-                if (c.lightness() < darkest.lightness())
-                    darkest = c;
-            }
-        }
-        return darkest;
-    };
-
-    const QColor plain = junctionColour();
-    const auto distance = [](const QColor& a, const QColor& b) {
-        return std::hypot(std::hypot(a.red() - b.red(), a.green() - b.green()),
-                          a.blue() - b.blue());
-    };
-    QVERIFY2(distance(plain, wire) < distance(plain, selected),
-             qPrintable(QStringLiteral("没选中时交点颜色 %1 不该像选中色").arg(plain.name())));
-
-    for (QGraphicsItem* item : scene->items())
-        if (item->type() == WireItem::Type)
-            item->setSelected(true);
-
-    const QColor highlighted = junctionColour();
-    QVERIFY2(distance(highlighted, selected) < distance(highlighted, wire),
-             qPrintable(QStringLiteral("选中后交点颜色还是 %1").arg(highlighted.name())));
-}
-
 
 int main(int argc, char* argv[])
 {

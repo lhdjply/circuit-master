@@ -162,9 +162,6 @@ void UiPrintTest::openingAFileFitsThePage()
              qPrintable(QStringLiteral("缩放只有 %1").arg(view->transform().m11())));
 }
 
-
-
-
 void UiPrintTest::emptyCanvasMenuHasPageSetup()
 {
     MainWindow window;
@@ -207,7 +204,6 @@ void UiPrintTest::emptyCanvasMenuHasPageSetup()
     QCOMPARE(qRound(scene->sceneRect().width()), qRound(420.0 * 96.0 / 25.4));
     QCOMPARE(qRound(scene->sceneRect().height()), qRound(297.0 * 96.0 / 25.4));
 }
-
 
 void UiPrintTest::pageDrawsNothingOutsideTheSheet()
 {
@@ -256,7 +252,6 @@ void UiPrintTest::pageDrawsNothingOutsideTheSheet()
              qPrintable(QStringLiteral("图框外的留白里有 %1 个网格像素").arg(gridInMargin)));
 }
 
-
 void UiPrintTest::pdfExportFitsTheSheet()
 {
     MainWindow window;
@@ -291,54 +286,6 @@ void UiPrintTest::pdfExportFitsTheSheet()
     // 导出不该动文档状态：路径还是空的、也不算「已修改」
     QVERIFY(!window.isWindowModified());
 }
-
-
-void UiPrintTest::printRendersTheSheet()
-{
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    QAction* rcExample = nullptr;
-    QAction* printAction = nullptr;
-    bool hasPreviewCommand = false;
-    for (QAction* action : window.findChildren<QAction*>()) {
-        const QString text = QString(action->text()).remove(QLatin1Char('&'));
-        if (text.contains(QStringLiteral("RC 充电")))
-            rcExample = action;
-        else if (text.contains(QStringLiteral("打印")) && text.contains(QStringLiteral("预览")))
-            hasPreviewCommand = true;
-        else if (text.contains(QStringLiteral("打印")))
-            printAction = action;
-    }
-    QVERIFY(rcExample);
-    QVERIFY2(printAction, "文件菜单里应当有「打印」");
-    // 预览已经并进打印对话框（右边那一半），不再单开一条命令
-    QVERIFY2(!hasPreviewCommand, "文件菜单里不该再有单独的「打印预览」");
-    QCOMPARE(printAction->shortcut(), QKeySequence(QKeySequence::Print));
-
-    rcExample->trigger();
-    settle();
-
-    auto* scene = currentScene(window);
-    QVERIFY(scene);
-
-    // 打印走的是「整张纸」的位图：尺寸等于纸张毫米数按 300 dpi 换算
-    const QSizeF mm = scene->pageSetup().sizeMm();
-    const QImage sheet = window.renderSheetImage();
-    QVERIFY(!sheet.isNull());
-    QCOMPARE(sheet.width(), int(std::lround(mm.width() * 300 / 25.4)));
-    QCOMPARE(sheet.height(), int(std::lround(mm.height() * 300 / 25.4)));
-
-    // 纸是白的，图上有内容：抽查中间那块不该全是纯白
-    bool hasInk = false;
-    for (int y = sheet.height() / 4; y < sheet.height() * 3 / 4 && !hasInk; y += 7)
-        for (int x = sheet.width() / 4; x < sheet.width() * 3 / 4; x += 7)
-            if (sheet.pixelColor(x, y) != QColor(Qt::white)) { hasInk = true; break; }
-    QVERIFY2(hasInk, "打印用的位图是空白的");
-}
-
 
 void UiPrintTest::printPlanSplitsAndFitsCorrectly()
 {
@@ -392,7 +339,6 @@ void UiPrintTest::printPlanSplitsAndFitsCorrectly()
              qPrintable(QStringLiteral("上下留白不等：上 %1").arg(placed.top())));
 }
 
-
 void UiPrintTest::printGrayscaleHasNoColour()
 {
     MainWindow window;
@@ -438,6 +384,52 @@ void UiPrintTest::printGrayscaleHasNoColour()
                 ++colored;
         }
     QCOMPARE(colored, 0);
+}
+
+void UiPrintTest::printRendersTheSheet()
+{
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    QAction* rcExample = nullptr;
+    QAction* printAction = nullptr;
+    bool hasPreviewCommand = false;
+    for (QAction* action : window.findChildren<QAction*>()) {
+        const QString text = QString(action->text()).remove(QLatin1Char('&'));
+        if (text.contains(QStringLiteral("RC 充电")))
+            rcExample = action;
+        else if (text.contains(QStringLiteral("打印")) && text.contains(QStringLiteral("预览")))
+            hasPreviewCommand = true;
+        else if (text.contains(QStringLiteral("打印")))
+            printAction = action;
+    }
+    QVERIFY(rcExample);
+    QVERIFY2(printAction, "文件菜单里应当有「打印」");
+    // 预览已经并进打印对话框（右边那一半），不再单开一条命令
+    QVERIFY2(!hasPreviewCommand, "文件菜单里不该再有单独的「打印预览」");
+    QCOMPARE(printAction->shortcut(), QKeySequence(QKeySequence::Print));
+
+    rcExample->trigger();
+    settle();
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    // 打印走的是「整张纸」的位图：尺寸等于纸张毫米数按 300 dpi 换算
+    const QSizeF mm = scene->pageSetup().sizeMm();
+    const QImage sheet = window.renderSheetImage();
+    QVERIFY(!sheet.isNull());
+    QCOMPARE(sheet.width(), int(std::lround(mm.width() * 300 / 25.4)));
+    QCOMPARE(sheet.height(), int(std::lround(mm.height() * 300 / 25.4)));
+
+    // 纸是白的，图上有内容：抽查中间那块不该全是纯白
+    bool hasInk = false;
+    for (int y = sheet.height() / 4; y < sheet.height() * 3 / 4 && !hasInk; y += 7)
+        for (int x = sheet.width() / 4; x < sheet.width() * 3 / 4; x += 7)
+            if (sheet.pixelColor(x, y) != QColor(Qt::white)) { hasInk = true; break; }
+    QVERIFY2(hasInk, "打印用的位图是空白的");
 }
 
 int main(int argc, char* argv[])

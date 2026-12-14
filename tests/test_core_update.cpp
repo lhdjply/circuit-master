@@ -399,7 +399,6 @@ void CoreUpdateTest::manifestRecordsMirrorForDownloads()
     QVERIFY(release.mirror.startsWith(mirror));
 }
 
-
 void CoreUpdateTest::manifestCarriesPackageChecksum()
 {
     // 清单里带了安装包的 sha256，客户端下载完要拿它比对

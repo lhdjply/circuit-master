@@ -317,7 +317,6 @@ void UiPanelTest::rotationMovesPins()
     QCOMPARE(item->component().rotation, 0);
 }
 
-
 void UiPanelTest::colorDialogOffersSwatchesAndHex()
 {
     // 取色对话框是自绘的：没有系统标题栏，按钮和程序其它窗口一致；
@@ -379,6 +378,95 @@ void UiPanelTest::colorDialogOffersSwatchesAndHex()
     QVERIFY2(dialog.color().hsvHue() != hueBefore, "点色相条之后色相应当变了");
 }
 
+void UiPanelTest::annotationColorButtonsShowSwatch()
+{
+    // 颜色按钮前面要有一小块色块，光有 #RRGGBB 文字看不出来是什么颜色
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+    auto* rect = scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(260, 200));
+    QVERIFY(rect);
+    const ShapeNote note = rect->note();
+    rect->applyStyle(note.penWidth, QStringLiteral("#1e3a5f"), true, QStringLiteral("#dbeafe"));
+    settle();
+
+    auto* panel = window.findChild<PropertyPanel*>();
+    QVERIFY(panel);
+    panel->setAnnotation(rect);
+    settle();
+
+    // 两个按钮上都要有色块图标，而且文字仍以 # 开头
+    int checked = 0;
+    for (QPushButton* button : panel->findChildren<QPushButton*>()) {
+        const QString text = button->text();
+        if (!text.startsWith(QLatin1Char('#')))
+            continue;
+        ++checked;
+        QVERIFY2(!button->icon().isNull(),
+                 qPrintable(QStringLiteral("%1 前面没有色块").arg(text)));
+        const QPixmap pix = button->icon().pixmap(QSize(14, 14));
+        QVERIFY(!pix.isNull());
+        // 图标中心就是那个颜色（#1e3a5f 或 #dbeafe，都不是白的）
+        const QImage image = pix.toImage();
+        const QColor at = image.pixelColor(image.width() / 2, image.height() / 2);
+        QVERIFY2(at != QColor(Qt::white),
+                 qPrintable(QStringLiteral("%1 的色块是白的").arg(text)));
+    }
+    QCOMPARE(checked, 2);   // 描边色 + 填充色
+}
+
+void UiPanelTest::potentiometerPanelHasValueAndWiper()
+{
+    // 电位器要能改「总阻值」和「滑臂位置」—— 少了阻值就没法用
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+    auto* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
+    QVERIFY(pot);
+    settle();
+
+    auto* panel = window.findChild<PropertyPanel*>();
+    QVERIFY(panel);
+    panel->setComponent(pot);
+    settle();
+
+    // 两个可编辑框：阻值（带 Ω 提示）与滑臂
+    QLineEdit* valueEdit = nullptr;
+    QLineEdit* wiperEdit = nullptr;
+    for (QLineEdit* edit : panel->findChildren<QLineEdit*>()) {
+        if (!edit->isVisible())
+            continue;
+        if (edit->placeholderText().contains(QStringLiteral("Ω")))
+            valueEdit = edit;
+        else if (edit->placeholderText().contains(QLatin1Char('%')))
+            wiperEdit = edit;
+    }
+    QVERIFY2(valueEdit, "属性面板里没有阻值输入框");
+    QVERIFY2(wiperEdit, "属性面板里没有滑臂输入框");
+    QCOMPARE(valueEdit->text(), QStringLiteral("1 k"));
+
+    // 改阻值要真的写回元件
+    valueEdit->setText(QStringLiteral("4.7k"));
+    emit valueEdit->editingFinished();
+    settle();
+    QVERIFY2(std::abs(pot->component().value - 4700.0) < 1.0,
+             qPrintable(QStringLiteral("阻值变成了 %1").arg(pot->component().value)));
+
+    // 滑臂同理
+    wiperEdit->setText(QStringLiteral("80"));
+    emit wiperEdit->editingFinished();
+    settle();
+    QVERIFY2(std::abs(pot->component().wiper - 0.8) < 1e-6,
+             qPrintable(QStringLiteral("滑臂变成了 %1").arg(pot->component().wiper)));
+}
 
 void UiPanelTest::editBoxContextMenuUsesOurIcons()
 {
@@ -492,40 +580,6 @@ void UiPanelTest::transformerHasFourPinsAndPanel()
     QVERIFY2(found, "属性面板应当显示初级电感");
 }
 
-
-void UiPanelTest::transformerPanelFitsTheDock()
-{
-    // 变压器的「绕组形式 / 同名端」下拉框最容易把面板顶宽：条目里带上
-    // 「（1 初级 + 1 次级）」这种补充说明时，右边会被裁掉、底下多出横向滚动条
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
-
-    auto* scene = window.findChild<SchematicScene*>();
-    auto* panel = window.findChild<PropertyPanel*>();
-    QVERIFY(scene && panel);
-
-    ComponentItem* t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
-    QVERIFY(t);
-    scene->clearSelection();
-    t->setSelected(true);
-    settle();
-
-    // 面板的「理想宽度」不能超过属性栏的最小宽度（290），否则一行会被裁掉
-    QVERIFY2(panel->minimumSizeHint().width() <= 290,
-             qPrintable(QStringLiteral("属性面板要 %1 px 宽，属性栏只有 290")
-                            .arg(panel->minimumSizeHint().width())));
-
-    // 底下不该出现横向滚动条
-    for (QScrollArea* area : window.findChildren<QScrollArea*>()) {
-        if (!area->widget() || area->widget() != panel)
-            continue;
-        QVERIFY2(!area->horizontalScrollBar()->isVisible(),
-                 "属性栏出现了横向滚动条，说明有一行比面板还宽");
-    }
-}
-
 void UiPanelTest::transformerWindingKindSwitchable()
 {
     MainWindow window;
@@ -576,6 +630,39 @@ void UiPanelTest::transformerWindingKindSwitchable()
     settle();
     QCOMPARE(t->component().value, 2.0);    // 4/2
     QCOMPARE(t->component().auxRatio, 0.5); // 1/2
+}
+
+void UiPanelTest::transformerPanelFitsTheDock()
+{
+    // 变压器的「绕组形式 / 同名端」下拉框最容易把面板顶宽：条目里带上
+    // 「（1 初级 + 1 次级）」这种补充说明时，右边会被裁掉、底下多出横向滚动条
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    auto* panel = window.findChild<PropertyPanel*>();
+    QVERIFY(scene && panel);
+
+    ComponentItem* t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
+    QVERIFY(t);
+    scene->clearSelection();
+    t->setSelected(true);
+    settle();
+
+    // 面板的「理想宽度」不能超过属性栏的最小宽度（290），否则一行会被裁掉
+    QVERIFY2(panel->minimumSizeHint().width() <= 290,
+             qPrintable(QStringLiteral("属性面板要 %1 px 宽，属性栏只有 290")
+                            .arg(panel->minimumSizeHint().width())));
+
+    // 底下不该出现横向滚动条
+    for (QScrollArea* area : window.findChildren<QScrollArea*>()) {
+        if (!area->widget() || area->widget() != panel)
+            continue;
+        QVERIFY2(!area->horizontalScrollBar()->isVisible(),
+                 "属性栏出现了横向滚动条，说明有一行比面板还宽");
+    }
 }
 
 void UiPanelTest::groundCanBeRotated()
@@ -771,14 +858,21 @@ void UiPanelTest::editPropertiesAndRotate()
     QCOMPARE(resistor->component().rotation, 270);
 }
 
-void UiPanelTest::logicGateIconsDiffer()
+void UiPanelTest::libraryFiltersByCategory()
 {
-    // 元件库里五种门各占一条，图标必须按「具体是哪个门」画。
-    // 之前只把 ComponentType 传给 componentIcon，五条全画成同一个与门
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
+
+    QListWidget* library = nullptr;
+    for (QListWidget* list : window.findChildren<QListWidget*>()) {
+        if (list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
+            library = list;
+    }
+    QVERIFY(library);
+    const int allCount = library->count();
+    QVERIFY(allCount >= 16);
 
     QComboBox* category = nullptr;
     for (QComboBox* box : window.findChildren<QComboBox*>()) {
@@ -786,67 +880,80 @@ void UiPanelTest::logicGateIconsDiffer()
             category = box;
     }
     QVERIFY(category);
-    const int logicIndex = category->findText(QStringLiteral("数字逻辑"));
-    QVERIFY(logicIndex > 0);
-    category->setCurrentIndex(logicIndex);
+    QCOMPARE(category->count(), 8); // 「全部」+ 7 个分类
+
+    // 每个分类都应当有内容，且加起来不超过全部
+    QMap<QString, int> counts;
+    for (int i = 1; i < category->count(); ++i) {
+        category->setCurrentIndex(i);
+        settle();
+        counts.insert(category->currentText(), library->count());
+        QVERIFY2(library->count() > 0,
+                 qPrintable(QStringLiteral("分类为空: ") + category->currentText()));
+    }
+
+    // 分类按「器件性质」划分，同类元件数量不该悬殊
+    QCOMPARE(counts.value(QStringLiteral("基础")), 5);        // R / 电位器 / C / L / 变压器
+    QCOMPARE(counts.value(QStringLiteral("半导体")), 8);      // 二极管、稳压管、LED、三极管、MOS、IGBT
+    QCOMPARE(counts.value(QStringLiteral("模拟 IC")), 4);     // 运放 / TL431 / 光耦 / OB2362
+    QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或
+    // 电压源 / 电流源 / 信号发生器 / 四种受控源
+    QCOMPARE(counts.value(QStringLiteral("电源")), 7);
+    QCOMPARE(counts.value(QStringLiteral("开关与接地")), 4);  // 开关 / 按钮开关 / 接地 / 网络标签
+    QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
+
+    int sum = 0;
+    for (int n : counts)
+        sum += n;
+    QCOMPARE(sum, allCount);
+
+    // 切回「全部」应恢复完整列表
+    category->setCurrentIndex(0);
     settle();
-
-    QListWidget* library = nullptr;
-    for (QListWidget* list : window.findChildren<QListWidget*>()) {
-        if (list->count() > 0 && list->count() <= 8)
-            library = list;
-    }
-    QVERIFY(library);
-    QCOMPARE(library->count(), 5);
-
-    QSet<QByteArray> seen;
-    for (int i = 0; i < library->count(); ++i) {
-        const QImage image = library->item(i)->icon().pixmap(QSize(60, 42)).toImage();
-        QByteArray bytes;
-        QDataStream stream(&bytes, QIODevice::WriteOnly);
-        stream << image;
-        seen.insert(bytes);
-    }
-    QCOMPARE(seen.size(), 5); // 五个门的图标互不相同
+    QCOMPARE(library->count(), allCount);
 }
 
-void UiPanelTest::themeFollowsSystemSchemeChanges()
+void UiPanelTest::logicGateRowsInPanel()
 {
-    // 跟随系统时，系统深浅色一变就要整体重刷；固定浅色 / 深色时不响应。
-    // offscreen 平台不会自己发这个信号，这里直接把信号打出去验证链路。
-    int notified = 0;
-    Theme::setChangeHandler([&notified] { ++notified; });
-
-    Theme::save(Theme::Mode::System);
-    Theme::apply(*qApp);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    // Qt 6.4（Debian 12）既没有 Qt::ColorScheme，也没有 colorSchemeChanged 信号，
-    // 这一段只能整段跳过 —— 下面的 ThemeChange 那条与版本无关，仍然会跑。
-    QMetaObject::invokeMethod(QGuiApplication::styleHints(), "colorSchemeChanged",
-                              Q_ARG(Qt::ColorScheme, Qt::ColorScheme::Dark));
-    QCOMPARE(notified, 1);
-
-    Theme::save(Theme::Mode::Light);
-    QMetaObject::invokeMethod(QGuiApplication::styleHints(), "colorSchemeChanged",
-                              Q_ARG(Qt::ColorScheme, Qt::ColorScheme::Dark));
-    QCOMPARE(notified, 1); // 固定模式不响应
-#endif
-
-    // 平台发 QEvent::ThemeChange 也要能触发（这条与 Qt 版本无关，
-    // Debian 12 的 Qt 6.4 上没有 colorSchemeChanged 信号，靠的就是它）
-    Theme::save(Theme::Mode::System);
-    Theme::apply(*qApp);
+    // 逻辑门在属性面板里只有一行可调的参数：输出高电平。
+    // 门类型不放面板 —— 元件库里与门 / 或门 / 非门…各占一条，换门就重放一个
     MainWindow window;
+    window.resize(1200, 800);
     window.show();
     waitShown(window);
-    int themeHits = 0;
-    Theme::setChangeHandler([&themeHits] { ++themeHits; });
-    QEvent themeEvent(QEvent::ThemeChange);
-    QCoreApplication::sendEvent(&window, &themeEvent);
-    settle();
-    QCOMPARE(themeHits, 1);
 
-    Theme::setChangeHandler(nullptr); // 别把捕获局部变量的 lambda 留着
+    SchematicScene* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+    auto* item = scene->placeComponent(ComponentType::LogicGate, QPointF(300, 300));
+    QVERIFY(item);
+    QCOMPARE(item->component().gateKind, GateKind::And);
+
+    item->setSelected(true);
+    settle();
+
+    QVERIFY2(window.findChild<QComboBox*>(QStringLiteral("gateKindCombo")) == nullptr,
+             "面板里不该再有门类型下拉框（元件库已经按门分类了）");
+
+    // 输出高电平：默认 3.3 V，改成 5
+    QLineEdit* high = nullptr;
+    for (QLineEdit* edit : window.findChildren<QLineEdit*>()) {
+        if (edit->placeholderText().contains(QStringLiteral("3.3")))
+            high = edit;
+    }
+    QVERIFY2(high, "属性面板里应当有高电平输入框");
+    high->setText(QStringLiteral("5"));
+    high->editingFinished();
+    settle();
+    QVERIFY2(std::abs(item->component().logicHigh - 5.0) < 1e-9,
+             qPrintable(QString::number(item->component().logicHigh)));
+
+    // 电阻不该显示这一行（先清掉门的选择，否则面板还在显示门）
+    item->setSelected(false);
+    auto* resistor = scene->placeComponent(ComponentType::Resistor, QPointF(600, 300));
+    QVERIFY(resistor);
+    resistor->setSelected(true);
+    settle();
+    QVERIFY2(!high->isVisible(), "非逻辑门不该显示高电平输入框");
 }
 
 void UiPanelTest::themeSwitchesLightAndDark()
@@ -913,64 +1020,53 @@ void UiPanelTest::themeSwitchesLightAndDark()
     QVERIFY(!Theme::isDark());
 }
 
-void UiPanelTest::logicGateRowsInPanel()
+void UiPanelTest::themeFollowsSystemSchemeChanges()
 {
-    // 逻辑门在属性面板里只有一行可调的参数：输出高电平。
-    // 门类型不放面板 —— 元件库里与门 / 或门 / 非门…各占一条，换门就重放一个
+    // 跟随系统时，系统深浅色一变就要整体重刷；固定浅色 / 深色时不响应。
+    // offscreen 平台不会自己发这个信号，这里直接把信号打出去验证链路。
+    int notified = 0;
+    Theme::setChangeHandler([&notified] { ++notified; });
+
+    Theme::save(Theme::Mode::System);
+    Theme::apply(*qApp);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    // Qt 6.4（Debian 12）既没有 Qt::ColorScheme，也没有 colorSchemeChanged 信号，
+    // 这一段只能整段跳过 —— 下面的 ThemeChange 那条与版本无关，仍然会跑。
+    QMetaObject::invokeMethod(QGuiApplication::styleHints(), "colorSchemeChanged",
+                              Q_ARG(Qt::ColorScheme, Qt::ColorScheme::Dark));
+    QCOMPARE(notified, 1);
+
+    Theme::save(Theme::Mode::Light);
+    QMetaObject::invokeMethod(QGuiApplication::styleHints(), "colorSchemeChanged",
+                              Q_ARG(Qt::ColorScheme, Qt::ColorScheme::Dark));
+    QCOMPARE(notified, 1); // 固定模式不响应
+#endif
+
+    // 平台发 QEvent::ThemeChange 也要能触发（这条与 Qt 版本无关，
+    // Debian 12 的 Qt 6.4 上没有 colorSchemeChanged 信号，靠的就是它）
+    Theme::save(Theme::Mode::System);
+    Theme::apply(*qApp);
     MainWindow window;
-    window.resize(1200, 800);
     window.show();
     waitShown(window);
-
-    SchematicScene* scene = window.findChild<SchematicScene*>();
-    QVERIFY(scene);
-    auto* item = scene->placeComponent(ComponentType::LogicGate, QPointF(300, 300));
-    QVERIFY(item);
-    QCOMPARE(item->component().gateKind, GateKind::And);
-
-    item->setSelected(true);
+    int themeHits = 0;
+    Theme::setChangeHandler([&themeHits] { ++themeHits; });
+    QEvent themeEvent(QEvent::ThemeChange);
+    QCoreApplication::sendEvent(&window, &themeEvent);
     settle();
+    QCOMPARE(themeHits, 1);
 
-    QVERIFY2(window.findChild<QComboBox*>(QStringLiteral("gateKindCombo")) == nullptr,
-             "面板里不该再有门类型下拉框（元件库已经按门分类了）");
-
-    // 输出高电平：默认 3.3 V，改成 5
-    QLineEdit* high = nullptr;
-    for (QLineEdit* edit : window.findChildren<QLineEdit*>()) {
-        if (edit->placeholderText().contains(QStringLiteral("3.3")))
-            high = edit;
-    }
-    QVERIFY2(high, "属性面板里应当有高电平输入框");
-    high->setText(QStringLiteral("5"));
-    high->editingFinished();
-    settle();
-    QVERIFY2(std::abs(item->component().logicHigh - 5.0) < 1e-9,
-             qPrintable(QString::number(item->component().logicHigh)));
-
-    // 电阻不该显示这一行（先清掉门的选择，否则面板还在显示门）
-    item->setSelected(false);
-    auto* resistor = scene->placeComponent(ComponentType::Resistor, QPointF(600, 300));
-    QVERIFY(resistor);
-    resistor->setSelected(true);
-    settle();
-    QVERIFY2(!high->isVisible(), "非逻辑门不该显示高电平输入框");
+    Theme::setChangeHandler(nullptr); // 别把捕获局部变量的 lambda 留着
 }
 
-void UiPanelTest::libraryFiltersByCategory()
+void UiPanelTest::logicGateIconsDiffer()
 {
+    // 元件库里五种门各占一条，图标必须按「具体是哪个门」画。
+    // 之前只把 ComponentType 传给 componentIcon，五条全画成同一个与门
     MainWindow window;
     window.resize(1200, 800);
     window.show();
     waitShown(window);
-
-    QListWidget* library = nullptr;
-    for (QListWidget* list : window.findChildren<QListWidget*>()) {
-        if (list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
-            library = list;
-    }
-    QVERIFY(library);
-    const int allCount = library->count();
-    QVERIFY(allCount >= 16);
 
     QComboBox* category = nullptr;
     for (QComboBox* box : window.findChildren<QComboBox*>()) {
@@ -978,37 +1074,28 @@ void UiPanelTest::libraryFiltersByCategory()
             category = box;
     }
     QVERIFY(category);
-    QCOMPARE(category->count(), 8); // 「全部」+ 7 个分类
-
-    // 每个分类都应当有内容，且加起来不超过全部
-    QMap<QString, int> counts;
-    for (int i = 1; i < category->count(); ++i) {
-        category->setCurrentIndex(i);
-        settle();
-        counts.insert(category->currentText(), library->count());
-        QVERIFY2(library->count() > 0,
-                 qPrintable(QStringLiteral("分类为空: ") + category->currentText()));
-    }
-
-    // 分类按「器件性质」划分，同类元件数量不该悬殊
-    QCOMPARE(counts.value(QStringLiteral("基础")), 5);        // R / 电位器 / C / L / 变压器
-    QCOMPARE(counts.value(QStringLiteral("半导体")), 8);      // 二极管、稳压管、LED、三极管、MOS、IGBT
-    QCOMPARE(counts.value(QStringLiteral("模拟 IC")), 4);     // 运放 / TL431 / 光耦 / OB2362
-    QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或
-    // 电压源 / 电流源 / 信号发生器 / 四种受控源
-    QCOMPARE(counts.value(QStringLiteral("电源")), 7);
-    QCOMPARE(counts.value(QStringLiteral("开关与接地")), 4);  // 开关 / 按钮开关 / 接地 / 网络标签
-    QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
-
-    int sum = 0;
-    for (int n : counts)
-        sum += n;
-    QCOMPARE(sum, allCount);
-
-    // 切回「全部」应恢复完整列表
-    category->setCurrentIndex(0);
+    const int logicIndex = category->findText(QStringLiteral("数字逻辑"));
+    QVERIFY(logicIndex > 0);
+    category->setCurrentIndex(logicIndex);
     settle();
-    QCOMPARE(library->count(), allCount);
+
+    QListWidget* library = nullptr;
+    for (QListWidget* list : window.findChildren<QListWidget*>()) {
+        if (list->count() > 0 && list->count() <= 8)
+            library = list;
+    }
+    QVERIFY(library);
+    QCOMPARE(library->count(), 5);
+
+    QSet<QByteArray> seen;
+    for (int i = 0; i < library->count(); ++i) {
+        const QImage image = library->item(i)->icon().pixmap(QSize(60, 42)).toImage();
+        QByteArray bytes;
+        QDataStream stream(&bytes, QIODevice::WriteOnly);
+        stream << image;
+        seen.insert(bytes);
+    }
+    QCOMPARE(seen.size(), 5); // 五个门的图标互不相同
 }
 
 void UiPanelTest::libraryDragPixmapHasNoSelectionBackground()
@@ -1053,36 +1140,6 @@ void UiPanelTest::libraryDragPixmapHasNoSelectionBackground()
     QVERIFY2(bluish < opaque / 2, "拖影仍带有蓝色选中背景");
 }
 
-int main(int argc, char* argv[])
-{
-    QApplication app(argc, argv);
-
-    // QTest 的日志默认写 stdout，而 Windows CI 上**这个进程的 stdout 收不到**
-    // （实测一行都没进 ctest 的日志，QTest 的 PASS/FAIL 和 qwarn 全丢）。
-    // 所以让它写到文件，跑完原样倒到 stderr —— stderr 各平台都通。
-    QStringList args;
-    for (int i = 0; i < argc; ++i)
-        args << QString::fromLocal8Bit(argv[i]);
-    const QString logPath = QDir(QCoreApplication::applicationDirPath())
-                                .filePath(QStringLiteral("panel-qtest.log"));
-    QFile::remove(logPath);
-    args << QStringLiteral("-o") << logPath + QStringLiteral(",txt");
-
-    UiPanelTest testCase;
-    const int failures = QTest::qExec(&testCase, args);
-
-    QFile logFile(logPath);
-    if (logFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        const QByteArray data = logFile.readAll();
-        logFile.close();
-        std::fwrite(data.constData(), 1, size_t(data.size()), stderr);
-        std::fflush(stderr);
-    }
-    QFile::remove(logPath);
-    return failures;
-}
-
-
 void UiPanelTest::signalGeneratorRowsFollowWaveform()
 {
     // 占空比只对方波有意义。从正弦切到方波时要立刻出现，
@@ -1120,7 +1177,6 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
     QCOMPARE(item->component().waveform, Waveform::Triangle);
     QVERIFY2(!duty->isVisible(), "三角波时不该显示占空比");
 }
-
 
 void UiPanelTest::settingsDialogEditsShortcuts()
 {
@@ -1195,7 +1251,6 @@ void UiPanelTest::settingsDialogEditsShortcuts()
     QCOMPARE(edit2->keySequence(), QKeySequence(QStringLiteral("Space")));
 }
 
-
 void UiPanelTest::savedShortcutsApplyAtStartup()
 {
     // 存过覆盖之后，新建的窗口应当直接按新键绑定 —— 这是「改完能生效」的关键一环
@@ -1234,7 +1289,6 @@ void UiPanelTest::savedShortcutsApplyAtStartup()
     QFile::remove(QSettings().fileName());
 }
 
-
 void UiPanelTest::keyHintsFollowShortcuts()
 {
     // 提示文字里的按键取自真实快捷键：改过设置后不能再写死「空格」「F5」
@@ -1272,7 +1326,6 @@ void UiPanelTest::keyHintsFollowShortcuts()
     QFile::remove(QSettings().fileName());
 }
 
-
 void UiPanelTest::holdingAKeyRecordsOneShortcut()
 {
     // 按住一个键不放时，平台会不停送自动重复的 keyPress；
@@ -1307,7 +1360,6 @@ void UiPanelTest::holdingAKeyRecordsOneShortcut()
     QCOMPARE(edit->keySequence(), QKeySequence(QStringLiteral("Ctrl+R")));
     QCOMPARE(edit->keySequence().count(), 1);
 }
-
 
 void UiPanelTest::conflictingShortcutWarnsAndRestores()
 {
@@ -1360,7 +1412,6 @@ void UiPanelTest::conflictingShortcutWarnsAndRestores()
     QVERIFY2(!warning->isVisible(), "冲突解除后提示应当收起");
 }
 
-
 void UiPanelTest::autosaveWritesRecoveryForDirtyDocuments()
 {
     // 有改动 → 写一份恢复副本；关掉开关 → 不写；存回文件 → 副本消失
@@ -1400,7 +1451,6 @@ void UiPanelTest::autosaveWritesRecoveryForDirtyDocuments()
     QDir(dataHome).removeRecursively();
     QFile::remove(QSettings().fileName());
 }
-
 
 void UiPanelTest::autosaveSavesNamedDocumentsBackToDisk()
 {
@@ -1454,7 +1504,6 @@ void UiPanelTest::autosaveSavesNamedDocumentsBackToDisk()
     QDir(dataHome).removeRecursively();
     QFile::remove(QSettings().fileName());
 }
-
 
 void UiPanelTest::infoDialogsCannotBeResized()
 {
@@ -1518,7 +1567,6 @@ void UiPanelTest::infoDialogsCannotBeResized()
     verify("更新日志");
 }
 
-
 void UiPanelTest::framelessWindowHasCustomTitleBar()
 {
     // 系统那条标题栏去掉了，换成菜单行右上角的「标题 + 三个按钮」
@@ -1552,54 +1600,6 @@ void UiPanelTest::framelessWindowHasCustomTitleBar()
     settle();
 }
 
-
-void UiPanelTest::draggingTheTopRowMovesTheWindow()
-{
-    MainWindow window;
-    window.resize(1100, 760);
-    window.show();
-    waitShown(window);
-    settle();
-
-    QMenuBar* bar = window.menuBar();
-    QVERIFY(bar);
-    // 菜单项右侧的空白区：那里既不是菜单、也不是窗口按钮
-    const QPoint blank(bar->width() - 260, bar->height() / 2);
-    QVERIFY2(!bar->actionAt(blank), "取样点应当落在空白处");
-
-    const QPoint start = window.pos();
-    const auto send = [&](QEvent::Type type, const QPoint& at, Qt::MouseButtons buttons,
-                          Qt::MouseButton button) {
-        const QPoint global = bar->mapToGlobal(at);
-        QMouseEvent event(type, QPointF(at), QPointF(global), button, buttons, Qt::NoModifier);
-        QCoreApplication::sendEvent(bar, &event);
-    };
-
-    // 按住拖 40×30：窗口应当跟着走（offscreen 平台没有窗口管理器，
-    // 走的是 startSystemMove() 失败后的手动搬运）
-    send(QEvent::MouseButtonPress, blank, Qt::LeftButton, Qt::LeftButton);
-    send(QEvent::MouseMove, blank + QPoint(40, 30), Qt::LeftButton, Qt::NoButton);
-    send(QEvent::MouseButtonRelease, blank + QPoint(40, 30), Qt::NoButton, Qt::LeftButton);
-    settle();
-    QCOMPARE(window.pos(), start + QPoint(40, 30));
-
-    // 双击同一片空白：最大化 / 还原
-    window.showNormal();
-    settle();
-    send(QEvent::MouseButtonDblClick, blank, Qt::LeftButton, Qt::LeftButton);
-    settle();
-    QVERIFY2(window.isMaximized(), "双击顶部应当最大化");
-    const QPoint maximizedPos = window.pos();
-    Q_UNUSED(maximizedPos);
-
-    send(QEvent::MouseButtonDblClick, blank, Qt::LeftButton, Qt::LeftButton);
-    settle();
-    QVERIFY2(!window.isMaximized(), "再双击应当还原");
-
-    window.close();
-}
-
-
 void UiPanelTest::settingsDialogHasCustomHeaderAndFixedSize()
 {
     // 设置窗口也换了自绘顶栏；尺寸固定，不能拉大拉小
@@ -1626,7 +1626,6 @@ void UiPanelTest::settingsDialogHasCustomHeaderAndFixedSize()
     // 快捷键表塞得下（有滚动区，不能因为锁尺寸就看不全）
     QVERIFY2(dialog.width() >= 600, qPrintable(QStringLiteral("宽度只有 %1").arg(dialog.width())));
 }
-
 
 void UiPanelTest::waveMonitorUsesCustomHeader()
 {
@@ -1658,7 +1657,6 @@ void UiPanelTest::waveMonitorUsesCustomHeader()
     settle();
 }
 
-
 void UiPanelTest::multimeterIsFramelessAndFixedSize()
 {
     // 万用表是浮在画布上的小窗：同样自绘顶栏，但尺寸固定 —— 拉不动，也不能最大化
@@ -1683,7 +1681,6 @@ void UiPanelTest::multimeterIsFramelessAndFixedSize()
 
     meter.close();
 }
-
 
 void UiPanelTest::discardingTabThenRunningExampleStillStartsLive()
 {
@@ -1759,96 +1756,79 @@ void UiPanelTest::discardingTabThenRunningExampleStillStartsLive()
     QCOMPARE(run->text(), CSM_TR("Run Simulation"));
 }
 
-
-void UiPanelTest::annotationColorButtonsShowSwatch()
+void UiPanelTest::draggingTheTopRowMovesTheWindow()
 {
-    // 颜色按钮前面要有一小块色块，光有 #RRGGBB 文字看不出来是什么颜色
     MainWindow window;
-    window.resize(1200, 800);
+    window.resize(1100, 760);
     window.show();
     waitShown(window);
-
-    auto* scene = window.findChild<SchematicScene*>();
-    QVERIFY(scene);
-    auto* rect = scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(260, 200));
-    QVERIFY(rect);
-    const ShapeNote note = rect->note();
-    rect->applyStyle(note.penWidth, QStringLiteral("#1e3a5f"), true, QStringLiteral("#dbeafe"));
     settle();
 
-    auto* panel = window.findChild<PropertyPanel*>();
-    QVERIFY(panel);
-    panel->setAnnotation(rect);
-    settle();
+    QMenuBar* bar = window.menuBar();
+    QVERIFY(bar);
+    // 菜单项右侧的空白区：那里既不是菜单、也不是窗口按钮
+    const QPoint blank(bar->width() - 260, bar->height() / 2);
+    QVERIFY2(!bar->actionAt(blank), "取样点应当落在空白处");
 
-    // 两个按钮上都要有色块图标，而且文字仍以 # 开头
-    int checked = 0;
-    for (QPushButton* button : panel->findChildren<QPushButton*>()) {
-        const QString text = button->text();
-        if (!text.startsWith(QLatin1Char('#')))
-            continue;
-        ++checked;
-        QVERIFY2(!button->icon().isNull(),
-                 qPrintable(QStringLiteral("%1 前面没有色块").arg(text)));
-        const QPixmap pix = button->icon().pixmap(QSize(14, 14));
-        QVERIFY(!pix.isNull());
-        // 图标中心就是那个颜色（#1e3a5f 或 #dbeafe，都不是白的）
-        const QImage image = pix.toImage();
-        const QColor at = image.pixelColor(image.width() / 2, image.height() / 2);
-        QVERIFY2(at != QColor(Qt::white),
-                 qPrintable(QStringLiteral("%1 的色块是白的").arg(text)));
-    }
-    QCOMPARE(checked, 2);   // 描边色 + 填充色
+    const QPoint start = window.pos();
+    const auto send = [&](QEvent::Type type, const QPoint& at, Qt::MouseButtons buttons,
+                          Qt::MouseButton button) {
+        const QPoint global = bar->mapToGlobal(at);
+        QMouseEvent event(type, QPointF(at), QPointF(global), button, buttons, Qt::NoModifier);
+        QCoreApplication::sendEvent(bar, &event);
+    };
+
+    // 按住拖 40×30：窗口应当跟着走（offscreen 平台没有窗口管理器，
+    // 走的是 startSystemMove() 失败后的手动搬运）
+    send(QEvent::MouseButtonPress, blank, Qt::LeftButton, Qt::LeftButton);
+    send(QEvent::MouseMove, blank + QPoint(40, 30), Qt::LeftButton, Qt::NoButton);
+    send(QEvent::MouseButtonRelease, blank + QPoint(40, 30), Qt::NoButton, Qt::LeftButton);
+    settle();
+    QCOMPARE(window.pos(), start + QPoint(40, 30));
+
+    // 双击同一片空白：最大化 / 还原
+    window.showNormal();
+    settle();
+    send(QEvent::MouseButtonDblClick, blank, Qt::LeftButton, Qt::LeftButton);
+    settle();
+    QVERIFY2(window.isMaximized(), "双击顶部应当最大化");
+    const QPoint maximizedPos = window.pos();
+    Q_UNUSED(maximizedPos);
+
+    send(QEvent::MouseButtonDblClick, blank, Qt::LeftButton, Qt::LeftButton);
+    settle();
+    QVERIFY2(!window.isMaximized(), "再双击应当还原");
+
+    window.close();
 }
 
-
-void UiPanelTest::potentiometerPanelHasValueAndWiper()
+int main(int argc, char* argv[])
 {
-    // 电位器要能改「总阻值」和「滑臂位置」—— 少了阻值就没法用
-    MainWindow window;
-    window.resize(1200, 800);
-    window.show();
-    waitShown(window);
+    QApplication app(argc, argv);
 
-    auto* scene = window.findChild<SchematicScene*>();
-    QVERIFY(scene);
-    auto* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
-    QVERIFY(pot);
-    settle();
+    // QTest 的日志默认写 stdout，而 Windows CI 上**这个进程的 stdout 收不到**
+    // （实测一行都没进 ctest 的日志，QTest 的 PASS/FAIL 和 qwarn 全丢）。
+    // 所以让它写到文件，跑完原样倒到 stderr —— stderr 各平台都通。
+    QStringList args;
+    for (int i = 0; i < argc; ++i)
+        args << QString::fromLocal8Bit(argv[i]);
+    const QString logPath = QDir(QCoreApplication::applicationDirPath())
+                                .filePath(QStringLiteral("panel-qtest.log"));
+    QFile::remove(logPath);
+    args << QStringLiteral("-o") << logPath + QStringLiteral(",txt");
 
-    auto* panel = window.findChild<PropertyPanel*>();
-    QVERIFY(panel);
-    panel->setComponent(pot);
-    settle();
+    UiPanelTest testCase;
+    const int failures = QTest::qExec(&testCase, args);
 
-    // 两个可编辑框：阻值（带 Ω 提示）与滑臂
-    QLineEdit* valueEdit = nullptr;
-    QLineEdit* wiperEdit = nullptr;
-    for (QLineEdit* edit : panel->findChildren<QLineEdit*>()) {
-        if (!edit->isVisible())
-            continue;
-        if (edit->placeholderText().contains(QStringLiteral("Ω")))
-            valueEdit = edit;
-        else if (edit->placeholderText().contains(QLatin1Char('%')))
-            wiperEdit = edit;
+    QFile logFile(logPath);
+    if (logFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const QByteArray data = logFile.readAll();
+        logFile.close();
+        std::fwrite(data.constData(), 1, size_t(data.size()), stderr);
+        std::fflush(stderr);
     }
-    QVERIFY2(valueEdit, "属性面板里没有阻值输入框");
-    QVERIFY2(wiperEdit, "属性面板里没有滑臂输入框");
-    QCOMPARE(valueEdit->text(), QStringLiteral("1 k"));
-
-    // 改阻值要真的写回元件
-    valueEdit->setText(QStringLiteral("4.7k"));
-    emit valueEdit->editingFinished();
-    settle();
-    QVERIFY2(std::abs(pot->component().value - 4700.0) < 1.0,
-             qPrintable(QStringLiteral("阻值变成了 %1").arg(pot->component().value)));
-
-    // 滑臂同理
-    wiperEdit->setText(QStringLiteral("80"));
-    emit wiperEdit->editingFinished();
-    settle();
-    QVERIFY2(std::abs(pot->component().wiper - 0.8) < 1e-6,
-             qPrintable(QStringLiteral("滑臂变成了 %1").arg(pot->component().wiper)));
+    QFile::remove(logPath);
+    return failures;
 }
 
 #include "test_ui_panel.moc"
