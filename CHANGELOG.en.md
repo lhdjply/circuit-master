@@ -19,6 +19,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   label and junction dots on a wire all use the selection colour like the reference designator,
   so it is obvious what is selected. A text box being edited shows white text on a
   selection-coloured band, so you can still read what you are typing.
+- Rotated components now place their reference designator and value close to the symbol too
+  (the old offsets assumed the unrotated width, leaving a wide gap once the part stood up);
+  a rotated potentiometer keeps clear of the wiper arrow on one side and the wiper bar on the
+  other, whichever way round they land.
 - The test sources are now split by topic: `test_ui_editor` (4400 lines) became canvas
   editing / wires / annotations / printing, and `test_core_device` (3100 lines) became
   semiconductors / magnetics / measurement, so `ctest` runs 14 binaries instead of 9. No case

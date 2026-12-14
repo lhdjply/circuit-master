@@ -81,6 +81,7 @@ private slots:
     void measureProbeBoxStaysReadableWhenRotated();
     void shortcutsWorkOnANewTab();
     void rightButtonDragPansTheCanvas();
+    void rotatedLabelsSitCloseToTheSymbol();
 
 private:
 
@@ -1793,6 +1794,73 @@ int main(int argc, char* argv[])
     }
     QFile::remove(logPath);
     return failures;
+}
+
+
+void UiEditorTest::rotatedLabelsSitCloseToTheSymbol()
+{
+    // 转 90° 之后标签要贴着竖起来的符号。原来按「躺着的」宽度（±30）算，
+    // 竖起来只剩 ±12 宽，中间空出一大截
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    auto* resistor = scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+    QVERIFY(resistor);
+    resistor->setRotationAngle(90);
+    settle();
+
+    const QRectF ref = resistor->mapToScene(resistor->refLabelRect()).boundingRect();
+    const QRectF value = resistor->mapToScene(resistor->valueLabelRect()).boundingRect();
+    const double centreX = resistor->pos().x();
+    QVERIFY2(ref.left() - centreX <= 20.0,
+             qPrintable(QStringLiteral("位号离中心 %1 px").arg(ref.left() - centreX)));
+    QVERIFY2(centreX - value.right() <= 20.0,
+             qPrintable(QStringLiteral("数值离中心 %1 px").arg(centreX - value.right())));
+    QVERIFY2(ref.left() - centreX >= 10.0, "位号压到符号上了");
+    QVERIFY2(centreX - value.right() >= 10.0, "数值压到符号上了");
+
+    // TL431 的阴极 / 阳极引线伸到 ±30、末端还有小圆点，标签要让开
+    auto* reference = scene->placeComponent(ComponentType::Tl431, QPointF(600, 300));
+    QVERIFY(reference);
+    reference->setRotationAngle(90);
+    settle();
+
+    const QRectF tlRef = reference->mapToScene(reference->refLabelRect()).boundingRect();
+    const QRectF tlValue = reference->mapToScene(reference->valueLabelRect()).boundingRect();
+    const double tlX = reference->pos().x();
+    QVERIFY2(tlRef.left() - tlX >= 35.0,
+             qPrintable(QStringLiteral("TL431 位号离中心只有 %1 px").arg(tlRef.left() - tlX)));
+    QVERIFY2(tlX - tlValue.right() >= 35.0,
+             qPrintable(QStringLiteral("TL431 数值离中心只有 %1 px").arg(tlX - tlValue.right())));
+
+    // 电位器竖起来后两边都有东西（右边滑臂箭头、左边滑臂条），标签要各让各的
+    auto* pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(900, 300));
+    QVERIFY(pot);
+    pot->setRotationAngle(90);
+    settle();
+
+    const QRectF potRef = pot->mapToScene(pot->refLabelRect()).boundingRect();
+    const QRectF potValue = pot->mapToScene(pot->valueLabelRect()).boundingRect();
+    const double potX = pot->pos().x();
+    QVERIFY2(potRef.left() - potX >= 35.0,
+             qPrintable(QStringLiteral("电位器位号压住滑臂箭头（%1 px）").arg(potRef.left() - potX)));
+    QVERIFY2(potX - potValue.right() >= 44.0,
+             qPrintable(QStringLiteral("电位器数值压住滑臂条（%1 px）").arg(potX - potValue.right())));
+
+    // 转 270° 时滑臂条跑到右边，两侧要让的距离正好反过来
+    pot->setRotationAngle(270);
+    settle();
+    const QRectF potRef270 = pot->mapToScene(pot->refLabelRect()).boundingRect();
+    const QRectF potValue270 = pot->mapToScene(pot->valueLabelRect()).boundingRect();
+    QVERIFY2(potRef270.left() - potX >= 44.0,
+             qPrintable(QStringLiteral("270° 时位号压住滑臂条（%1 px）").arg(potRef270.left() - potX)));
+    QVERIFY2(potX - potValue270.right() >= 35.0,
+             qPrintable(QStringLiteral("270° 时数值压住滑臂箭头（%1 px）").arg(potX - potValue270.right())));
 }
 
 #include "test_ui_editor.moc"
