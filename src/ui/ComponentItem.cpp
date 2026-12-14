@@ -391,7 +391,8 @@ void ComponentItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
         f.setPointSizeF(8.5);
         f.setBold(false);
         painter->setFont(f);
-        painter->setPen(Theme::textSecondary());
+        // 和位号 / 数值一样：选中时文字也用选中色
+        painter->setPen(selected ? Theme::selected() : Theme::textSecondary());
         painter->save();
         painter->translate(at);
         painter->rotate(textRotation);
@@ -493,7 +494,8 @@ void ComponentItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
 
     f.setBold(false);
     painter->setFont(f);
-    painter->setPen(Theme::textSecondary());
+    // 选中时数值也跟着位号变选中色，两个标签看起来是一体的
+    painter->setPen(selected ? Theme::selected() : Theme::textSecondary());
     const QString value = m_comp.displayValue();
     const QFontMetrics fm(f);
     const QString elided = fm.elidedText(value, Qt::ElideRight, int(valueRect.width()));

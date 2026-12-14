@@ -43,6 +43,7 @@
 #include <QtTest/QTest>
 #include <QJsonDocument>
 #include <QTemporaryDir>
+#include <QPainter>
 #include <QTest>
 #include <QTimer>
 #include <QWidget>
@@ -59,6 +60,8 @@ private slots:
     void componentLabelsCanBeDragged();
     void logicGatePinsStayOnGrid();
     void alignAndDistributeDoTheExpectedThing();
+    void selectedTextBoxUsesSelectionColour();
+    void selectedComponentValueUsesSelectionColour();
     void switchTogglesOnClickOnlyWhileSimulating();
     void pushButtonActsOnlyWhileHeld();
     void hitAreaFollowsRotation();
@@ -4072,6 +4075,229 @@ void UiEditorTest::potentiometerSliderChangesWiper()
     settle();
     QCOMPARE(pot->component().wiper, 0.0);
     QCOMPARE(pot->pos(), origin);   // 元件本身没被拖走
+}
+
+
+void UiEditorTest::selectedTextBoxUsesSelectionColour()
+{
+    // 选中后文本框要和矩形 / 圆一样变成选中色；就地编辑时也一样是选中色，
+    // 但不能糊成一整块实心色 —— 那样一个字都看不见
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    auto* text = scene->addText(QPointF(100, 100), QStringLiteral("文字"));
+    QVERIFY(text);
+    text->endEditing();
+    settle();
+
+    const QColor target = Theme::selected();
+    const auto render = [&] {
+        settle();
+        QImage image(240, 140, QImage::Format_ARGB32);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QRectF box = text->sceneBoundingRect().adjusted(-10, -10, 10, 10);
+        scene->render(&painter, QRectF(0, 0, image.width(), image.height()), box);
+        painter.end();
+        return image;
+    };
+    const auto countNear = [&](const QImage& image, const QColor& want) {
+        int n = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor c = image.pixelColor(x, y);
+                if (std::abs(c.red() - want.red()) < 40
+                    && std::abs(c.green() - want.green()) < 40
+                    && std::abs(c.blue() - want.blue()) < 40) {
+                    ++n;
+                }
+            }
+        }
+        return n;
+    };
+
+    // 未选中：不是选中色
+    text->setSelected(false);
+    const int plain = countNear(render(), target);
+
+    // 选中：明显是选中色
+    text->setSelected(true);
+    const int highlighted = countNear(render(), target);
+    QVERIFY2(highlighted > plain + 20,
+             qPrintable(QStringLiteral("选中前 %1 个选中色像素，选中后 %2 个")
+                            .arg(plain).arg(highlighted)));
+
+    // 就地编辑：仍然是选中色（不能退回原来的颜色），而且是橙底白字
+    text->beginEditing();
+    const QImage editingImage = render();
+    text->endEditing();
+    const int editing = countNear(editingImage, target);
+    QVERIFY2(editing > plain + 20,
+             qPrintable(QStringLiteral("编辑时只有 %1 个选中色像素（未选中 %2 个）")
+                            .arg(editing).arg(plain)));
+
+    // 选中（不编辑）时也要有虚线框：颜色跟选中色走，和编辑时一致
+    {
+        const QImage framed = render();
+        // 框画在文字外框上，四条边各取中点，附近应当有选中色的像素
+        const QRectF box = text->sceneBoundingRect();
+        Q_UNUSED(box);
+        int edge = 0;
+        for (int x = 0; x < framed.width(); ++x) {
+            const QColor c = framed.pixelColor(x, framed.height() / 2);
+            if (std::abs(c.red() - target.red()) < 60
+                && std::abs(c.green() - target.green()) < 60
+                && std::abs(c.blue() - target.blue()) < 60) {
+                ++edge;
+            }
+        }
+        QVERIFY2(edge > 0, "选中（不编辑）时没有画出边框");
+    }
+
+    // 橙色底上要透出白字 —— 整块实心的话一个字也看不见
+    int left = editingImage.width(), right = -1, top = editingImage.height(), bottom = -1;
+    for (int y = 0; y < editingImage.height(); ++y) {
+        for (int x = 0; x < editingImage.width(); ++x) {
+            const QColor c = editingImage.pixelColor(x, y);
+            const bool orange = std::abs(c.red() - target.red()) < 40
+                && std::abs(c.green() - target.green()) < 40
+                && std::abs(c.blue() - target.blue()) < 40;
+            if (!orange)
+                continue;
+            left = std::min(left, x);
+            right = std::max(right, x);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y);
+        }
+    }
+    QVERIFY(right > left && bottom > top);
+    int whiteInside = 0;
+    for (int y = top; y <= bottom; ++y) {
+        for (int x = left; x <= right; ++x) {
+            const QColor c = editingImage.pixelColor(x, y);
+            if (c.red() > 240 && c.green() > 240 && c.blue() > 240)
+                ++whiteInside;
+        }
+    }
+    QVERIFY2(whiteInside > 20,
+             qPrintable(QStringLiteral("橙底上只有 %1 个白字像素，字被盖住了").arg(whiteInside)));
+}
+
+
+void UiEditorTest::selectedComponentValueUsesSelectionColour()
+{
+    // 选中元件时，位号和数值要一个颜色 —— 原来位号变橙、数值还是灰的，看着像半选中
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = currentScene(window);
+    QVERIFY(scene);
+
+    auto* item = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
+    QVERIFY(item);
+    settle();
+
+    const QColor target = Theme::selected();
+
+    item->setSelected(true);
+    settle();
+
+    // 把两个标签所在的区域映射到渲染出来的图上
+    const QRectF refRect = item->mapToScene(item->refLabelRect()).boundingRect();
+    const QRectF valueRect = item->mapToScene(item->valueLabelRect()).boundingRect();
+    QVERIFY(!refRect.isEmpty());
+    QVERIFY(!valueRect.isEmpty());
+
+    const QRectF source = item->sceneBoundingRect().adjusted(-10, -10, 10, 10);
+    QImage image(400, 300, QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+    painter.end();
+
+    const auto toImage = [&](const QRectF& sceneRect) {
+        const double sx = image.width() / source.width();
+        const double sy = image.height() / source.height();
+        return QRectF((sceneRect.left() - source.left()) * sx,
+                      (sceneRect.top() - source.top()) * sy,
+                      sceneRect.width() * sx, sceneRect.height() * sy);
+    };
+
+    // 细体字的笔画是抗锯齿的，别要求纯色：数一数「更像选中色」还是「更像常规文字色」
+    const QColor plainText = Theme::textSecondary();
+    const auto closerToSelection = [&](const QRectF& where) {
+        int orange = 0, grey = 0;
+        for (int y = int(where.top()); y < int(where.bottom()); ++y) {
+            for (int x = int(where.left()); x < int(where.right()); ++x) {
+                if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
+                    continue;
+                const QColor c = image.pixelColor(x, y);
+                if (c.red() > 245 && c.green() > 245 && c.blue() > 245)
+                    continue;   // 底
+                const auto distance = [&](const QColor& a) {
+                    return std::hypot(std::hypot(c.red() - a.red(), c.green() - a.green()),
+                                      c.blue() - a.blue());
+                };
+                if (distance(target) < distance(plainText))
+                    ++orange;
+                else
+                    ++grey;
+            }
+        }
+        return std::make_pair(orange, grey);
+    };
+
+    const auto refInk = closerToSelection(toImage(refRect));
+    const auto valueInk = closerToSelection(toImage(valueRect));
+    QVERIFY2(refInk.first > refInk.second,
+             qPrintable(QStringLiteral("位号：选中色 %1 / 常规色 %2")
+                            .arg(refInk.first).arg(refInk.second)));
+    QVERIFY2(valueInk.first > valueInk.second,
+             qPrintable(QStringLiteral("数值：选中色 %1 / 常规色 %2，没跟上位号")
+                            .arg(valueInk.first).arg(valueInk.second)));
+
+    // 接地的那行「GND」是单独画的，也要跟着变
+    auto* ground = scene->placeComponent(ComponentType::Ground, QPointF(200, 400));
+    QVERIFY(ground);
+    ground->setSelected(true);
+    settle();
+
+    const QRectF groundSource = ground->sceneBoundingRect();
+    QImage groundImage(200, 200, QImage::Format_ARGB32);
+    groundImage.fill(Qt::white);
+    QPainter groundPainter(&groundImage);
+    groundPainter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&groundPainter, QRectF(0, 0, groundImage.width(), groundImage.height()),
+                  groundSource);
+    groundPainter.end();
+
+    int orange = 0, grey = 0;
+    for (int y = 0; y < groundImage.height(); ++y) {
+        for (int x = 0; x < groundImage.width(); ++x) {
+            const QColor c = groundImage.pixelColor(x, y);
+            if (c.red() > 245 && c.green() > 245 && c.blue() > 245)
+                continue;
+            const auto distance = [&](const QColor& a) {
+                return std::hypot(std::hypot(c.red() - a.red(), c.green() - a.green()),
+                                  c.blue() - a.blue());
+            };
+            if (distance(target) < distance(plainText))
+                ++orange;
+            else
+                ++grey;
+        }
+    }
+    QVERIFY2(orange > grey,
+             qPrintable(QStringLiteral("接地：选中色 %1 / 常规色 %2").arg(orange).arg(grey)));
 }
 
 #include "test_ui_editor.moc"

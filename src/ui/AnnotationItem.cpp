@@ -10,6 +10,7 @@
 #include <QPainter>
 #include <QStyleOptionGraphicsItem>
 #include <QTextCursor>
+#include <QAbstractTextDocumentLayout>
 #include <QTextDocument>
 
 #include <algorithm>
@@ -79,6 +80,76 @@ void TextItem::applyStyle(const QString& family, double pointSize, const QString
     setDefaultTextColor(color.isEmpty() ? Theme::symbol() : QColor(color));
     updateRotationOrigin();
     update();
+}
+
+void TextItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
+{
+    Q_UNUSED(widget);
+    const bool selected = (option->state & QStyle::State_Selected) != 0;
+    if (!selected) {
+        QGraphicsTextItem::paint(painter, option, widget);
+        return;
+    }
+
+    // 选中时整块文字画成选中色，和矩形 / 直线 / 圆一致 —— 否则同一批选中里
+    // 只有文本框还是原来的颜色，还多一圈 Qt 画的虚线框。
+    //
+    // 自己按 PaintContext 画，不用基类：基类的选区底色取自默认调色板（蓝的），
+    // 边框也画成深色。这里改成选中色，编辑时的选区就是一条橙色底 + 白字。
+    const QRectF box = boundingRect();
+    if (box.isEmpty())
+        return;
+
+    const QTextCursor cursor = textCursor();
+    const bool hasSelection = cursor.hasSelection();
+
+    // 缓冲按「视图缩放 × 屏幕像素比」开，否则画布一放大，贴回去的那张图就是
+    // 按 1:1 栅格化的，字会发虚
+    const qreal zoom = std::abs(painter->worldTransform().m11()) > 0.01
+        ? std::abs(painter->worldTransform().m11())
+        : 1.0;
+    const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
+    const qreal scale = std::clamp(zoom * dpr, 0.25, 8.0);
+
+    QImage buffer((box.size() * scale).toSize(), QImage::Format_ARGB32_Premultiplied);
+    buffer.setDevicePixelRatio(scale);
+    buffer.fill(Qt::transparent);
+
+    QPainter off(&buffer);
+    off.setRenderHints(painter->renderHints());
+    // QPainter 自己会按图像的 devicePixelRatio 缩放，这里只把原点挪到左上角
+    off.translate(-box.topLeft());
+
+    QAbstractTextDocumentLayout::PaintContext ctx;
+    ctx.palette = option->palette;
+    ctx.palette.setColor(QPalette::Text, defaultTextColor());
+    ctx.cursorPosition = hasSelection ? -1 : cursor.position();
+    if (hasSelection) {
+        // 就地编辑：整段是选中的，画成橙底白字，和选中矩形一个观感
+        QAbstractTextDocumentLayout::Selection selection;
+        QTextCharFormat format;
+        format.setBackground(Theme::selected());
+        format.setForeground(Qt::white);
+        selection.cursor = cursor;
+        selection.format = format;
+        ctx.selections.append(selection);
+    }
+    document()->documentLayout()->draw(&off, ctx);
+
+    if (!hasSelection) {
+        // 只给「画上了字」的像素换色，抗锯齿的边缘也跟着走
+        off.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        off.fillRect(QRectF(QPointF(0.0, 0.0), box.size()), Theme::selected());
+    }
+    off.end();
+
+    painter->save();
+    painter->drawImage(box.topLeft(), buffer);
+    // 选中就给个虚线框（编辑时也有），颜色跟选中色走 —— 基类那条是深色的
+    painter->setPen(QPen(Theme::selected(), 0.0, Qt::DashLine));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawRect(box);
+    painter->restore();
 }
 
 void TextItem::beginEditing()
