@@ -16,8 +16,9 @@
 ; 说明：源目录（MySourceDir）就是便携包 zip 打包的那棵暂存树——两者内容完全一致，
 ; 安装包只是把「解压到某个目录」换成「装到 Program Files 并建快捷方式」。
 ;
-; 显示名一律用中文「电路仿真大师」（桌面/开始菜单快捷方式、控制面板里的程序名），
-; 安装目录与可执行文件名保持 ASCII，避免中文路径带来的兼容问题。
+; 显示名（桌面/开始菜单快捷方式、控制面板里的程序名）按安装程序语言走，
+; 各语言的名字在 [CustomMessages] 里；安装目录与可执行文件名保持 ASCII，
+; 避免中文路径带来的兼容问题。
 ;
 ; 本目录里的 ChineseSimplified.isl 是社区维护的简体中文语言包
 ; （jrsoftware 的 istrans 收集，维护者 Zhenghan Yang <847320916@qq.com>，
@@ -115,9 +116,11 @@ ChangesAssociations=yes
 [Languages]
 ; 英文放首位 = 默认语言。ChineseSimplified.isl 是随仓库带的一份，需要 Inno Setup 6.5.0+。
 ; 繁体中文 Inno 官方没带 .isl，向导文字用英文，只有程序名是繁体。
+; 它和 english 共用 Default.isl，必须显式给 LanguageID（$0404 = 台湾），
+; 否则 Inno 认为两种语言 ID 重复会直接报错。
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinese"; MessagesFile: "compiler:Default.isl,{#MyChineseIsl}"
-Name: "chinesetraditional"; MessagesFile: "compiler:Default.isl"
+Name: "chinesetraditional"; MessagesFile: "compiler:Default.isl"; LanguageID: $0404
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -184,7 +187,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\DefaultIcon"; 
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{cm:MyAppName}}"; Flags: nowait postinstall skipifsilent
 
 ; 不写 [UninstallDelete] 清理用户配置（QSettings 所在目录）：
 ; 文档与偏好属于用户数据，卸载程序不该替用户决定删不删。

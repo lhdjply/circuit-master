@@ -196,6 +196,19 @@ def main() -> int:
                 print(f"Windows 安装器缺少 MyAppName.{iss_lang}（{name}）")
                 failed = True
 
+        # 安装器里的 {#X} 是 ISPP 预处理标识符，必须由 #define 或 /D 传入。
+        # 把 [CustomMessages] 里的名字当成 ISPP 变量引用会直接编译失败，
+        # 而 ISCC 只有 Windows 上有，本地不容易发现。
+        if iss_text:
+            declared = set(re.findall(r"^\s*#define\s+(\w+)", iss_text, re.M))
+            declared |= set(re.findall(r"^\s*#ifndef\s+(\w+)", iss_text, re.M))
+            used = set(re.findall(r"\{#\s*(\w+)", iss_text))
+            used |= set(re.findall(r"\{#StringChange\(\s*(\w+)", iss_text))
+            used.discard("StringChange")          # ISPP 内置函数
+            for ident in sorted(used - declared):
+                print(f"Windows 安装器用了未定义的 ISPP 标识符 {ident}")
+                failed = True
+
         for path, code in targets():
             existing, _ = load_ts(path)
             kept = {src: existing[src] for src in found if src in existing}
