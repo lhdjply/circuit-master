@@ -197,14 +197,22 @@ def main() -> int:
                 print(f"macOS 缺少 {code}.lproj/InfoPlist.strings（{name}）")
                 failed = True
             iss_lang = iss_names.get(code)
-            if iss_lang and iss.exists() and f"MyAppName.{iss_lang}=" not in iss_text:
-                print(f"Windows 安装器缺少 MyAppName.{iss_lang}（{name}）")
+            if iss_lang and iss.exists() and f"{iss_lang}.MyAppName=" not in iss_text:
+                print(f"Windows 安装器缺少 {iss_lang}.MyAppName（{name}）")
                 failed = True
 
         # 安装器里的 {#X} 是 ISPP 预处理标识符，必须由 #define 或 /D 传入。
         # 把 [CustomMessages] 里的名字当成 ISPP 变量引用会直接编译失败，
         # 而 ISCC 只有 Windows 上有，本地不容易发现。
         if iss_text:
+            # [CustomMessages] 的语言前缀必须写在前面（english.MyAppName），
+            # 写成 MyAppName.english 的话 Inno 会把 MyAppName 当语言名报错
+            for line in iss_text.splitlines():
+                bad = re.match(r"^(My\w+)\.(\w+)=", line.strip())
+                if bad:
+                    print(f"Windows 安装器的自定义消息前缀写反了：{line.strip()}"
+                          f"（应为 {bad.group(2)}.{bad.group(1)}=）")
+                    failed = True
             declared = set(re.findall(r"^\s*#define\s+(\w+)", iss_text, re.M))
             declared |= set(re.findall(r"^\s*#ifndef\s+(\w+)", iss_text, re.M))
             used = set(re.findall(r"\{#\s*(\w+)", iss_text))

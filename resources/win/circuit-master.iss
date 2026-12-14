@@ -137,32 +137,34 @@ Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
-; 程序名与卸载项按语言各一份，后缀是上面 [Languages] 里的 Name（小写）
+; 程序名与卸载项按语言各一份。语言前缀要写在**前面**（english.MyAppName），
+; 写成 MyAppName.english 的话 Inno 会把 MyAppName 当成语言名报
+; 「Unknown language name」。前缀就是 [Languages] 里的 Name。
 [CustomMessages]
 MyAppName=Circuit Master
-MyAppName.english=Circuit Master
-MyAppName.chinese=电路仿真大师
-MyAppName.chinesetraditional=電路模擬大師
-MyAppName.german=Schaltungsmeister
-MyAppName.french=Maître des Circuits
-MyAppName.spanish=Maestro de Circuitos
-MyAppName.italian=Maestro dei Circuiti
-MyAppName.russian=Мастер Схем
-MyAppName.japanese=サーキットマスター
-MyAppName.korean=서킷 마스터
-MyAppName.brazilianportuguese=Mestre de Circuitos
+english.MyAppName=Circuit Master
+chinese.MyAppName=电路仿真大师
+chinesetraditional.MyAppName=電路模擬大師
+german.MyAppName=Schaltungsmeister
+french.MyAppName=Maître des Circuits
+spanish.MyAppName=Maestro de Circuitos
+italian.MyAppName=Maestro dei Circuiti
+russian.MyAppName=Мастер Схем
+japanese.MyAppName=サーキットマスター
+korean.MyAppName=서킷 마스터
+brazilianportuguese.MyAppName=Mestre de Circuitos
 MyUninstallName=Uninstall Circuit Master
-MyUninstallName.english=Uninstall Circuit Master
-MyUninstallName.chinese=卸载 电路仿真大师
-MyUninstallName.chinesetraditional=解除安裝 電路模擬大師
-MyUninstallName.german=Schaltungsmeister deinstallieren
-MyUninstallName.french=Désinstaller Maître des Circuits
-MyUninstallName.spanish=Desinstalar Maestro de Circuitos
-MyUninstallName.italian=Disinstalla Maestro dei Circuiti
-MyUninstallName.russian=Удалить Мастер Схем
-MyUninstallName.japanese=サーキットマスターのアンインストール
-MyUninstallName.korean=서킷 마스터 제거
-MyUninstallName.brazilianportuguese=Desinstalar Mestre de Circuitos
+english.MyUninstallName=Uninstall Circuit Master
+chinese.MyUninstallName=卸载 电路仿真大师
+chinesetraditional.MyUninstallName=解除安裝 電路模擬大師
+german.MyUninstallName=Schaltungsmeister deinstallieren
+french.MyUninstallName=Désinstaller Maître des Circuits
+spanish.MyUninstallName=Desinstalar Maestro de Circuitos
+italian.MyUninstallName=Disinstalla Maestro dei Circuiti
+russian.MyUninstallName=Удалить Мастер Схем
+japanese.MyUninstallName=サーキットマスターのアンインストール
+korean.MyUninstallName=서킷 마스터 제거
+brazilianportuguese.MyUninstallName=Desinstalar Mestre de Circuitos
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
