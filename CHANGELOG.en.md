@@ -20,7 +20,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   English name.
 - The macOS .app and the Windows installer are localized as well: Finder and the menu bar
   read a per-language .lproj, while the installer's wizard language, Start-menu shortcut,
-  Apps-list entry and uninstall item follow the chosen language. Explorer's
+  Apps-list entry and uninstall item follow the chosen language (both Chinese variants
+  ship their own language file, since Inno only bundles the simplified one). Explorer's
   Properties → Details shows a product name matching the system language.
 - Colour buttons in the property panel now show a small colour swatch, so you no longer have
   to read the #RRGGBB value to tell them apart.

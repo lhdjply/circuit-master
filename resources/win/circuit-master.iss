@@ -25,6 +25,10 @@
 ;  https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation），
 ; 按原样随仓库分发，要求 Inno Setup 6.5.0+。
 ;
+; ChineseTraditional.isl 同理，来自 istrans 的繁体中文翻译
+; （维护者 GoneTone <gonetone@reh.tw>），[LangOptions] 里自带 LanguageID=$0404，
+; 所以能和简体那份共存。
+;
 ; circuit-master.ico 由 resources/assets/icons/icon.svg 生成
 ; （16/24/32/48/64/128/256 全 PNG 帧）。exe 自身的 PE 图标来自
 ; resources/win/circuit-master.rc.in，与本脚本是同一份 ico；
@@ -61,6 +65,10 @@
 ; 也可能是相对路径，那种情况请按上面命令行显式传绝对路径。
 #ifndef MyChineseIsl
   #define MyChineseIsl AddBackslash(SourcePath) + "ChineseSimplified.isl"
+#endif
+; 繁体中文语言包，同样随仓库分发（Inno 官方不带）。
+#ifndef MyChineseTraditionalIsl
+  #define MyChineseTraditionalIsl AddBackslash(SourcePath) + "ChineseTraditional.isl"
 #endif
 ; 安装程序图标；默认取本脚本同目录下的 ico。
 #ifndef MyIconFile
@@ -115,12 +123,11 @@ ChangesAssociations=yes
 
 [Languages]
 ; 英文放首位 = 默认语言。ChineseSimplified.isl 是随仓库带的一份，需要 Inno Setup 6.5.0+。
-; 繁体中文 Inno 官方没带 .isl，向导文字用英文，只有程序名是繁体。
-; 它和 english 共用 Default.isl，必须显式给 LanguageID（$0404 = 台湾），
-; 否则 Inno 认为两种语言 ID 重复会直接报错。
+; 繁体中文的 .isl 也随仓库带一份（Inno 官方不带）。两份中文各自在自己的
+; [LangOptions] 里声明了 LanguageID（$0804 / $0404），所以不会撞。
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinese"; MessagesFile: "compiler:Default.isl,{#MyChineseIsl}"
-Name: "chinesetraditional"; MessagesFile: "compiler:Default.isl"; LanguageID: $0404
+Name: "chinesetraditional"; MessagesFile: "compiler:Default.isl,{#MyChineseTraditionalIsl}"
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

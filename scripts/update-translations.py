@@ -186,6 +186,11 @@ def main() -> int:
         }
         iss = ROOT / "resources" / "win" / "circuit-master.iss"
         iss_text = iss.read_text(encoding="utf-8") if iss.exists() else ""
+        # 两份中文语言包随仓库分发，Inno 官方不带；少了 ISCC 会读不到文件
+        for isl in ("ChineseSimplified.isl", "ChineseTraditional.isl"):
+            if not (ROOT / "resources" / "win" / isl).exists():
+                print(f"Windows 安装器缺少语言包 {isl}")
+                failed = True
         for code, name in LANGUAGE_NAMES.items():
             lproj = ROOT / "resources" / "mac" / f"{code}.lproj" / "InfoPlist.strings"
             if not lproj.exists():

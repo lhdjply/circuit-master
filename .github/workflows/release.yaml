@@ -588,6 +588,7 @@ jobs:
                   "/DMyOutputDir=$out" `
                   "/DMyRepoRoot=$env:GITHUB_WORKSPACE" `
                   "/DMyChineseIsl=$env:GITHUB_WORKSPACE\resources\win\ChineseSimplified.isl" `
+                  "/DMyChineseTraditionalIsl=$env:GITHUB_WORKSPACE\resources\win\ChineseTraditional.isl" `
                   "/DMyIconFile=$env:GITHUB_WORKSPACE\resources\win\circuit-master.ico" `
                   'resources\win\circuit-master.iss'
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
