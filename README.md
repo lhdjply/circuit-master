@@ -70,7 +70,7 @@ CI 里的命令可直接照抄。
 
 ```bash
 sudo cmake --install build --prefix /usr/local   # 可执行文件 + 桌面入口 + 图标 + 示例
-ctest --test-dir build --output-on-failure       # 9 个测试二进制
+ctest --test-dir build --output-on-failure       # 14 个测试二进制
 ```
 
 测试一个文件一个可执行文件，互不影响：
@@ -78,10 +78,15 @@ ctest --test-dir build --output-on-failure       # 9 个测试二进制
 | 测试 | 覆盖内容 |
 | --- | --- |
 | `test_core_analysis` | 网表提取、分压 / RC / 整流 / 交流低通 / 逻辑门真值表 |
-| `test_core_device` | 二极管、三极管、MOS、光耦、TL431、OB2362、变压器、受控源 |
+| `test_core_device` | 半导体器件：二极管、稳压管、LED、三极管、MOS、IGBT、运放、光耦 |
+| `test_core_magnetic` | 变压器（单 / 双绕组、同名端）、OB2362 控制器、TL431 基准 |
+| `test_core_measure` | 万用表、测试点与探针、信号发生器、受控源、电位器、接地种类 |
 | `test_core_model` | 数据模型、工程记数法、JSON 往返、坏文件修复、自动保存 |
 | `test_core_update` | 版本比较、更新清单解析、镜像排序、SHA-256 校验 |
-| `test_ui_editor` | 画布编辑、导线、标注、旋转、对齐分布、右键菜单 |
+| `test_ui_editor` | 画布编辑：选中拖动、旋转、撤销重做、复制粘贴、对齐分布、右键菜单 |
+| `test_ui_wire` | 导线：绘制、合并、拐点、拖动、交点、吸附、预览 |
+| `test_ui_annotation` | 标注：文本框、矩形 / 直线 / 圆形、样式与选中态 |
+| `test_ui_print` | 图纸与打印：页面、PDF 导出、分页、灰度 |
 | `test_ui_panel` | 属性面板、元件库分类与图标、取色框 |
 | `test_ui_meter` | 万用表读数窗口与七段码 |
 | `test_ui_waveform` | 波形监控、自动量程、静态 / 动态示波器 |
@@ -205,7 +210,7 @@ ctest --test-dir build --output-on-failure       # 9 个测试二进制
 │   ├── sim/            稠密矩阵与 MNA 求解器
 │   ├── ui/             原理图编辑器、波形、对话框
 │   └── main.cpp
-├── tests/              9 个测试二进制，一个文件一个
+├── tests/              14 个测试二进制，一个文件一个
 ├── docs/               架构说明、贡献指南、截图
 └── debian/             Debian 打包
 ```

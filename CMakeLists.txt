@@ -322,8 +322,10 @@ if (CSM_BUILD_TESTS AND TARGET Qt6::Test)
     enable_testing()
 
     # 每个源文件一个独立的可执行文件（也就一个独立的测试类）：
-    # 编译/链接互不影响，ctest 里自然就是 9 条，名字就是文件名。
-    set(CSM_CORE_TEST_GROUPS analysis device model update)
+    # 编译/链接互不影响，ctest 里就是 14 条，名字就是文件名。
+    # 太大的文件按主题拆开（ui: editor / wire / annotation / print，
+    # core: device / magnetic / measure），每个文件仍自带一份辅助函数。
+    set(CSM_CORE_TEST_GROUPS analysis device magnetic measure model update)
     foreach(group ${CSM_CORE_TEST_GROUPS})
         add_executable(test_core_${group}
             tests/test_core_${group}.cpp)
@@ -337,7 +339,7 @@ if (CSM_BUILD_TESTS AND TARGET Qt6::Test)
         set_tests_properties(test_core_${group} PROPERTIES TIMEOUT 300)
     endforeach()
 
-    set(CSM_UI_TEST_GROUPS editor meter panel waveform workflow)
+    set(CSM_UI_TEST_GROUPS annotation editor meter panel print waveform wire workflow)
     foreach(group ${CSM_UI_TEST_GROUPS})
         add_executable(test_ui_${group}
             tests/test_ui_${group}.cpp
