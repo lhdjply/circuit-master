@@ -1,0 +1,4 @@
+/* 显示名：Finder、程序菜单、关于窗口都读这两项。
+   界面语言由程序内的设置决定，这里只跟系统语言走。 */
+CFBundleName = "电路仿真大师";
+CFBundleDisplayName = "电路仿真大师";

@@ -917,7 +917,7 @@ void CoreMagneticTest::tl431RegulatesToReference()
 int main(int argc, char ** argv)
 {
   QCoreApplication app(argc, argv);
-  csm::saveLanguage(csm::Language::Chinese);   // 断言里的提示文案是中文
+  csm::saveLanguage(csm::Language::SimplifiedChinese);   // 断言里的提示文案是中文
   CoreMagneticTest tc;
   return QTest::qExec(&tc, argc, argv);
 }

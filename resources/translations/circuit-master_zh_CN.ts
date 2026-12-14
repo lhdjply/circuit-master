@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
 <!--
-  中文翻译表。源码里的文案是英文（CSM_TR("Open File")），这里是中文。
+  简体中文 翻译表。源码里的文案是英文（CSM_TR("Open File")），这里是 简体中文 的译文。
 
   改完不用手动编译：构建时 lrelease 会把它编成 .qm 嵌进资源。
   源码里新增文案后跑一次：

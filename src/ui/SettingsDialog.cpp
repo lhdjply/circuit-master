@@ -155,9 +155,7 @@ SettingsDialog::SettingsDialog(QWidget * parent, std::function<void()> applyThem
 
   // 语言：只存盘，重启后生效（文案编译在程序里）
   auto * languageBox = new QComboBox(this);
-  for(Language value : {
-        Language::Chinese, Language::English
-      })
+  for(Language value : allLanguages())
     languageBox->addItem(languageDisplayName(value), int(value));
   languageBox->setCurrentIndex(languageBox->findData(int(language())));
   form->addRow(CSM_TR("Language"), languageBox);

@@ -10,6 +10,18 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Added
 
+- **More languages**: the interface went from two (Chinese / English) to eleven —
+  Simplified Chinese, Traditional Chinese, English, Japanese, Korean, German, French,
+  Spanish, Russian, Italian and Portuguese (Brazil). Switch under
+  "Edit → Settings → Appearance → Language"; it applies after a restart. Traditional
+  All eleven languages are fully translated (595 strings each).
+- The desktop-menu name and description now follow the interface language too (Name,
+  GenericName, Comment and Keywords for all eleven languages); unmatched locales get the
+  English name.
+- The macOS .app and the Windows installer are localized as well: Finder and the menu bar
+  read a per-language .lproj, while the installer's wizard language, Start-menu shortcut,
+  Apps-list entry and uninstall item follow the chosen language. Explorer's
+  Properties → Details shows a product name matching the system language.
 - Colour buttons in the property panel now show a small colour swatch, so you no longer have
   to read the #RRGGBB value to tell them apart.
 

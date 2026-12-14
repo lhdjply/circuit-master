@@ -241,9 +241,12 @@ add_custom_target(check_changelog
 if(Qt6LinguistTools_FOUND)
     # 注意要挂在 csm_core（而非可执行文件）上：测试只链库、不链可执行文件，
     # 挂在可执行文件上的话测试里拿不到 .qm，界面语言就退回英文了。
-    # 英文是源语言，不需要 .qm，只编译中文。
+    # 英文是源语言（circuit-master_en.ts 只是对照表），不编译。
+    file(GLOB CSM_TS_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/translations/circuit-master_*.ts")
+    list(FILTER CSM_TS_FILES EXCLUDE REGEX "_en\\.ts$")
     qt_add_lrelease(csm_core
-        TS_FILES resources/translations/circuit-master_zh_CN.ts
+        TS_FILES ${CSM_TS_FILES}
         QM_FILES_OUTPUT_VARIABLE CSM_QM_FILES
     )
     qt_add_resources(csm_core "translations"
@@ -275,6 +278,17 @@ if(APPLE)
     set_source_files_properties(resources/mac/circuit-master.icns PROPERTIES
         MACOSX_PACKAGE_LOCATION "Resources")
     target_sources(CircuitMaster PRIVATE resources/mac/circuit-master.icns)
+    # 本地化显示名：Finder 与程序菜单读各语言 .lproj 里的 CFBundleName，
+    # 这样德语系统上看到的是 Schaltungsmeister，而不是 CircuitMaster
+    file(GLOB CSM_MAC_LPROJ
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/mac/*.lproj/InfoPlist.strings")
+    foreach(csm_strings ${CSM_MAC_LPROJ})
+        get_filename_component(csm_lproj_dir "${csm_strings}" DIRECTORY)
+        get_filename_component(csm_lproj "${csm_lproj_dir}" NAME)
+        set_source_files_properties("${csm_strings}" PROPERTIES
+            MACOSX_PACKAGE_LOCATION "Resources/${csm_lproj}")
+        target_sources(CircuitMaster PRIVATE "${csm_strings}")
+    endforeach()
 endif()
 
 # Windows 的 exe 图标与版本信息来自 PE 资源段：qrc 里的图标只作用于运行期窗口，
@@ -296,19 +310,72 @@ list(GET CSM_RC_FILEVERSION_PARTS 3 CSM_RC_V3)
 # 这些元数据会出现在「属性 → 详细信息」与 UAC 提示里，用与安装包一致的署名
 set(CSM_RC_FILEVERSION "${CSM_RC_V0},${CSM_RC_V1},${CSM_RC_V2},${CSM_RC_V3}")
 set(CSM_RC_COMPANY "Circuit Master Maintainers")
-set(CSM_RC_DESCRIPTION "Circuit Master - circuit simulator")
 # 版权年份写死：从构建时间取会让同一份源码的产物不可复现（Debian 打包要求）
 set(CSM_RC_COPYRIGHT "Copyright (C) 2026 Circuit Master Maintainers")
 set(CSM_APP_NAME_DISPLAY "Circuit Master")
+
+# VERSIONINFO 里每种语言一段 StringFileInfo：资源管理器「属性 → 详细信息」会按系统
+# 语言挑对应那段，挑不到才用英文。语言号是 Windows 的 LANGID（中文简体 0804、
+# 中文繁体 0404、日语 0411 …），后半段 04b0 表示 Unicode 码页 1200。
+# 英文那段直接写在 .rc.in 里，这里只生成其余十种
+set(CSM_RC_LANGS
+    "080404b0|电路仿真大师"
+    "040404b0|電路模擬大師"
+    "041104b0|サーキットマスター"
+    "041204b0|서킷 마스터"
+    "040704b0|Schaltungsmeister"
+    "040c04b0|Maître des Circuits"
+    "0c0a04b0|Maestro de Circuitos"
+    "041904b0|Мастер Схем"
+    "041004b0|Maestro dei Circuiti"
+    "041604b0|Mestre de Circuitos")
+set(CSM_RC_LANG_BLOCKS "")
+set(CSM_RC_TRANSLATIONS "0x0409, 1200")   # 英文（模板里那段）
+foreach(csm_rc_lang ${CSM_RC_LANGS})
+    string(REPLACE "|" ";" csm_rc_parts "${csm_rc_lang}")
+    list(GET csm_rc_parts 0 csm_rc_id)
+    list(GET csm_rc_parts 1 csm_rc_name)
+    string(APPEND CSM_RC_LANG_BLOCKS
+        "        BLOCK \"${csm_rc_id}\"\n"
+        "        BEGIN\n"
+        "            VALUE \"CompanyName\", \"${CSM_RC_COMPANY}\"\n"
+        "            VALUE \"FileDescription\", \"${csm_rc_name}\"\n"
+        "            VALUE \"FileVersion\", \"${CSM_VERSION_NUMBER}\"\n"
+        "            VALUE \"InternalName\", \"CircuitMaster\"\n"
+        "            VALUE \"LegalCopyright\", \"${CSM_RC_COPYRIGHT}\"\n"
+        "            VALUE \"OriginalFilename\", \"CircuitMaster.exe\"\n"
+        "            VALUE \"ProductName\", \"${csm_rc_name}\"\n"
+        "            VALUE \"ProductVersion\", \"${CSM_VERSION_NUMBER}\"\n"
+        "        END\n")
+    # Translation 要写成 (LANGID, 码页) 成对出现
+    string(SUBSTRING "${csm_rc_id}" 0 4 csm_rc_langid)
+    string(APPEND CSM_RC_TRANSLATIONS ", 0x${csm_rc_langid}, 1200")
+endforeach()
 # 图标要给绝对路径：生成出来的 .rc 在 build 目录里，相对路径会指错地方。
 # 一律用正斜杠 —— windres 在 Windows 上也认，而反斜杠会被当成转义序列：
 #   D:\a\circuit-master\... 里的 \a 和 \r 会被读成转义，路径直接散架
 set(CSM_RC_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/win/circuit-master.ico")
 if(WIN32)
     enable_language(RC)
+    # .rc 里写了中日韩文字。windres / rc.exe 默认按系统 ANSI 码页读源文件，
+    # 不指定 UTF-8 的话 PE 元数据会变成乱码。
+    if(MSVC)
+        string(APPEND CMAKE_RC_FLAGS " /c65001")
+    else()
+        string(APPEND CMAKE_RC_FLAGS " --codepage=65001")
+    endif()
 endif()
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/win/circuit-master.rc.in"
                "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc" @ONLY)
+# .rc 的注释是 //，分号是 Inno .iss 的写法，windres 会直接报语法错误。
+# 这个文件只在 Windows 上编译，别的平台发现不了，所以在配置阶段先查一遍。
+file(STRINGS "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc" CSM_RC_SEMICOLONS
+     REGEX "^[ \t]*;")
+if(CSM_RC_SEMICOLONS)
+    message(FATAL_ERROR
+        "generated/circuit-master.rc 里有分号注释，windres 不接受（要用 //）：\n"
+        "${CSM_RC_SEMICOLONS}")
+endif()
 if(WIN32)
     target_sources(CircuitMaster PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc")
 endif()

@@ -4,7 +4,7 @@
   英文对照表。英文就是源码里的原文，所以译文与原文相同 ——
   这个文件主要用于：核对有没有漏抽的文案、给其他语言做参照。
 
-  与 circuit-master_zh_CN.ts 一样由 scripts/update-translations.py 生成。
+  与其他语言的 .ts 一样由 scripts/update-translations.py 生成。
 -->
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>

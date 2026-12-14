@@ -66,9 +66,9 @@
   #define MyIconFile AddBackslash(SourcePath) + "circuit-master.ico"
 #endif
 
-; 显示名用中文（桌面/开始菜单快捷方式、控制面板里的程序名），
+; 显示名（桌面/开始菜单快捷方式、控制面板里的程序名）按安装程序的语言走，
+; 各语言的名字在 [CustomMessages] 里，这里不再写死。
 ; 安装目录与可执行文件名保持 ASCII，避免路径里出现中文引发兼容问题。
-#define MyAppName "电路仿真大师"
 ; 安装目录沿用 0.1.0 的名字（英文），升级不会装出两份；中文只用于显示。
 #define MyAppDirName "Circuit Master"
 #define MyAppExeName "CircuitMaster.exe"
@@ -79,15 +79,15 @@
 ; AppId 一旦发布就不要再改：升级安装与卸载识别都靠它。
 ; 这个 GUID 是 circuit-master 自己的，不能与其他项目复用（否则两个软件会互相覆盖安装）。
 AppId={{4E9B2C71-8A3D-4F62-B5C8-1D7E9A0F3C42}
-AppName={#MyAppName}
+AppName={cm:MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={cm:MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppUrl}
 AppSupportURL={#MyAppUrl}
 AppUpdatesURL={#MyAppUrl}
 DefaultDirName={autopf}\{#MyAppDirName}
-DefaultGroupName={#MyAppName}
+DefaultGroupName={cm:MyAppName}
 DisableProgramGroupPage=yes
 AllowNoIcons=yes
 ; 默认按用户安装（装到 %LOCALAPPDATA%\Programs，不弹 UAC）。程序的配置都走
@@ -113,9 +113,46 @@ MinVersion=10.0
 ChangesAssociations=yes
 
 [Languages]
-; 中文放首位 = 默认语言。ChineseSimplified.isl 需要 Inno Setup 6.5.0+。
-Name: "chinese"; MessagesFile: "compiler:Default.isl,{#MyChineseIsl}"
+; 英文放首位 = 默认语言。ChineseSimplified.isl 是随仓库带的一份，需要 Inno Setup 6.5.0+。
+; 繁体中文 Inno 官方没带 .isl，向导文字用英文，只有程序名是繁体。
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinese"; MessagesFile: "compiler:Default.isl,{#MyChineseIsl}"
+Name: "chinesetraditional"; MessagesFile: "compiler:Default.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+; 程序名与卸载项按语言各一份，后缀是上面 [Languages] 里的 Name（小写）
+[CustomMessages]
+MyAppName=Circuit Master
+MyAppName.english=Circuit Master
+MyAppName.chinese=电路仿真大师
+MyAppName.chinesetraditional=電路模擬大師
+MyAppName.german=Schaltungsmeister
+MyAppName.french=Maître des Circuits
+MyAppName.spanish=Maestro de Circuitos
+MyAppName.italian=Maestro dei Circuiti
+MyAppName.russian=Мастер Схем
+MyAppName.japanese=サーキットマスター
+MyAppName.korean=서킷 마스터
+MyAppName.brazilianportuguese=Mestre de Circuitos
+MyUninstallName=Uninstall Circuit Master
+MyUninstallName.english=Uninstall Circuit Master
+MyUninstallName.chinese=卸载 电路仿真大师
+MyUninstallName.chinesetraditional=解除安裝 電路模擬大師
+MyUninstallName.german=Schaltungsmeister deinstallieren
+MyUninstallName.french=Désinstaller Maître des Circuits
+MyUninstallName.spanish=Desinstalar Maestro de Circuitos
+MyUninstallName.italian=Disinstalla Maestro dei Circuiti
+MyUninstallName.russian=Удалить Мастер Схем
+MyUninstallName.japanese=サーキットマスターのアンインストール
+MyUninstallName.korean=서킷 마스터 제거
+MyUninstallName.brazilianportuguese=Desinstalar Mestre de Circuitos
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -129,9 +166,9 @@ Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsub
 Source: "{#MyIconFile}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\circuit-master.ico"
-Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"; IconFilename: "{app}\circuit-master.ico"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\circuit-master.ico"; Tasks: desktopicon
+Name: "{group}\{cm:MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\circuit-master.ico"
+Name: "{group}\{cm:MyUninstallName}"; Filename: "{uninstallexe}"; IconFilename: "{app}\circuit-master.ico"
+Name: "{autodesktop}\{cm:MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\circuit-master.ico"; Tasks: desktopicon
 
 [Registry]
 ; 文件关联：双击 .csm 用本程序打开。
@@ -142,7 +179,7 @@ Root: HKA; Subkey: "Software\Classes\CircuitMaster.csm"; ValueType: string; Valu
 Root: HKA; Subkey: "Software\Classes\CircuitMaster.csm\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\circuit-master.ico"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\CircuitMaster.csm\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
 ; 「打开方式」列表里也能看到本程序
-Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{cm:MyAppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\circuit-master.ico"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Flags: uninsdeletekey
 

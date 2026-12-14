@@ -1,6 +1,7 @@
 #include "core/Language.h"
 
 #include <QCoreApplication>
+#include <QHash>
 #include <QSettings>
 #include <QTranslator>
 
@@ -10,10 +11,29 @@ namespace csm
 namespace
 {
 
-Language g_language = Language::Chinese;
+Language g_language = Language::SimplifiedChinese;
 QTranslator * g_translator = nullptr;
 
-/// 装上某个语言的 .qm；中文是内嵌资源，找不到时静默跳过（界面显示英文）
+/// 代码 ↔ 枚举。代码同时也是 .qm 文件名的一部分（circuit-master_<code>.qm）
+const QVector<QPair<Language, QString>> & table()
+{
+  static const QVector<QPair<Language, QString>> rows = {
+    {Language::SimplifiedChinese, QStringLiteral("zh_CN")},
+    {Language::TraditionalChinese, QStringLiteral("zh_TW")},
+    {Language::English, QStringLiteral("en")},
+    {Language::Japanese, QStringLiteral("ja")},
+    {Language::Korean, QStringLiteral("ko")},
+    {Language::German, QStringLiteral("de")},
+    {Language::French, QStringLiteral("fr")},
+    {Language::Spanish, QStringLiteral("es")},
+    {Language::Russian, QStringLiteral("ru")},
+    {Language::Italian, QStringLiteral("it")},
+    {Language::PortugueseBrazil, QStringLiteral("pt_BR")},
+  };
+  return rows;
+}
+
+/// 装上某个语言的 .qm；英文是源码原文，找不到 .qm 时静默跳过（界面显示英文）
 void install(Language value)
 {
   if(g_translator) {
@@ -21,11 +41,13 @@ void install(Language value)
     delete g_translator;
     g_translator = nullptr;
   }
-  if(value == Language::English)
-    return; // 英文就是源码里那句，不需要翻译文件
+  if(isEnglish(value))
+    return;
 
   auto * translator = new QTranslator(QCoreApplication::instance());
-  if(translator->load(QStringLiteral(":/i18n/circuit-master_zh_CN.qm"))) {
+  const QString path =
+    QStringLiteral(":/i18n/circuit-master_%1.qm").arg(languageCode(value));
+  if(translator->load(path)) {
     QCoreApplication::installTranslator(translator);
     g_translator = translator;
   }
@@ -34,22 +56,21 @@ void install(Language value)
   }
 }
 
-QString keyOf(Language value)
-{
-  return value == Language::English ? QStringLiteral("en") : QStringLiteral("zh");
-}
-
 Language fromKey(const QString & key)
 {
-  return key == QLatin1String("en") ? Language::English : Language::Chinese;
+  for(const auto & row : table()) {
+    if(row.second == key)
+      return row.first;
+  }
+  return Language::SimplifiedChinese;
 }
 
 } // namespace
 
 void loadLanguage()
 {
-  g_language = fromKey(QSettings().value(QStringLiteral("language/name"),
-                                         QStringLiteral("zh")).toString());
+  g_language = fromKey(
+    QSettings().value(QStringLiteral("language/name"), QStringLiteral("zh_CN")).toString());
   install(g_language);
 }
 
@@ -61,14 +82,49 @@ Language language()
 void saveLanguage(Language value)
 {
   g_language = value;
-  QSettings().setValue(QStringLiteral("language/name"), keyOf(value));
+  QSettings().setValue(QStringLiteral("language/name"), languageCode(value));
   install(value);
 }
 
 QString languageDisplayName(Language value)
 {
-  // 各自用母语写，方便不认识的用户也找得到
-  return value == Language::English ? QStringLiteral("English") : QStringLiteral("中文");
+  switch(value) {
+    case Language::SimplifiedChinese: return QStringLiteral("简体中文");
+    case Language::TraditionalChinese: return QStringLiteral("繁體中文");
+    case Language::English: return QStringLiteral("English");
+    case Language::Japanese: return QStringLiteral("日本語");
+    case Language::Korean: return QStringLiteral("한국어");
+    case Language::German: return QStringLiteral("Deutsch");
+    case Language::French: return QStringLiteral("Français");
+    case Language::Spanish: return QStringLiteral("Español");
+    case Language::Russian: return QStringLiteral("Русский");
+    case Language::Italian: return QStringLiteral("Italiano");
+    case Language::PortugueseBrazil: return QStringLiteral("Português (Brasil)");
+  }
+  return QStringLiteral("English");
+}
+
+QString languageCode(Language value)
+{
+  for(const auto & row : table()) {
+    if(row.first == value)
+      return row.second;
+  }
+  return QStringLiteral("en");
+}
+
+QVector<Language> allLanguages()
+{
+  QVector<Language> out;
+  out.reserve(table().size());
+  for(const auto & row : table())
+    out.append(row.first);
+  return out;
+}
+
+bool isEnglish(Language value)
+{
+  return value == Language::English;
 }
 
 } // namespace csm

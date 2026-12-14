@@ -289,7 +289,7 @@ a { color: %5; }
                                                                   Theme::accent().name()));
 
   // 中英文各一份，跟着界面语言走
-  const QString path = csm::language() == csm::Language::Chinese
+  const QString path = csm::language() == csm::Language::SimplifiedChinese
                        ? QStringLiteral(":/docs/CHANGELOG.md")
                        : QStringLiteral(":/docs/CHANGELOG.en.md");
   QFile file(path);

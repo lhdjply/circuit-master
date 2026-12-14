@@ -96,10 +96,10 @@ def escape(text: str) -> str:
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
-ZH_HEADER = """<?xml version="1.0" encoding="utf-8"?>
+HEADER = """<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
 <!--
-  中文翻译表。源码里的文案是英文（CSM_TR("Open File")），这里是中文。
+  {name} 翻译表。源码里的文案是英文（CSM_TR("Open File")），这里是 {name} 的译文。
 
   改完不用手动编译：构建时 lrelease 会把它编成 .qm 嵌进资源。
   源码里新增文案后跑一次：
@@ -114,21 +114,38 @@ EN_HEADER = """<?xml version="1.0" encoding="utf-8"?>
   英文对照表。英文就是源码里的原文，所以译文与原文相同 ——
   这个文件主要用于：核对有没有漏抽的文案、给其他语言做参照。
 
-  与 circuit-master_zh_CN.ts 一样由 scripts/update-translations.py 生成。
+  与其他语言的 .ts 一样由 scripts/update-translations.py 生成。
 -->"""
+
+
+LANGUAGE_NAMES = {
+    "zh_CN": "简体中文",
+    "zh_TW": "繁體中文",
+    "ja": "日本語",
+    "ko": "한국어",
+    "de": "Deutsch",
+    "fr": "Français",
+    "es": "Español",
+    "ru": "Русский",
+    "it": "Italiano",
+    "pt_BR": "Português (Brasil)",
+}
+
+
+def targets() -> list[tuple[Path, str]]:
+    """要维护的翻译表：circuit-master_<code>.ts，英文（源语言）除外"""
+    out = []
+    for path in sorted(TS_DIR.glob("circuit-master_*.ts")):
+        code = path.stem.split("_", 1)[1]
+        if code == "en":
+            continue
+        out.append((path, code))
+    return out
 
 
 def main() -> int:
     TS_DIR.mkdir(parents=True, exist_ok=True)
     found = collect()
-
-    zh_path = TS_DIR / "circuit-master_zh_CN.ts"
-    existing, _ = load_ts(zh_path)
-
-    kept = {src: existing[src] for src in found if src in existing}
-    added = [src for src in found if src not in existing]
-    dropped = [src for src in existing if src not in found]
-    untranslated = [src for src, tr in kept.items() if not tr.strip()]
 
     if "--check" in sys.argv:
         # 顺带核对两份 CHANGELOG 的版本小节是否对齐
@@ -146,26 +163,66 @@ def main() -> int:
             print("  英文：", en_heads)
             return 1
 
-        print(f"文案 {len(found)} 条：已译 {len(kept) - len(untranslated)}，"
-              f"未译 {len(untranslated)}，源码里有但表里没有 {len(added)}")
-        for src in added:
-            print("  新增未录入：", src)
-        return 1 if (added or untranslated) else 0
+        failed = False
+        # 桌面入口也带各语言的名称 / 说明，新增语言时容易漏，一起核对
+        desktop = ROOT / "resources" / "linux" / "circuit-master.desktop.in"
+        if desktop.exists():
+            # 按行取键名再比对：直接找子串的话，GenericName[de] 里也含 Name[de]
+            keys = {line.split("=", 1)[0].strip()
+                    for line in desktop.read_text(encoding="utf-8").splitlines()
+                    if "=" in line}
+            for key in ("Name", "GenericName", "Comment", "Keywords"):
+                for code in LANGUAGE_NAMES:
+                    if f"{key}[{code}]" not in keys:
+                        print(f"桌面入口缺少 {key}[{code}]（{LANGUAGE_NAMES[code]}）")
+                        failed = True
 
-    messages = {src: kept.get(src, "") for src in found}
-    write_ts(zh_path, "zh_CN", messages, ZH_HEADER)
+        # macOS 的显示名与 Windows 安装器的程序名也要跟着语言走，缺了同样算失败
+        # （两个平台只在各自的 CI 上构建，本地不容易发现漏项）
+        iss_names = {
+            "zh_CN": "chinese", "zh_TW": "chinesetraditional", "ja": "japanese",
+            "ko": "korean", "de": "german", "fr": "french", "es": "spanish",
+            "ru": "russian", "it": "italian", "pt_BR": "brazilianportuguese",
+        }
+        iss = ROOT / "resources" / "win" / "circuit-master.iss"
+        iss_text = iss.read_text(encoding="utf-8") if iss.exists() else ""
+        for code, name in LANGUAGE_NAMES.items():
+            lproj = ROOT / "resources" / "mac" / f"{code}.lproj" / "InfoPlist.strings"
+            if not lproj.exists():
+                print(f"macOS 缺少 {code}.lproj/InfoPlist.strings（{name}）")
+                failed = True
+            iss_lang = iss_names.get(code)
+            if iss_lang and iss.exists() and f"MyAppName.{iss_lang}=" not in iss_text:
+                print(f"Windows 安装器缺少 MyAppName.{iss_lang}（{name}）")
+                failed = True
+
+        for path, code in targets():
+            existing, _ = load_ts(path)
+            kept = {src: existing[src] for src in found if src in existing}
+            added = [src for src in found if src not in existing]
+            untranslated = [src for src in kept if not kept[src].strip()]
+            name = LANGUAGE_NAMES.get(code, code)
+            print(f"{name}（{code}）：已译 {len(kept) - len(untranslated)}，"
+                  f"未译 {len(untranslated)}，源码里有但表里没有 {len(added)}")
+            if added or untranslated:
+                failed = True
+        return 1 if failed else 0
+
+    for path, code in targets():
+        existing, _ = load_ts(path)
+        kept = {src: existing[src] for src in found if src in existing}
+        added = [src for src in found if src not in existing]
+        dropped = [src for src in existing if src not in found]
+        messages = {src: kept.get(src, "") for src in found}
+        name = LANGUAGE_NAMES.get(code, code)
+        write_ts(path, code, messages, HEADER.format(name=name))
+        print(f"{name}（{code}）：文案 {len(found)} 条，"
+              f"保留 {len(messages) - len(added)} 条，新增 {len(added)} 条，"
+              f"移除 {len(dropped)} 条")
 
     # 英文对照表：源语言，译文即原文
     write_ts(TS_DIR / "circuit-master_en.ts", "en", {src: src for src in found}, EN_HEADER)
-
-    print(f"文案 {len(found)} 条")
-    print(f"  保留译文 {len(kept) - len(untranslated)} 条，未译 {len(untranslated)} 条")
-    if added:
-        print(f"  新增 {len(added)} 条（译文留空）：")
-        for src in added:
-            print("    ", src.split("\n")[0][:70])
-    if dropped:
-        print(f"  移除已删除的 {len(dropped)} 条")
+    print(f"英文对照表：{len(found)} 条")
     return 0
 
 

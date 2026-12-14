@@ -645,24 +645,23 @@ void MainWindow::wireDocument(Document* document)
       m_hintLabel->setText(hint);
   });
   connect(view, &SchematicView::toolChanged, this, [this, view] {
-            if(view != m_view)
-            return;
-            const bool wire = view->tool() == SchematicView::Tool::Wire;
-            if(m_actWireTool)
-              m_actWireTool->setChecked(wire);
-              if(m_actSelectTool)
-                m_actSelectTool->setChecked(!wire);
-                if(m_actRectTool)
-                  m_actRectTool->setChecked(view->tool() == SchematicView::Tool::Rect);
-                  if(m_actLineTool)
-                    m_actLineTool->setChecked(view->tool() == SchematicView::Tool::Line);
-                    if(m_actCircleTool)
-                      m_actCircleTool->setChecked(view->tool() == SchematicView::Tool::Circle);
-                      if(m_actTextBox)
-                        m_actTextBox->setChecked(view->tool() == SchematicView::Tool::Text);
-                      });
-  connect(view, &SchematicView::componentPlaced, this,
-  [this, document](ComponentItem * item) {
+    if(view != m_view)
+      return;
+    const bool wire = view->tool() == SchematicView::Tool::Wire;
+    if(m_actWireTool)
+      m_actWireTool->setChecked(wire);
+    if(m_actSelectTool)
+      m_actSelectTool->setChecked(!wire);
+    if(m_actRectTool)
+      m_actRectTool->setChecked(view->tool() == SchematicView::Tool::Rect);
+    if(m_actLineTool)
+      m_actLineTool->setChecked(view->tool() == SchematicView::Tool::Line);
+    if(m_actCircleTool)
+      m_actCircleTool->setChecked(view->tool() == SchematicView::Tool::Circle);
+    if(m_actTextBox)
+      m_actTextBox->setChecked(view->tool() == SchematicView::Tool::Text);
+  });
+  connect(view, &SchematicView::componentPlaced, this, [this, document](ComponentItem * item) {
     if(document != doc())
       return;
     if(m_props)

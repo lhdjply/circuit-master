@@ -25,9 +25,9 @@ void installQtTranslations(QCoreApplication * app)
 
   // Qt 自带控件（输入框右键菜单、标准按钮）的语言跟着界面语言走：
   // 英文界面下装中文翻译就成了「英文菜单 + 中文右键菜单」的怪组合
-  const bool chineseUi = (csm::language() == csm::Language::Chinese);
-  QLocale::setDefault(chineseUi ? QLocale(QLocale::Chinese, QLocale::China)
-                      : QLocale(QLocale::English, QLocale::UnitedStates));
+  const QString code = csm::languageCode(csm::language());
+  QLocale::setDefault(QLocale(code));
+  const bool englishUi = csm::isEnglish(csm::language());
 
   // 换语言时先把上一次装的卸掉，否则切回英文后右键菜单还是中文
   if(g_qtTranslator) {
@@ -36,7 +36,7 @@ void installQtTranslations(QCoreApplication * app)
     g_qtTranslator = nullptr;
   }
   g_translationsLoaded = false;
-  if(!chineseUi)
+  if(englishUi)
     return;   // 英文是 Qt 的默认语言，不用装翻译
 
   const QStringList dirs = {
@@ -50,7 +50,7 @@ void installQtTranslations(QCoreApplication * app)
   };
   for(const QString & dir : dirs) {
     auto * translator = new QTranslator(app);
-    if(translator->load(QStringLiteral("qtbase_zh_CN"), dir)) {
+    if(translator->load(QStringLiteral("qtbase_%1").arg(code), dir)) {
       app->installTranslator(translator);
       g_qtTranslator = translator;
       g_translationsLoaded = true;
