@@ -11,6 +11,9 @@
 #include <QCheckBox>
 #include "ui/ColorDialog.h"
 #include <QFontComboBox>
+#include <QIcon>
+#include <QPainter>
+#include <QPixmap>
 #include <QPushButton>
 #include <QComboBox>
 
@@ -77,6 +80,23 @@ QLineEdit* makeEdit(const QString& placeholder = QString())
     edit->setPlaceholderText(placeholder);
     edit->setClearButtonEnabled(false);
     return edit;
+}
+
+/// 给「颜色…」按钮画一小块色块当图标：文字前面就是那块颜色本身。
+/// 不用 stylesheet 的 border-left —— 那个在按钮上时有时无，色块图标稳。
+QIcon colorSwatchIcon(const QColor& color)
+{
+    const int side = 14;
+    QPixmap pix(side * 2, side * 2);
+    pix.setDevicePixelRatio(2.0);          // 高分屏上也清楚
+    pix.fill(Qt::transparent);
+    QPainter painter(&pix);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(QPen(Theme::border(), 1.0));
+    painter.setBrush(color);
+    painter.drawRoundedRect(QRectF(0.5, 0.5, side - 1.0, side - 1.0), 2.5, 2.5);
+    painter.end();
+    return QIcon(pix);
 }
 
 } // namespace
@@ -585,8 +605,9 @@ void PropertyPanel::refreshFromText()
     m_textSize->setText(QString::number(f.pointSizeF(), 'g', 3));
     const QString color = m_text->defaultTextColor().name();
     m_textColor->setText(color + QStringLiteral(" …"));
-    m_textColor->setStyleSheet(QStringLiteral("text-align:left; padding-left:8px; "
-                                              "border-left:14px solid %1;").arg(color));
+    m_textColor->setIcon(colorSwatchIcon(QColor(color)));
+    m_textColor->setIconSize(QSize(14, 14));
+    m_textColor->setStyleSheet(QStringLiteral("text-align:left; padding-left:6px;"));
     m_updating = false;
 }
 
@@ -616,15 +637,17 @@ void PropertyPanel::refreshFromAnnotation()
     m_annotWidth->setText(QString::number(note.penWidth, 'g', 3));
     const QString stroke = note.stroke.isEmpty() ? Theme::symbol().name() : note.stroke;
     m_annotStroke->setText(stroke + QStringLiteral(" …"));
-    m_annotStroke->setStyleSheet(QStringLiteral("text-align:left; padding-left:8px; "
-                                                "border-left:14px solid %1;").arg(stroke));
+    m_annotStroke->setIcon(colorSwatchIcon(QColor(stroke)));
+    m_annotStroke->setIconSize(QSize(14, 14));
+    m_annotStroke->setStyleSheet(QStringLiteral("text-align:left; padding-left:6px;"));
     const bool canFill = note.kind != ShapeNote::Kind::Line;
     m_annotFill->setVisible(canFill);
     m_annotFill->setChecked(note.filled);
     const QString fill = note.fill.isEmpty() ? QStringLiteral("#dbeafe") : note.fill;
     m_annotFillColor->setText(fill + QStringLiteral(" …"));
-    m_annotFillColor->setStyleSheet(QStringLiteral("text-align:left; padding-left:8px; "
-                                                   "border-left:14px solid %1;").arg(fill));
+    m_annotFillColor->setIcon(colorSwatchIcon(QColor(fill)));
+    m_annotFillColor->setIconSize(QSize(14, 14));
+    m_annotFillColor->setStyleSheet(QStringLiteral("text-align:left; padding-left:6px;"));
     m_annotFillColor->setEnabled(canFill && note.filled);
     m_updating = false;
 }

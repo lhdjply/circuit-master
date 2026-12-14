@@ -12,6 +12,7 @@
 #include "ui/MultimeterWindow.h"
 #include "ui/ColorDialog.h"
 #include "ui/EditContextMenu.h"
+#include "ui/AnnotationItem.h"
 #include "ui/PropertyPanel.h"
 #include "ui/SchematicScene.h"
 #include "ui/SchematicView.h"
@@ -76,6 +77,7 @@ private slots:
     void valueWithUnits();
     void rotationMovesPins();
     void colorDialogOffersSwatchesAndHex();
+    void annotationColorButtonsShowSwatch();
     void editBoxContextMenuUsesOurIcons();
     void transformerHasFourPinsAndPanel();
     void transformerWindingKindSwitchable();
@@ -1754,6 +1756,48 @@ void UiPanelTest::discardingTabThenRunningExampleStillStartsLive()
     run->trigger();   // 收尾：停掉，免得定时器在别的用例里继续跑
     settle();
     QCOMPARE(run->text(), CSM_TR("Run Simulation"));
+}
+
+
+void UiPanelTest::annotationColorButtonsShowSwatch()
+{
+    // 颜色按钮前面要有一小块色块，光有 #RRGGBB 文字看不出来是什么颜色
+    MainWindow window;
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+
+    auto* scene = window.findChild<SchematicScene*>();
+    QVERIFY(scene);
+    auto* rect = scene->addShape(ShapeNote::Kind::Rect, QPointF(100, 100), QPointF(260, 200));
+    QVERIFY(rect);
+    const ShapeNote note = rect->note();
+    rect->applyStyle(note.penWidth, QStringLiteral("#1e3a5f"), true, QStringLiteral("#dbeafe"));
+    settle();
+
+    auto* panel = window.findChild<PropertyPanel*>();
+    QVERIFY(panel);
+    panel->setAnnotation(rect);
+    settle();
+
+    // 两个按钮上都要有色块图标，而且文字仍以 # 开头
+    int checked = 0;
+    for (QPushButton* button : panel->findChildren<QPushButton*>()) {
+        const QString text = button->text();
+        if (!text.startsWith(QLatin1Char('#')))
+            continue;
+        ++checked;
+        QVERIFY2(!button->icon().isNull(),
+                 qPrintable(QStringLiteral("%1 前面没有色块").arg(text)));
+        const QPixmap pix = button->icon().pixmap(QSize(14, 14));
+        QVERIFY(!pix.isNull());
+        // 图标中心就是那个颜色（#1e3a5f 或 #dbeafe，都不是白的）
+        const QImage image = pix.toImage();
+        const QColor at = image.pixelColor(image.width() / 2, image.height() / 2);
+        QVERIFY2(at != QColor(Qt::white),
+                 qPrintable(QStringLiteral("%1 的色块是白的").arg(text)));
+    }
+    QCOMPARE(checked, 2);   // 描边色 + 填充色
 }
 
 #include "test_ui_panel.moc"

@@ -6,6 +6,12 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- Colour buttons in the property panel now show a small colour swatch, so you no longer have to read the #RRGGBB value to tell them apart.
+
 ## [v0.8.2] - 2026-12-14
 
 ### Added
