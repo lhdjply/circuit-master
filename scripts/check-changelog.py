@@ -78,7 +78,21 @@ def main() -> int:
             failures += 1
             continue
 
-        current = sections(path.read_text())
+        text = path.read_text()
+
+        # 更新日志用 QTextDocument::setMarkdown 渲染，里面的 <tag> 会被当成 HTML：
+        # 漏写反引号时（qtbase_<code>.qm）后面的文字会被吃掉。这里拦一下 ——
+        # 反引号里的内容不算，<https://…> 这种自动链接也不算。
+        for lineno, line in enumerate(text.splitlines(), 1):
+            stripped = re.sub(r"`[^`]*`", "", line)
+            for m in re.finditer(r"<[A-Za-z/][^>]*>", stripped):
+                if m.group(0).startswith(("<http", "<mailto")):
+                    continue
+                print(f"{name}:{lineno} 有没加反引号的尖括号（{m.group(0)}）—— "
+                      f"渲染时会被当成 HTML 标签，请写成 `…`", file=sys.stderr)
+                failures += 1
+
+        current = sections(text)
 
         for key, body in current:
             if key in UNRELEASED:
