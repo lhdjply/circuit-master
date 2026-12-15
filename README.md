@@ -273,8 +273,10 @@ git tag v0.8.2 && git push origin v0.8.2      # 打 tag 触发发布
 
 - 界面文案写英文，中文进 `.ts`；改完跑 `python3 scripts/update-translations.py`，
   `--check` 只查漏翻。
-- 更新日志有中英两份，**新改动一律写在 `## [未发布]` 下**，已发版段落不再改动。
-  这一条容易出错，所以做成了检查：
+- 更新日志是写给**用户**看的：只写用户能感知到的变化，每条用粗体小标题开头
+  （`- **多语言**：……`），不写内部实现（重构、测试拆分、构建参数、二进制体积等 ——
+  那些写进提交信息）。中英两份，**新改动一律写在
+  `## [未发布]` 下**，已发版段落不再改动。这一条容易出错，所以做成了检查：
   `python3 scripts/check-changelog.py`（或 `cmake --build build --target check_changelog`）。
 - 提交信息遵循 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/)，
   格式 `<type>(<scope>): <subject>`，详见 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)；
