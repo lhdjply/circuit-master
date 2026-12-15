@@ -300,10 +300,19 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
 
   if(event->button() == Qt::LeftButton && m_tool == Tool::Wire) {
     const QPointF pos = m_scene->snapToPin(mapToScene(event->pos()));
-    if(m_wirePoints.isEmpty())
+    if(m_wirePoints.isEmpty()) {
       startWire(pos);
-    else
+    }
+    else {
       addWirePoint(pos);
+      // 点到了元件的引脚：这一笔就接完了 —— 收笔，但还留在布线工具里；
+      // 接着再点就另起一条线，不会顺着这个引脚继续拖
+      if(m_scene->isPinPoint(pos)) {
+        finishWire();
+        event->accept();
+        return;
+      }
+    }
     updatePreview(pos);
     event->accept();
     return;

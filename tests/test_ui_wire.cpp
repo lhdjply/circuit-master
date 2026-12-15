@@ -80,6 +80,7 @@ class UiWireTest : public QObject
     void escapeKeepsTheWireBeingDrawn();
     void escCancelsWireThroughTheAction();
     void draggingAComponentDoesNotPullUnrelatedWires();
+    void wireEndsAtPinClick();
 
   private:
 
@@ -1430,6 +1431,62 @@ void UiWireTest::draggingAComponentDoesNotPullUnrelatedWires()
     QVERIFY2(QLineF(before.at(i), after.at(i)).length() <= 0.5,
              qPrintable(QStringLiteral("导线第 %1 个点被拖动了").arg(i)));
   }
+}
+
+void UiWireTest::wireEndsAtPinClick()
+{
+  // 点另一个元件的引脚就把这一笔接完：不用再双击 / 右键收尾，
+  // 也不会顺着那个引脚继续拖线；工具还在布线状态，接着点就另起一条
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 420));
+  settle();
+
+  view->setTool(SchematicView::Tool::Wire);
+  settle();
+
+  // 上电阻左引脚 → 下电阻左引脚：第二次点击落在引脚上，这一笔就接完了
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(270, 300)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(270, 420)));
+  settle();
+
+  QCOMPARE(scene->wireItems().size(), 1);
+  const QVector<QPointF> first = scene->wireItems().first()->scenePoints();
+  QCOMPARE(first.first(), QPointF(270, 300));
+  QCOMPARE(first.last(), QPointF(270, 420));
+
+  // 工具还在布线状态：再点两下是另一条线
+  QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(330, 420)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(330, 300)));
+  settle();
+
+  QCOMPARE(scene->wireItems().size(), 2);
+  // 第一条线没有被接长（还是 (270,300) → (270,420)），第二条是 (330,420) → (330,300)
+  QVector<QPointF> left, right;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> pts = wire->scenePoints();
+    if(pts.first() == QPointF(270, 300))
+      left = pts;
+    else if(pts.first() == QPointF(330, 420))
+      right = pts;
+  }
+  QVERIFY2(!left.isEmpty(), "找不到 (270,300) 起的那条线");
+  QVERIFY2(!right.isEmpty(), "找不到 (330,420) 起的那条线");
+  QCOMPARE(left.last(), QPointF(270, 420));
+  QCOMPARE(right.last(), QPointF(330, 300));
 }
 
 int main(int argc, char * argv[])

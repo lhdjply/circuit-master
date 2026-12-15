@@ -8,6 +8,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
+### Changed
+
+- **Wiring**: clicking another component's pin now finishes that wire — no need to
+  double-click or right-click to end it, and the wire no longer keeps extending from that
+  pin. The Wire tool stays active, so the next click starts a new wire.
+
 ### Fixed
 
 - **Menu bar drag**: clicking the empty part of the menu bar while a menu is open no longer

@@ -1516,6 +1516,17 @@ QPointF SchematicScene::snapToPin(const QPointF & point, double tolerance) const
   return best;
 }
 
+bool SchematicScene::isPinPoint(const QPointF & point, double tolerance) const
+{
+  for(ComponentItem * item : componentItems()) {
+    for(const QPointF & pin : item->pinScenePositions()) {
+      if(QLineF(point, pin).length() <= tolerance)
+        return true;
+    }
+  }
+  return false;
+}
+
 void SchematicScene::refresh()
 {
   recomputeJunctions();
