@@ -112,6 +112,7 @@ class UiPanelTest : public QObject
     void multimeterIsFramelessAndFixedSize();
     void discardingTabThenRunningExampleStillStartsLive();
     void draggingTheTopRowMovesTheWindow();
+    void menuBarDragAndPopupMenus();
 
   private:
 
@@ -1844,6 +1845,94 @@ void UiPanelTest::discardingTabThenRunningExampleStillStartsLive()
   run->trigger();   // 收尾：停掉，免得定时器在别的用例里继续跑
   settle();
   QCOMPARE(run->text(), CSM_TR("Run Simulation"));
+}
+
+void UiPanelTest::menuBarDragAndPopupMenus()
+{
+  // 菜单栏的三件事：
+  //  1) 打开着的菜单 / 下拉框是独立的弹出窗口，移动窗口时要跟着走
+  //  2) 空白处只是点一下、或只抖了几像素，不该把窗口拖起来
+  //  3) 菜单开着时按住空白处拖动，也和直接按在空白处一样能搬窗口
+  MainWindow window;
+  window.move(200, 200);
+  window.resize(1100, 760);
+  window.show();
+  waitShown(window);
+  settle();
+
+  QMenuBar * bar = window.menuBar();
+  QVERIFY(bar);
+  const QPoint blank(bar->width() - 260, bar->height() / 2);
+  QVERIFY2(!bar->actionAt(blank), "取样点应当落在空白处");
+
+  // 1) 菜单与子菜单跟着窗口走
+  QMenu * file = bar->actions().first()->menu();
+  QVERIFY(file);
+  file->popup(bar->mapToGlobal(blank));
+  settle();
+  QVERIFY2(file->isVisible(), "菜单应当已经弹出");
+  const QPoint menuBefore = file->pos();
+
+  const QPoint shift(70, 45);
+  window.move(window.pos() + shift);
+  settle();
+  QCOMPARE(file->pos(), menuBefore + shift);
+
+  QMenu * sub = nullptr;
+  for(QMenu * candidate : file->findChildren<QMenu *>())
+    if(!candidate->actions().isEmpty()) {
+      sub = candidate;
+      break;
+    }
+  if(sub) {
+    sub->popup(file->mapToGlobal(QPoint(file->width() - 4, 10)));
+    settle();
+    QVERIFY2(sub->isVisible(), "子菜单应当已经弹出");
+    const QPoint subBefore = sub->pos();
+    window.move(window.pos() + shift);
+    settle();
+    QCOMPARE(sub->pos(), subBefore + shift);
+    sub->close();
+    settle();
+  }
+
+  file->close();
+  settle();
+
+  // 向菜单栏发送一次鼠标事件（坐标是菜单栏内的局部坐标）
+  const auto send = [&](QEvent::Type type, const QPoint & at, Qt::MouseButtons buttons,
+                        Qt::MouseButton button) {
+    QMouseEvent event(type, QPointF(at), QPointF(bar->mapToGlobal(at)), button, buttons,
+                      Qt::NoModifier);
+    QCoreApplication::sendEvent(bar, &event);
+  };
+
+  // 2) 按下后只抖了几像素（小于拖动阈值）：窗口不动
+  QPoint start = window.pos();
+  send(QEvent::MouseButtonPress, blank, Qt::LeftButton, Qt::LeftButton);
+  send(QEvent::MouseMove, blank + QPoint(3, 2), Qt::LeftButton, Qt::NoButton);
+  settle();
+  QCOMPARE(window.pos(), start);
+  send(QEvent::MouseButtonRelease, blank + QPoint(3, 2), Qt::NoButton, Qt::LeftButton);
+
+  // 真的拖起来才搬窗口
+  send(QEvent::MouseButtonPress, blank, Qt::LeftButton, Qt::LeftButton);
+  send(QEvent::MouseMove, blank + QPoint(40, 30), Qt::LeftButton, Qt::NoButton);
+  send(QEvent::MouseButtonRelease, blank + QPoint(40, 30), Qt::NoButton, Qt::LeftButton);
+  settle();
+  QCOMPARE(window.pos(), start + QPoint(40, 30));
+
+  // 3) 菜单开着时按住空白处拖动：窗口跟着走
+  start = window.pos();
+  file->popup(bar->mapToGlobal(blank));
+  settle();
+  QVERIFY2(QApplication::activePopupWidget() == file, "菜单应当已经弹出并抓着鼠标");
+
+  send(QEvent::MouseButtonPress, blank, Qt::LeftButton, Qt::LeftButton);
+  QVERIFY2(!file->isVisible(), "按下空白处时菜单应当已经关掉");
+  send(QEvent::MouseMove, blank + QPoint(40, 30), Qt::LeftButton, Qt::NoButton);
+  settle();
+  QCOMPARE(window.pos(), start + QPoint(40, 30));
 }
 
 void UiPanelTest::draggingTheTopRowMovesTheWindow()

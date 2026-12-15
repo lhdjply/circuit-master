@@ -78,6 +78,7 @@ class MainWindow : public QMainWindow
 
   protected:
     void changeEvent(QEvent * event) override;
+    void moveEvent(QMoveEvent * event) override;
     void resizeEvent(QResizeEvent * event) override;
     void closeEvent(QCloseEvent * event) override;
     bool eventFilter(QObject * watched, QEvent * event) override;
@@ -271,8 +272,10 @@ class MainWindow : public QMainWindow
     QTimer * m_liveRestartTimer = nullptr; // 电路改动后重建实时引擎（防抖）
     TitleBar * m_titleBar = nullptr;      // 自绘标题栏
     /// 菜单栏空白处的拖动（相当于拖标题栏）
-    bool m_menuDragging = false;
-    QPoint m_menuDragOffset;
+    bool m_menuPressed = false;   // 已按下、还没拖过阈值
+    bool m_menuDragging = false;  // 自己搬窗口（窗口管理器不支持时）
+    bool m_menuDragOwn = false;   // 菜单开着时按的：关掉菜单后由应用层接管移动
+    QPoint m_menuDragOffset;      // 按下点相对窗口左上角的偏移
     ResizeGrips * m_resizeGrips = nullptr; // 无边框窗口的四边 / 四角拖拽区
     QTimer * m_autosaveTimer = nullptr;   // 自动保存（写回原文件）
     QTimer * m_recoveryTimer = nullptr;   // 崩溃恢复（写恢复副本）

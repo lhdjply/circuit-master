@@ -33,6 +33,7 @@
 #include <QAbstractItemView>
 #include <QUuid>
 #include <QDateTime>
+#include <QMoveEvent>
 #include <QResizeEvent>
 #include <QWindow>
 #include <QImage>
@@ -1588,6 +1589,9 @@ QMenuBar::item:selected {
   });
   // 菜单栏右侧的空白也算「标题区」：拖它搬窗口，双击最大化
   menuBar()->installEventFilter(this);
+  // 菜单开着时按在菜单栏空白处：关掉菜单后，后面的移动事件是发给菜单项
+  // 而不是菜单栏的，得在应用层接住（见 eventFilter 开头）
+  qApp->installEventFilter(this);
 
   connect(m_titleBar, &TitleBar::minimizeRequested, this, &QWidget::showMinimized);
   connect(m_titleBar, &TitleBar::maximizeRequested, this, &MainWindow::toggleMaximized);
@@ -1601,6 +1605,37 @@ void MainWindow::toggleMaximized()
     showNormal();
   else
     showMaximized();
+}
+
+namespace
+{
+/// 弹出层（菜单、下拉框…）所属的「真实窗口」：parentWidget 链上第一个不是弹出层的顶层窗口。
+/// 弹出层的 parentWidget 往往又是另一个弹出层（子菜单），所以要一路跳过
+QWidget * popupOwnerWindow(QWidget * popup)
+{
+  for(QWidget * p = popup->parentWidget(); p; p = p->parentWidget())
+    if(p->isWindow() && p->windowType() != Qt::Popup && p->windowType() != Qt::ToolTip)
+      return p;
+  return nullptr;
+}
+} // namespace
+
+void MainWindow::moveEvent(QMoveEvent* event)
+{
+  QMainWindow::moveEvent(event);
+
+  // 打开着的菜单 / 下拉框是独立的顶层窗口，不跟着窗口走 —— 拖动窗口时
+  // 它们会留在屏幕原处。按窗口的位移把这些弹出层一起挪走
+  const QPoint delta = event->pos() - event->oldPos();
+  if(delta.isNull())
+    return;
+  for(QWidget * popup : QApplication::topLevelWidgets()) {
+    if(popup == this || !popup->isVisible() || popup->windowType() != Qt::Popup)
+      continue;
+    if(popupOwnerWindow(popup) != this)
+      continue;
+    popup->move(popup->pos() + delta);
+  }
 }
 
 void MainWindow::resizeEvent(QResizeEvent* event)
@@ -2878,6 +2913,50 @@ void MainWindow::runSimulation()
 
 bool MainWindow::eventFilter(QObject * watched, QEvent * event)
 {
+  // 菜单开着时按在菜单栏空白处：按下那一下已经把菜单关了，但 Qt 仍把后面的
+  // 移动 / 松开发给原来按下的那个菜单项（按下的目标没重置）。这里在应用层面
+  // 接住，按「拖菜单栏」继续处理 —— 和直接按在空白处一样交给窗口管理器搬
+  if(m_menuPressed && m_menuDragOwn && watched != menuBar()
+     && (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonRelease
+         || event->type() == QEvent::MouseButtonPress)) {
+    auto * mouse = static_cast<QMouseEvent *>(event);
+    if(event->type() == QEvent::MouseButtonPress) {
+      // 新的一次按下：上一次的手势（可能是只点了一下）到此为止
+      m_menuPressed = false;
+      m_menuDragging = false;
+      m_menuDragOwn = false;
+      return false;
+    }
+    if(event->type() == QEvent::MouseButtonRelease) {
+      // 关菜单时 Qt 会补发一个松手事件（那时还没开始拖）；它不算这次手势的
+      // 结束 —— 只有真的拖过之后（或另一次按下）才清状态
+      if(m_menuDragging) {
+        m_menuPressed = false;
+        m_menuDragging = false;
+        m_menuDragOwn = false;
+      }
+      return false;
+    }
+    if(mouse->buttons() & Qt::LeftButton) {
+      const QPoint global = mouse->globalPosition().toPoint();
+      if(!m_menuDragging) {
+        const QPoint pressGlobal = frameGeometry().topLeft() + m_menuDragOffset;
+        if((global - pressGlobal).manhattanLength() < QApplication::startDragDistance())
+          return false;
+        QWindow * handle = windowHandle();
+        if(handle && handle->startSystemMove()) {
+          m_menuPressed = false;
+          m_menuDragging = false;
+          m_menuDragOwn = false;
+          return true;
+        }
+        m_menuDragging = true;
+      }
+      move(global - m_menuDragOffset);
+      return true;
+    }
+  }
+
   // 关掉波形监控窗口只是收起界面，仿真继续跑，随时可以再打开
   if(watched == m_waveWindow && event->type() == QEvent::Close) {
     if(m_actMonitor)
@@ -2887,6 +2966,13 @@ bool MainWindow::eventFilter(QObject * watched, QEvent * event)
   // 菜单栏的空白处当标题栏用：拖动搬窗口、双击最大化。
   // 落在菜单项上就放过，那是要点菜单的。
   if(watched == menuBar()) {
+    // 新的一次按下从头计：上一次如果没配到 release（菜单关闭时 Qt 会把点击
+    // 转发给菜单栏，那是一次合成事件），状态别留到下一次
+    if(event->type() == QEvent::MouseButtonPress) {
+      m_menuPressed = false;
+      m_menuDragging = false;
+      m_menuDragOwn = false;
+    }
     auto * mouse = static_cast<QMouseEvent *>(event);
     const bool onBlank = (event->type() == QEvent::MouseButtonPress
                           || event->type() == QEvent::MouseMove
@@ -2897,24 +2983,45 @@ bool MainWindow::eventFilter(QObject * watched, QEvent * event)
       switch(event->type()) {
         case QEvent::MouseButtonPress:
           if(mouse->button() == Qt::LeftButton) {
-            // 优先交给窗口管理器；不支持时自己按偏移量搬
-            QWindow * handle = windowHandle();
-            if(!handle || !handle->startSystemMove()) {
-              m_menuDragging = true;
-              m_menuDragOffset = mouse->globalPosition().toPoint()
-                                 - frameGeometry().topLeft();
+            // 只记下按下的位置，等真的拖动了再搬窗口 —— 单纯点一下不该把窗口
+            // 粘到鼠标上（菜单关闭时转发过来的合成点击也不该）
+            m_menuPressed = true;
+            m_menuDragging = false;
+            m_menuDragOwn = false;
+            m_menuDragOffset = mouse->globalPosition().toPoint() - frameGeometry().topLeft();
+            // 菜单开着时点菜单栏空白处：这次点击是 Qt 从菜单转发过来的（菜单还
+            // 抓着鼠标）。先把它关掉 —— 关掉之后移动事件才是真实事件，
+            // startSystemMove 才会用上当前的指针位置（不然光标会被弹回菜单项）
+            if(QWidget * popup = QApplication::activePopupWidget()) {
+              popup->close();
+              m_menuDragOwn = true;
             }
             return true;
           }
           break;
         case QEvent::MouseMove:
-          if(m_menuDragging && (mouse->buttons() & Qt::LeftButton)) {
-            move(mouse->globalPosition().toPoint() - m_menuDragOffset);
+          if(m_menuPressed && (mouse->buttons() & Qt::LeftButton)) {
+            const QPoint global = mouse->globalPosition().toPoint();
+            if(!m_menuDragging) {
+              const QPoint pressGlobal = frameGeometry().topLeft() + m_menuDragOffset;
+              if((global - pressGlobal).manhattanLength() < QApplication::startDragDistance())
+                break;
+              // 移动够远了才算拖动：优先交给窗口管理器，它不支持时自己搬
+              QWindow * handle = windowHandle();
+              if(handle && handle->startSystemMove()) {
+                m_menuPressed = false;
+                return true;
+              }
+              m_menuDragging = true;
+            }
+            move(global - m_menuDragOffset);
             return true;
           }
           break;
         case QEvent::MouseButtonRelease:
+          m_menuPressed = false;
           m_menuDragging = false;
+          m_menuDragOwn = false;
           break;
         case QEvent::MouseButtonDblClick:
           if(mouse->button() == Qt::LeftButton) {

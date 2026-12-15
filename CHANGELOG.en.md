@@ -10,10 +10,15 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Menu bar drag**: clicking the empty part of the menu bar while a menu is open no longer
+  makes the pointer jump back to "File"; dragging that area now behaves like a direct press
+  (the window manager moves the window, so it can be dragged to the screen edge).
 - **Transformer turns ratio**: entering 2:1 now stays 2:1 instead of being normalized to
   1:0.5.
 - **Library selection**: clicking a part highlights the row without an extra focus frame
   around the text.
+- **Menus follow the window**: an open menu now moves with the window instead of staying at
+  its old screen position.
 
 ## [v0.8.3] - 2026-12-15
 
