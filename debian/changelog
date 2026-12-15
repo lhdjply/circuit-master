@@ -1,3 +1,15 @@
+circuit-master (0.8.3) unstable; urgency=medium
+
+  * 新增：界面语言从两种扩到十一种（简体 / 繁體 / 英 / 日 / 韩 / 德 / 法 / 西 / 俄 / 意 / 葡）。
+  * 新增：关于窗口显示运行时 Qt 版本。
+  * 变更：翻译以文件分发，不再编进二进制；可执行文件小约 0.5 MB。
+  * 变更：便携包把可执行文件放到根目录，不再需要启动脚本。
+  * 修复：便携包带上 OpenSSL 与全部语言的 Qt 自带控件翻译，不再刷 TLS 警告。
+  * 修复：电位器属性面板补回阻值；旋转后的标签贴着符号；选中态配色统一。
+  * 修复：更新日志对话框的正文不再被 HTML 标签吃掉。
+
+ -- lhdjply <lhdjply@126.com>  Tue, 15 Dec 2026 10:24:00 +0800
+
 circuit-master (0.8.2) unstable; urgency=medium
 
   * 新增：受控源 VCVS / VCCS / CCVS / CCCS 四种，增益可调。

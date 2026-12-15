@@ -6,67 +6,38 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v0.8.3] - 2026-12-15
 
 ### Added
 
-- The About dialog shows the Qt version in use (the runtime one — a portable package ships
-  its own copy, which may differ from the system one).
-- **More languages**: the interface went from two (Chinese / English) to eleven —
-  Simplified Chinese, Traditional Chinese, English, Japanese, Korean, German, French,
-  Spanish, Russian, Italian and Portuguese (Brazil). Switch under
-  "Edit → Settings → Appearance → Language"; it applies after a restart. Traditional
-  All eleven languages are fully translated (595 strings each).
-- The application's own ten translations are now shipped as files under
-  `translations/` (`circuit-master_<code>.qm`) and the program prefers the file, so a
-  translation can be corrected or a language added by dropping a file there, without
-  rebuilding. They are no longer embedded, which trims the executable by about 0.5 MB
-  (2.61 → 2.12 MB).
-- Packages now ship the Qt translations for all ten languages (`qtbase_<code>.qm`) instead of
-  only the Simplified Chinese one, so context menus and standard buttons are localized
-  too when the interface is in Japanese, German and the rest.
-- The desktop-menu name and description now follow the interface language too (Name,
-  GenericName, Comment and Keywords for all eleven languages); unmatched locales get the
-  English name.
-- The macOS .app and the Windows installer are localized as well: Finder and the menu bar
-  read a per-language .lproj, while the installer's wizard language, Start-menu shortcut,
-  Apps-list entry and uninstall item follow the chosen language (both Chinese variants
-  ship their own language file, since Inno only bundles the simplified one). Explorer's
-  Properties → Details shows a product name matching the system language.
-- Colour buttons in the property panel now show a small colour swatch, so you no longer have
-  to read the #RRGGBB value to tell them apart.
+- **More languages**: the interface now speaks eleven — Simplified Chinese, Traditional
+  Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Italian and
+  Portuguese (Brazil). Switch under "Edit → Settings → Appearance → Language"; it applies
+  after a restart.
+- **About dialog**: shows the Qt version in use.
+- **Localized installers**: the desktop menu and the Windows / macOS installers show the
+  program name in the system language too.
 
 ### Changed
 
-- Selection colours are now consistent: a text box, a component's value, a ground's "GND"
-  label and junction dots on a wire all use the selection colour like the reference designator,
-  so it is obvious what is selected. A text box being edited shows white text on a
-  selection-coloured band, so you can still read what you are typing.
-- Rotated components now place their reference designator and value close to the symbol too
-  (the old offsets assumed the unrotated width, leaving a wide gap once the part stood up);
-  a rotated potentiometer keeps clear of the wiper arrow on one side and the wiper bar on the
-  other, whichever way round they land.
-- The test sources are now split by topic: `test_ui_editor` (4400 lines) became canvas
-  editing / wires / annotations / printing, and `test_core_device` (3100 lines) became
-  semiconductors / magnetics / measurement, so `ctest` runs 14 binaries instead of 9. No case
-  was dropped — each file is just smaller and quicker to build and to locate a failure in.
+- **Selection colour**: text boxes, component values, ground labels and wire junctions all
+  use the selection colour like designators do.
+- **Rotated labels**: reference designators and values stay close to the symbol after a
+  90° rotation.
+- **Translations as files**: translations are shipped in `translations/` instead of being
+  compiled into the program — the executable is about 0.5 MB smaller, and a translation
+  can be replaced or added by dropping in a file.
 
 ### Fixed
 
-- The portable package now bundles OpenSSL (libssl.so.3 / libcrypto.so.3). Qt's TLS backend
-  loads those at run time, so ldd never picked them up; on machines without OpenSSL 3 the
-  app spammed "No functional TLS backend was found" on startup and the update check could
-  not connect.
-- The portable package now puts the executable directly in its root (`CircuitMaster`; the
-  old `circuit-master` launcher and `bin/` directory are gone), and it finds the bundled
-  libraries either way: the link uses `--disable-new-dtags` so the executable carries
-  DT_RPATH (`$ORIGIN:$ORIGIN/lib`) instead of DT_RUNPATH — the latter is not inherited by
-  dependencies, so the bundled Qt libraries could not find each other and fell back to the
-  system Qt.
-- The potentiometer's property panel shows its resistance again — only the wiper was there, so
-  the total resistance could not be changed.
-- With the rectangle / line / circle / text tool active, the cursor now stays a crosshair even
-  over existing shapes and components, instead of switching back to an arrow.
+- **Potentiometer panel**: the resistance field is back.
+- **Drawing cursor**: the rectangle / line / circle / text tools no longer leave the
+  crosshair cursor over existing shapes.
+- **Portable TLS**: the package spammed TLS warnings on machines without OpenSSL 3 and the
+  update check could not connect.
+- **Portable startup**: running the executable directly could not find the bundled Qt
+  libraries.
+- **Changelog dialog**: the text was truncated.
 
 ## [v0.8.2] - 2026-12-14
 
