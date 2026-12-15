@@ -12,6 +12,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 - **Transformer turns ratio**: entering 2:1 now stays 2:1 instead of being normalized to
   1:0.5.
+- **Library selection**: clicking a part highlights the row without an extra focus frame
+  around the text.
 
 ## [v0.8.3] - 2026-12-15
 

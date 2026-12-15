@@ -91,6 +91,7 @@ class UiPanelTest : public QObject
     void transistorSymbolsRender();
     void editPropertiesAndRotate();
     void libraryFiltersByCategory();
+    void librarySelectionHasNoFocusOutline();
     void logicGateRowsInPanel();
     void themeSwitchesLightAndDark();
     void themeFollowsSystemSchemeChanges();
@@ -909,6 +910,24 @@ void UiPanelTest::editPropertiesAndRotate()
   QCOMPARE(resistor->component().rotation, 0);
   rotateAction->trigger();
   QCOMPARE(resistor->component().rotation, 270);
+}
+
+void UiPanelTest::librarySelectionHasNoFocusOutline()
+{
+  // 选中元件时只在整行铺底色，不要在文字周围再画一圈焦点框
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QListWidget * library = nullptr;
+  for(QListWidget * list : window.findChildren<QListWidget * >()) {
+    if(list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
+      library = list;
+  }
+  QVERIFY(library);
+  QVERIFY2(library->styleSheet().contains(QStringLiteral("outline: none")),
+           "元件库的样式里应当有 outline: none，否则选中时文字周围会有焦点框");
 }
 
 void UiPanelTest::libraryFiltersByCategory()

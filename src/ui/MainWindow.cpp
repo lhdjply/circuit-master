@@ -128,8 +128,9 @@ void styleLibrary(QListWidget * library)
   hover.setAlpha(28);
   QColor picked = Theme::accent();
   picked.setAlpha(56);
+  // outline: none —— 选中时别在文字周围画那圈焦点框，只留整行的底色
   library->setStyleSheet(
-    QStringLiteral("QListWidget { background: %1; border: none; }"
+    QStringLiteral("QListWidget { background: %1; border: none; outline: none; }"
                    "QListWidget::item { border-radius: 4px; padding: 1px; }"
                    "QListWidget::item:hover { background: rgba(%2,%3,%4,%5); }"
                    "QListWidget::item:selected { background: rgba(%2,%3,%4,%6); }")
