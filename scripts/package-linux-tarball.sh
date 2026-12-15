@@ -115,6 +115,21 @@ if [ -n "$QT_PLUGIN_DIR" ]; then
     done
 fi
 
+# Qt 的 OpenSSL 后端是运行时 dlopen 的（libssl.so.3 / libcrypto.so.3），不写进
+# NEEDED，ldd 收不到 —— 便携包到没装 OpenSSL 3 的机器上就会满屏
+# 「No functional TLS backend was found」，更新检查也连不上。
+for soname in libssl.so.3 libcrypto.so.3; do
+    if [ -z "${SEEN[$soname]:-}" ]; then
+        path="$(ldconfig -p 2>/dev/null | awk -v n="$soname" '$1 == n { print $NF; exit }')"
+        if [ -n "$path" ] && [ -f "$path" ]; then
+            cp -L "$path" "$STAGE/lib/"
+            SEEN[$soname]=1
+        else
+            echo "警告：找不到 $soname，没装 OpenSSL 3 的机器上 HTTPS 会失败" >&2
+        fi
+    fi
+done
+
 QT_TRANSLATIONS=""
 for probe in qtpaths6 qmake6; do
     if command -v "$probe" >/dev/null 2>&1; then
