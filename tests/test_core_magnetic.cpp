@@ -127,8 +127,8 @@ void CoreMagneticTest::transformerStepsVoltageByTurnsRatio()
     g.refdes = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
-          QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
-        }) {
+      QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
+    }) {
       Component gg = g;
       gg.id = 5 + static_cast<int>(c.components.size());
       gg.pos = pos;
@@ -137,9 +137,9 @@ void CoreMagneticTest::transformerStepsVoltageByTurnsRatio()
 
     // 初级：V+ → T1 初级+；初级− → 地；V− → 地
     c.wires.append(Wire{{
-        QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
-        QPointF(270, 290)
-      }});
+      QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
+      QPointF(270, 290)
+    }});
     c.wires.append(Wire{{QPointF(270, 310), QPointF(270, 400)}});
     c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
     // 次级：次级+ → RL → 地；次级− → 地
@@ -229,8 +229,8 @@ void CoreMagneticTest::primaryAuxTransformerWindings()
   g.refdes = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
-        QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
-      }) {
+    QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
+  }) {
     Component gg = g;
     gg.id = 5 + static_cast<int>(c.components.size());
     gg.pos = pos;
@@ -240,9 +240,9 @@ void CoreMagneticTest::primaryAuxTransformerWindings()
   // 三绕组引脚：0/1 = 初级（y −50/−20），2/3 = 辅助（20/50），4/5 = 次级（±50）
   // 初级与辅助绕组串联：V+ → 初级+，初级− → 辅助+，辅助− → 地
   c.wires.append(Wire{{
-      QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
-      QPointF(270, 250)
-    }});
+    QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
+    QPointF(270, 250)
+  }});
   c.wires.append(Wire{{QPointF(270, 280), QPointF(270, 320)}});
   c.wires.append(Wire{{QPointF(270, 350), QPointF(270, 400)}});
   c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
@@ -320,9 +320,9 @@ void CoreMagneticTest::transformerThreeWindingsHaveOwnRatios()
   g.refdes = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
-        QPointF(240, 400), QPointF(270, 400), QPointF(330, 400),
-        QPointF(460, 400), QPointF(550, 400)
-      }) {
+    QPointF(240, 400), QPointF(270, 400), QPointF(330, 400),
+    QPointF(460, 400), QPointF(550, 400)
+  }) {
     Component gg = g;
     gg.id = 6 + static_cast<int>(c.components.size());
     gg.pos = pos;
@@ -331,9 +331,9 @@ void CoreMagneticTest::transformerThreeWindingsHaveOwnRatios()
 
   // 初级：V+ → 初级+，初级− → 地
   c.wires.append(Wire{{
-      QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
-      QPointF(270, 250)
-    }});
+    QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
+    QPointF(270, 250)
+  }});
   // 初级− 往左绕下去接地：直接走 x=270 会穿过辅助绕组的两个引脚
   c.wires.append(Wire{{QPointF(270, 280), QPointF(240, 280), QPointF(240, 400)}});
   c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
@@ -414,8 +414,8 @@ void CoreMagneticTest::transformerPolarityFlipsPhase()
     g.refdes = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
-          QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
-        }) {
+      QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
+    }) {
       Component gg = g;
       gg.id = 5 + static_cast<int>(c.components.size());
       gg.pos = pos;
@@ -423,9 +423,9 @@ void CoreMagneticTest::transformerPolarityFlipsPhase()
     }
 
     c.wires.append(Wire{{
-        QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
-        QPointF(270, 290)
-      }});
+      QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
+      QPointF(270, 290)
+    }});
     c.wires.append(Wire{{QPointF(270, 310), QPointF(270, 400)}});
     c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
     c.wires.append(Wire{{QPointF(330, 290), QPointF(450, 290), QPointF(450, 270)}});
@@ -518,8 +518,8 @@ void CoreMagneticTest::transformerCurrentIsReported()
     c.components.append(g);
     int id = 5;
     for(const QPointF & pos : {
-          QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
-        }) {
+      QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
+    }) {
       Component gg = g;
       gg.id = id++;
       gg.pos = pos;
@@ -527,9 +527,9 @@ void CoreMagneticTest::transformerCurrentIsReported()
     }
     // 初级：V+ → T1 初级+；初级− → 地；V− → 地
     c.wires.append(Wire{{
-        QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
-        QPointF(270, 290)
-      }});
+      QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
+      QPointF(270, 290)
+    }});
     c.wires.append(Wire{{QPointF(270, 310), QPointF(270, 400)}});
     c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
     // 次级：次级+ → RL → 地；次级− → 地
@@ -600,8 +600,8 @@ void CoreMagneticTest::transformerCurrentIsReported()
   const SimulationResult tri = Simulator::run(three, tr);
   QVERIFY2(tri.ok, qPrintable(tri.error));
   for(const char * name : {
-        "I(T1)", "I(T1.2)", "I(T1.3)"
-      })
+    "I(T1)", "I(T1.2)", "I(T1.3)"
+  })
     QVERIFY2(tri.signal(QLatin1String(name)) != nullptr, name);
 }
 
@@ -652,8 +652,8 @@ void CoreMagneticTest::ob2362DrivesGateByFeedback()
   g.refdes = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
-        QPointF(500, 400), QPointF(400, 420), QPointF(620, 400)
-      }) {
+    QPointF(500, 400), QPointF(400, 420), QPointF(620, 400)
+  }) {
     Component gg = g;
     gg.id = 6 + static_cast<int>(c.components.size());
     gg.pos = pos;
@@ -662,9 +662,9 @@ void CoreMagneticTest::ob2362DrivesGateByFeedback()
 
   // VCC 与 GND
   c.wires.append(Wire{{
-      QPointF(300, 270), QPointF(300, 200), QPointF(500, 200),
-      QPointF(500, 270)
-    }});
+    QPointF(300, 270), QPointF(300, 200), QPointF(500, 200),
+    QPointF(500, 270)
+  }});
   c.wires.append(Wire{{QPointF(500, 330), QPointF(500, 400)}});
   c.wires.append(Wire{{QPointF(300, 330), QPointF(300, 400)}});
   // FB 接 3 V
@@ -728,8 +728,8 @@ void CoreMagneticTest::ob2362HasBiasClampAndUvlo()
     g.refdes = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
-          QPointF(500, 400), QPointF(620, 400)
-        }) {
+      QPointF(500, 400), QPointF(620, 400)
+    }) {
       Component gg = g;
       gg.id = 4 + static_cast<int>(c.components.size());
       gg.pos = pos;

@@ -185,7 +185,8 @@ void UiWireTest::selectedWireColoursItsJunction()
     const int cx = int(200.0 - source.left());
     const int cy = int(200.0 - source.top());
     QColor darkest(Qt::white);
-    for(int dy = -6; dy <= 6; ++dy) {
+    for(int dy = -6; dy <= 6; ++dy)
+    {
       for(int dx = -6; dx <= 6; ++dx) {
         const int x = cx + dx, y = cy + dy;
         if(x < 0 || y < 0 || x >= image.width() || y >= image.height())
@@ -431,8 +432,8 @@ void UiWireTest::pastedWiresSnapToPins()
       pins.append(p);
   for(WireItem * wire : scene->wireItems()) {
     for(const QPointF & end : {
-          wire->scenePoints().first(), wire->scenePoints().last()
-        }) {
+      wire->scenePoints().first(), wire->scenePoints().last()
+    }) {
       double best = 1e9;
       for(const QPointF & pin : pins)
         best = std::min(best, QLineF(end, pin).length());
@@ -1060,7 +1061,7 @@ void UiWireTest::wireElbowFollowsMousePath()
   // 中途退成一条竖线再往右：从竖线重新开始，拐角仍在左下
   // （往右 → 往下 → 往左退到起点正下方 → 再往右）
   const QVector<QPointF> foldBackAndRight =
-  drawWithPath(QPointF(200, 200), {
+    drawWithPath(QPointF(200, 200), {
     QPointF(400, 200), QPointF(400, 400), QPointF(200, 400),
     QPointF(300, 400)
   });

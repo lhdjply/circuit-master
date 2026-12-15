@@ -141,11 +141,11 @@ PageSetup PageSetup::fittedTo(const QRectF & content, const PageSetup & base, do
   const QRectF need = content.adjusted(-margin, -margin, margin, margin);
 
   for(bool landscape : {
-        base.landscape, !base.landscape
-      }) {
+    base.landscape, !base.landscape
+  }) {
     for(PaperSize size : {
-          PaperSize::A4, PaperSize::A3, PaperSize::A2, PaperSize::A1
-        }) {
+      PaperSize::A4, PaperSize::A3, PaperSize::A2, PaperSize::A1
+    }) {
       PageSetup page = base;
       page.size = size;
       page.landscape = landscape;

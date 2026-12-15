@@ -228,7 +228,7 @@ void SchematicScene::updateProbeAttachments()
           onSegment.append(p);
       }
       std::sort(onSegment.begin(), onSegment.end(),
-      [&a, &b](const QPoint & u, const QPoint & v) {
+                [&a, &b](const QPoint & u, const QPoint & v) {
         const int du = std::abs(u.x() - a.x()) + std::abs(u.y() - a.y());
         const int dv = std::abs(v.x() - a.x()) + std::abs(v.y() - a.y());
         return du < dv;
@@ -396,7 +396,7 @@ ComponentItem * SchematicScene::addComponent(const Component & component)
   });
   connect(item, &ComponentItem::editRequested, this, [this, item] { emit editRequested(item); });
   connect(item, &ComponentItem::movedBy, this,
-  [this, item](const QPointF & delta) {
+          [this, item](const QPointF & delta) {
     followComponent(item, delta);
   });
   connect(item, &ComponentItem::moveStarted, this, [this] { beginComponentDrag(); });
@@ -760,7 +760,7 @@ void SchematicScene::distributeSelection(Qt::Orientation orientation)
 
   const bool horizontal = orientation == Qt::Horizontal;
   std::sort(items.begin(), items.end(), [horizontal](const ArrangeTarget & a,
-  const ArrangeTarget & b) {
+                                                     const ArrangeTarget & b) {
     const QPointF ca = a.rect.center();
     const QPointF cb = b.rect.center();
     return horizontal ? ca.x() < cb.x() : ca.y() < cb.y();

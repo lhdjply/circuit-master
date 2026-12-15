@@ -225,21 +225,21 @@ void CoreDeviceTest::polarizedCapacitorReverseDetected()
     if(reverse) {
       // 5 V → 右侧绕过去接引脚 1（负极）；引脚 0（正极）接地
       c.wires.append(Wire{{
-          QPointF(100, 270), QPointF(100, 200), QPointF(380, 200),
-          QPointF(380, 330), QPointF(300, 330)
-        }});
+        QPointF(100, 270), QPointF(100, 200), QPointF(380, 200),
+        QPointF(380, 330), QPointF(300, 330)
+      }});
       c.wires.append(Wire{{
-          QPointF(300, 270), QPointF(300, 100), QPointF(60, 100),
-          QPointF(60, 400)
-        }});
+        QPointF(300, 270), QPointF(300, 100), QPointF(60, 100),
+        QPointF(60, 400)
+      }});
       c.wires.append(Wire{{QPointF(60, 400), QPointF(300, 400)}});
       c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
     }
     else {
       c.wires.append(Wire{{
-          QPointF(100, 270), QPointF(100, 200), QPointF(300, 200),
-          QPointF(300, 270)
-        }}); // 5 V 接引脚 0（正极）
+        QPointF(100, 270), QPointF(100, 200), QPointF(300, 200),
+        QPointF(300, 270)
+      }}); // 5 V 接引脚 0（正极）
       c.wires.append(Wire{{QPointF(300, 330), QPointF(300, 400)}});
       c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
     }
@@ -403,8 +403,8 @@ void CoreDeviceTest::pnpTransistorMirrorsNpn()
   g.refdes = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
-        QPointF(220, 400), QPointF(270, 430)
-      }) {
+    QPointF(220, 400), QPointF(270, 430)
+  }) {
     Component gg = g;
     gg.id = 6 + static_cast<int>(c.components.size());
     gg.pos = pos;
@@ -413,9 +413,9 @@ void CoreDeviceTest::pnpTransistorMirrorsNpn()
 
   // 发射极 → 上方电源轨 → V1 正端
   c.wires.append(Wire{{
-      QPointF(430, 330), QPointF(500, 330), QPointF(500, 100),
-      QPointF(100, 100), QPointF(100, 270)
-    }});
+    QPointF(430, 330), QPointF(500, 330), QPointF(500, 100),
+    QPointF(100, 100), QPointF(100, 270)
+  }});
   c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
   // 集电极 → 上方 → RC → 地
   c.wires.append(Wire{{QPointF(430, 270), QPointF(430, 150), QPointF(280, 150)}});
@@ -502,9 +502,9 @@ void CoreDeviceTest::optocouplerCouplesLight()
     g.refdes = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
-          QPointF(150, 400), QPointF(270, 400),
-          QPointF(330, 400), QPointF(460, 400)
-        }) {
+      QPointF(150, 400), QPointF(270, 400),
+      QPointF(330, 400), QPointF(460, 400)
+    }) {
       Component gg = g;
       gg.id = 7 + static_cast<int>(c.components.size());
       gg.pos = pos;
@@ -638,8 +638,8 @@ void CoreDeviceTest::mosfetSwitches()
   g1.refdes = QStringLiteral("GND");
   c.components.append(g1);
   for(const QPointF & pos : {
-        QPointF(250, 400), QPointF(530, 400)
-      }) {
+    QPointF(250, 400), QPointF(530, 400)
+  }) {
     Component g = g1;
     g.id = 6 + static_cast<int>(c.components.size());
     g.pos = pos;
@@ -724,8 +724,8 @@ void CoreDeviceTest::pmosConductsWithNegativeGate()
     g.refdes = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
-          QPointF(250, 400), QPointF(370, 400)
-        }) {
+      QPointF(250, 400), QPointF(370, 400)
+    }) {
       Component gg = g;
       gg.id = 6 + static_cast<int>(c.components.size());
       gg.pos = pos;
@@ -734,9 +734,9 @@ void CoreDeviceTest::pmosConductsWithNegativeGate()
 
     // 电源轨：VDD 正端 → 绕过漏极 → 源极
     c.wires.append(Wire{{
-        QPointF(100, 270), QPointF(100, 100), QPointF(560, 100),
-        QPointF(560, 330), QPointF(530, 330)
-      }});
+      QPointF(100, 270), QPointF(100, 100), QPointF(560, 100),
+      QPointF(560, 330), QPointF(530, 330)
+    }});
     c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
     // 漏极 → RD → 地
     c.wires.append(Wire{{QPointF(530, 270), QPointF(530, 150), QPointF(430, 150)}});
@@ -820,8 +820,8 @@ void CoreDeviceTest::igbtConductsAboveThreshold()
     g.refdes = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
-          QPointF(250, 400), QPointF(530, 400)
-        }) {
+      QPointF(250, 400), QPointF(530, 400)
+    }) {
       Component gg = g;
       gg.id = 6 + static_cast<int>(c.components.size());
       gg.pos = pos;
@@ -964,13 +964,13 @@ double zenerClampVoltage(double supply, double vz, double vf = 0.7)
   // 引脚 0 = 阳极（左，接地），1 = 阴极（右，经电阻接正）
   c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 200), QPointF(170, 200)}});
   c.wires.append(Wire{{
-      QPointF(230, 200), QPointF(280, 200), QPointF(280, 300),
-      QPointF(330, 300)
-    }});
+    QPointF(230, 200), QPointF(280, 200), QPointF(280, 300),
+    QPointF(330, 300)
+  }});
   c.wires.append(Wire{{
-      QPointF(270, 300), QPointF(240, 300), QPointF(240, 420),
-      QPointF(100, 420), QPointF(100, 410)
-    }});
+    QPointF(270, 300), QPointF(240, 300), QPointF(240, 420),
+    QPointF(100, 420), QPointF(100, 410)
+  }});
 
   const Netlist net = c.buildNetlist();
   if(!net.valid)
@@ -1010,13 +1010,13 @@ double zenerForwardVoltage(double vz, double vf)
 
   c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 200), QPointF(170, 200)}});
   c.wires.append(Wire{{
-      QPointF(230, 200), QPointF(280, 200), QPointF(280, 300),
-      QPointF(270, 300)
-    }});
+    QPointF(230, 200), QPointF(280, 200), QPointF(280, 300),
+    QPointF(270, 300)
+  }});
   c.wires.append(Wire{{
-      QPointF(330, 300), QPointF(360, 300), QPointF(360, 420),
-      QPointF(100, 420), QPointF(100, 410)
-    }});
+    QPointF(330, 300), QPointF(360, 300), QPointF(360, 420),
+    QPointF(100, 420), QPointF(100, 410)
+  }});
 
   const Netlist net = c.buildNetlist();
   if(!net.valid)
@@ -1106,9 +1106,9 @@ void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
     c.wires.append(Wire{{QPointF(100, 430), QPointF(100, 500)}});
     // 输出回接到 −IN（引脚 1），构成跟随器
     c.wires.append(Wire{{
-        QPointF(330, 300), QPointF(350, 300), QPointF(350, 340),
-        QPointF(270, 340), QPointF(270, 320)
-      }});
+      QPointF(330, 300), QPointF(350, 300), QPointF(350, 340),
+      QPointF(270, 340), QPointF(270, 320)
+    }});
 
     if(withPowerPins) {
       Component rail;
@@ -1123,9 +1123,9 @@ void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
       // V+（引脚 3）接 5 V；V−（引脚 4）接地
       c.wires.append(Wire{{QPointF(400, 370), QPointF(400, 270), QPointF(300, 270)}});
       c.wires.append(Wire{{
-          QPointF(400, 430), QPointF(400, 500), QPointF(300, 500),
-          QPointF(100, 500), QPointF(100, 430)
-        }});
+        QPointF(400, 430), QPointF(400, 500), QPointF(300, 500),
+        QPointF(100, 500), QPointF(100, 430)
+      }});
       c.wires.append(Wire{{QPointF(300, 330), QPointF(300, 500)}});
     }
     return c;

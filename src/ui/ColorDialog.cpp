@@ -170,8 +170,8 @@ QVector<QColor> presetSwatches()
   QVector<QColor> top;
   // 灰阶 5 档 + 7 个色相
   for(int v : {
-        0x00, 0x33, 0x66, 0xb3, 0xff
-      })
+    0x00, 0x33, 0x66, 0xb3, 0xff
+  })
     top.append(QColor(v, v, v));
   const double hues[] = {0.0, 28.0, 50.0, 95.0, 170.0, 210.0, 275.0};
   for(double hue : hues)

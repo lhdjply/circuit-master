@@ -135,8 +135,8 @@ SettingsDialog::SettingsDialog(QWidget * parent, std::function<void()> applyThem
   // 主题：只记下选择，点「确定」才生效（不然点进去随手翻一下界面就变了）
   auto * themeBox = new QComboBox(this);
   for(Theme::Mode mode : {
-        Theme::Mode::System, Theme::Mode::Light, Theme::Mode::Dark
-      })
+    Theme::Mode::System, Theme::Mode::Light, Theme::Mode::Dark
+  })
     themeBox->addItem(themeLabel(mode), int(mode));
   themeBox->setCurrentIndex(themeBox->findData(m_originalTheme));
   form->addRow(CSM_TR("Theme"), themeBox);
@@ -301,7 +301,8 @@ SettingsDialog::SettingsDialog(QWidget * parent, std::function<void()> applyThem
   keysLayout->addLayout(keyButtons);
 
   connect(resetButton, &QPushButton::clicked, this, [this, table] {
-    for(int row = 0; row < m_rows.size(); ++row) {
+    for(int row = 0; row < m_rows.size(); ++row)
+    {
       auto * edit = qobject_cast<QKeySequenceEdit *>(table->cellWidget(row, 1));
       if(!edit)
         continue;
@@ -325,9 +326,10 @@ SettingsDialog::SettingsDialog(QWidget * parent, std::function<void()> applyThem
 
   connect(okButton, &QPushButton::clicked, this,
           [this, themeBox, gridBox, languageBox, table, autosaveBox, intervalSpin,
-  recoveryBox, recoverySpin] {
+           recoveryBox, recoverySpin] {
     const double grid = gridBox->currentData().toDouble();
-    if(!qFuzzyCompare(grid, Grid::size())) {
+    if(!qFuzzyCompare(grid, Grid::size()))
+    {
       Grid::setSize(grid);
       if(m_applyGrid)
         m_applyGrid();

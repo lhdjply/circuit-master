@@ -69,8 +69,16 @@ BREAKING CHANGE: Netlist::nodeOf 参数由引脚指针改为 (componentId, pinIn
    ctest --test-dir build --output-on-failure
    ```
 
-3. 按上述规范提交，一个提交只做一件事
-4. 合并前确保所有测试通过、无编译警告
+3. **提交前先格式化**（astyle，规则在 `scripts/code-format.cfg`）：
+
+   ```bash
+   cd scripts && python code-format.py
+   ```
+
+   它会重排 `src/` 与 `tests/` 下的 `.c/.cpp/.h`。格式化只动空白与换行，不改变逻辑；
+   提交前跑一遍，别把格式改动混进功能提交里
+4. 按上述规范提交，一个提交只做一件事
+5. 合并前确保所有测试通过、无编译警告
 
 ## 更新日志
 

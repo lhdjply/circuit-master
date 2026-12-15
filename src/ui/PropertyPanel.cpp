@@ -227,10 +227,10 @@ void PropertyPanel::buildUi()
   // 下拉项只写档位名。原来「直流电压档（并联，10 MΩ 内阻）」这种长条目
   // 会把下拉框撑得比整个面板还宽，右边被裁掉半句
   for(MultimeterMode mode : {
-        MultimeterMode::Voltage, MultimeterMode::Current,
-        MultimeterMode::Resistance, MultimeterMode::AcVoltage,
-        MultimeterMode::AcCurrent
-      }) {
+    MultimeterMode::Voltage, MultimeterMode::Current,
+    MultimeterMode::Resistance, MultimeterMode::AcVoltage,
+    MultimeterMode::AcCurrent
+  }) {
     m_meterMode->addItem(multimeterModeName(mode), int(mode));
   }
   // 面板宽度只有 290 上下：下拉框按「最短内容长度」定宽，
@@ -292,9 +292,9 @@ void PropertyPanel::buildUi()
   // 免得某一项的长文字把整行顶出可视区（右边被裁、底下多出横向滚动条）。
   // 必须等这些下拉框都建好再统一设 —— 提前引用还没 new 的成员会直接崩。
   for(QComboBox * box : {
-        m_windings, m_meterMode, m_groundKind, m_polarity, m_function,
-        m_waveform
-      }) {
+    m_windings, m_meterMode, m_groundKind, m_polarity, m_function,
+    m_waveform
+  }) {
     if(!box)
       continue;
     box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -521,9 +521,9 @@ void PropertyPanel::buildUi()
   connect(m_ctr, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_vceSat, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   for(QLineEdit * edit : {
-        m_opVsatHigh, m_opVsatLow, m_opGbw, m_opSlew, m_opVos, m_opIbias,
-        m_opRin, m_opRout
-      })
+    m_opVsatHigh, m_opVsatLow, m_opGbw, m_opSlew, m_opVos, m_opIbias,
+    m_opRin, m_opRout
+  })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_opPowerPins, &QCheckBox::toggled, this, &PropertyPanel::applyValue);
   connect(m_lpri, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
@@ -533,15 +533,15 @@ void PropertyPanel::buildUi()
   connect(m_logicHigh, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_netLabel, &QLineEdit::editingFinished, this, &PropertyPanel::applyNetLabel);
   connect(m_windings, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this](int) {
+          [this](int) {
     applyValue();
   });
   connect(m_polarity, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this](int) {
+          [this](int) {
     applyValue();
   });
   connect(m_groundKind, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this](int) {
+          [this](int) {
     applyValue();
   });
   connect(m_function, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -560,20 +560,20 @@ void PropertyPanel::buildUi()
 
   connect(m_dc, &QLineEdit::editingFinished, this, &PropertyPanel::applyDc);
   for(QLineEdit * edit : {
-        m_amplitude, m_frequency, m_phase, m_offset, m_delay
-      })
+    m_amplitude, m_frequency, m_phase, m_offset, m_delay
+  })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applySine);
   for(QLineEdit * edit : {
-        m_peak, m_duty
-      })
+    m_peak, m_duty
+  })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applyGenerator);
   connect(m_waveform, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this](int) {
+          [this](int) {
     applyGenerator();
   });
   for(QLineEdit * edit : {
-        m_pulseV1, m_pulseV2, m_rise, m_fall, m_width, m_period
-      })
+    m_pulseV1, m_pulseV2, m_rise, m_fall, m_width, m_period
+  })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applyPulse);
 }
 
@@ -872,9 +872,9 @@ void PropertyPanel::updateVisibility()
   m_form->setRowVisible(m_lpri, c.type == ComponentType::Transformer);
   const bool opamp = (c.type == ComponentType::OpAmp);
   for(QLineEdit * edit : {
-        m_opVsatHigh, m_opVsatLow, m_opGbw, m_opSlew, m_opVos, m_opIbias,
-        m_opRin, m_opRout
-      })
+    m_opVsatHigh, m_opVsatLow, m_opGbw, m_opSlew, m_opVos, m_opIbias,
+    m_opRin, m_opRout
+  })
     m_form->setRowVisible(edit, opamp);
   m_form->setRowVisible(m_opPowerPins, opamp);
   // 有电源引脚时摆幅由电源轨算出来，这两行改成只读说明
@@ -953,8 +953,8 @@ void PropertyPanel::updateVisibility()
   m_frequency->setPlaceholderText(CSM_TR("e.g. 1kHz"));
   m_delay->setPlaceholderText(CSM_TR("e.g. 1ms"));
   for(QLineEdit * edit : {
-        m_rise, m_fall, m_width, m_period
-      })
+    m_rise, m_fall, m_width, m_period
+  })
     edit->setPlaceholderText(CSM_TR("e.g. 1ms"));
 
   // 网络标签只有「网络名」，没有编号，也不该有数值
@@ -977,14 +977,14 @@ void PropertyPanel::updateVisibility()
 
   const bool sine = source && c.function == SourceFunction::Sine;
   for(QLineEdit * edit : {
-        m_amplitude, m_frequency, m_phase, m_offset, m_delay
-      })
+    m_amplitude, m_frequency, m_phase, m_offset, m_delay
+  })
     m_form->setRowVisible(edit, sine);
 
   const bool pulse = source && c.function == SourceFunction::Pulse;
   for(QLineEdit * edit : {
-        m_pulseV1, m_pulseV2, m_rise, m_fall, m_width, m_period
-      })
+    m_pulseV1, m_pulseV2, m_rise, m_fall, m_width, m_period
+  })
     m_form->setRowVisible(edit, pulse);
 
   // 信号发生器：波形 / 峰值 / 频率 / 偏置；占空比只对方波有意义
@@ -992,8 +992,8 @@ void PropertyPanel::updateVisibility()
   m_form->setRowVisible(m_peak, generator);
   m_form->setRowVisible(m_duty, generator && c.waveform == Waveform::Square);
   for(QLineEdit * edit : {
-        m_frequency, m_offset, m_phase
-      })
+    m_frequency, m_offset, m_phase
+  })
     m_form->setRowVisible(edit, sine || generator);
 }
 

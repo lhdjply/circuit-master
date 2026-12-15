@@ -218,11 +218,11 @@ void CoreUpdateTest::updatePickerChoosesPlatformAsset()
            : QStringLiteral(".dmg");
   };
   for(HostArch odd : {
-        HostArch::Loong64, HostArch::Riscv64
-      }) {
+    HostArch::Loong64, HostArch::Riscv64
+  }) {
     for(HostPlatform os : {
-          HostPlatform::Linux, HostPlatform::Windows, HostPlatform::MacOS
-        }) {
+      HostPlatform::Linux, HostPlatform::Windows, HostPlatform::MacOS
+    }) {
       const QString picked = pick(os, odd, InstallKind::System);
       QVERIFY2(picked.endsWith(looseSuffix(os)), qPrintable(picked));
     }
@@ -461,7 +461,7 @@ void CoreUpdateTest::manifestCarriesPackageChecksum()
   QTcpServer manifestServer;
   QVERIFY(manifestServer.listen(QHostAddress::LocalHost));
   connect(&manifestServer, &QTcpServer::newConnection, this,
-  [&manifestServer, &manifest] {
+          [&manifestServer, &manifest] {
     QTcpSocket * socket = manifestServer.nextPendingConnection();
     connect(socket, &QTcpSocket::readyRead, socket, [socket, &manifest] {
       socket->readAll();

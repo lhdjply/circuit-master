@@ -223,9 +223,9 @@ InstallKind UpdateChecker::detectInstallKind()
   // deb 装在 /usr 下；解压 tar.gz 的人通常放在家目录或 /opt 之外的地方
   const QString appDir = QCoreApplication::applicationDirPath();
   for(const QString & prefix : {
-        QStringLiteral("/usr/"), QStringLiteral("/snap/"),
-        QStringLiteral("/app/")
-      }) {
+    QStringLiteral("/usr/"), QStringLiteral("/snap/"),
+    QStringLiteral("/app/")
+  }) {
     if(appDir.startsWith(prefix))
       return InstallKind::System;
   }

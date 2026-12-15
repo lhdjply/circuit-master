@@ -545,13 +545,13 @@ void CoreAnalysisTest::opAmpSlewRateLimitsStep()
 
     c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
     c.wires.append(Wire{{
-        QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-        QPointF(120, 410)
-      }});
+      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+      QPointF(120, 410)
+    }});
     c.wires.append(Wire{{
-        QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-        QPointF(330, 300)
-      }});
+      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+      QPointF(330, 300)
+    }});
 
     SimulationOptions tr;
     tr.kind = AnalysisKind::Transient;
@@ -601,13 +601,13 @@ void CoreAnalysisTest::opAmpFollowerClipsAtRail()
   // +IN ← 输入；−IN ← OUT（跟随器）
   c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
   c.wires.append(Wire{{
-      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-      QPointF(120, 410)
-    }});
+    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+    QPointF(120, 410)
+  }});
   c.wires.append(Wire{{
-      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-      QPointF(330, 300)
-    }});
+    QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+    QPointF(330, 300)
+  }});
 
   const Netlist net = c.buildNetlist();
   QVERIFY(net.valid);
@@ -649,13 +649,13 @@ void CoreAnalysisTest::opAmpFollowerClipsAtRail()
   addComponent(tight, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
   tight.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
   tight.wires.append(Wire{{
-      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-      QPointF(120, 410)
-    }});
+    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+    QPointF(120, 410)
+  }});
   tight.wires.append(Wire{{
-      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-      QPointF(330, 300)
-    }});
+    QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+    QPointF(330, 300)
+  }});
 
   const Netlist tightNet = tight.buildNetlist();
   QVERIFY(tightNet.valid);
@@ -695,13 +695,13 @@ void CoreAnalysisTest::suggestedStepRespectsSlewRate()
   addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
   c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
   c.wires.append(Wire{{
-      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-      QPointF(120, 410)
-    }});
+    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+    QPointF(120, 410)
+  }});
   c.wires.append(Wire{{
-      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-      QPointF(330, 300)
-    }});
+    QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+    QPointF(330, 300)
+  }});
 
   // 0.05 × 量程(10 V) / 50 V/µs = 10 ns
   const double step = c.suggestedMaxStep();
@@ -784,13 +784,13 @@ Circuit followerStage(double rs, double rin, double rout, double load)
     c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
   }
   c.wires.append(Wire{{
-      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-      QPointF(120, 410)
-    }});
+    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+    QPointF(120, 410)
+  }});
   c.wires.append(Wire{{
-      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-      QPointF(330, 300)
-    }});
+    QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+    QPointF(330, 300)
+  }});
 
   if(load > 0.0) {
     addComponent(c, makeComp(ComponentType::Resistor, QPointF(400, 340), load, 90));
@@ -821,9 +821,9 @@ Circuit openLoopStage(double rout, double load, double vSat)
 
   c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
   c.wires.append(Wire{{
-      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-      QPointF(120, 410)
-    }});
+    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+    QPointF(120, 410)
+  }});
   c.wires.append(Wire{{QPointF(270, 320), QPointF(240, 320), QPointF(240, 240)}});
 
   if(load > 0.0) {
@@ -1161,9 +1161,9 @@ double gateOutput(GateKind kind, double va, double vb)
   const int outPin = int(pins.size()) - 1;
 
   c.wires.append(Wire{{
-      QPointF(200, 260), QPointF(200, 240), QPointF(340, 240),
-      QPointF(340, 290), pins.at(0)
-    }});
+    QPointF(200, 260), QPointF(200, 240), QPointF(340, 240),
+    QPointF(340, 290), pins.at(0)
+  }});
   if(outPin == 2)
     c.wires.append(Wire{{
       QPointF(200, 390), QPointF(200, 370), QPointF(320, 370),
@@ -1234,9 +1234,9 @@ void CoreAnalysisTest::meterServesAsReferenceWithoutGround()
   c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(270, 200)}});
   c.wires.append(Wire{{QPointF(270, 200), QPointF(270, 340)}});
   c.wires.append(Wire{{
-      QPointF(330, 200), QPointF(420, 200), QPointF(420, 400),
-      QPointF(100, 400), QPointF(100, 330)
-    }});
+    QPointF(330, 200), QPointF(420, 200), QPointF(420, 400),
+    QPointF(100, 400), QPointF(100, 330)
+  }});
   c.wires.append(Wire{{QPointF(330, 340), QPointF(330, 400)}});
 
   const Netlist net = c.buildNetlist();
@@ -1446,9 +1446,9 @@ void CoreAnalysisTest::logicGateChainSettles()
 
   // 源的 + 极同时接到与门的两个输入上
   c.wires.append(Wire{{
-      QPointF(200, 260), QPointF(200, 240), QPointF(340, 240),
-      QPointF(340, 310), andIn1
-    }});
+    QPointF(200, 260), QPointF(200, 240), QPointF(340, 240),
+    QPointF(340, 310), andIn1
+  }});
   c.wires.append(Wire{{QPointF(340, 290), andIn0}});
   c.wires.append(Wire{{andOut, notIn}});
   c.wires.append(Wire{{notOut, QPointF(670, 300)}});

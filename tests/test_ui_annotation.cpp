@@ -1067,10 +1067,10 @@ void UiAnnotationTest::spaceRotatesAnnotationsAndWires()
   settle();
   const QPointF originCentre = cap->symbolRect().center();   // 旋转前的位置
   for(QGraphicsItem * item : {
-        static_cast<QGraphicsItem *>(cap),
-        static_cast<QGraphicsItem *>(res),
-        static_cast<QGraphicsItem *>(link)
-      })
+    static_cast<QGraphicsItem *>(cap),
+    static_cast<QGraphicsItem *>(res),
+    static_cast<QGraphicsItem *>(link)
+  })
     item->setSelected(true);
   settle();
   rotateAction->trigger();

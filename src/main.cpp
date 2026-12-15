@@ -115,7 +115,7 @@ int main(int argc, char * argv[])
 
   // 运行中收到另一个实例的请求（用户又双击了一个文件）
   QObject::connect(&instance, &csm::SingleInstance::filesReceived, &window,
-  [&window](const QStringList & files) {
+                   [&window](const QStringList & files) {
     for(const QString & file : files)
       window.openPath(file);
     window.raise();

@@ -228,19 +228,19 @@ void UiWorkflowTest::updateDialogDownloadsPackage()
   };
   QVector<Fixture> fixtures;
   for(HostArch arch : {
-        HostArch::Amd64, HostArch::Arm64, HostArch::Loong64, HostArch::Riscv64
-      }) {
+    HostArch::Amd64, HostArch::Arm64, HostArch::Loong64, HostArch::Riscv64
+  }) {
     for(PackageFormat format : {
-          PackageFormat::Deb, PackageFormat::PortableTarGz
-        })
+      PackageFormat::Deb, PackageFormat::PortableTarGz
+    })
       fixtures.append({HostPlatform::Linux, arch, format});
   }
   for(HostArch arch : {
-        HostArch::Amd64, HostArch::Arm64
-      }) {
+    HostArch::Amd64, HostArch::Arm64
+  }) {
     for(PackageFormat format : {
-          PackageFormat::SetupExe, PackageFormat::PortableZip
-        })
+      PackageFormat::SetupExe, PackageFormat::PortableZip
+    })
       fixtures.append({HostPlatform::Windows, arch, format});
     fixtures.append({HostPlatform::MacOS, arch, PackageFormat::MacDmg});
   }
@@ -331,7 +331,8 @@ void UiWorkflowTest::updateDownloadSkipsStalledMirror()
   QVERIFY(slow.listen(QHostAddress::LocalHost));
   QList<QTcpSocket *> slowSockets;
   QObject::connect(&slow, &QTcpServer::newConnection, [&] {
-    while(QTcpSocket * sock = slow.nextPendingConnection()) {
+    while(QTcpSocket * sock = slow.nextPendingConnection())
+    {
       slowSockets.append(sock);
       sock->write(header + QByteArray(1024, 'y'));
       sock->flush();
@@ -342,7 +343,8 @@ void UiWorkflowTest::updateDownloadSkipsStalledMirror()
   QTcpServer fast;
   QVERIFY(fast.listen(QHostAddress::LocalHost));
   QObject::connect(&fast, &QTcpServer::newConnection, [&] {
-    while(QTcpSocket * sock = fast.nextPendingConnection()) {
+    while(QTcpSocket * sock = fast.nextPendingConnection())
+    {
       QObject::connect(sock, &QTcpSocket::disconnected, sock,
                        &QTcpSocket::deleteLater);
       // 不主动断开：Content-Length 满足后 QNAM 自己收尾。
@@ -381,16 +383,16 @@ void UiWorkflowTest::updateDownloadSkipsStalledMirror()
   release.tagName = QStringLiteral("v0.9.9");
   // 三个平台的包名都摆上，让 pickAsset 挑出宿主机对应的那个
   for(const QString & name : {
-        QStringLiteral("circuit-master_0.9.9_amd64.deb"),
-        QStringLiteral("circuit-master_0.9.9_arm64.deb"),
-        QStringLiteral("circuit-master-0.9.9-linux-amd64.tar.gz"),
-        QStringLiteral("circuit-master-0.9.9-linux-arm64.tar.gz"),
-        QStringLiteral("circuit-master-0.9.9-windows-x64-setup.exe"),
-        QStringLiteral("circuit-master-0.9.9-windows-arm64-setup.exe"),
-        QStringLiteral("circuit-master-0.9.9-windows-x64.zip"),
-        QStringLiteral("circuit-master-0.9.9-macos-arm64.dmg"),
-        QStringLiteral("circuit-master-0.9.9-macos-x64.dmg")
-      }) {
+    QStringLiteral("circuit-master_0.9.9_amd64.deb"),
+    QStringLiteral("circuit-master_0.9.9_arm64.deb"),
+    QStringLiteral("circuit-master-0.9.9-linux-amd64.tar.gz"),
+    QStringLiteral("circuit-master-0.9.9-linux-arm64.tar.gz"),
+    QStringLiteral("circuit-master-0.9.9-windows-x64-setup.exe"),
+    QStringLiteral("circuit-master-0.9.9-windows-arm64-setup.exe"),
+    QStringLiteral("circuit-master-0.9.9-windows-x64.zip"),
+    QStringLiteral("circuit-master-0.9.9-macos-arm64.dmg"),
+    QStringLiteral("circuit-master-0.9.9-macos-x64.dmg")
+  }) {
     ReleaseAsset asset;
     asset.name = name;
     asset.url = fastUrl.toString();
@@ -445,14 +447,14 @@ void UiWorkflowTest::updateDialogDownloadsToTempAndInstalls()
   const QString localUrl = QUrl::fromLocalFile(source).toString();
   // 同样要覆盖三平台，否则在 macOS 上挑不到包
   for(const QString & name : {
-        QStringLiteral("circuit-master_0.2.9_amd64.deb"),
-        QStringLiteral("circuit-master-0.2.9-linux-amd64.tar.gz"),
-        QStringLiteral("circuit-master-0.2.9-windows-x64-setup.exe"),
-        QStringLiteral("circuit-master-0.2.9-windows-arm64-setup.exe"),
-        QStringLiteral("circuit-master-0.2.9-windows-x64.zip"),
-        QStringLiteral("circuit-master-0.2.9-macos-arm64.dmg"),
-        QStringLiteral("circuit-master-0.2.9-macos-x64.dmg")
-      }) {
+    QStringLiteral("circuit-master_0.2.9_amd64.deb"),
+    QStringLiteral("circuit-master-0.2.9-linux-amd64.tar.gz"),
+    QStringLiteral("circuit-master-0.2.9-windows-x64-setup.exe"),
+    QStringLiteral("circuit-master-0.2.9-windows-arm64-setup.exe"),
+    QStringLiteral("circuit-master-0.2.9-windows-x64.zip"),
+    QStringLiteral("circuit-master-0.2.9-macos-arm64.dmg"),
+    QStringLiteral("circuit-master-0.2.9-macos-x64.dmg")
+  }) {
     ReleaseAsset item;
     item.name = name;
     item.url = localUrl;
@@ -1118,7 +1120,8 @@ void UiWorkflowTest::changelogIsBuiltInAndReachable()
   bool showsQtVersion = false;
   const QString qtVersion = QStringLiteral("Qt ") + QString::fromLatin1(qVersion());
   QTimer::singleShot(150, [&] {
-    for(QWidget * widget : QApplication::topLevelWidgets()) {
+    for(QWidget * widget : QApplication::topLevelWidgets())
+    {
       auto * dialog = qobject_cast<QDialog *>(widget);
       if(!dialog || !dialog->isVisible())
         continue;
@@ -1161,7 +1164,7 @@ void UiWorkflowTest::secondLaunchOpensInExistingWindow()
   // 运行中的窗口接到请求就开标签（和 main.cpp 里的接线一致）
   int received = 0;
   connect(&primary, &SingleInstance::filesReceived, &window,
-  [&window, &received](const QStringList & files) {
+          [&window, &received](const QStringList & files) {
     ++received;
     for(const QString & file : files)
       window.openPath(file);

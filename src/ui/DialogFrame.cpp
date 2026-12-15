@@ -240,7 +240,7 @@ QVBoxLayout * makeFramelessShell(QWidget & dialog, const QString & title,
   if(followWindowTitle) {
     header->setLabel(shortTitle(dialog.windowTitle()));
     QObject::connect(&dialog, &QWidget::windowTitleChanged, header,
-    [header](const QString & text) {
+                     [header](const QString & text) {
       header->setLabel(shortTitle(text));
     });
   }

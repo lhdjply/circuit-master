@@ -420,8 +420,8 @@ QPainterPath ShapeItem::shape() const
   path.addPath(stroked);
   // 角上的手柄也要能点中
   for(const QPointF & handle : {
-        m_start, m_end
-      })
+    m_start, m_end
+  })
     path.addRect(QRectF(handle.x() - kGrabRadius, handle.y() - kGrabRadius,
                         kGrabRadius * 2.0, kGrabRadius * 2.0));
   // 默认的奇偶填充会把「矩形 + 角上的方形」重叠处算成外面 —— 角点正好是
@@ -469,8 +469,8 @@ void ShapeItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * optio
     painter->setPen(QPen(color, 1.0));
     painter->setBrush(Theme::surface());
     for(const QPointF & handle : {
-          m_start, m_end
-        })
+      m_start, m_end
+    })
       painter->drawRect(QRectF(handle.x() - kHandleSize, handle.y() - kHandleSize,
                                kHandleSize * 2.0, kHandleSize * 2.0));
     painter->setBrush(Qt::NoBrush);
@@ -484,9 +484,9 @@ void ShapeItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
   Grab grab = Grab::None;
   if(isSelected()) {
     for(const auto & entry : {
-          std::make_pair(Grab::Start, m_start),
-          std::make_pair(Grab::End, m_end)
-        }) {
+      std::make_pair(Grab::Start, m_start),
+      std::make_pair(Grab::End, m_end)
+    }) {
       if(QLineF(entry.second, event->pos()).length() <= kGrabRadius) {
         grab = entry.first;
         break;
@@ -544,8 +544,8 @@ void ShapeItem::hoverMoveEvent(QGraphicsSceneHoverEvent * event)
   bool onHandle = false;
   if(isSelected()) {
     for(const QPointF & handle : {
-          m_start, m_end
-        })
+      m_start, m_end
+    })
       if(QLineF(handle, event->pos()).length() <= kGrabRadius)
         onHandle = true;
   }

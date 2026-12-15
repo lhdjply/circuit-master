@@ -123,10 +123,11 @@ void SingleInstance::acceptConnection()
       socket->setProperty("csmHandled", true);
 
       const QStringList lines =
-      QString::fromUtf8(socket->property("csmBuffer").toByteArray())
-      .split(QLatin1Char('\n'));
+        QString::fromUtf8(socket->property("csmBuffer").toByteArray())
+        .split(QLatin1Char('\n'));
       QStringList files;
-      for(const QString & line : lines) {
+      for(const QString & line : lines)
+      {
         const QString path = line.trimmed();
         if(!path.isEmpty())
           files.append(path);

@@ -131,17 +131,17 @@ void CoreMeasureTest::liveScopeSignalsLineUpWithValues()
   c.components.append(g);
   int id = 5;
   for(const QPointF & pos : {
-        QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
-      }) {
+    QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
+  }) {
     Component gg = g;
     gg.id = id++;
     gg.pos = pos;
     c.components.append(gg);
   }
   c.wires.append(Wire{{
-      QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
-      QPointF(270, 290)
-    }});
+    QPointF(100, 270), QPointF(100, 200), QPointF(270, 200),
+    QPointF(270, 290)
+  }});
   c.wires.append(Wire{{QPointF(270, 310), QPointF(270, 400)}});
   c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
   c.wires.append(Wire{{QPointF(330, 290), QPointF(450, 290), QPointF(450, 270)}});
@@ -208,9 +208,9 @@ void CoreMeasureTest::pushButtonContactsFollowState()
     c.wires.append(Wire{{QPointF(150, 270), QPointF(150, 200), QPointF(270, 200)}});
     c.wires.append(Wire{{QPointF(330, 200), QPointF(420, 200)}});
     c.wires.append(Wire{{
-        QPointF(480, 200), QPointF(560, 200), QPointF(560, 480),
-        QPointF(150, 480), QPointF(150, 500)
-      }});
+      QPointF(480, 200), QPointF(560, 200), QPointF(560, 480),
+      QPointF(150, 480), QPointF(150, 500)
+    }});
     c.wires.append(Wire{{QPointF(150, 330), QPointF(150, 500)}});
 
     SimulationOptions options;

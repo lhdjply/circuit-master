@@ -458,7 +458,7 @@ MultimeterWindow::MultimeterWindow(const QString & refdes, MultimeterMode mode, 
   digits->addItem(QStringLiteral("6½"), int(MultimeterDigits::Half6));
   digits->setCurrentIndex(1);
   connect(digits, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this, digits] {
+          [this, digits] {
     m_display->setDigits(
       static_cast<MultimeterDigits>(digits->currentData().toInt()));
     setValue(m_lastValue); // 换位数后按当前值重画

@@ -492,7 +492,8 @@ void UiPanelTest::editBoxContextMenuUsesOurIcons()
     auto * popup = qobject_cast<QMenu *>(QApplication::activePopupWidget());
     if(!popup)
       return;
-    for(QAction * action : popup->actions()) {
+    for(QAction * action : popup->actions())
+    {
       if(action->isSeparator())
         continue;
       ++itemCount;
@@ -531,7 +532,8 @@ void UiPanelTest::editBoxContextMenuUsesOurIcons()
     auto * popup = qobject_cast<QMenu *>(QApplication::activePopupWidget());
     if(!popup)
       return;
-    for(QAction * action : popup->actions()) {
+    for(QAction * action : popup->actions())
+    {
       if(action->isSeparator())
         continue;
       ++itemCount;
@@ -752,9 +754,9 @@ void UiPanelTest::groundCanBeRotated()
   // 文字跟着转，包围盒要能放下任意方向的符号与文字
   const QRectF box = ground->boundingRect();
   for(const QPointF & corner : {
-        QPointF(-42, -34), QPointF(42, -34), QPointF(-42, 42),
-        QPointF(42, 42)
-      })
+    QPointF(-42, -34), QPointF(42, -34), QPointF(-42, 42),
+    QPointF(42, 42)
+  })
     QVERIFY2(box.contains(corner), "包围盒应当覆盖旋转后的符号与文字");
 
   // 转完仍然连着：网表有效、地节点还在
@@ -1670,8 +1672,8 @@ void UiPanelTest::framelessWindowHasCustomTitleBar()
   QVERIFY2(!mark->pixmap().isNull(), "图标没有加载出来");
 
   for(const char * name : {
-        "windowMinimize", "windowMaximize", "windowClose"
-      })
+    "windowMinimize", "windowMaximize", "windowClose"
+  })
     QVERIFY2(window.findChild<QWidget *>(QString::fromLatin1(name)) != nullptr, name);
 
   // 顶栏不再重复显示窗口标题，只留按钮
@@ -1788,7 +1790,8 @@ void UiPanelTest::discardingTabThenRunningExampleStillStartsLive()
     QWidget * dialog = QApplication::activeModalWidget();
     if(!dialog)
       return;
-    for(QPushButton * button : dialog->findChildren<QPushButton * >()) {
+    for(QPushButton * button : dialog->findChildren<QPushButton * >())
+    {
       if(button->text().contains(QStringLiteral("丢弃"))) {
         button->click();
         return;
@@ -1797,7 +1800,8 @@ void UiPanelTest::discardingTabThenRunningExampleStillStartsLive()
     dialog->close();
   });
   const auto findAction = [&window](const QString & text) -> QAction * {
-    for(QAction * action : window.findChildren<QAction * >()) {
+    for(QAction * action : window.findChildren<QAction * >())
+    {
       QString plain = action->text();
       plain.remove(QLatin1Char('&'));
       if(plain.startsWith(text))
@@ -1858,7 +1862,7 @@ void UiPanelTest::draggingTheTopRowMovesTheWindow()
 
   const QPoint start = window.pos();
   const auto send = [&](QEvent::Type type, const QPoint & at, Qt::MouseButtons buttons,
-  Qt::MouseButton button) {
+                        Qt::MouseButton button) {
     const QPoint global = bar->mapToGlobal(at);
     QMouseEvent event(type, QPointF(at), QPointF(global), button, buttons, Qt::NoModifier);
     QCoreApplication::sendEvent(bar, &event);

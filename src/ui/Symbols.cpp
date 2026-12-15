@@ -697,8 +697,8 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
           // 铁芯：两组绕组各一对，次级整条
           p->setPen(symbolPen(color, 2.4));
           for(const double top : {
-                -50.0, 20.0
-              }) {
+            -50.0, 20.0
+          }) {
             p->drawLine(QPointF(-2.0, top), QPointF(-2.0, top + 30.0));
             p->drawLine(QPointF(2.0, top), QPointF(2.0, top + 30.0));
           }
@@ -1299,8 +1299,8 @@ QIcon svgIcon(const QString & path, bool forceFallback)
     return icon;
 
   for(int size : {
-        16, 22, 24, 32, 48, 64, 128
-      }) {
+    16, 22, 24, 32, 48, 64, 128
+  }) {
     QPixmap pixmap(size, size);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);

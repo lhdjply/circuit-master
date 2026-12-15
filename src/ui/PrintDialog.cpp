@@ -98,9 +98,9 @@ PrintDialog::PrintDialog(QPrinter & printer, const PageSetup & page,
 
   m_paperBox = new QComboBox(group);
   for(PaperSize size : {
-        PaperSize::A5, PaperSize::A4, PaperSize::A3, PaperSize::A2,
-        PaperSize::A1
-      }) {
+    PaperSize::A5, PaperSize::A4, PaperSize::A3, PaperSize::A2,
+    PaperSize::A1
+  }) {
     m_paperBox->addItem(paperSizeName(size), int(size));
   }
   m_paperBox->setCurrentIndex(m_paperBox->findData(int(m_page.size)));
@@ -228,7 +228,7 @@ PrintDialog::PrintDialog(QPrinter & printer, const PageSetup & page,
 
   connect(m_browseButton, &QPushButton::clicked, this, &PrintDialog::browseForFile);
   connect(m_printerBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this] {
+          [this] {
     const QString name = m_printerBox->currentData().toString();
     if(!name.isEmpty())
       m_printer.setPrinterName(name);

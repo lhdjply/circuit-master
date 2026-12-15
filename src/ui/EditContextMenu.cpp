@@ -198,19 +198,19 @@ class EditContextMenuFilter : public QObject
       QMenu * menu = nullptr;
       if(auto * edit = qobject_cast<QLineEdit * >(widget)) {
         menu = buildMenu(widget, stateOf(edit),
-        [edit](const QString & c) {
+                         [edit](const QString & c) {
           runEditCommand(edit, c);
         });
       }
       else if(auto * edit = qobject_cast<QPlainTextEdit * >(widget)) {
         menu = buildMenu(widget, stateOf(edit),
-        [edit](const QString & c) {
+                         [edit](const QString & c) {
           runEditCommand(edit, c);
         });
       }
       else if(auto * edit = qobject_cast<QTextEdit * >(widget)) {
         menu = buildMenu(widget, stateOf(edit),
-        [edit](const QString & c) {
+                         [edit](const QString & c) {
           runEditCommand(edit, c);
         });
       }

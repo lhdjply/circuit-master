@@ -86,8 +86,8 @@ int desktopPrefersDark()
 
   // GTK3 / GTK4
   for(const QString & dir : {
-        QStringLiteral("gtk-3.0"), QStringLiteral("gtk-4.0")
-      }) {
+    QStringLiteral("gtk-3.0"), QStringLiteral("gtk-4.0")
+  }) {
     const QString path = QStandardPaths::locate(
                            QStandardPaths::GenericConfigLocation, dir + QStringLiteral("/settings.ini"));
     if(path.isEmpty())
@@ -217,7 +217,7 @@ void apply(QApplication & app)
   if(QGuiApplication::styleHints() && !g_watchingSchemeHints) {
     g_watchingSchemeHints = true;
     QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
-    [](Qt::ColorScheme) {
+                     [](Qt::ColorScheme) {
       if(g_mode != Mode::System)
         return;
       apply(*qApp);

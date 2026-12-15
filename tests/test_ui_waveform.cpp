@@ -1010,9 +1010,9 @@ void UiWaveformTest::liveScopePicksUsableRange()
   circuit.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)}});
   circuit.wires.append(Wire{{QPointF(230, 200), QPointF(300, 200), QPointF(300, 270)}});
   circuit.wires.append(Wire{{
-      QPointF(300, 330), QPointF(300, 400), QPointF(100, 400),
-      QPointF(100, 330)
-    }});
+    QPointF(300, 330), QPointF(300, 400), QPointF(100, 400),
+    QPointF(100, 330)
+  }});
 
   const Netlist net = circuit.buildNetlist();
   QVERIFY2(net.valid, qPrintable(net.error));

@@ -55,10 +55,10 @@ void install(Language value)
        << QCoreApplication::applicationDirPath() + QStringLiteral("/translations")
        // 装到 /usr/bin 时翻译在 /usr/share/circuit-master/translations
        << QCoreApplication::applicationDirPath()
-            + QStringLiteral("/../share/circuit-master/translations");
+       + QStringLiteral("/../share/circuit-master/translations");
 #ifdef Q_OS_MACOS
   dirs << QCoreApplication::applicationDirPath()
-            + QStringLiteral("/../Resources/translations");
+       + QStringLiteral("/../Resources/translations");
 #endif
   bool loaded = false;
   for(const QString & dir : dirs) {
@@ -92,7 +92,7 @@ Language fromKey(const QString & key)
 void loadLanguage()
 {
   g_language = fromKey(
-    QSettings().value(QStringLiteral("language/name"), QStringLiteral("zh_CN")).toString());
+                 QSettings().value(QStringLiteral("language/name"), QStringLiteral("zh_CN")).toString());
   install(g_language);
 }
 
@@ -111,17 +111,28 @@ void saveLanguage(Language value)
 QString languageDisplayName(Language value)
 {
   switch(value) {
-    case Language::SimplifiedChinese: return QStringLiteral("简体中文");
-    case Language::TraditionalChinese: return QStringLiteral("繁體中文");
-    case Language::English: return QStringLiteral("English");
-    case Language::Japanese: return QStringLiteral("日本語");
-    case Language::Korean: return QStringLiteral("한국어");
-    case Language::German: return QStringLiteral("Deutsch");
-    case Language::French: return QStringLiteral("Français");
-    case Language::Spanish: return QStringLiteral("Español");
-    case Language::Russian: return QStringLiteral("Русский");
-    case Language::Italian: return QStringLiteral("Italiano");
-    case Language::PortugueseBrazil: return QStringLiteral("Português (Brasil)");
+    case Language::SimplifiedChinese:
+      return QStringLiteral("简体中文");
+    case Language::TraditionalChinese:
+      return QStringLiteral("繁體中文");
+    case Language::English:
+      return QStringLiteral("English");
+    case Language::Japanese:
+      return QStringLiteral("日本語");
+    case Language::Korean:
+      return QStringLiteral("한국어");
+    case Language::German:
+      return QStringLiteral("Deutsch");
+    case Language::French:
+      return QStringLiteral("Français");
+    case Language::Spanish:
+      return QStringLiteral("Español");
+    case Language::Russian:
+      return QStringLiteral("Русский");
+    case Language::Italian:
+      return QStringLiteral("Italiano");
+    case Language::PortugueseBrazil:
+      return QStringLiteral("Português (Brasil)");
   }
   return QStringLiteral("English");
 }

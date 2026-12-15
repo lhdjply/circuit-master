@@ -264,8 +264,8 @@ void UiEditorTest::logicGatePinsStayOnGrid()
 
     // 直角旋转：位置在网格上时引脚也在网格上
     for(int rotation : {
-          0, 90, 180, 270
-        }) {
+      0, 90, 180, 270
+    }) {
       Component c = item->component();
       c.rotation = rotation;
       item->setComponent(c);
@@ -366,7 +366,8 @@ void UiEditorTest::alignAndDistributeDoTheExpectedThing()
   QVERIFY2(arrange, "编辑菜单里应当有「对齐与分布」子菜单");
 
   auto actionsByText = [arrange](const QString & text) -> QAction * {
-    for(QAction * action : arrange->actions()) {
+    for(QAction * action : arrange->actions())
+    {
       if(action->text() == text)
         return action;
     }
@@ -682,8 +683,8 @@ void UiEditorTest::hitAreaFollowsRotation()
   const QPointF localProbe(0.0, -16.0);
 
   for(int rot : {
-        0, 90, 180, 270
-      }) {
+    0, 90, 180, 270
+  }) {
     item->setRotationAngle(rot);
     settle();
 
@@ -731,8 +732,8 @@ void UiEditorTest::probeStaysClickableWhenRotated()
   settle();
 
   for(int rot : {
-        0, 90, 180, 270
-      }) {
+    0, 90, 180, 270
+  }) {
     item->setRotationAngle(rot);
     item->setSelected(false);
     settle();
@@ -749,10 +750,10 @@ void UiEditorTest::probeStaysClickableWhenRotated()
     QTransform t;
     t.rotate(double(rot));
     for(const QPointF & body : {
-          t.map(QPointF(0.0, -16.0)),   // 小圈
-          t.map(QPointF(0.0, -4.0)),    // 短棍
-          QPointF(0.0, 0.0)
-        }) {         // 引脚
+      t.map(QPointF(0.0, -16.0)),   // 小圈
+      t.map(QPointF(0.0, -4.0)),    // 短棍
+      QPointF(0.0, 0.0)
+    }) {         // 引脚
       QVERIFY2(!label.contains(body),
                qPrintable(QStringLiteral("%1°：标号矩形盖住了符号 (%2, %3)")
                           .arg(rot)
@@ -1335,10 +1336,10 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
   settle();
   labels = menuLabels(view->mapFromScene(resistor->sceneBoundingRect().center()));
   for(const QString & expected : {
-        QStringLiteral("旋转 90°"), QStringLiteral("复制"),
-        QStringLiteral("粘贴"), QStringLiteral("编辑参数…"),
-        QStringLiteral("删除")
-      })
+    QStringLiteral("旋转 90°"), QStringLiteral("复制"),
+    QStringLiteral("粘贴"), QStringLiteral("编辑参数…"),
+    QStringLiteral("删除")
+  })
     QVERIFY2(labels.contains(expected),
              qPrintable(QStringLiteral("缺 %1：%2").arg(expected, labels.join(QStringLiteral(" / ")))));
 
@@ -1644,8 +1645,8 @@ void UiEditorTest::measureProbeBoxStaysReadableWhenRotated()
   const QRectF base = probeReadoutBox();
   QSet<QString> centers;
   for(int angle : {
-        0, 90, 180, 270
-      }) {
+    0, 90, 180, 270
+  }) {
     const QRectF box = probeReadoutBoxFor(angle);
     QCOMPARE(box.size(), base.size());          // 尺寸不变
     centers.insert(QStringLiteral("%1,%2").arg(qRound(box.center().x()))
@@ -1666,8 +1667,8 @@ void UiEditorTest::measureProbeBoxStaysReadableWhenRotated()
   probe.refdes = QStringLiteral("MP1");
   probe.pos = QPointF(400.0, 300.0);
   for(int angle : {
-        0, 90, 180, 270
-      }) {
+    0, 90, 180, 270
+  }) {
     probe.rotation = angle;
     ComponentItem item(probe);
     item.setProbeAttachment(true, QPointF(1.0, 0.0));

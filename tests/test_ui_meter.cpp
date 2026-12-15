@@ -279,8 +279,8 @@ void UiMeterTest::sevenSegmentRangeDoesNotFlicker()
   display.setValue(1.0000);
   QCOMPARE(display.displayedUnit(), QStringLiteral("V"));
   for(double v : {
-        0.9995, 1.0002, 0.9998, 1.0001, 1.0000, 1.0003, 0.9999
-      })
+    0.9995, 1.0002, 0.9998, 1.0001, 1.0000, 1.0003, 0.9999
+  })
     QCOMPARE(display.displayedUnit(), QStringLiteral("V"));
 
   // 掉到 50 mV 以下才换到 mV
@@ -383,9 +383,9 @@ void UiMeterTest::sevenSegmentRoundsUpWithoutLosingADigit()
 
   // 一串「刚好在进位边缘」的值：读回来的数必须和输入对上
   for(double v : {
-        999.9999, 99.99999, 9.999999, 0.9999999, 1.0, 100.0, 1000.0,
-        9999.999, 0.0001234, 123.45
-      }) {
+    999.9999, 99.99999, 9.999999, 0.9999999, 1.0, 100.0, 1000.0,
+    9999.999, 0.0001234, 123.45
+  }) {
     display.setValue(v);
     bool ok = false;
     const double shown = display.readoutText().toDouble(&ok) * prefixScale(display.displayedUnit());
@@ -550,8 +550,8 @@ void UiMeterTest::netLabelFollowsRotation()
 
   QVector<QSize> shapes;
   for(int rot : {
-        0, 90, 180, 270
-      }) {
+    0, 90, 180, 270
+  }) {
     auto * item = scene->placeComponent(ComponentType::NetLabel,
                                         QPointF(300 + rot * 2, 300));
     QVERIFY(item);

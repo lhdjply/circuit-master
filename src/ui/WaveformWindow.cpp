@@ -339,8 +339,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   connect(m_kindBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this] { updateAnalysisRows(); });
   for(QLineEdit * edit : {
-        m_tStopEdit, m_tStepEdit, m_fStartEdit, m_fStopEdit, m_pointsEdit
-      })
+    m_tStopEdit, m_tStepEdit, m_fStartEdit, m_fStopEdit, m_pointsEdit
+  })
     connect(edit, &QLineEdit::editingFinished, this, &WaveformWindow::applyAnalysisFields);
   connect(runButton, &QPushButton::clicked, this, [this] {
     applyAnalysisFields();
@@ -348,11 +348,12 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   });
 
   connect(m_liveWindowBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this] {
+          [this] {
     updateLiveVisibility();
     m_liveDiv = m_liveWindowBox->currentData().toDouble();
     m_liveWindow = m_liveDiv * 10.0;
-    if(!m_liveAutoPicking) {
+    if(!m_liveAutoPicking)
+    {
       m_liveTimeLocked = true;   // 手动选的时基要留住
       // 也别让「首次自动量程」在稍后把时基又改回去
       m_liveAutoScaled = true;
@@ -363,14 +364,14 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   });
   // 手动选过的档位要「记住」：自动换挡只在用户没动过之前生效
   connect(m_liveVoltDivBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this] {
+          [this] {
     m_liveVoltDiv = m_liveVoltDivBox->currentData().toDouble();
     m_liveScaleLocked = true;
     applyLiveScales();
     emit liveScalesChanged(m_liveDiv, m_liveVoltDiv, m_liveAmpDiv);
   });
   connect(m_liveAmpDivBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this] {
+          [this] {
     m_liveAmpDiv = m_liveAmpDivBox->currentData().toDouble();
     m_liveScaleLocked = true;
     applyLiveScales();

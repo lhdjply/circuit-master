@@ -178,18 +178,18 @@ QMessageBox::StandardButton runMessage(QWidget* parent, const QPixmap& icon,
     if(choice.primary)
       button->setDefault(true);
     QObject::connect(button, &QPushButton::clicked, &dialog, [&dialog, &result, choice] {
-                       result = choice.button;
-                       dialog.accept();
-                     });
+      result = choice.button;
+      dialog.accept();
+    });
     buttonRow->addWidget(button);
   }
   outer->addLayout(buttonRow);
 
   // 回车 = 主操作，Esc = 取消
   QObject::connect(&dialog, &QDialog::rejected, [&result] {
-                     if(result == QMessageBox::NoButton)
-                     result = QMessageBox::Cancel;
-                   });
+    if(result == QMessageBox::NoButton)
+      result = QMessageBox::Cancel;
+  });
 
   // 这类提示框的内容是固定的，尺寸按内容一次算好，不让用户拖
   fixDialogSize(dialog);
@@ -229,15 +229,15 @@ void Dialogs::guide(QWidget* parent, const QString& title, const QString& richTe
 {
   runMessage(parent, badge(QStringLiteral("i"), kAccent), title, richText,
   {{QMessageBox::Ok, CSM_TR("Got it"), true}}, QMessageBox::Ok,
-  460, 560);
+             460, 560);
 }
 
 bool Dialogs::confirm(QWidget* parent, const QString& title, const QString& text)
 {
   const auto answer = runMessage(parent, badge(QStringLiteral("?"), kAccent), title, text, {
-                                   {QMessageBox::Yes, CSM_TR("OK"), true},
-                                   {QMessageBox::No, CSM_TR("Cancel"), false}
-                                 },
+    {QMessageBox::Yes, CSM_TR("OK"), true},
+    {QMessageBox::No, CSM_TR("Cancel"), false}
+  },
                                  QMessageBox::Yes);
   return answer == QMessageBox::Yes;
 }
@@ -246,10 +246,10 @@ QMessageBox::StandardButton Dialogs::askSaveDiscardCancel(QWidget* parent, const
                                                           const QString& text)
 {
   return runMessage(parent, badge(QStringLiteral("?"), kAccent), title, text, {
-                      {QMessageBox::Save, CSM_TR("Save"), true},
-                      {QMessageBox::Discard, CSM_TR("Discard"), false},
-                      {QMessageBox::Cancel, CSM_TR("Cancel"), false}
-                    },
+    {QMessageBox::Save, CSM_TR("Save"), true},
+    {QMessageBox::Discard, CSM_TR("Discard"), false},
+    {QMessageBox::Cancel, CSM_TR("Cancel"), false}
+  },
                     QMessageBox::Save);
 }
 

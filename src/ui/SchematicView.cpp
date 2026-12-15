@@ -614,11 +614,11 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
       component->setRotationAngle(component->rotationAngle() - 90); // 逆时针
     });
     menu->addAction(menuIcon(QStringLiteral("flip_h")), CSM_TR("Flip horizontally"), this,
-    [component] {
+                    [component] {
       component->setMirrored(!component->mirroredX(), component->mirroredY());
     });
     menu->addAction(menuIcon(QStringLiteral("flip_v")), CSM_TR("Flip vertically"), this,
-    [component] {
+                    [component] {
       component->setMirrored(component->mirroredX(), !component->mirroredY());
     });
     menu->addAction(menuIcon(QStringLiteral("reset_labels")),

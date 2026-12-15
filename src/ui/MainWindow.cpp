@@ -570,9 +570,9 @@ Document * MainWindow::addDocument(const QString& name, const QString& path)
   // 新标签同样按纸适配：窗口大小、纸张尺寸（A4 / A3 / 自定义）都定下来之后
   // 再算，否则缩放值是按还没显示出来的视口算的
   QTimer::singleShot(0, this, [this, document] {
-                       if(document == doc() && m_view == document->view)
-                       m_view->zoomFitPage();
-                     });
+    if(document == doc() && m_view == document->view)
+      m_view->zoomFitPage();
+  });
   return document;
 }
 
@@ -582,44 +582,44 @@ void MainWindow::wireDocument(Document* document)
   SchematicView* view = document->view;
 
   connect(scene, &SchematicScene::circuitChanged, this, [this, document] {
-            // 后台标签（不是当前显示的那个）被改动时不碰界面状态
-            if(document != doc())
-            return;
-            setDirty(true);
-            // 上一次静态仿真的读数过时了：万用表先显示横杠，
-            // 免得改动之后还盯着一个「看着像实时」的旧数字
-            if(!m_loading)
-  {
-    if(doc()->hasResult)
+    // 后台标签（不是当前显示的那个）被改动时不碰界面状态
+    if(document != doc())
+      return;
+    setDirty(true);
+    // 上一次静态仿真的读数过时了：万用表先显示横杠，
+    // 免得改动之后还盯着一个「看着像实时」的旧数字
+    if(!m_loading)
+    {
+      if(doc()->hasResult)
         doc()->resultStale = true;
       refreshMeterWindows(); // 顺带把「档位」同步到读数窗口
     }
-  // 仿真运行中改了电路（例如开关闭合/断开）：稍后重建引擎，
-  // 否则实时仿真还跑在旧拓扑上，LED 不会跟着变
-  if(m_waveLive && m_waveLive->isLive() && m_liveRestartTimer)
-  m_liveRestartTimer->start();
-          });
+    // 仿真运行中改了电路（例如开关闭合/断开）：稍后重建引擎，
+    // 否则实时仿真还跑在旧拓扑上，LED 不会跟着变
+    if(m_waveLive && m_waveLive->isLive() && m_liveRestartTimer)
+      m_liveRestartTimer->start();
+  });
   connect(scene, &SchematicScene::editCommitted, this, [this, document] {
-            if(document == doc())
-            pushHistory();
-          });
+    if(document == doc())
+      pushHistory();
+  });
   connect(scene, &QGraphicsScene::selectionChanged, this, [this, document] {
-            if(document == doc())
-            onSelectionChanged();
-          });
+    if(document == doc())
+      onSelectionChanged();
+  });
   connect(scene, &SchematicScene::editRequested, this, [this, document](ComponentItem * item) {
     if(document == doc())
       onEditRequested(item);
   });
   connect(view, &SchematicView::componentEditRequested, this,
-  [this, document](ComponentItem * item) {
+          [this, document](ComponentItem * item) {
     if(document == doc())
       onEditRequested(item);
   });
   connect(view, &SchematicView::pageSetupRequested, this, [this, document] {
-            if(document == doc())
-            openPageSetup();
-          });
+    if(document == doc())
+      openPageSetup();
+  });
   // 仿真运行中点击开关：拨动它，实时引擎会在 200 ms 内换上新拓扑
   connect(view, &SchematicView::switchToggled, this, [this, document](ComponentItem * item) {
     if(document == doc())
@@ -627,12 +627,12 @@ void MainWindow::wireDocument(Document* document)
   });
   // 按钮开关：按住才动作
   connect(view, &SchematicView::pushButtonPressed, this,
-  [this, document](ComponentItem * item) {
+          [this, document](ComponentItem * item) {
     if(document == doc())
       pressPushButton(item);
   });
   connect(view, &SchematicView::pushButtonReleased, this,
-  [this, document](ComponentItem * item) {
+          [this, document](ComponentItem * item) {
     if(document == doc())
       releasePushButton(item);
   });
@@ -898,13 +898,13 @@ void MainWindow::createActions()
 
   // 对齐与分布：按符号本体的外框算，位移仍会被网格吸附
   const QVector<QPair<QString, SchematicScene::AlignMode>> alignItems = {
-                                                                          {CSM_TR("Align left"), SchematicScene::AlignMode::Left},
-                                                                          {CSM_TR("Center horizontally"), SchematicScene::AlignMode::CenterH},
-                                                                          {CSM_TR("Right align"), SchematicScene::AlignMode::Right},
-                                                                          {CSM_TR("Align top"), SchematicScene::AlignMode::Top},
-                                                                          {CSM_TR("Center vertically"), SchematicScene::AlignMode::CenterV},
-                                                                          {CSM_TR("Align bottom"), SchematicScene::AlignMode::Bottom},
-                                                                        };
+    {CSM_TR("Align left"), SchematicScene::AlignMode::Left},
+    {CSM_TR("Center horizontally"), SchematicScene::AlignMode::CenterH},
+    {CSM_TR("Right align"), SchematicScene::AlignMode::Right},
+    {CSM_TR("Align top"), SchematicScene::AlignMode::Top},
+    {CSM_TR("Center vertically"), SchematicScene::AlignMode::CenterV},
+    {CSM_TR("Align bottom"), SchematicScene::AlignMode::Bottom},
+  };
   // 每种对齐有自己的图标，一眼能分出来
   const auto alignIcon = [](SchematicScene::AlignMode mode) {
     switch(mode) {
@@ -936,16 +936,16 @@ void MainWindow::createActions()
     action->setEnabled(false);
     const SchematicScene::AlignMode mode = entry.second;
     connect(action, &QAction::triggered, this, [this, mode] {
-              if(m_scene)
-              m_scene->alignSelection(mode);
-            });
+      if(m_scene)
+        m_scene->alignSelection(mode);
+    });
     m_alignActions.append(action);
   }
 
   const QVector<QPair<QString, Qt::Orientation>> distributeItems = {
-                                                                     {CSM_TR("Distribute horizontally"), Qt::Horizontal},
-                                                                     {CSM_TR("Distribute vertically"), Qt::Vertical},
-                                                                   };
+    {CSM_TR("Distribute horizontally"), Qt::Horizontal},
+    {CSM_TR("Distribute vertically"), Qt::Vertical},
+  };
   for(const auto& entry : distributeItems) {
     const Qt::Orientation orientation = entry.second;
     auto* action = new QAction(
@@ -957,9 +957,9 @@ void MainWindow::createActions()
       entry.first, this);
     action->setEnabled(false);
     connect(action, &QAction::triggered, this, [this, orientation] {
-              if(m_scene)
-              m_scene->distributeSelection(orientation);
-            });
+      if(m_scene)
+        m_scene->distributeSelection(orientation);
+    });
     m_distributeActions.append(action);
   }
 
@@ -1124,7 +1124,8 @@ void MainWindow::createActions()
 
   connect(m_actRun, &QAction::triggered, this, [this] {
     // 动态示波器在跑时，这个按钮就是「停止」
-    if(m_waveLive && m_waveLive->isLive()) {
+    if(m_waveLive && m_waveLive->isLive())
+    {
       m_waveLive->stopLiveScope();
       m_liveDoc = nullptr;
       return;
@@ -1185,7 +1186,8 @@ void MainWindow::createActions()
   connect(m_actCancel, &QAction::triggered, this, [this] {
     if(!m_view)
       return;
-    if(m_view->tool() == SchematicView::Tool::Wire) {
+    if(m_view->tool() == SchematicView::Tool::Wire)
+    {
       // Esc = 退出布线，已经点出来的那条线要留下（和右键一致）；
       // 一个点都没画时才什么都不留
       m_view->finishWireKeepingPoints();
@@ -1426,10 +1428,10 @@ void MainWindow::attachCanvasActions(SchematicView * view)
   if(!view)
     return;
   for(QAction * action : {
-        m_actUndo, m_actRedo, m_actCut, m_actCopy, m_actPaste, m_actDelete,
-        m_actRotate, m_actSelectAll, m_actSelectTool, m_actWireTool,
-        m_actCancel
-      }) {
+    m_actUndo, m_actRedo, m_actCut, m_actCopy, m_actPaste, m_actDelete,
+    m_actRotate, m_actSelectAll, m_actSelectTool, m_actWireTool,
+    m_actCancel
+  }) {
     if(!action)
       continue;   // 构造期间可能还没建出来
     action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
@@ -1792,7 +1794,7 @@ void MainWindow::createDocks()
   m_libraryCategory->addItem(CSM_TR("All"));
   // 按「器件性质」分，别把 11 个东西都堆在「半导体」里
   for(const QString& name : {
-  CSM_TR("Basic"), CSM_TR("Semiconductors"),
+    CSM_TR("Basic"), CSM_TR("Semiconductors"),
     CSM_TR("Analog ICs"), CSM_TR("Digital logic"),
     CSM_TR("Sources"), CSM_TR("Switches and Grounds"),
     CSM_TR("Measurement")
@@ -1818,7 +1820,7 @@ void MainWindow::createDocks()
   buildLibrary();
 
   connect(m_libraryCategory, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-  [this] {
+          [this] {
     m_library->clear();
     buildLibrary();
   });
@@ -1846,7 +1848,7 @@ void MainWindow::createDocks()
   m_log->setMaximumBlockCount(500);
   Theme::styleWidget(m_log, [] {
     return QStringLiteral("background:%1; color:%2; font-family:monospace;")
-    .arg(Theme::surfaceAlt().name(), Theme::textSecondary().name());
+           .arg(Theme::surfaceAlt().name(), Theme::textSecondary().name());
   });
   logDock->setWidget(m_log);
   addDockWidget(Qt::BottomDockWidgetArea, logDock);
@@ -1938,13 +1940,13 @@ void MainWindow::updateAnalysisLabel()
       break;
     case AnalysisKind::Transient:
       text = CSM_TR("Analysis: transient %1 / step %2")
-      .arg(formatEng(doc()->options.tStop, QStringLiteral("s"), 3),
-           formatEng(doc()->options.tStep, QStringLiteral("s"), 3));
+             .arg(formatEng(doc()->options.tStop, QStringLiteral("s"), 3),
+                  formatEng(doc()->options.tStep, QStringLiteral("s"), 3));
       break;
     case AnalysisKind::AC:
       text = CSM_TR("Analysis: AC %1 ~ %2")
-      .arg(formatEng(doc()->options.fStart, QStringLiteral("Hz"), 3),
-           formatEng(doc()->options.fStop, QStringLiteral("Hz"), 3));
+             .arg(formatEng(doc()->options.fStart, QStringLiteral("Hz"), 3),
+                  formatEng(doc()->options.fStop, QStringLiteral("Hz"), 3));
       break;
   }
   m_analysisLabel->setText(text);
@@ -2040,7 +2042,8 @@ void MainWindow::undo()
             .arg(doc()->history.size()));
 }
 
-void MainWindow::redo() {
+void MainWindow::redo()
+{
   if(doc()->historyIndex < 0 || doc()->historyIndex >= doc()->history.size() - 1)
     return;
   ++doc()->historyIndex;
@@ -2051,14 +2054,16 @@ void MainWindow::redo() {
             .arg(doc()->history.size()));
 }
 
-void MainWindow::updateHistoryActions() {
+void MainWindow::updateHistoryActions()
+{
   if(!m_actUndo || !m_actRedo)
     return;
   m_actUndo->setEnabled(doc()->historyIndex > 0);
   m_actRedo->setEnabled(doc()->historyIndex >= 0 && doc()->historyIndex < doc()->history.size() - 1);
 }
 
-void MainWindow::onSelectionChanged() {
+void MainWindow::onSelectionChanged()
+{
   const QList<QGraphicsItem *> selected = m_scene->selectedItems();
   ComponentItem * item = nullptr;
   for(QGraphicsItem * g : selected) {
@@ -2114,7 +2119,8 @@ void MainWindow::onSelectionChanged() {
   m_actRotate->setEnabled(rotatable);
 }
 
-bool MainWindow::monitorAvailable() const {
+bool MainWindow::monitorAvailable() const
+{
   if(!m_scene)
     return false;
   for(const Component & comp : m_scene->toCircuit().components) {
@@ -2124,12 +2130,14 @@ bool MainWindow::monitorAvailable() const {
   return false;
 }
 
-bool MainWindow::meterReadoutAvailable() const {
+bool MainWindow::meterReadoutAvailable() const
+{
   // 只有实时仿真在跑的时候读数才有意义（静态结果那份留在波形页里看）
   return m_waveLive && m_waveLive->isLive();
 }
 
-void MainWindow::pressPushButton(ComponentItem * item) {
+void MainWindow::pressPushButton(ComponentItem * item)
+{
   if(!item || item->component().type != ComponentType::PushButton)
     return;
   // 按下 = 与静止状态相反：常开的接通，常闭的断开
@@ -2140,13 +2148,15 @@ void MainWindow::pressPushButton(ComponentItem * item) {
                  : CSM_TR("Closed")));
 }
 
-void MainWindow::releasePushButton(ComponentItem * item) {
+void MainWindow::releasePushButton(ComponentItem * item)
+{
   if(!item || item->component().type != ComponentType::PushButton)
     return;
   item->setClosed(item->component().normallyClosed);
 }
 
-void MainWindow::restorePushButtons() {
+void MainWindow::restorePushButtons()
+{
   if(!m_scene)
     return;
   for(ComponentItem * item : m_scene->componentItems()) {
@@ -2155,7 +2165,8 @@ void MainWindow::restorePushButtons() {
   }
 }
 
-void MainWindow::toggleSwitch(ComponentItem * item) {
+void MainWindow::toggleSwitch(ComponentItem * item)
+{
   if(!item || item->component().type != ComponentType::Switch)
     return;
 
@@ -2168,7 +2179,8 @@ void MainWindow::toggleSwitch(ComponentItem * item) {
                  : CSM_TR("Open")));
 }
 
-void MainWindow::openMeterWindow(ComponentItem * item) {
+void MainWindow::openMeterWindow(ComponentItem * item)
+{
   if(!item || item->component().type != ComponentType::Multimeter)
     return;
   const QString refdes = item->component().refdes;
@@ -2186,7 +2198,8 @@ void MainWindow::openMeterWindow(ComponentItem * item) {
   refreshMeterWindows();
 }
 
-void MainWindow::refreshMeterWindows() {
+void MainWindow::refreshMeterWindows()
+{
   if(m_meterWindows.isEmpty())
     return;
 
@@ -2235,18 +2248,21 @@ void MainWindow::refreshMeterWindows() {
   }
 }
 
-void MainWindow::closeMeterWindows() {
+void MainWindow::closeMeterWindows()
+{
   for(auto it = m_meterWindows.begin(); it != m_meterWindows.end(); ++it)
     (*it)->deleteLater();
   m_meterWindows.clear();
 }
 
-void MainWindow::onEditRequested(ComponentItem * item) {
+void MainWindow::onEditRequested(ComponentItem * item)
+{
   m_props->setComponent(item);
   m_props->setFocus();
 }
 
-void MainWindow::setDirty(bool dirty) {
+void MainWindow::setDirty(bool dirty)
+{
   if(m_loading)
     return;
   if(doc()->dirty == dirty)
@@ -2255,7 +2271,8 @@ void MainWindow::setDirty(bool dirty) {
   updateTitle();
 }
 
-void MainWindow::updateTitle() {
+void MainWindow::updateTitle()
+{
   Document * document = doc();
   if(!document)
     return;
@@ -2270,14 +2287,16 @@ void MainWindow::updateTitle() {
   }
 }
 
-void MainWindow::appendLog(const QString & text) {
+void MainWindow::appendLog(const QString & text)
+{
   if(m_log)
     m_log->appendPlainText(text);
 }
 
 Document * MainWindow::loadCircuitData(const Circuit & circuit, const QString & title,
                                        const QString & path, const SimulationOptions & options,
-                                       const PageSetup & page) {
+                                       const PageSetup & page)
+{
   // 当前标签如果还是「干净的空文档」，就直接用它 —— 不要在它旁边再开一个空标签，
   // 那样用户每次打开文件都会多出一个什么都不含的页
   Document * target = doc();
@@ -2334,13 +2353,15 @@ Document * MainWindow::loadCircuitData(const Circuit & circuit, const QString & 
   return target;
 }
 
-void MainWindow::newCircuit() {
+void MainWindow::newCircuit()
+{
   // 新建就是新开一个标签，不碰当前文档，所以不用问「是否保存」
   addDocument();
   appendLog(CSM_TR("New blank circuit (new tab)."));
 }
 
-void MainWindow::openPageSetup() {
+void MainWindow::openPageSetup()
+{
   if(!doc() || !m_scene)
     return;
 
@@ -2363,7 +2384,8 @@ void MainWindow::openPageSetup() {
   appendLog(CSM_TR("Page: %1").arg(page.summary()));
 }
 
-bool MainWindow::writeDocumentToDisk(Document * document, QString * error) {
+bool MainWindow::writeDocumentToDisk(Document * document, QString * error)
+{
   if(!document || document->filePath.isEmpty())
     return false;
 
@@ -2390,7 +2412,8 @@ bool MainWindow::writeDocumentToDisk(Document * document, QString * error) {
   return true;
 }
 
-bool MainWindow::saveCircuit() {
+bool MainWindow::saveCircuit()
+{
   if(doc()->filePath.isEmpty())
     return saveCircuitAs();
 
@@ -2403,7 +2426,8 @@ bool MainWindow::saveCircuit() {
   return true;
 }
 
-bool MainWindow::saveCircuitAs() {
+bool MainWindow::saveCircuitAs()
+{
   // 用 QFileDialog 实例而不是静态函数：需要知道用户选的是哪个过滤器，
   // 否则「选了 PNG、却没输扩展名」会被当成另存 .csm
   QFileDialog dialog(this, CSM_TR("Save Circuit"));
@@ -2448,7 +2472,8 @@ bool MainWindow::saveCircuitAs() {
   return saveCircuit();
 }
 
-QImage MainWindow::renderSheetImage(int dpi) {
+QImage MainWindow::renderSheetImage(int dpi)
+{
   if(!m_scene)
     return QImage();
 
@@ -2495,7 +2520,8 @@ QImage MainWindow::renderSheetImage(int dpi) {
   return image;
 }
 
-void MainWindow::paintSheet(QPainter & painter, const QRectF & target, int dpi) {
+void MainWindow::paintSheet(QPainter & painter, const QRectF & target, int dpi)
+{
   const QImage image = renderSheetImage(dpi);
   if(image.isNull())
     return;
@@ -2507,7 +2533,8 @@ void MainWindow::paintSheet(QPainter & painter, const QRectF & target, int dpi) 
   painter.drawImage(QRectF(topLeft, scaled), image);
 }
 
-QRectF MainWindow::printTargetRect(QPrinter & printer) {
+QRectF MainWindow::printTargetRect(QPrinter & printer)
+{
   // 注意：QPrinter 的画笔原点已经在「可打印区」左上角，paintRectPixels() 给的
   // 是**页坐标系**里的位置（比如 167,167）。照它的原点去画会再平移一次，
   // 内容被推出去、下边和右边的图框就没了 —— 这里只取它的尺寸。
@@ -2515,7 +2542,8 @@ QRectF MainWindow::printTargetRect(QPrinter & printer) {
   return QRectF(0, 0, paint.width(), paint.height());
 }
 
-bool MainWindow::exportSchematicPdf(const QString & path) {
+bool MainWindow::exportSchematicPdf(const QString & path)
+{
   if(!m_scene)
     return false;
 
@@ -2553,7 +2581,8 @@ bool MainWindow::exportSchematicPdf(const QString & path) {
   return true;
 }
 
-void MainWindow::printSchematic() {
+void MainWindow::printSchematic()
+{
   if(!m_scene)
     return;
 
@@ -2561,10 +2590,10 @@ void MainWindow::printSchematic() {
   configurePrinter(printer);
 
   PrintDialog dialog(printer, m_scene->pageSetup(),
-  [this](QPrinter & target, const PrintOptions & options) {
+                     [this](QPrinter & target, const PrintOptions & options) {
     paintPrintPages(target, options);
   },
-  this);
+                     this);
   if(dialog.exec() != QDialog::Accepted)
     return;
   dialog.applyTo(printer);
@@ -2576,7 +2605,8 @@ void MainWindow::printSchematic() {
     appendLog(CSM_TR("Sent to printer: %1").arg(printer.printerName()));
 }
 
-QImage MainWindow::sheetImageForPrint(const PrintOptions & options) {
+QImage MainWindow::sheetImageForPrint(const PrintOptions & options)
+{
   QImage image = renderSheetImage();
   if(image.isNull())
     return image;
@@ -2587,7 +2617,8 @@ QImage MainWindow::sheetImageForPrint(const PrintOptions & options) {
   return image;
 }
 
-void MainWindow::paintPrintPages(QPrinter & printer, const PrintOptions & options) {
+void MainWindow::paintPrintPages(QPrinter & printer, const PrintOptions & options)
+{
   const QImage image = sheetImageForPrint(options);
   if(image.isNull())
     return;
@@ -2625,7 +2656,8 @@ void MainWindow::paintPrintPages(QPrinter & printer, const PrintOptions & option
   painter.end();
 }
 
-void MainWindow::configurePrinter(QPrinter & printer) {
+void MainWindow::configurePrinter(QPrinter & printer)
+{
   // 纸张与方向取页面设置：打印机自己那套 A4/Letter 先不管，
   // 用户画的图纸是什么尺寸就按什么尺寸出
   const PageSetup page = m_scene ? m_scene->pageSetup() : PageSetup();
@@ -2638,7 +2670,8 @@ void MainWindow::configurePrinter(QPrinter & printer) {
   printer.setDocName(doc() ? doc()->name : QStringLiteral("Circuit"));
 }
 
-bool MainWindow::exportSchematicImage(const QString & path) {
+bool MainWindow::exportSchematicImage(const QString & path)
+{
   // 按所有元件的包围盒算，不是当前视口 —— 缩放过 / 滚动过也不影响导出内容
   QRectF bounds = m_scene->itemsBoundingRect();
   if(bounds.isEmpty()) {
@@ -2684,7 +2717,8 @@ bool MainWindow::exportSchematicImage(const QString & path) {
   return true;
 }
 
-void MainWindow::openCircuit() {
+void MainWindow::openCircuit()
+{
   const QString path = QFileDialog::getOpenFileName(
                          this, CSM_TR("Open Circuit"), QString(),
                          CSM_TR("Circuit Master circuit (*.csm);;All files (*)"));
@@ -2694,7 +2728,8 @@ void MainWindow::openCircuit() {
   openPath(path);
 }
 
-bool MainWindow::openPath(const QString & path) {
+bool MainWindow::openPath(const QString & path)
+{
   // 已经开着就切过去，别开两份
   const int existing = indexOfPath(path);
   if(existing >= 0) {
@@ -2750,7 +2785,8 @@ bool MainWindow::openPath(const QString & path) {
   return true;
 }
 
-void MainWindow::runSimulation() {
+void MainWindow::runSimulation()
+{
   const Circuit circuit = m_scene->toCircuit();
   if(circuit.components.isEmpty()) {
     Dialogs::info(this, CSM_TR("Cannot simulate"),
@@ -2840,7 +2876,8 @@ void MainWindow::runSimulation() {
   }
 }
 
-bool MainWindow::eventFilter(QObject * watched, QEvent * event) {
+bool MainWindow::eventFilter(QObject * watched, QEvent * event)
+{
   // 关掉波形监控窗口只是收起界面，仿真继续跑，随时可以再打开
   if(watched == m_waveWindow && event->type() == QEvent::Close) {
     if(m_actMonitor)
@@ -2894,12 +2931,14 @@ bool MainWindow::eventFilter(QObject * watched, QEvent * event) {
   return QMainWindow::eventFilter(watched, event);
 }
 
-void MainWindow::syncMonitorOptions() {
+void MainWindow::syncMonitorOptions()
+{
   if(m_wavePlot)
     m_wavePlot->setOptions(doc()->options);
 }
 
-void MainWindow::updateRunAction() {
+void MainWindow::updateRunAction()
+{
   if(!m_actRun)
     return;
   const bool running = m_waveLive && m_waveLive->isLive();
@@ -2933,7 +2972,8 @@ void MainWindow::updateRunAction() {
   }
 }
 
-void MainWindow::createMonitorWindow() {
+void MainWindow::createMonitorWindow()
+{
   // 独立窗口：不占用主界面，多屏时可以拖到另一块屏上
   m_waveWindow = new QWidget(this, Qt::Window);
   m_waveWindow->setObjectName(QStringLiteral("waveMonitorWindow"));
@@ -2962,7 +3002,7 @@ void MainWindow::createMonitorWindow() {
 
   syncMonitorOptions();
   connect(m_wavePlot, &WaveformWindow::analysisRequested, this,
-  [this](const SimulationOptions & options) {
+          [this](const SimulationOptions & options) {
     doc()->options = options;
     updateAnalysisLabel();
     runSimulation();
@@ -2991,7 +3031,8 @@ void MainWindow::createMonitorWindow() {
     SchematicScene * liveScene = m_liveDoc ? m_liveDoc->scene : m_scene;
     const Circuit circuit = liveScene->toCircuit();
     const Netlist net = circuit.buildNetlist();
-    if(!net.valid) {
+    if(!net.valid)
+    {
       appendLog(CSM_TR("⚠ The circuit cannot be solved: %1").arg(net.error));
       return;
     }
@@ -3018,7 +3059,8 @@ void MainWindow::createMonitorWindow() {
   connect(m_waveLive, &WaveformWindow::liveUpdated, this, [this] {
     // 仿真可能跑在后台文档上（用户切到了别的标签页），LED 要刷那个文档的
     SchematicScene * ledScene = m_liveDoc ? m_liveDoc->scene : m_scene;
-    for(ComponentItem * item : ledScene->componentItems()) {
+    for(ComponentItem * item : ledScene->componentItems())
+    {
       if(item->component().type != ComponentType::Led)
         continue;
       const double amps =
@@ -3040,7 +3082,8 @@ void MainWindow::createMonitorWindow() {
   });
 }
 
-void MainWindow::showMonitor(int tab) {
+void MainWindow::showMonitor(int tab)
+{
   if(!m_waveWindow)
     return;
   if(!monitorAvailable()) {
@@ -3067,7 +3110,8 @@ void MainWindow::showMonitor(int tab) {
     m_waveTabs->setCurrentIndex(tab);
 }
 
-void MainWindow::onWaveTabChanged(int index) {
+void MainWindow::onWaveTabChanged(int index)
+{
   if(!m_waveWindow)
     return;
 
@@ -3085,7 +3129,8 @@ void MainWindow::onWaveTabChanged(int index) {
     m_wavePlot->setResult(doc()->lastResult);
 }
 
-WaveformWindow * MainWindow::liveScopeFor(Document * document) {
+WaveformWindow * MainWindow::liveScopeFor(Document * document)
+{
   if(!document)
     return nullptr;
   if(document->liveScope)
@@ -3123,7 +3168,7 @@ WaveformWindow * MainWindow::liveScopeFor(Document * document) {
 
   // 刻度改动记进该文档的 options，保存工程时一并写入
   connect(scope, &WaveformWindow::liveScalesChanged, this,
-  [document](double timeDiv, double voltDiv, double ampDiv) {
+          [document](double timeDiv, double voltDiv, double ampDiv) {
     document->options.scopeTimeDiv = timeDiv;
     document->options.scopeVoltDiv = voltDiv;
     document->options.scopeAmpDiv = ampDiv;
@@ -3131,7 +3176,8 @@ WaveformWindow * MainWindow::liveScopeFor(Document * document) {
 
   // 电路里有 LED / 电解电容时，实时仿真要不断刷新它们的显示
   connect(scope, &WaveformWindow::liveUpdated, this, [this, document] {
-    if(document == doc()) {
+    if(document == doc())
+    {
       refreshMeterWindows();
       refreshLiveProbes();   // 测量探针的读数跟着实时刷新
     }
@@ -3140,7 +3186,8 @@ WaveformWindow * MainWindow::liveScopeFor(Document * document) {
   return scope;
 }
 
-void MainWindow::bindLiveScope(Document * document) {
+void MainWindow::bindLiveScope(Document * document)
+{
   if(!m_waveTabs || !document)
     return;
   WaveformWindow * scope = liveScopeFor(document);
@@ -3158,7 +3205,8 @@ void MainWindow::bindLiveScope(Document * document) {
   m_liveDoc = document;
 }
 
-void MainWindow::refreshDocumentLeds(Document * document) {
+void MainWindow::refreshDocumentLeds(Document * document)
+{
   if(!document || !document->liveScope || !document->scene)
     return;
   WaveformWindow * scope = document->liveScope;
@@ -3185,7 +3233,8 @@ void MainWindow::refreshDocumentLeds(Document * document) {
     applyBlownCapacitors(fresh);
 }
 
-bool MainWindow::startLiveScope() {
+bool MainWindow::startLiveScope()
+{
   const Circuit circuit = m_scene->toCircuit();
   const Netlist net = circuit.buildNetlist();
   if(!net.valid) {
@@ -3205,11 +3254,13 @@ bool MainWindow::startLiveScope() {
   return true;
 }
 
-void MainWindow::openScope() {
+void MainWindow::openScope()
+{
   showMonitor(1);
 }
 
-void MainWindow::scanExamples() {
+void MainWindow::scanExamples()
+{
   m_examplePaths.clear();
   m_exampleTitles.clear();
 
@@ -3231,7 +3282,8 @@ void MainWindow::scanExamples() {
   }
 }
 
-void MainWindow::loadExample(int index) {
+void MainWindow::loadExample(int index)
+{
   if(index < 0 || index >= m_examplePaths.size())
     return;
 
@@ -3273,7 +3325,8 @@ void MainWindow::loadExample(int index) {
             .arg(name, keyLabel(m_actRun)));
 }
 
-void MainWindow::applyProbeReadouts(const SimulationResult & result) {
+void MainWindow::applyProbeReadouts(const SimulationResult & result)
+{
   if(!m_scene)
     return;
 
@@ -3447,11 +3500,13 @@ void MainWindow::applyProbeReadouts(const SimulationResult & result) {
   }
 }
 
-void MainWindow::resetLiveProbeStats() {
+void MainWindow::resetLiveProbeStats()
+{
   m_probeStats.clear();
 }
 
-void MainWindow::refreshLiveProbes() {
+void MainWindow::refreshLiveProbes()
+{
   if(!m_scene || !m_waveLive || !m_waveLive->isLive())
     return;
 
@@ -3567,7 +3622,8 @@ void MainWindow::refreshLiveProbes() {
   }
 }
 
-void MainWindow::applyLedStates(const SimulationResult & result) {
+void MainWindow::applyLedStates(const SimulationResult & result)
+{
   // 正向电流越大越亮：0.1 mA 起亮，10 mA 到最亮
   const auto brightnessFor = [](double amps) {
     const double i = std::abs(amps);
@@ -3592,7 +3648,8 @@ void MainWindow::applyLedStates(const SimulationResult & result) {
   }
 }
 
-void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown) {
+void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown)
+{
   if(blown.isEmpty())
     return;
 
@@ -3620,7 +3677,8 @@ void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown) {
     m_blastTimer->setInterval(16);
     connect(m_blastTimer, &QTimer::timeout, this, [this] {
       m_blastProgress += 0.025; // 约 40 帧、640ms：先红温再炸
-      for(ComponentItem * item : m_scene->componentItems()) {
+      for(ComponentItem * item : m_scene->componentItems())
+      {
         if(m_blownIds.contains(item->component().id))
           item->setBlastProgress(m_blastProgress);
       }
@@ -3634,7 +3692,8 @@ void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown) {
   }
 }
 
-void MainWindow::clearBlast() {
+void MainWindow::clearBlast()
+{
   if(m_blastTimer)
     m_blastTimer->stop();
   m_blastProgress = 0.0;
@@ -3647,7 +3706,8 @@ void MainWindow::clearBlast() {
   }
 }
 
-void MainWindow::clearLedStates() {
+void MainWindow::clearLedStates()
+{
   if(!m_scene)
     return;
   for(ComponentItem * item : m_scene->componentItems()) {
@@ -3656,7 +3716,8 @@ void MainWindow::clearLedStates() {
   }
 }
 
-void MainWindow::checkForUpdates(bool manual) {
+void MainWindow::checkForUpdates(bool manual)
+{
   // 同一进程只安排一次启动检查：关掉再开新窗口不必再弹一遍
   if(!manual) {
     if(m_updateCheckScheduled)
@@ -3670,7 +3731,7 @@ void MainWindow::checkForUpdates(bool manual) {
 
   auto * checker = new UpdateChecker(this);
   connect(checker, &UpdateChecker::updateAvailable, this,
-  [this, checker, manual](const ReleaseInfo & release) {
+          [this, checker, manual](const ReleaseInfo & release) {
     checker->deleteLater();
     if(!manual && !isVisible())
       return;
@@ -3683,7 +3744,7 @@ void MainWindow::checkForUpdates(bool manual) {
       appendLog(CSM_TR("Installer downloaded: %1").arg(dialog.savedPath()));
   });
   connect(checker, &UpdateChecker::failed, this,
-  [this, checker, manual](const QString & reason) {
+          [this, checker, manual](const QString & reason) {
     checker->deleteLater();
     appendLog(CSM_TR("Update check failed: %1").arg(reason));
     // 自动检查失败是后台的一次尝试，不打扰；手动检查必须给出可读原因
@@ -3693,7 +3754,7 @@ void MainWindow::checkForUpdates(bool manual) {
     }
   });
   connect(checker, &UpdateChecker::upToDate, this,
-  [this, checker, manual](const QString & current) {
+          [this, checker, manual](const QString & current) {
     checker->deleteLater();
     if(manual) {
       Dialogs::info(this, CSM_TR("Check for Updates"),
@@ -3706,7 +3767,8 @@ void MainWindow::checkForUpdates(bool manual) {
   checker->check();
 }
 
-void MainWindow::showSettings() {
+void MainWindow::showSettings()
+{
   // 菜单文字去掉 & 与省略号，快捷键表里读起来更干净
   QVector<SettingsDialog::ShortcutRow> rows;
   for(const ShortcutBinding & binding : m_shortcutBindings) {
@@ -3722,20 +3784,22 @@ void MainWindow::showSettings() {
 
   SettingsDialog dialog(this,
                         [this] { applyTheme(); },
-  [this] {
+                        [this] {
     // 网格变了：所有画布重画（吸附步长是运行时取的）
-    for(Document * document : m_documents) {
+    for(Document * document : m_documents)
+    {
       if(document && document->scene)
         document->scene->update();
     }
   },
-  rows,
-  [this] { applyAutosaveSettings(); });
+                        rows,
+                        [this] { applyAutosaveSettings(); });
   if(dialog.exec() == QDialog::Accepted)
     applyShortcutEdits(dialog.shortcuts());
 }
 
-void MainWindow::showQuickGuide() {
+void MainWindow::showQuickGuide()
+{
   Dialogs::guide(this, CSM_TR("Quick Start"), CSM_TR(
                    "<b>Three steps to a simulation</b>"
                    "<ol>"
@@ -3754,11 +3818,13 @@ void MainWindow::showQuickGuide() {
                       Theme::textMuted().name()));
 }
 
-void MainWindow::showAbout() {
+void MainWindow::showAbout()
+{
   Dialogs::about(this, QStringLiteral(CSM_VERSION_STRING));
 }
 
-bool MainWindow::maybeSave() {
+bool MainWindow::maybeSave()
+{
   if(!doc()->dirty)
     return true;
 
@@ -3773,7 +3839,8 @@ bool MainWindow::maybeSave() {
   return true;
 }
 
-void MainWindow::closeEvent(QCloseEvent * event) {
+void MainWindow::closeEvent(QCloseEvent * event)
+{
   // 关窗口等于一次性关掉所有标签：脏的逐个问一遍
   const int original = m_tabs ? m_tabs->currentIndex() : -1;
   for(int i = 0; i < m_documents.size(); ++i) {
