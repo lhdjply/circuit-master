@@ -237,8 +237,7 @@ ctest --test-dir build --output-on-failure       # 14 个测试二进制
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
-| `build.yaml` | push / PR | Linux（Ubuntu）、macOS（Homebrew Qt）、Windows（MSYS2 UCRT64）三平台编译，校验 Qt ≥ 6.4 与产物 |
-| `test.yaml` | push / PR | 三平台跑 `ctest`，失败时自动 `--rerun-failed -V` 并上传日志 |
+| `build-and-test.yaml` | push / PR | Linux（Ubuntu）、macOS（Homebrew Qt）、Windows（MSYS2 UCRT64）三平台编译 + 跑 `ctest`（校验 Qt ≥ 6.4 与产物；失败时自动 `--rerun-failed -V`） |
 | `release.yaml` | 任意分支 / tag | Linux 四架构（amd64 / arm64 / loong64 / riscv64）`.deb` + 便携 tar.gz；Windows 两架构便携 zip 与 Inno 安装包；macOS 两架构 `.dmg`；然后生成校验和并发布 |
 
 loong64 / riscv64 在 QEMU 下构建，跑 ctest 太慢，打包时跳过测试；测试由 amd64 /

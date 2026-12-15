@@ -1,4 +1,4 @@
-name: Test
+name: Build and Test
 
 on:
   push:
@@ -7,10 +7,12 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: test-${{ github.ref }}
+  group: build-and-test-${{ github.ref }}
   cancel-in-progress: true
 
 env:
+  # 主程序名（CMake 里的 target 名）；产物校验那几步用它拼路径
+  BINARY: CircuitMaster
   # test_ui 会构造 QWidget 并截图，runner 上没有显示服务；
   # 统一 offscreen，避免偶发失败。CMake 里也给 test_ui 设了
   # QT_QPA_PLATFORM=offscreen，这里再兜一层方便本地复现。
@@ -18,7 +20,7 @@ env:
 
 jobs:
   test:
-    name: Test (Linux)
+    name: Build and Test (Linux)
     runs-on: ubuntu-26.04
 
     steps:
@@ -73,6 +75,15 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
 
+      - name: Verify the produced executable
+        run: |
+          if [ ! -x "build/${BINARY}" ]; then
+            echo "::error::build/${BINARY} was not produced"
+            exit 1
+          fi
+          # 版本号来自根目录 VERSION 文件，产物上对一下
+          ./build/${BINARY} --version
+
       - name: Run tests
         run: |
           # 失败时用 --rerun-failed -V 重跑失败用例：QtTest 的断言位置只在
@@ -93,14 +104,6 @@ jobs:
           fi
           exit "$status"
 
-      - name: Upload test log
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ctest-log
-          path: build/ctest-run.log
-          if-no-files-found: ignore
-          retention-days: 7
 
   # macOS 用 Homebrew 的 qt 公式：它已经把 Base / Charts / Svg / Test 与中文翻译
   # 一起装好，和 Linux 用发行版 Qt、Windows 用 MSYS2 的思路一致（都走包管理器，
@@ -109,7 +112,7 @@ jobs:
   # 用 macos-26（arm64）：测试只要有一个 macOS 架构跑通即可，
   # 打包（release.yaml）那边才区分 arm64 / x64 两个架构。
   test-macos:
-    name: Test (macOS)
+    name: Build and Test (macOS)
     runs-on: macos-26
 
     env:
@@ -134,7 +137,7 @@ jobs:
           else
             version="$(qmake6 -query QT_VERSION)"
           fi
-          echo "Qt $version（$QT_ROOT_DIR）"
+          echo "Qt $version ($QT_ROOT_DIR)"
 
           # CMakeLists 里要求 Qt 6.4+，太旧时在这里明确失败，
           # 否则报出来的会是 "no member named ..."，看起来像代码写错了
@@ -156,6 +159,17 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
 
+      - name: Verify the produced executable
+        run: |
+          # MACOSX_BUNDLE 打开后产物在 .app 里，不是 build/ 下的裸可执行文件
+          exe="build/${BINARY}.app/Contents/MacOS/${BINARY}"
+          if [ ! -x "$exe" ]; then
+            echo "::error::$exe was not produced"
+            find build -maxdepth 4 -name "$BINARY*" -print
+            exit 1
+          fi
+          "$exe" --version
+
       - name: Run tests
         run: |
           # 失败时用 --rerun-failed -V 重跑失败用例：QtTest 的断言位置只在
@@ -174,22 +188,14 @@ jobs:
           fi
           exit "$status"
 
-      - name: Upload test log
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ctest-log-macos
-          path: build/ctest-run.log
-          if-no-files-found: ignore
-          retention-days: 7
 
-  # Windows 走 MSYS2 / MinGW（UCRT64），工具链选择理由见 build.yaml 里的同名作业。
+  # Windows 走 MSYS2 / MinGW（UCRT64）。
   #
   # 两个用例都是 QtTest，不碰网络、不需要 root；test_ui 会构造 QWidget 并截图，
   # 统一 offscreen 运行。测试在 CMake 里已设 QT_QPA_PLATFORM=offscreen，
   # 这里 env 再兜一层方便本地复现。
   test-windows:
-    name: Test (Windows / MinGW)
+    name: Build and Test (Windows / MinGW)
     runs-on: windows-latest
     defaults:
       run:
@@ -331,6 +337,32 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
 
+      # 构建成功不代表产物是一个 Windows 应用：主程序是 WIN32_EXECUTABLE，
+      # 这里确认产物带 GUI 子系统，避免退化成控制台程序还静默通过。
+      # 注意：GUI 子系统程序不会把 stdout 接到 MSYS2 终端，所以不在这里跑
+      # --version，改由子系统字段判断。
+      - name: Verify the produced executable
+        run: |
+          exe=build/${BINARY}.exe
+          if [ ! -f "$exe" ]; then
+            echo "::error::$exe was not produced"
+            exit 1
+          fi
+
+          # objdump 随 gcc 一起装好（binutils），比手工按 PE 头偏移取字段可靠
+          subsystem=$(objdump -p "$exe" | awk '/^Subsystem/ {print $2; exit}')
+          echo "subsystem=$subsystem"
+          # 2 = Windows GUI，3 = Windows Console（十六进制 00000002 / 00000003）
+          case "$subsystem" in
+            00000002|2)
+              echo "OK: GUI subsystem"
+              ;;
+            *)
+              echo "::error::${BINARY}.exe is not a GUI-subsystem binary (subsystem=$subsystem)"
+              exit 1
+              ;;
+          esac
+
       # Windows 上测试失败最常见的成因不是代码，而是运行时 DLL 被别的环境
       # 抢先解析（runner 镜像里常驻着 IDE 自带的 Qt / MinGW）。先把解析结果
       # 摆出来，出问题时一眼能分清是「代码挂了」还是「加载了错版本的库」。
@@ -387,12 +419,3 @@ jobs:
           fi
           exit "$status"
 
-      - name: Upload test log
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          # 与 Linux 作业的产物同名会在同一次运行里撞车，加后缀区分
-          name: ctest-log-windows
-          path: build/ctest-run.log
-          if-no-files-found: ignore
-          retention-days: 7

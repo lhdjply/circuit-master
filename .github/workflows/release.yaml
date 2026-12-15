@@ -657,7 +657,7 @@ jobs:
           else
             version="$(qmake6 -query QT_VERSION)"
           fi
-          echo "Qt $version（$QT_ROOT_DIR）"
+          echo "Qt $version ($QT_ROOT_DIR)"
           major=${version%%.*}
           rest=${version#*.}
           minor=${rest%%.*}
