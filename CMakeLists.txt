@@ -281,6 +281,16 @@ set_target_properties(CircuitMaster PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${CSM_VERSION_NUMBER}"
     MACOSX_BUNDLE_ICON_FILE "circuit-master.icns"
 )
+# 便携包把 Qt 库放在 ../lib，deb 装在 /usr/lib/<arch>。CMake 默认只写后者，
+# 于是直接跑 bin/CircuitMaster 时会退回系统 Qt，和随包的插件版本对不上 ——
+# 表现就是满屏「No functional TLS backend was found」。两条都写上。
+if(UNIX AND NOT APPLE)
+    set(CSM_RUNTIME_LIBDIRS "$ORIGIN:$ORIGIN/../lib")
+    if(CMAKE_LIBRARY_ARCHITECTURE)
+        string(APPEND CSM_RUNTIME_LIBDIRS ":$ORIGIN/../lib/${CMAKE_LIBRARY_ARCHITECTURE}")
+    endif()
+    set_target_properties(CircuitMaster PROPERTIES INSTALL_RPATH "${CSM_RUNTIME_LIBDIRS}")
+endif()
 # 图标本身要作为资源进 .app，只写 Info.plist 的名字 Finder 找不到文件
 if(APPLE)
     set_source_files_properties(resources/mac/circuit-master.icns PROPERTIES

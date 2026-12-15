@@ -43,6 +43,9 @@
 - 便携包带上 OpenSSL（libssl.so.3 / libcrypto.so.3）。Qt 的 TLS 后端是运行时
   动态加载这两个库的，之前 ldd 收不到、没打进包，没装 OpenSSL 3 的机器上启动后
   会刷一屏「No functional TLS backend was found」，更新检查也连不上。
+- 直接运行 `bin/CircuitMaster`（不走 `circuit-master` 启动脚本）时也能找到随包的
+  Qt 库：可执行文件的 RUNPATH 补上了 `$ORIGIN/../lib`。原来只写了 deb 布局的
+  `$ORIGIN/../lib/<arch>`，便携包里找不到，会退回系统 Qt，与随包的插件版本对不上。
 - 电位器的属性面板补回「数值（Ω）」—— 之前只显示滑臂，改不了总阻值。
 - 用矩形 / 直线 / 圆 / 文本框工具在已有图形或元件上再画时，鼠标一直是十字，
   不会变回箭头（原来看着像工具被取消了）。
