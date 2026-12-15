@@ -84,6 +84,7 @@ class UiPanelTest : public QObject
     void transformerHasFourPinsAndPanel();
     void transformerWindingKindSwitchable();
     void transformerPanelFitsTheDock();
+    void transformerRatioKeepsPrimaryAsEntered();
     void groundCanBeRotated();
     void capacitorPolarityToggle();
     void optocouplerSymbolAndPanel();
@@ -631,6 +632,54 @@ void UiPanelTest::transformerWindingKindSwitchable()
   settle();
   QCOMPARE(t->component().value, 2.0);    // 4/2
   QCOMPARE(t->component().auxRatio, 0.5); // 1/2
+}
+
+void UiPanelTest::transformerRatioKeepsPrimaryAsEntered()
+{
+  // 用户填 2:1，界面上就该是 2:1，不能归一化成 1:0.5
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  ComponentItem * t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
+  QVERIFY(t);
+
+  scene->clearSelection();
+  t->setSelected(true);
+  settle();
+
+  QLineEdit * ratioEdit = nullptr;
+  for(QLineEdit * edit : window.findChildren<QLineEdit * >())
+    if(edit->isVisible() && edit->text().contains(QLatin1Char(':')))
+      ratioEdit = edit;
+  QVERIFY2(ratioEdit, "应当有「匝数比 N1:N2」输入框");
+  QCOMPARE(ratioEdit->text(), QStringLiteral("1:2"));
+
+  ratioEdit->setText(QStringLiteral("2:1"));
+  emit ratioEdit->editingFinished();
+  settle();
+
+  // 内部比值仍是 0.5（次级 / 初级），但显示要保持用户填的 2:1
+  QCOMPARE(t->component().value, 0.5);
+  QCOMPARE(t->component().turnsPrimary, 2.0);
+  QCOMPARE(ratioEdit->text(), QStringLiteral("2:1"));
+  QCOMPARE(t->component().displayValue(), QStringLiteral("2:1"));
+
+  // 存盘再读回来也还是 2:1
+  Circuit saved = scene->toCircuit();
+  const Circuit back = Circuit::fromJson(saved.toJson());
+  bool found = false;
+  for(const Component & c : back.components) {
+    if(c.type != ComponentType::Transformer)
+      continue;
+    found = true;
+    QCOMPARE(c.turnsPrimary, 2.0);
+    QCOMPARE(c.displayValue(), QStringLiteral("2:1"));
+  }
+  QVERIFY2(found, "存盘后应当还有变压器");
 }
 
 void UiPanelTest::transformerPanelFitsTheDock()

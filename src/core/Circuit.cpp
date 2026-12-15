@@ -316,6 +316,9 @@ void writeComponentFields(QJsonObject & o, const Component & c)
     case ComponentType::Transformer:
       put("value", c.value);
       put("lpri", c.lpri);
+      // 只影响显示：保留用户填的初级匝数（2:1 不该变成 1:0.5）
+      if(c.turnsPrimary != 1.0)
+        put("turnsPrimary", c.turnsPrimary);
       o.insert(QStringLiteral("transformerKind"),
                c.transformerKind == TransformerKind::PrimaryAuxSecondary
                ? QStringLiteral("primary-aux-secondary")
@@ -612,6 +615,7 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.lpri = num("lpri", 1.0);
     c.secondaryInverted = o.value(QStringLiteral("secondaryInverted")).toBool(false);
     c.auxRatio = num("auxRatio", 1.0);
+    c.turnsPrimary = num("turnsPrimary", 1.0);
     c.vSatHigh = num("vSatHigh", 15.0);
     c.vSatLow = num("vSatLow", -15.0);
     c.gbw = num("gbw", 1e6);

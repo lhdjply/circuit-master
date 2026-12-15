@@ -707,12 +707,17 @@ QString Component::displayValue() const
     case ComponentType::Ob2362:
       return formatEng(frequency, QStringLiteral("Hz"), 3);
 
-    case ComponentType::Transformer:
-      // 匝数比用普通数字，别写成工程记数（0.5 不该显示成 500 m）
-      if(transformerKind == TransformerKind::PrimaryAuxSecondary)
-        return QStringLiteral("1:%1:%2")
-               .arg(QString::number(auxRatio, 'g', 3), QString::number(value, 'g', 3));
-      return QStringLiteral("1:") + QString::number(value, 'g', 3);
+    case ComponentType::Transformer: {
+        // 匝数比用普通数字，别写成工程记数（0.5 不该显示成 500 m）。
+        // 显示按用户填的初级匝数还原：填 2:1 就显示 2:1，不归一化成 1:0.5
+        const double n1 = turnsPrimary > 0.0 ? turnsPrimary : 1.0;
+        if(transformerKind == TransformerKind::PrimaryAuxSecondary)
+          return QStringLiteral("%1:%2:%3")
+                 .arg(QString::number(n1, 'g', 4), QString::number(n1 * auxRatio, 'g', 4),
+                      QString::number(n1 * value, 'g', 4));
+        return QStringLiteral("%1:%2")
+               .arg(QString::number(n1, 'g', 4), QString::number(n1 * value, 'g', 4));
+      }
 
     case ComponentType::SignalGenerator:
       // 例如 "方波 1 kHz / 2 Vpp"：波形 + 频率 + 峰峰值（含占空比时补上）

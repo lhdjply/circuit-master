@@ -6,6 +6,13 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Fixed
+
+- **Transformer turns ratio**: entering 2:1 now stays 2:1 instead of being normalized to
+  1:0.5.
+
 ## [v0.8.3] - 2026-12-15
 
 ### Added

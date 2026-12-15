@@ -763,10 +763,12 @@ void PropertyPanel::refreshFromItem()
       m_value->setText(QString::number(c.beta, 'g', 6));
       break;
     case ComponentType::Transformer: {
-        // 一行写完 N1:N2(:N3)，内部仍按「次级比 / 辅助比」存
-        const QString n1 = QString::number(1.0, 'g', 4);
-        const QString n2 = QString::number(c.auxRatio, 'g', 4);
-        const QString n3 = QString::number(c.value, 'g', 4);
+        // 一行写完 N1:N2(:N3)，内部仍按「次级比 / 辅助比」存；
+        // 显示时乘回用户填的初级匝数（填 2:1 就显示 2:1）
+        const double n1v = c.turnsPrimary > 0.0 ? c.turnsPrimary : 1.0;
+        const QString n1 = QString::number(n1v, 'g', 4);
+        const QString n2 = QString::number(n1v * c.auxRatio, 'g', 4);
+        const QString n3 = QString::number(n1v * c.value, 'g', 4);
         m_value->setText(c.transformerKind == TransformerKind::PrimaryAuxSecondary
                          ? QStringLiteral("%1:%2:%3").arg(n1, n2, n3)
                          : QStringLiteral("%1:%2").arg(n1, n3));
@@ -1183,6 +1185,7 @@ void PropertyPanel::applyValue()
     }
     markValid(m_value);
     const double n1 = turns.first();
+    c.turnsPrimary = n1;
     if(turns.size() == 3) {
       c.auxRatio = turns.at(1) / n1;
       c.value = turns.at(2) / n1;

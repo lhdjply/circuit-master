@@ -205,6 +205,9 @@ struct Component {
   bool secondaryInverted = false;
   /// 辅助绕组的匝数比（相对初级）；三绕组变压器才有意义
   double auxRatio = 1.0;
+  /// 初级匝数：只用于显示 —— 比值仍按「相对初级」存（value = N次/N初），
+  /// 但用户填 2:1 时应当原样显示 2:1，而不是归一化成 1:0.5
+  double turnsPrimary = 1.0;
 
   // 运放（OpAmp）：value 是开环增益 A0，其余是让它不再「理想」的参数
   /// 输出上限 / 下限（V）。真实运放撞到电源轨就压不动了
