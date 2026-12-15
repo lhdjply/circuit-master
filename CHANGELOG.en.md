@@ -15,6 +15,14 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   Spanish, Russian, Italian and Portuguese (Brazil). Switch under
   "Edit → Settings → Appearance → Language"; it applies after a restart. Traditional
   All eleven languages are fully translated (595 strings each).
+- The application's own ten translations are now shipped as files under
+  `translations/` (`circuit-master_<code>.qm`) and the program prefers the file, so a
+  translation can be corrected or a language added by dropping a file there, without
+  rebuilding. They are no longer embedded, which trims the executable by about 0.5 MB
+  (2.61 → 2.12 MB).
+- Packages now ship the Qt translations for all ten languages (qtbase_<code>.qm) instead of
+  only the Simplified Chinese one, so context menus and standard buttons are localized
+  too when the interface is in Japanese, German and the rest.
 - The desktop-menu name and description now follow the interface language too (Name,
   GenericName, Comment and Keywords for all eleven languages); unmatched locales get the
   English name.

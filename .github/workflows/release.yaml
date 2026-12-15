@@ -344,24 +344,38 @@ jobs:
                     --dir "$STAGE" "$STAGE/CircuitMaster.exe"
 
           # 翻译文件的位置在不同 Qt 打包里略有差别，按常见位置依次找
-          qm=""
+          qm_dir=""
           for candidate in \
-            "$MINGW_PREFIX/share/qt6/translations/qtbase_zh_CN.qm" \
-            "$MINGW_PREFIX/share/qt/translations/qtbase_zh_CN.qm" \
-            "$("$MINGW_PREFIX/bin/qmake" -query QT_INSTALL_TRANSLATIONS 2>/dev/null)/qtbase_zh_CN.qm"; do
-            if [ -f "$candidate" ]; then
-              qm="$candidate"
+            "$MINGW_PREFIX/share/qt6/translations" \
+            "$MINGW_PREFIX/share/qt/translations" \
+            "$("$MINGW_PREFIX/bin/qmake" -query QT_INSTALL_TRANSLATIONS 2>/dev/null)"; do
+            if [ -f "$candidate/qtbase_zh_CN.qm" ]; then
+              qm_dir="$candidate"
               break
             fi
           done
-          if [ -z "$qm" ]; then
+          if [ -z "$qm_dir" ]; then
             echo "::error::qtbase_zh_CN.qm not found; is qt6-translations installed?"
             find "$MINGW_PREFIX" -name 'qtbase_zh_CN.qm' 2>/dev/null | head -5
             exit 1
           fi
-          echo "using $qm"
+          echo "using $qm_dir"
           mkdir -p "$STAGE/translations"
-          cp "$qm" "$STAGE/translations/"
+          # 程序自己的十份翻译编在二进制里；这里放的是 Qt 自带控件用的
+          # qtbase_<code>.qm，支持几种语言就带几种
+          for code in zh_CN zh_TW ja ko de fr es ru it pt_BR; do
+            if [ -f "$qm_dir/qtbase_$code.qm" ]; then
+              cp "$qm_dir/qtbase_$code.qm" "$STAGE/translations/"
+            else
+              echo "::warning::qtbase_$code.qm not found; $code falls back to English standard widgets"
+            fi
+          done
+          # 程序自己的十份翻译也放一份：程序优先读文件，读不到再退回二进制里内嵌的
+          if ls build/circuit-master_*.qm >/dev/null 2>&1; then
+            cp build/circuit-master_*.qm "$STAGE/translations/"
+          else
+            echo "::warning::build/circuit-master_*.qm not found; only the embedded copies are available"
+          fi
           ls -l "$STAGE/translations"
 
       # 补齐后还缺的：lib* / Qt6* 只可能来自 MSYS2，缺了就是把包打漏了，
@@ -725,25 +739,37 @@ jobs:
 
           "$deploy" "$STAGE/CircuitMaster.app" -no-codesign
 
-          # 翻译不靠 macdeployqt：它只搬 Qt 库与插件。中文翻译包里的
-          # qtbase_zh_CN.qm 要自己放进 Contents/translations ——
-          # 程序启动时会到那里找（见 ui/I18n.cpp）
-          qm=""
+          # 翻译不靠 macdeployqt：它只搬 Qt 库与插件。qtbase_<code>.qm 要自己放进
+          # Contents/translations —— 程序启动时会到那里找（见 ui/I18n.cpp）
+          qm_dir=""
           for candidate in \
-            "$QT_ROOT_DIR/share/qt6/translations/qtbase_zh_CN.qm" \
-            "$QT_ROOT_DIR/share/qt/translations/qtbase_zh_CN.qm" \
-            "$("$QT_ROOT_DIR/bin/qmake" -query QT_INSTALL_TRANSLATIONS 2>/dev/null)/qtbase_zh_CN.qm"; do
-            if [ -f "$candidate" ]; then
-              qm="$candidate"
+            "$QT_ROOT_DIR/share/qt6/translations" \
+            "$QT_ROOT_DIR/share/qt/translations" \
+            "$("$QT_ROOT_DIR/bin/qmake" -query QT_INSTALL_TRANSLATIONS 2>/dev/null)"; do
+            if [ -f "$candidate/qtbase_zh_CN.qm" ]; then
+              qm_dir="$candidate"
               break
             fi
           done
-          if [ -z "$qm" ]; then
+          if [ -z "$qm_dir" ]; then
             echo "::warning::qtbase_zh_CN.qm not found; the UI will fall back to English standard widgets"
           else
-            echo "using $qm"
+            echo "using $qm_dir"
             mkdir -p "$STAGE/CircuitMaster.app/Contents/translations"
-            cp "$qm" "$STAGE/CircuitMaster.app/Contents/translations/"
+            # 程序自己的十份翻译编在二进制里；这里放 Qt 自带控件用的
+            for code in zh_CN zh_TW ja ko de fr es ru it pt_BR; do
+              if [ -f "$qm_dir/qtbase_$code.qm" ]; then
+                cp "$qm_dir/qtbase_$code.qm" "$STAGE/CircuitMaster.app/Contents/translations/"
+              else
+                echo "::warning::qtbase_$code.qm not found; $code falls back to English standard widgets"
+              fi
+            done
+            # 程序自己的十份翻译也放一份：程序优先读文件，读不到再退回二进制里内嵌的
+            if ls build/circuit-master_*.qm >/dev/null 2>&1; then
+              cp build/circuit-master_*.qm "$STAGE/CircuitMaster.app/Contents/translations/"
+            else
+              echo "::warning::build/circuit-master_*.qm not found; only the embedded copies are available"
+            fi
           fi
 
       # 部署完再查一遍：.app 里必须真的有 QtCore，否则解压到目标机就是闪退

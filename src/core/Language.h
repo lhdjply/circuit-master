@@ -4,8 +4,8 @@
 //  界面语言
 //
 //  源码里的文案一律是英文，其他语言放在 resources/translations/*.ts（Qt Linguist
-//  格式），构建时用 lrelease 编成 .qm 并嵌进资源。运行时按设置装/卸 QTranslator
-//  即可切换。
+//  格式），构建时用 lrelease 编成 .qm，随包放在 translations/ 目录里（不编进
+//  二进制）。运行时按设置装/卸 QTranslator 即可切换。
 //
 //  用 CSM_TR("Open File") 取文案 —— 它等价于 QCoreApplication::translate()，
 //  上下文固定为 "csm"，这样 .ts 里的条目都归在同一个 context 下。

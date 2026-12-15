@@ -204,8 +204,8 @@ foreach(qrc IN ITEMS resources/examples/examples.qrc resources/assets/circuit-ma
 endforeach()
 
 # ---------------------------------------------------------------- 翻译
-# 源码里文案是英文，中文放在 resources/translations/*.ts。
-# lrelease 把 .ts 编成 .qm，再以 :/i18n 前缀嵌进资源 —— 运行时按设置装/卸。
+# 源码里文案是英文，各语言放在 resources/translations/*.ts。
+# lrelease 把 .ts 编成 .qm，作为文件随包分发（不编进二进制）—— 运行时按设置装/卸。
 find_package(Qt6 QUIET COMPONENTS LinguistTools)
 
 # ---------------------------------------------------------------- 可执行程序
@@ -249,11 +249,19 @@ if(Qt6LinguistTools_FOUND)
         TS_FILES ${CSM_TS_FILES}
         QM_FILES_OUTPUT_VARIABLE CSM_QM_FILES
     )
-    qt_add_resources(csm_core "translations"
-        PREFIX "/i18n"
-        BASE "${CMAKE_CURRENT_BINARY_DIR}"
-        FILES ${CSM_QM_FILES}
+    # 翻译只以文件分发，不编进二进制：十份 .qm 压缩后约 0.5 MB，占可执行文件
+    # 的 19%，而各平台的包本来就带一份。
+    # 构建目录里放一份：测试与本地直接跑 build/CircuitMaster 时都靠它。
+    add_custom_target(csm_translations ALL
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/translations"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CSM_QM_FILES}
+                "${CMAKE_CURRENT_BINARY_DIR}/translations"
+        COMMENT "Copying the .qm files into build/translations"
+        VERBATIM
     )
+    # lrelease 挂在 csm_core 上；不声明依赖的话并行构建时拷贝可能先跑，
+    # 那时 .qm 还没生成
+    add_dependencies(csm_translations csm_core)
 else()
     message(WARNING
         "没找到 Qt LinguistTools：中文翻译不会被打包，界面将只有英文。"
@@ -455,6 +463,11 @@ else()
     install(DIRECTORY resources/examples/
             DESTINATION ${CMAKE_INSTALL_DATADIR}/circuit-master/examples
             FILES_MATCHING PATTERN "*.csm")
+    # 翻译装到安装目录：程序从文件读（可以就地替换 / 补语言）
+    if(CSM_QM_FILES)
+        install(FILES ${CSM_QM_FILES}
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/circuit-master/translations)
+    endif()
 
     # 说明与许可证：GPL-3 要求分发时随附许可证全文
     install(FILES README.md CHANGELOG.md LICENSE

@@ -2,7 +2,9 @@
 
 #include <QCoreApplication>
 #include <QHash>
+#include <QLibraryInfo>
 #include <QSettings>
+#include <QStringList>
 #include <QTranslator>
 
 namespace csm
@@ -45,9 +47,29 @@ void install(Language value)
     return;
 
   auto * translator = new QTranslator(QCoreApplication::instance());
-  const QString path =
-    QStringLiteral(":/i18n/circuit-master_%1.qm").arg(languageCode(value));
-  if(translator->load(path)) {
+  // 翻译是文件，不编进二进制：用户可以直接替换或补一份，不用重新编译
+  const QString name =
+    QStringLiteral("circuit-master_%1.qm").arg(languageCode(value));
+  QStringList dirs;
+  dirs << QLibraryInfo::path(QLibraryInfo::TranslationsPath)
+       << QCoreApplication::applicationDirPath() + QStringLiteral("/translations")
+       // 装到 /usr/bin 时翻译在 /usr/share/circuit-master/translations
+       << QCoreApplication::applicationDirPath()
+            + QStringLiteral("/../share/circuit-master/translations");
+#ifdef Q_OS_MACOS
+  dirs << QCoreApplication::applicationDirPath()
+            + QStringLiteral("/../Resources/translations");
+#endif
+  bool loaded = false;
+  for(const QString & dir : dirs) {
+    if(dir.isEmpty())
+      continue;
+    if(translator->load(dir + QLatin1Char('/') + name)) {
+      loaded = true;
+      break;
+    }
+  }
+  if(loaded) {
     QCoreApplication::installTranslator(translator);
     g_translator = translator;
   }

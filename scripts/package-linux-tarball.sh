@@ -124,11 +124,25 @@ for probe in qtpaths6 qmake6; do
         QT_TRANSLATIONS=""
     fi
 done
+# 程序自己的十份翻译编在二进制里（qrc :/i18n），这里只放 Qt 自带控件用的
+# qtbase_<code>.qm —— 右键菜单、标准按钮这些。支持几种语言就带几种，
+# 缺了的话那门语言的系统对话框会退回英文。
 if [ -n "$QT_TRANSLATIONS" ]; then
-    for qm in qtbase_zh_CN.qm qt_zh_CN.qm; do
-        [ -f "$QT_TRANSLATIONS/$qm" ] && cp "$QT_TRANSLATIONS/$qm" "$STAGE/translations/"
+    for code in zh_CN zh_TW ja ko de fr es ru it pt_BR; do
+        qm="$QT_TRANSLATIONS/qtbase_$code.qm"
+        if [ -f "$qm" ]; then
+            cp "$qm" "$STAGE/translations/"
+        else
+            echo "警告：找不到 $qm，$code 的 Qt 自带控件会显示英文" >&2
+        fi
     done
 fi
+
+# 程序自己的十份翻译也放一份到 translations/：程序优先读文件（可以就地替换或
+# 补一门语言），读不到再退回编进二进制的 :/i18n
+for qm in "$TMP"/deb/usr/share/circuit-master/translations/circuit-master_*.qm; do
+    [ -f "$qm" ] && cp "$qm" "$STAGE/translations/"
+done
 
 cat > "$STAGE/bin/qt.conf" <<'QTCONF'
 [Paths]
