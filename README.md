@@ -182,8 +182,9 @@ ctest --test-dir build --output-on-failure       # 14 个测试二进制
 
 - **主题**：「视图 → 主题」可选跟随系统 / 浅色 / 深色，画布、符号、图表与对话框
   都有各自的深色配色，切换立即生效（不用重启）。
-- **语言**：界面文案在源码里一律写英文（`CSM_TR("Open File")`），中文放在
-  `resources/translations/circuit-master_zh_CN.ts`，编译时生成 `.qm` 打进可执行文件。
+- **语言**：界面文案在源码里一律写英文（`CSM_TR("Open File")`），各语言放在
+  `resources/translations/circuit-master_<语言>.ts`，编译时用 lrelease 生成 `.qm`，
+  随包放进 `translations/` 目录（不编进二进制，可替换或补语言）。
 
 ## 检查更新
 

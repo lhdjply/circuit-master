@@ -55,10 +55,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   loads those at run time, so ldd never picked them up; on machines without OpenSSL 3 the
   app spammed "No functional TLS backend was found" on startup and the update check could
   not connect.
-- Running `bin/CircuitMaster` directly (without the `circuit-master` launcher) now finds the
-  bundled Qt libraries too: the executable's RUNPATH includes `$ORIGIN/../lib`. It only had
-  the deb layout `$ORIGIN/../lib/<arch>`, which does not exist in the portable package, so
-  it fell back to the system Qt and the bundled plugins no longer matched.
+- The portable package now puts the executable directly in its root (`CircuitMaster`; the
+  old `circuit-master` launcher and `bin/` directory are gone), and it finds the bundled
+  libraries either way: the link uses `--disable-new-dtags` so the executable carries
+  DT_RPATH (`$ORIGIN:$ORIGIN/lib`) instead of DT_RUNPATH — the latter is not inherited by
+  dependencies, so the bundled Qt libraries could not find each other and fell back to the
+  system Qt.
 - The potentiometer's property panel shows its resistance again — only the wiper was there, so
   the total resistance could not be changed.
 - With the rectangle / line / circle / text tool active, the cursor now stays a crosshair even

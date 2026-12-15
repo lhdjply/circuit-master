@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Build a portable Linux tar.gz from the freshly built .deb.
 # Layout:
-#   circuit-master              launcher (sets LD_LIBRARY_PATH/QT_PLUGIN_PATH)
-#   bin/CircuitMaster           real binary
-#   bin/qt.conf                 points Qt at bundled plugins/translations
+#   CircuitMaster               real binary（可执行文件就在根目录，双击 / 直接跑都行）
+#   qt.conf                     points Qt at the bundled lib/plugins/translations
 #   lib/ plugins/ translations/ share/ (desktop、图标、内置示例)
 set -euo pipefail
 
@@ -33,13 +32,13 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 rm -rf "$STAGE" "$TARBALL"
-mkdir -p "$STAGE/bin" "$STAGE/lib" "$STAGE/plugins" "$STAGE/translations" \
+mkdir -p "$STAGE/lib" "$STAGE/plugins" "$STAGE/translations" \
          "$STAGE/share/applications" "$STAGE/share/icons"
 
 echo "==> extracting $FROM_DEB"
 dpkg-deb -x "$FROM_DEB" "$TMP/deb"
-cp "$TMP/deb/usr/bin/$BIN_NAME" "$STAGE/bin/$BIN_NAME"
-chmod 0755 "$STAGE/bin/$BIN_NAME"
+cp "$TMP/deb/usr/bin/$BIN_NAME" "$STAGE/$BIN_NAME"
+chmod 0755 "$STAGE/$BIN_NAME"
 
 for desktop in "$TMP"/deb/usr/share/applications/*.desktop; do
     [ -f "$desktop" ] && cp "$desktop" "$STAGE/share/applications/"
@@ -81,7 +80,7 @@ collect() {
 }
 
 echo "==> collecting shared libraries"
-collect "$STAGE/bin/$BIN_NAME"
+collect "$STAGE/$BIN_NAME"
 
 QT_PLUGIN_DIR=""
 for probe in qtpaths6 qmake6; do
@@ -153,28 +152,17 @@ if [ -n "$QT_TRANSLATIONS" ]; then
     done
 fi
 
-# 程序自己的十份翻译也放一份到 translations/：程序优先读文件（可以就地替换或
-# 补一门语言），读不到再退回编进二进制的 :/i18n
+# 程序自己的十份翻译也放一份到 translations/：想改译文或补语言，直接换文件即可
 for qm in "$TMP"/deb/usr/share/circuit-master/translations/circuit-master_*.qm; do
     [ -f "$qm" ] && cp "$qm" "$STAGE/translations/"
 done
 
-cat > "$STAGE/bin/qt.conf" <<'QTCONF'
+cat > "$STAGE/qt.conf" <<'QTCONF'
 [Paths]
-Prefix=..
+Prefix=.
 Plugins=plugins
 Translations=translations
 QTCONF
-
-cat > "$STAGE/$APP_NAME" <<LAUNCHER
-#!/bin/sh
-HERE=\$(CDPATH= cd -- "\$(dirname -- "\$0")" && pwd)
-export LD_LIBRARY_PATH="\$HERE/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-export QT_PLUGIN_PATH="\$HERE/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
-export QT_QPA_PLATFORM_PLUGIN_PATH="\$HERE/plugins/platforms"
-exec "\$HERE/bin/$BIN_NAME" "\$@"
-LAUNCHER
-chmod 0755 "$STAGE/$APP_NAME"
 
 mkdir -p "$OUT_DIR"
 tar -C "$OUT_DIR" -czf "$TARBALL" "$(basename "$STAGE")"

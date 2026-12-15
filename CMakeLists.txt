@@ -285,11 +285,13 @@ set_target_properties(CircuitMaster PROPERTIES
 # 于是直接跑 bin/CircuitMaster 时会退回系统 Qt，和随包的插件版本对不上 ——
 # 表现就是满屏「No functional TLS backend was found」。两条都写上。
 if(UNIX AND NOT APPLE)
-    set(CSM_RUNTIME_LIBDIRS "$ORIGIN:$ORIGIN/../lib")
-    if(CMAKE_LIBRARY_ARCHITECTURE)
-        string(APPEND CSM_RUNTIME_LIBDIRS ":$ORIGIN/../lib/${CMAKE_LIBRARY_ARCHITECTURE}")
-    endif()
-    set_target_properties(CircuitMaster PROPERTIES INSTALL_RPATH "${CSM_RUNTIME_LIBDIRS}")
+    # 便携包把可执行文件放在根目录、库在 lib/ 下，所以只要 $ORIGIN 与 $ORIGIN/lib
+    # （deb 装在 /usr/bin，用的都是系统库，这两条落空也无妨）
+    set_target_properties(CircuitMaster PROPERTIES INSTALL_RPATH "$ORIGIN:$ORIGIN/lib")
+    # 关键：用 DT_RPATH 而不是 DT_RUNPATH。RUNPATH 只作用于本对象自己的直接依赖，
+    # 随包的 Qt 库互相之间的依赖（libQt6Charts → libQt6OpenGLWidgets 之类）找不到，
+    # 会退回系统 Qt，版本一对不上就起不来。
+    target_link_options(CircuitMaster PRIVATE "-Wl,--disable-new-dtags")
 endif()
 # 图标本身要作为资源进 .app，只写 Info.plist 的名字 Finder 找不到文件
 if(APPLE)
