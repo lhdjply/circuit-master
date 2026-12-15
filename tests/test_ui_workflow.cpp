@@ -18,6 +18,7 @@
 #include "ui/WireItem.h"
 
 #include <QAction>
+#include <QLabel>
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
@@ -1112,9 +1113,11 @@ void UiWorkflowTest::changelogIsBuiltInAndReachable()
              "帮助菜单里不该再有「更新日志」（入口在「关于」窗口里）");
   }
 
-  // 「关于」窗口里的那颗按钮
+  // 「关于」窗口里的那颗按钮，以及 Qt 版本号
   int changelogButtons = 0;
-  QTimer::singleShot(150, [&changelogButtons] {
+  bool showsQtVersion = false;
+  const QString qtVersion = QStringLiteral("Qt ") + QString::fromLatin1(qVersion());
+  QTimer::singleShot(150, [&] {
     for(QWidget * widget : QApplication::topLevelWidgets()) {
       auto * dialog = qobject_cast<QDialog *>(widget);
       if(!dialog || !dialog->isVisible())
@@ -1123,11 +1126,17 @@ void UiWorkflowTest::changelogIsBuiltInAndReachable()
         if(button->text() == QStringLiteral("更新日志"))
           ++changelogButtons;
       }
+      for(QLabel * label : dialog->findChildren<QLabel * >()) {
+        if(label->text().contains(qtVersion))
+          showsQtVersion = true;
+      }
       dialog->accept(); // 结束 exec()
     }
   });
   Dialogs::about(&window, QStringLiteral(CSM_VERSION_STRING));
   QCOMPARE(changelogButtons, 1);
+  QVERIFY2(showsQtVersion,
+           qPrintable(QStringLiteral("关于窗口里没有显示 Qt 版本（%1）").arg(qtVersion)));
 }
 
 void UiWorkflowTest::secondLaunchOpensInExistingWindow()

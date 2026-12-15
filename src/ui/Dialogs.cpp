@@ -419,9 +419,11 @@ QLabel#aboutFoot {
   top->addLayout(right, 1);
   outer->addLayout(top);
 
+  // 把实际用的 Qt 版本写出来：便携包自带一份 Qt，和系统那份可能不同，
+  // 出问题时一眼就能看出跑的是哪个
   auto* foot = new QLabel(
-    CSM_TR("Built with Qt6 / C++17 / CMake　·　GPL-3.0 free software, "
-           "a replacement for Multisim on Linux"),
+    CSM_TR("Built with Qt %1 / C++17 / CMake　·　GPL-3.0 free software, "
+           "a replacement for Multisim on Linux").arg(QString::fromLatin1(qVersion())),
     &dialog);
   foot->setObjectName(QStringLiteral("aboutFoot"));
   foot->setWordWrap(true);

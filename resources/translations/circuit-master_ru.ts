@@ -335,8 +335,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Напряжение пробоя Vz</translation>
     </message>
     <message>
-        <source>Built with Qt6 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
-        <translation>Собрано на Qt6 / C++17 / CMake　·　свободное ПО GPL-3.0, замена Multisim под Linux</translation>
+        <source>Built with Qt %1 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
+        <translation>Собрано на Qt %1 / C++17 / CMake　·　свободное ПО GPL-3.0, замена Multisim под Linux</translation>
     </message>
     <message>
         <source>Button %1 pressed (%2)</source>

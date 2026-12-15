@@ -335,8 +335,8 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Tension de claquage Vz</translation>
     </message>
     <message>
-        <source>Built with Qt6 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
-        <translation>Construit avec Qt6 / C++17 / CMake　·　logiciel libre GPL-3.0, un remplacement de Multisim sous Linux</translation>
+        <source>Built with Qt %1 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
+        <translation>Construit avec Qt %1 / C++17 / CMake　·　logiciel libre GPL-3.0, un remplacement de Multisim sous Linux</translation>
     </message>
     <message>
         <source>Button %1 pressed (%2)</source>

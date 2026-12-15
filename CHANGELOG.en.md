@@ -10,6 +10,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Added
 
+- The About dialog shows the Qt version in use (the runtime one — a portable package ships
+  its own copy, which may differ from the system one).
 - **More languages**: the interface went from two (Chinese / English) to eleven —
   Simplified Chinese, Traditional Chinese, English, Japanese, Korean, German, French,
   Spanish, Russian, Italian and Portuguese (Brazil). Switch under

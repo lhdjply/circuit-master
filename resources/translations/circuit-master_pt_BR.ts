@@ -335,8 +335,8 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Tensão de ruptura Vz</translation>
     </message>
     <message>
-        <source>Built with Qt6 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
-        <translation>Feito com Qt6 / C++17 / CMake　·　software livre GPL-3.0, um substituto do Multisim no Linux</translation>
+        <source>Built with Qt %1 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
+        <translation>Feito com Qt %1 / C++17 / CMake　·　software livre GPL-3.0, um substituto do Multisim no Linux</translation>
     </message>
     <message>
         <source>Button %1 pressed (%2)</source>

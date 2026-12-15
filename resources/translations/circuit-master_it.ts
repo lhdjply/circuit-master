@@ -335,8 +335,8 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Tensione di rottura Vz</translation>
     </message>
     <message>
-        <source>Built with Qt6 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
-        <translation>Realizzato con Qt6 / C++17 / CMake　·　software libero GPL-3.0, un sostituto di Multisim su Linux</translation>
+        <source>Built with Qt %1 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
+        <translation>Realizzato con Qt %1 / C++17 / CMake　·　software libero GPL-3.0, un sostituto di Multisim su Linux</translation>
     </message>
     <message>
         <source>Button %1 pressed (%2)</source>

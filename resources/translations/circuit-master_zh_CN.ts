@@ -335,8 +335,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>击穿电压 Vz</translation>
     </message>
     <message>
-        <source>Built with Qt6 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
-        <translation>基于 Qt6 / C++17 / CMake　·　GPL-3.0 自由软件，可作为 Multisim 在 Linux 上的替代方案</translation>
+        <source>Built with Qt %1 / C++17 / CMake　·　GPL-3.0 free software, a replacement for Multisim on Linux</source>
+        <translation>基于 Qt %1 / C++17 / CMake　·　GPL-3.0 自由软件，可作为 Multisim 在 Linux 上的替代方案</translation>
     </message>
     <message>
         <source>Button %1 pressed (%2)</source>
