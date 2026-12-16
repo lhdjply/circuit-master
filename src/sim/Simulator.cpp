@@ -369,17 +369,39 @@ constexpr double kBjtIs = 1e-14;   // 三极管饱和电流
 /// 极性电容的反向耐压：超过这个反向电压就当作击穿（界面放爆炸特效）
 constexpr double kCapReverseLimit = -1.0;
 
-/// 记录极性电容的端电压（引脚 0 为「+」）：只保留最负的一次
-void trackReverseCaps(const Problem & p, const std::vector<double> & x,
-                      QHash<int, double> & worst)
+/// 记录电容的端电压（引脚 0 相对引脚 1）：
+///   * 极性电容：保留最负的一次（反接击穿检测，见 kCapReverseLimit）
+///   * 填了额定电压的电容：保留绝对值最大的一次（超压击穿检测）
+void trackCapStresses(const Problem & p, const std::vector<double> & x,
+                      QHash<int, double> & worstReverse, QHash<int, double> & worstOver)
 {
   for(const Component * comp : p.elements) {
-    if(comp->type != ComponentType::Capacitor || !comp->polarized)
+    if(comp->type != ComponentType::Capacitor)
       continue;
     const double v = p.voltage(x, p.nodeOf(comp->id, 0)) - p.voltage(x, p.nodeOf(comp->id, 1));
-    if(!worst.contains(comp->id) || v < worst.value(comp->id))
-      worst.insert(comp->id, v); // 反接时为负，越负越严重
+    if(comp->polarized
+       && (!worstReverse.contains(comp->id) || v < worstReverse.value(comp->id)))
+      worstReverse.insert(comp->id, v); // 反接时为负，越负越严重
+    if(comp->ratedVoltage > 0.0) {
+      const double a = std::abs(v);
+      if(!worstOver.contains(comp->id) || a > worstOver.value(comp->id))
+        worstOver.insert(comp->id, a);
+    }
   }
+}
+
+/// 从「见过的最大端电压」里挑出超过额定电压的那些（id → 最大端电压）
+QHash<int, double> overvoltedCaps(const Problem & p, const QHash<int, double> & worstOver)
+{
+  QHash<int, double> out;
+  for(const Component * comp : p.elements) {
+    if(comp->type != ComponentType::Capacitor || comp->ratedVoltage <= 0.0)
+      continue;
+    const auto it = worstOver.constFind(comp->id);
+    if(it != worstOver.constEnd() && it.value() > comp->ratedVoltage)
+      out.insert(comp->id, it.value());
+  }
+  return out;
 }
 
 constexpr double kMosGmin = 1e-9;  // MOSFET 输出电导下限，避免矩阵奇异
@@ -2137,6 +2159,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
 // ---------------------------------------------------------------- 增量瞬态
 struct LiveTransient::Impl {
   QHash<int, double> worstReverse; // 极性电容见过的最严重反向电压
+  QHash<int, double> worstOvervoltage; // 填了额定电压的电容见过的最大端电压
   Circuit circuit;
   Netlist net;
   Problem problem;
@@ -2179,6 +2202,7 @@ bool LiveTransient::start(const Circuit & circuit, double step, QString * error)
   d.x.assign(size_t(d.problem.nNodes + d.problem.nBranches), 0.0);
   d.state = ElementState();
   d.worstReverse.clear();
+  d.worstOvervoltage.clear();
   d.t = 0.0;
 
   if(!newtonSolve(d.problem, d.state, false, 0.0, 0.0, d.x, d.diode, error))
@@ -2244,7 +2268,7 @@ bool LiveTransient::updateCircuit(const Circuit & circuit, QString * error)
       return false;
     updateState(d.problem, d.state, d.x);
   }
-  trackReverseCaps(d.problem, d.x, d.worstReverse);
+  trackCapStresses(d.problem, d.x, d.worstReverse, d.worstOvervoltage);
 
   d.names.clear();
   for(int i = 1; i <= d.problem.nNodes; ++i)
@@ -2295,7 +2319,7 @@ bool LiveTransient::advance(int steps, QString * error)
       return false;
     updateState(d.problem, d.state, d.x, true, d.h);
     updateAcMeters(d.problem, d.state, d.x, d.h);
-    trackReverseCaps(d.problem, d.x, d.worstReverse);
+    trackCapStresses(d.problem, d.x, d.worstReverse, d.worstOvervoltage);
   }
   return true;
 }
@@ -2329,6 +2353,12 @@ QHash<int, double> LiveTransient::reverseCapacitors() const
       result.insert(it.key(), it.value());
   }
   return result;
+}
+
+QHash<int, double> LiveTransient::overvoltedCapacitors() const
+{
+  const Impl & d = *m_impl;
+  return overvoltedCaps(d.problem, d.worstOvervoltage);
 }
 
 QVector<double> LiveTransient::values() const
@@ -2383,11 +2413,13 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
   if(options.kind == AnalysisKind::OperatingPoint) {
     result.ok = true;
     QHash<int, double> worst;
-    trackReverseCaps(p, x, worst);
+    QHash<int, double> worstOver;
+    trackCapStresses(p, x, worst, worstOver);
     for(auto it = worst.constBegin(); it != worst.constEnd(); ++it) {
       if(it.value() < kCapReverseLimit)
         result.blownCapacitors.insert(it.key(), it.value());
     }
+    result.overvoltedCapacitors = overvoltedCaps(p, worstOver);
 
     QVector<double> currents;
     sample(p, x, st, false, 0.0, 0.0, dm, currents);
@@ -2445,6 +2477,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
     sample(p, x, st, false, h, 0.0, dm, values);
 
     QHash<int, double> worstReverse;
+    QHash<int, double> worstOvervoltage;
 
     auto appendPoint = [&](double time) {
       for(int i = 0; i < result.waves.size(); ++i) {
@@ -2474,7 +2507,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
       sample(p, x, st, true, h, t, dm, values);
       appendPoint(t);
       updateState(p, st, x, true, h);
-      trackReverseCaps(p, x, worstReverse);
+      trackCapStresses(p, x, worstReverse, worstOvervoltage);
     }
 
     // 反向电压超过耐压的极性电容：记录下来，界面据此放爆炸特效
@@ -2482,6 +2515,8 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
       if(it.value() < kCapReverseLimit)
         result.blownCapacitors.insert(it.key(), it.value());
     }
+    // 端电压超过额定电压的电容同样击穿
+    result.overvoltedCapacitors = overvoltedCaps(p, worstOvervoltage);
 
     result.ok = true;
     // 交流万用表要攒满一个整周期才有读数：停止时间比一个周期还短时

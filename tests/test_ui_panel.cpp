@@ -89,6 +89,7 @@ class UiPanelTest : public QObject
     void transformerRatioKeepsPrimaryAsEntered();
     void groundCanBeRotated();
     void polarizedCapacitorComesFromTheLibrary();
+    void capacitorRatedVoltageField();
     void sourceVariantsComeFromTheLibrary();
     void optocouplerSymbolAndPanel();
     void transistorSymbolsRender();
@@ -975,6 +976,64 @@ void UiPanelTest::sourceVariantsComeFromTheLibrary()
                "电压源的属性面板不该再出现波形选项");
     }
   }
+}
+
+void UiPanelTest::capacitorRatedVoltageField()
+{
+  // 电容的额定电压：属性面板里有一栏，填了就会在超过时击穿
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  ComponentItem * cap = scene->placeComponent(ComponentType::Capacitor, QPointF(200, 200));
+  QVERIFY(cap);
+  scene->clearSelection();
+  cap->setSelected(true);
+  settle();
+
+  QLineEdit * rated = nullptr;
+  for(QLineEdit * edit : window.findChildren<QLineEdit * >()) {
+    if(edit->isVisible() && edit->toolTip().contains(QStringLiteral("额定电压")))
+      rated = edit;
+  }
+  QVERIFY2(rated, "电容应当有额定电压输入框");
+  // 新放的电容默认 16 V
+  QCOMPARE(cap->component().ratedVoltage, 16.0);
+  QCOMPARE(rated->text(), QStringLiteral("16 V"));
+
+  rated->setText(QStringLiteral("25"));
+  emit rated->editingFinished();
+  settle();
+  QCOMPARE(cap->component().ratedVoltage, 25.0);
+
+  // 带单位也认
+  rated->setText(QStringLiteral("220 mV"));
+  emit rated->editingFinished();
+  settle();
+  QVERIFY2(std::abs(cap->component().ratedVoltage - 0.22) < 1e-9,
+           qPrintable(QString::number(cap->component().ratedVoltage)));
+
+  // 额定电压不能留空，也不能填 0：原值不变
+  rated->setText(QString());
+  emit rated->editingFinished();
+  settle();
+  QVERIFY2(std::abs(cap->component().ratedVoltage - 0.22) < 1e-9,
+           "留空不应改掉额定电压");
+  rated->setText(QStringLiteral("0"));
+  emit rated->editingFinished();
+  settle();
+  QVERIFY2(std::abs(cap->component().ratedVoltage - 0.22) < 1e-9,
+           "填 0 不应改掉额定电压");
+
+  // 电阻不显示这一项
+  ComponentItem * res = scene->placeComponent(ComponentType::Resistor, QPointF(400, 200));
+  scene->clearSelection();
+  res->setSelected(true);
+  settle();
+  QVERIFY2(!rated->isVisible(), "电阻不应显示额定电压输入框");
 }
 
 void UiPanelTest::optocouplerSymbolAndPanel()

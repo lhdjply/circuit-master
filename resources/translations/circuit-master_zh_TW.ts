@@ -1546,6 +1546,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>檔位</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>額定電壓 (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>額定電壓必須大於 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>額定電壓：端電壓超過它就擊穿</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>按當前波形重新自動選量程（手動改過「電壓/格」之後用它恢復自動）</translation>
     </message>
@@ -2008,6 +2020,10 @@ Restore them?</source>
         <translation>提示：%1 是交流檔，需要一個完整周期（%2 Hz → %3）才有讀數；當前停止時間 %4 不夠，讀數會顯示橫槓。</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>提示：電容端電壓超過額定電壓會擊穿。</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>提示：左鍵選擇拖動，雙擊編輯參數，%1 旋轉；按 %2 運行模擬。</translation>
     </message>
@@ -2314,6 +2330,10 @@ Checked: normally closed, opens while held.</source>
         <translation>例如 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>例如 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>例如 1M</translation>
     </message>
@@ -2424,6 +2444,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ 模擬失敗：</translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 電容擊穿：%2 超過了額定電壓 %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

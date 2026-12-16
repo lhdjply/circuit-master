@@ -73,6 +73,7 @@ class UiWorkflowTest : public QObject
     void ledLightsUpAfterSimulation();
     void switchToggleUpdatesLedWhileRunning();
     void reversedPolarizedCapacitorExplodes();
+    void overvoltedCapacitorExplodes();
     void captureMainWindow();
 
   private:
@@ -1386,6 +1387,61 @@ void UiWorkflowTest::reversedPolarizedCapacitorExplodes()
   QCOMPARE(cap->blastProgress(), 1.0);
   QVERIFY2(cap->isBlown(), "动画结束后爆炸特效应保留");
   QVERIFY(saveShot(&window, QStringLiteral("cap_explosion.png")));
+
+  // 停止仿真后特效清除
+  QAction * run = window.findChild<QAction *>(QStringLiteral("actRun"));
+  QVERIFY(run);
+  run->trigger();
+  settle();
+  QVERIFY2(!cap->isBlown(), "停止仿真后应当清除爆炸特效");
+}
+
+void UiWorkflowTest::overvoltedCapacitorExplodes()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  // 10 V 正接在额定电压 5 V 的电容上：端电压超过额定值就击穿
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+  source->setRotationAngle(90);
+  Component src = source->component();
+  src.dcValue = 10.0;
+  source->setComponent(src);
+
+  auto * cap = scene->placeComponent(ComponentType::Capacitor, QPointF(300, 300));
+  cap->setRotationAngle(90);
+  Component cc = cap->component();
+  cc.value = 100e-6;
+  cc.ratedVoltage = 5.0;
+  cap->setComponent(cc);
+
+  scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
+  scene->placeComponent(ComponentType::Ground, QPointF(300, 400));
+
+  // 正接：引脚 0（上）接 10 V，引脚 1（下）接地
+  scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(300, 200),
+                  QPointF(300, 270)});
+  scene->addWire({QPointF(100, 330), QPointF(100, 400)});
+  scene->addWire({QPointF(300, 330), QPointF(300, 400)});
+  settle();
+
+  QVERIFY(!cap->isBlown());
+  window.runSimulation();
+  settle();
+
+  QVERIFY2(cap->isBlown(), "超过额定电压的电容应当击穿");
+
+  // 等动画播完，云应当留在画布上而不是消失
+  QTRY_VERIFY_WITH_TIMEOUT(cap->blastProgress() >= 1.0, 3000);
+  QTest::qWait(400);
+  settle();
+  QCOMPARE(cap->blastProgress(), 1.0);
+  QVERIFY2(cap->isBlown(), "动画结束后爆炸特效应保留");
 
   // 停止仿真后特效清除
   QAction * run = window.findChild<QAction *>(QStringLiteral("actRun"));

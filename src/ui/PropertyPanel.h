@@ -65,6 +65,7 @@ class PropertyPanel : public QWidget
     void applyAnnotationStyle();
     void applyGain();
     void applyWiper();
+    void applyRatedVoltage();
     void refreshFromText();
     void applyTextStyle();
 
@@ -95,6 +96,8 @@ class PropertyPanel : public QWidget
     QLineEdit * m_gain = nullptr;
     /// 电位器：滑臂位置 0–100 %
     QLineEdit * m_wiper = nullptr;
+    /// 电容：额定电压（留空 = 不限）
+    QLineEdit * m_ratedVoltage = nullptr;
     QLineEdit * m_k = nullptr;
     QLineEdit * m_vf = nullptr;
     QLineEdit * m_ctr = nullptr;

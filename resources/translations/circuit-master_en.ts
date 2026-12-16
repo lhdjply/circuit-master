@@ -1544,6 +1544,18 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Range</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>Rated voltage (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>Rated voltage must be greater than 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>Re-pick the scale from the current waveform (use after setting Volt/div manually)</translation>
     </message>
@@ -2006,6 +2018,10 @@ Restore them?</translation>
         <translation>Tip: %1 is an AC range and needs one full period (%2 Hz → %3) before it reads; the current stop time %4 is too short, readings will show dashes.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</translation>
     </message>
@@ -2312,6 +2328,10 @@ Checked: normally closed, opens while held.</translation>
         <translation>e.g. 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>e.g. 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>e.g. 1M</translation>
     </message>
@@ -2422,6 +2442,10 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ Simulation failed: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

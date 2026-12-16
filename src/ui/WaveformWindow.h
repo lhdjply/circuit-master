@@ -84,6 +84,8 @@ class WaveformWindow : public QWidget
     double liveValue(const QString & name) const;
     /// 反接击穿的极性电容（元件 id → 反向电压）
     QHash<int, double> liveBlownCapacitors() const;
+    /// 端电压超过额定电压击穿的电容（元件 id → 最大端电压）
+    QHash<int, double> liveOvervoltedCapacitors() const;
 
   signals:
     /// 用户在静态波形页改了参数并点了「重新仿真」

@@ -260,6 +260,7 @@ void writeComponentFields(QJsonObject & o, const Component & c)
       put("value", c.value);
       if(c.polarized)
         o.insert(QStringLiteral("polarized"), true);
+      put("ratedVoltage", c.ratedVoltage);
       break;
 
     case ComponentType::Potentiometer:
@@ -604,6 +605,7 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.duty = num("duty", 0.5);
     c.closed = o.value(QStringLiteral("closed")).toBool(true);
     c.polarized = o.value(QStringLiteral("polarized")).toBool(false);
+    c.ratedVoltage = num("ratedVoltage", 16.0);
     // 滑臂位置夹到 0..1，坏数据不至于把电阻算成负数
     c.wiper = std::clamp(num("wiper", 0.5), 0.0, 1.0);
     c.beta = num("beta", 100.0);

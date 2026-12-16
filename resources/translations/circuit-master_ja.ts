@@ -1547,6 +1547,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>レンジ</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>定格電圧 (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>定格電圧は 0 より大きい値にしてください</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>定格電圧：両端の電圧がこれを超えるとコンデンサが破壊されます</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>現在の波形からスケールを取り直します（V/div を手動で設定した後に使います）</translation>
     </message>
@@ -2009,6 +2021,10 @@ Restore them?</source>
         <translation>ヒント: %1 は AC レンジで、読み取るには 1 周期分（%2 Hz → %3）が必要です。現在の終了時刻 %4 は短すぎるため、読み値は「—」になります。</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>ヒント: コンデンサは両端の電圧が定格電圧を超えると破壊されます。</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>ヒント: 左ドラッグで選択と移動、ダブルクリックで編集、%1 で回転、%2 でシミュレーション実行。</translation>
     </message>
@@ -2315,6 +2331,10 @@ Checked: normally closed, opens while held.</source>
         <translation>例: 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>例: 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>例: 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ シミュレーションに失敗しました: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 コンデンサが破壊されました：%2 が定格電圧 %3 を超えています</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

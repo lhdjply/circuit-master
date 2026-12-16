@@ -154,6 +154,9 @@ struct Component {
 
   // 电容：有极性（电解/钽电容）时符号带「+」，负极接在引脚 1 一侧
   bool polarized = false;
+  /// 电容额定电压（V）：端电压的绝对值超过它就击穿冒蘑菇云；默认 16 V。
+  /// 属性面板里必须填正值（0 表示不限，仅兼容旧数据）
+  double ratedVoltage = 16.0;
 
   // 三端半导体器件的模型参数（不使用 value）
   double beta = 100.0;  // NPN 直流电流放大系数 hFE

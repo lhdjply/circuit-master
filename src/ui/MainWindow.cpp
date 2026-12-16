@@ -2895,6 +2895,7 @@ void MainWindow::runSimulation()
   applyLedStates(result);
   applyProbeReadouts(result);
   applyBlownCapacitors(result.blownCapacitors);
+  applyOvervoltedCapacitors(result.overvoltedCapacitors);
 
   // 波形页只画测试点；万用表不进波形页，但它在实时仿真里要出读数，
   // 所以「要不要启动实时引擎」得单独看有没有万用表
@@ -3213,7 +3214,7 @@ void MainWindow::createMonitorWindow()
       item->setLedBrightness(i < 1e-4 ? 0.0
                              : std::min(1.0, std::log10(i / 1e-4) / 2.0));
     }
-    // 实时仿真里也可能把电解电容接反
+    // 实时仿真里也可能把电解电容接反，或把电容电压顶过额定值
     const QHash<int, double> blown = m_waveLive->liveBlownCapacitors();
     for(auto it = blown.constBegin(); it != blown.constEnd(); ++it)
     {
@@ -3222,6 +3223,15 @@ void MainWindow::createMonitorWindow()
       QHash<int, double> fresh;
       fresh.insert(it.key(), it.value());
       applyBlownCapacitors(fresh);
+    }
+    const QHash<int, double> over = m_waveLive->liveOvervoltedCapacitors();
+    for(auto it = over.constBegin(); it != over.constEnd(); ++it)
+    {
+      if(m_blownIds.contains(it.key()))
+        continue;
+      QHash<int, double> fresh;
+      fresh.insert(it.key(), it.value());
+      applyOvervoltedCapacitors(fresh);
     }
   });
 }
@@ -3366,7 +3376,7 @@ void MainWindow::refreshDocumentLeds(Document * document)
                            : std::min(1.0, std::log10(amps / 1e-4) / 2.0));
   }
 
-  // 实时仿真里也可能把电解电容接反
+  // 实时仿真里也可能把电解电容接反，或把电容电压顶过额定值
   const QHash<int, double> blown = scope->liveBlownCapacitors();
   QHash<int, double> fresh;
   for(auto it = blown.constBegin(); it != blown.constEnd(); ++it) {
@@ -3375,6 +3385,14 @@ void MainWindow::refreshDocumentLeds(Document * document)
   }
   if(!fresh.isEmpty())
     applyBlownCapacitors(fresh);
+  const QHash<int, double> over = scope->liveOvervoltedCapacitors();
+  QHash<int, double> freshOver;
+  for(auto it = over.constBegin(); it != over.constEnd(); ++it) {
+    if(!m_blownIds.contains(it.key()))
+      freshOver.insert(it.key(), it.value());
+  }
+  if(!freshOver.isEmpty())
+    applyOvervoltedCapacitors(freshOver);
 }
 
 bool MainWindow::startLiveScope()
@@ -3814,7 +3832,45 @@ void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown)
   }
   appendLog(
     CSM_TR("Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down."));
+  startBlastAnimation();
+}
 
+void MainWindow::applyOvervoltedCapacitors(const QHash<int, double> & overvolted)
+{
+  if(overvolted.isEmpty())
+    return;
+
+  bool any = false;
+  for(auto it = overvolted.constBegin(); it != overvolted.constEnd(); ++it) {
+    const int id = it.key();
+    if(m_blownIds.contains(id))
+      continue;
+    any = true;
+    m_blownIds.insert(id);
+    const double voltage = it.value();
+    QString refdes = QStringLiteral("#%1").arg(id);
+    double rating = 0.0;
+    for(ComponentItem * item : m_scene->componentItems()) {
+      if(item->component().id != id)
+        continue;
+      refdes = item->component().refdes;
+      rating = item->component().ratedVoltage;
+      item->setBlown(true);
+      item->setBlastProgress(0.0);
+    }
+    appendLog(CSM_TR("💥 %1 capacitor broke down: %2 exceeds its rated voltage %3")
+              .arg(refdes, formatEng(voltage, QStringLiteral("V"), 3),
+                   formatEng(rating, QStringLiteral("V"), 3)));
+  }
+  if(!any)
+    return;
+  appendLog(
+    CSM_TR("Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage."));
+  startBlastAnimation();
+}
+
+void MainWindow::startBlastAnimation()
+{
   // 600ms 的爆炸动画
   if(!m_blastTimer) {
     m_blastTimer = new QTimer(this);

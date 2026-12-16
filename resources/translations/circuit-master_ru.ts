@@ -1547,6 +1547,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Диапазон</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>Номинальное напряжение (В)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>Номинальное напряжение должно быть больше 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>Номинальное напряжение: конденсатор пробивается, когда напряжение на нём превышает это значение</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>Заново подобрать масштаб по текущему сигналу (используйте после ручной установки В/дел)</translation>
     </message>
@@ -2009,6 +2021,10 @@ Restore them?</source>
         <translation>Совет: %1 — диапазон переменного тока, ему нужен один полный период (%2 Гц → %3) до показаний; текущее время окончания %4 слишком мало, вместо значений будут прочерки.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>Совет: конденсатор пробивается, когда напряжение на нём превышает его номинальное напряжение.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>Совет: тяните левой кнопкой для выбора и перемещения, двойной щелчок — правка, %1 — поворот; %2 запускает моделирование.</translation>
     </message>
@@ -2315,6 +2331,10 @@ Checked: normally closed, opens while held.</source>
         <translation>напр. 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>напр. 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>напр. 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ Моделирование не удалось: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 конденсатор пробит: %2 превышает номинальное напряжение %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

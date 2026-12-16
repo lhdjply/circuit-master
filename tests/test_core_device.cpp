@@ -77,6 +77,7 @@ class CoreDeviceTest : public QObject
   private slots:
     void bipolarTransistorAmplifies();
     void polarizedCapacitorReverseDetected();
+    void capacitorOvervoltageDetected();
     void ledForwardVoltage();
     void pnpTransistorMirrorsNpn();
     void optocouplerCouplesLight();
@@ -273,6 +274,94 @@ void CoreDeviceTest::polarizedCapacitorReverseDetected()
   const SimulationResult none = Simulator::run(plain, tr);
   QVERIFY2(none.ok, qPrintable(none.error));
   QVERIFY2(none.blownCapacitors.isEmpty(), "无极性电容不应报击穿");
+}
+
+void CoreDeviceTest::capacitorOvervoltageDetected()
+{
+  // 电容填了额定电压：端电压（绝对值）超过它就击穿；不填（0）表示不限
+  const auto build = [](double sourceVolts, double rating) {
+    Circuit c;
+    Component v;
+    v.id = 1;
+    v.type = ComponentType::VoltageSource;
+    v.pos = QPointF(100, 300);
+    v.rotation = 90;
+    v.refdes = QStringLiteral("V1");
+    v.function = SourceFunction::Constant;
+    v.dcValue = sourceVolts;
+    c.components.append(v);
+
+    Component cap;
+    cap.id = 2;
+    cap.type = ComponentType::Capacitor;
+    cap.pos = QPointF(300, 300);
+    cap.rotation = 90;
+    cap.refdes = QStringLiteral("C1");
+    cap.value = 100e-6;
+    cap.ratedVoltage = rating;
+    c.components.append(cap);
+
+    Component g;
+    g.id = 3;
+    g.type = ComponentType::Ground;
+    g.pos = QPointF(100, 400);
+    g.refdes = QStringLiteral("GND");
+    c.components.append(g);
+    Component g2 = g;
+    g2.id = 4;
+    g2.pos = QPointF(300, 400);
+    c.components.append(g2);
+
+    // 两端正接：引脚 0（上）连在一起，引脚 1（下）各自接地
+    c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(300, 200),
+                         QPointF(300, 270)
+                        }});
+    c.wires.append(Wire{{QPointF(300, 330), QPointF(300, 400)}});
+    c.wires.append(Wire{{QPointF(100, 330), QPointF(100, 400)}});
+    return c;
+  };
+
+  SimulationOptions tr;
+  tr.kind = AnalysisKind::Transient;
+  tr.tStop = 1e-3;
+  tr.tStep = 1e-5;
+
+  // 20 V 顶在耐压 16 V 的电容上：超压击穿
+  const SimulationResult over = Simulator::run(build(20.0, 16.0), tr);
+  QVERIFY2(over.ok, qPrintable(over.error));
+  QVERIFY2(over.overvoltedCapacitors.contains(2), "超过额定电压应当被检测到");
+  QVERIFY2(over.overvoltedCapacitors.value(2) > 16.0,
+           qPrintable(QString::number(over.overvoltedCapacitors.value(2))));
+  QVERIFY2(over.blownCapacitors.isEmpty(), "无极性电容正接不该报反接击穿");
+
+  // 10 V 在 16 V 耐压内：不击穿
+  const SimulationResult within = Simulator::run(build(10.0, 16.0), tr);
+  QVERIFY2(within.ok, qPrintable(within.error));
+  QVERIFY2(within.overvoltedCapacitors.isEmpty(), "没超过额定电压不该击穿");
+
+  // 不填额定电压：不限
+  const SimulationResult none = Simulator::run(build(100.0, 0.0), tr);
+  QVERIFY2(none.ok, qPrintable(none.error));
+  QVERIFY2(none.overvoltedCapacitors.isEmpty(), "没填额定电压不该报超压");
+
+  // 工作点分析也查
+  SimulationOptions op;
+  op.kind = AnalysisKind::OperatingPoint;
+  const SimulationResult opOver = Simulator::run(build(20.0, 16.0), op);
+  QVERIFY2(opOver.ok, qPrintable(opOver.error));
+  QVERIFY2(opOver.overvoltedCapacitors.contains(2), "工作点分析也应检出超压");
+
+  // 新放的电容默认额定电压 16 V
+  QCOMPARE(Component().ratedVoltage, 16.0);
+
+  // 存盘往返：额定电压要跟着文件走（用非默认值验证）
+  Circuit saved;
+  Component savedCap;
+  savedCap.type = ComponentType::Capacitor;
+  savedCap.ratedVoltage = 25.0;
+  saved.components.append(savedCap);
+  const Circuit back = Circuit::fromJson(saved.toJson());
+  QCOMPARE(back.components.first().ratedVoltage, 25.0);
 }
 
 void CoreDeviceTest::ledForwardVoltage()

@@ -1547,6 +1547,18 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Plage</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>Tension nominale (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>La tension nominale doit être supérieure à 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>Tension nominale : le condensateur claque lorsque la tension à ses bornes la dépasse</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>Recalcule l'échelle depuis la forme d'onde courante (à utiliser après un réglage manuel de V/div)</translation>
     </message>
@@ -2009,6 +2021,10 @@ Les restaurer ?</translation>
         <translation>Astuce : %1 est une plage AC et nécessite une période complète (%2 Hz → %3) avant d'afficher ; la durée actuelle %4 est trop courte, les lectures afficheront des tirets.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>Astuce : un condensateur claque lorsque la tension à ses bornes dépasse sa tension nominale.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>Astuce : glisser à gauche pour sélectionner et déplacer, double-clic pour modifier, %1 pour pivoter ; %2 lance la simulation.</translation>
     </message>
@@ -2315,6 +2331,10 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
         <translation>par ex. 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>par ex. 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>par ex. 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ Échec de la simulation : </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 condensateur détruit : %2 dépasse sa tension nominale %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

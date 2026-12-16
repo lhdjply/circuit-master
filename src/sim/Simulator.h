@@ -51,6 +51,8 @@ struct SimulationResult {
   QHash<QString, double> elementCurrents;
   /// 反接击穿的极性电容：元件 id → 最严重的反向电压（负值，单位 V）
   QHash<int, double> blownCapacitors;
+  /// 超过额定电压击穿的电容：元件 id → 见过的最大端电压（绝对值，单位 V）
+  QHash<int, double> overvoltedCapacitors;
   double elapsedMs = 0.0;
 
   const Signal * signal(const QString & name) const
@@ -87,6 +89,8 @@ class LiveTransient
     const QStringList & signalNames() const;
     /// 反接击穿的极性电容：元件 id → 最严重的反向电压（负值）
     QHash<int, double> reverseCapacitors() const;
+    /// 超过额定电压击穿的电容：元件 id → 见过的最大端电压（绝对值）
+    QHash<int, double> overvoltedCapacitors() const;
     QVector<double> values() const;
 
   private:

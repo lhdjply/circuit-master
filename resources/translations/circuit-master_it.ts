@@ -1547,6 +1547,18 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
         <translation>Intervallo</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>Tensione nominale (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>La tensione nominale deve essere maggiore di 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>Tensione nominale: il condensatore si rompe quando la tensione ai suoi capi la supera</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>Ricalcola la scala dalla forma d'onda corrente (da usare dopo aver impostato V/div a mano)</translation>
     </message>
@@ -2009,6 +2021,10 @@ Ripristinarli?</translation>
         <translation>Suggerimento: %1 è un intervallo AC e richiede un periodo completo (%2 Hz → %3) prima di leggere; il tempo di fine attuale %4 è troppo breve, le letture mostreranno trattini.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>Suggerimento: un condensatore si rompe quando la tensione ai suoi capi supera la sua tensione nominale.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>Suggerimento: trascina con il sinistro per selezionare e spostare, doppio clic per modificare, %1 per ruotare; %2 avvia la simulazione.</translation>
     </message>
@@ -2315,6 +2331,10 @@ Selezionato: normalmente chiuso, si apre mentre è premuto.</translation>
         <translation>ad es. 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>ad es. 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>ad es. 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Selezionato: normalmente chiuso, si apre mentre è premuto.</translation>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ Simulazione non riuscita: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 condensatore guasto: %2 supera la tensione nominale %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

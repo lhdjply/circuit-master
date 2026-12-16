@@ -1228,6 +1228,11 @@ QHash<int, double> WaveformWindow::liveBlownCapacitors() const
   return m_live ? m_live->reverseCapacitors() : QHash<int, double>();
 }
 
+QHash<int, double> WaveformWindow::liveOvervoltedCapacitors() const
+{
+  return m_live ? m_live->overvoltedCapacitors() : QHash<int, double>();
+}
+
 double WaveformWindow::liveValue(const QString & name) const
 {
   if(!m_live)

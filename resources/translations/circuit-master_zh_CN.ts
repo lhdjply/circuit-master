@@ -1546,6 +1546,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>档位</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>额定电压 (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>额定电压必须大于 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>额定电压：端电压超过它就击穿</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>按当前波形重新自动选量程（手动改过「电压/格」之后用它恢复自动）</translation>
     </message>
@@ -2008,6 +2020,10 @@ Restore them?</source>
         <translation>提示：%1 是交流档，需要一个完整周期（%2 Hz → %3）才有读数；当前停止时间 %4 不够，读数会显示横杠。</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>提示：电容端电压超过额定电压会击穿。</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>提示：左键选择拖动，双击编辑参数，%1 旋转；按 %2 运行仿真。</translation>
     </message>
@@ -2314,6 +2330,10 @@ Checked: normally closed, opens while held.</source>
         <translation>例如 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>例如 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>例如 1M</translation>
     </message>
@@ -2424,6 +2444,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ 仿真失败：</translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 电容击穿：%2 超过了额定电压 %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

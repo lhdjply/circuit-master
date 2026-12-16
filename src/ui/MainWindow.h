@@ -134,6 +134,10 @@ class MainWindow : public QMainWindow
     void clearLedStates();
     /// 极性电容反接击穿：标记元件并播放爆炸动画
     void applyBlownCapacitors(const QHash<int, double> & blown);
+    /// 电容端电压超过额定电压击穿：标记元件并播放爆炸动画
+    void applyOvervoltedCapacitors(const QHash<int, double> & overvolted);
+    /// 播放爆炸动画（把 m_blownIds 里的元件从红温烧到炸开）
+    void startBlastAnimation();
     void clearBlast();
     void showQuickGuide();
     void showSettings();

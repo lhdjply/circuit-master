@@ -165,6 +165,12 @@ void PropertyPanel::buildUi()
   m_wiper->setToolTip(CSM_TR("Wiper position: 0 % = left end, 100 % = right end"));
   m_form->addRow(CSM_TR("Wiper"), m_wiper);
 
+  // 电容：额定电压（超过就击穿），必须填一个正值
+  m_ratedVoltage = makeEdit(CSM_TR("e.g. 16"));
+  m_ratedVoltage->setToolTip(
+    CSM_TR("Rated voltage: the capacitor breaks down when the voltage across it exceeds this"));
+  m_form->addRow(CSM_TR("Rated voltage (V)"), m_ratedVoltage);
+
   m_k = makeEdit(CSM_TR("e.g. 2m"));
   m_form->addRow(QStringLiteral("K (A/V²)"), m_k);
   m_vf = makeEdit(CSM_TR("e.g. 0.7"));
@@ -492,6 +498,7 @@ void PropertyPanel::buildUi()
 
   connect(m_gain, &QLineEdit::editingFinished, this, &PropertyPanel::applyGain);
   connect(m_wiper, &QLineEdit::editingFinished, this, &PropertyPanel::applyWiper);
+  connect(m_ratedVoltage, &QLineEdit::editingFinished, this, &PropertyPanel::applyRatedVoltage);
 
   connect(m_refdes, &QLineEdit::editingFinished, this, &PropertyPanel::applyRefdes);
 
@@ -702,6 +709,33 @@ void PropertyPanel::applyWiper()
   emit changed();
 }
 
+void PropertyPanel::applyRatedVoltage()
+{
+  if(m_updating || !m_item)
+    return;
+  Component c = m_item->component();
+  if(c.type != ComponentType::Capacitor)
+    return;
+  QString reason;
+  bool ok = false;
+  const double volts = parseQuantity(m_ratedVoltage->text(), UnitKind::Volt, &ok, &reason);
+  if(!ok) {
+    markInvalid(m_ratedVoltage, reason);
+    return;
+  }
+  // 额定电压不能留空，也不能填 0 / 负数
+  if(volts <= 0.0) {
+    markInvalid(m_ratedVoltage, CSM_TR("Rated voltage must be greater than 0"));
+    return;
+  }
+  markValid(m_ratedVoltage);
+  if(qFuzzyCompare(c.ratedVoltage + 1.0, volts + 1.0))
+    return;
+  c.ratedVoltage = volts;
+  m_item->setComponent(c);
+  emit changed();
+}
+
 void PropertyPanel::applyAnnotationStyle()
 {
   if(!m_annot || m_updating)
@@ -804,6 +838,7 @@ void PropertyPanel::refreshFromItem()
 
   m_closed->setChecked(c.closed);
   m_normallyClosed->setChecked(c.normallyClosed);
+  m_ratedVoltage->setText(quantityText(c.ratedVoltage, UnitKind::Volt));
 
   // 受控源：增益按普通数字显示（0.5 不该写成 500 m）
   m_gain->setText(QString::number(c.value, 'g', 6));
@@ -834,6 +869,7 @@ void PropertyPanel::updateVisibility()
                      || c.type == ComponentType::Igbt;
   const bool controlled = isControlledSource(c.type);
   m_form->setRowVisible(m_wiper, c.type == ComponentType::Potentiometer);
+  m_form->setRowVisible(m_ratedVoltage, c.type == ComponentType::Capacitor);
   m_form->setRowVisible(m_gain, controlled);
   // 受控源的「数值」就是增益，别同时出现两个输入框
   m_form->setRowVisible(m_value, !controlled);

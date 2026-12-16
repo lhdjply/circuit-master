@@ -1547,6 +1547,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>범위</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>정격 전압 (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>정격 전압은 0보다 커야 합니다</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>정격 전압: 양단 전압이 이를 넘으면 커패시터가 파손됩니다</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>현재 파형에서 스케일을 다시 잡습니다(V/div를 직접 설정한 뒤 사용)</translation>
     </message>
@@ -2009,6 +2021,10 @@ Restore them?</source>
         <translation>팁: %1은(는) AC 범위라 값을 읽으려면 한 주기(%2 Hz → %3)가 필요합니다. 현재 종료 시간 %4이(가) 너무 짧아 측정값이 빗금으로 표시됩니다.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>팁: 커패시터는 양단 전압이 정격 전압을 넘으면 파손됩니다.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>팁: 왼쪽 버튼으로 끌어 선택하고 이동, 두 번 클릭해 편집, %1로 회전, %2로 시뮬레이션 실행.</translation>
     </message>
@@ -2315,6 +2331,10 @@ Checked: normally closed, opens while held.</source>
         <translation>예: 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>예: 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>예: 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ 시뮬레이션 실패: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 커패시터 파손: %2 이(가) 정격 전압 %3 을 초과함</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

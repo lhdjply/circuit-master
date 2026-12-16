@@ -1547,6 +1547,18 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Faixa</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>Tensão nominal (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>A tensão nominal deve ser maior que 0</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>Tensão nominal: o capacitor queima quando a tensão sobre ele a ultrapassa</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>Recalcula a escala a partir da forma de onda atual (use após ajustar V/div manualmente)</translation>
     </message>
@@ -2009,6 +2021,10 @@ Restaurá-los?</translation>
         <translation>Dica: %1 é uma faixa CA e precisa de um período completo (%2 Hz → %3) antes de ler; o tempo de parada atual %4 é curto demais e as leituras mostrarão travessões.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>Dica: um capacitor queima quando a tensão sobre ele ultrapassa sua tensão nominal.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>Dica: arraste com o botão esquerdo para selecionar e mover, clique duplo para editar, %1 para girar; %2 executa a simulação.</translation>
     </message>
@@ -2315,6 +2331,10 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
         <translation>por ex. 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>por ex. 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>por ex. 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ A simulação falhou: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 capacitor queimou: %2 ultrapassa sua tensão nominal %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

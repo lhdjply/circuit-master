@@ -1547,6 +1547,18 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Bereich</translation>
     </message>
     <message>
+        <source>Rated voltage (V)</source>
+        <translation>Nennspannung (V)</translation>
+    </message>
+    <message>
+        <source>Rated voltage must be greater than 0</source>
+        <translation>Die Nennspannung muss größer als 0 sein</translation>
+    </message>
+    <message>
+        <source>Rated voltage: the capacitor breaks down when the voltage across it exceeds this</source>
+        <translation>Nennspannung: Der Kondensator brennt durch, wenn die Spannung an ihm diesen Wert übersteigt</translation>
+    </message>
+    <message>
         <source>Re-pick the scale from the current waveform (use after setting Volt/div manually)</source>
         <translation>Skalierung aus der aktuellen Wellenform neu bestimmen (nach manueller Einstellung von V/Div)</translation>
     </message>
@@ -2009,6 +2021,10 @@ Wiederherstellen?</translation>
         <translation>Tipp: %1 ist ein AC-Bereich und braucht eine volle Periode (%2 Hz → %3), bevor er anzeigt; die aktuelle Stoppzeit %4 ist zu kurz, die Anzeige zeigt Striche.</translation>
     </message>
     <message>
+        <source>Tip: a capacitor breaks down when the voltage across it exceeds its rated voltage.</source>
+        <translation>Tipp: Ein Kondensator brennt durch, wenn die Spannung an ihm seine Nennspannung übersteigt.</translation>
+    </message>
+    <message>
         <source>Tip: left-drag to select and move, double-click to edit, %1 to rotate; %2 runs the simulation.</source>
         <translation>Tipp: Linksziehen zum Auswählen und Verschieben, Doppelklick zum Bearbeiten, %1 zum Drehen; %2 startet die Simulation.</translation>
     </message>
@@ -2315,6 +2331,10 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
         <translation>z. B. 15</translation>
     </message>
     <message>
+        <source>e.g. 16</source>
+        <translation>z. B. 16</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>z. B. 1M</translation>
     </message>
@@ -2425,6 +2445,10 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
     <message>
         <source>✘ Simulation failed: </source>
         <translation>✘ Simulation fehlgeschlagen: </translation>
+    </message>
+    <message>
+        <source>💥 %1 capacitor broke down: %2 exceeds its rated voltage %3</source>
+        <translation>💥 %1 Kondensator durchgebrannt: %2 überschreitet die Nennspannung %3</translation>
     </message>
     <message>
         <source>💥 %1 electrolytic capacitor broke down: reverse voltage %2</source>

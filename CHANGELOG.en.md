@@ -8,6 +8,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
+### Added
+
+- **Capacitor rated voltage**: capacitors get a "Rated voltage (V)" field in the properties
+  panel (16 V by default, must be positive); exceeding it breaks the capacitor down with the
+  same explosion and log entry as a reversed electrolytic capacitor.
+
 ### Changed
 
 - **Voltage / current sources**: the "Waveform" dropdown is gone from the properties
