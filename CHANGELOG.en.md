@@ -16,6 +16,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Probe symbols**: the circles of the differential voltage probe (V) and the current
+  probe (A) now match the voltage source's circle in size and line width (radius 14,
+  default stroke).
 - **Library icons**: every component icon is now centred on what is actually drawn
   (both horizontally and vertically); the fixed frame used before left ground, probes,
   the net label and others off-centre.

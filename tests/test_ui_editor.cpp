@@ -76,6 +76,7 @@ class UiEditorTest : public QObject
     void currentSourceShowsItsWaveformMark();
     void measureProbeIconShowsLeadLine();
     void netLabelIconIsCentred();
+    void probeCirclesMatchVoltageSource();
     void contextMenuOffersCopyForAnySelection();
     void potentiometerSliderChangesWiper();
     void themeSwitchKeepsToolbarMetrics();
@@ -1338,6 +1339,70 @@ void UiEditorTest::netLabelIconIsCentred()
   QVERIFY2(std::abs(centerY - image.height() / 2.0) <= 2.0,
            qPrintable(QStringLiteral("图标纵向中心 %1，应为 %2").arg(centerY)
                       .arg(image.height() / 2.0)));
+}
+
+void UiEditorTest::probeCirclesMatchVoltageSource()
+{
+  // 差分电压测试点（V）/ 电流测试点（A）的圆圈要和交流电压源的圆圈
+  // 一样大、一样粗（半径 14，线宽同默认的 2.0）
+  const auto render = [](ComponentType type, SourceFunction function) {
+    QImage image(240, 240, QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.translate(120.0, 120.0);
+    Component comp;
+    comp.id = 1;
+    comp.type = type;
+    comp.function = function;
+    paintSymbol(&painter, comp, false, false);
+    return image;
+  };
+  const auto inkHeight = [](const QImage & image) {
+    int minY = image.height(), maxY = -1;
+    for(int y = 0; y < image.height(); ++y) {
+      for(int x = 0; x < image.width(); ++x) {
+        if(image.pixelColor(x, y) == QColor(Qt::white))
+          continue;
+        minY = std::min(minY, y);
+        maxY = std::max(maxY, y);
+      }
+    }
+    return maxY - minY + 1;
+  };
+  // 圆顶处的竖线厚度（从最上面一行连续数下去）就是圆的线宽
+  const auto circlePen = [](const QImage & image) {
+    const int x = image.width() / 2;
+    int y = 0;
+    while(y < image.height() && image.pixelColor(x, y) == QColor(Qt::white))
+      ++y;
+    int n = 0;
+    while(y < image.height() && image.pixelColor(x, y) != QColor(Qt::white)) {
+      ++n;
+      ++y;
+    }
+    return n;
+  };
+
+  const QImage ac = render(ComponentType::VoltageSource, SourceFunction::Sine);
+  const QImage diff = render(ComponentType::DiffProbe, SourceFunction::Constant);
+  const QImage current = render(ComponentType::CurrentProbe, SourceFunction::Constant);
+
+  const int acH = inkHeight(ac);
+  QVERIFY2(std::abs(inkHeight(diff) - acH) <= 1,
+           qPrintable(QStringLiteral("差分电压测试点圆圈 %1，电压源 %2")
+                      .arg(inkHeight(diff)).arg(acH)));
+  QVERIFY2(std::abs(inkHeight(current) - acH) <= 1,
+           qPrintable(QStringLiteral("电流测试点圆圈 %1，电压源 %2")
+                      .arg(inkHeight(current)).arg(acH)));
+
+  const int acPen = circlePen(ac);
+  QVERIFY2(std::abs(circlePen(diff) - acPen) <= 1,
+           qPrintable(QStringLiteral("差分电压测试点线宽 %1，电压源 %2")
+                      .arg(circlePen(diff)).arg(acPen)));
+  QVERIFY2(std::abs(circlePen(current) - acPen) <= 1,
+           qPrintable(QStringLiteral("电流测试点线宽 %1，电压源 %2")
+                      .arg(circlePen(current)).arg(acPen)));
 }
 
 void UiEditorTest::contextMenuOffersCopyForAnySelection()

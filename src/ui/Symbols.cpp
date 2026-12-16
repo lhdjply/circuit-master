@@ -318,8 +318,10 @@ QPainterPath symbolShape(ComponentType type)
     path.addRect(QRectF(-30.0, -11.0, 60.0, 22.0));
     return path;
   }
-  if(type == ComponentType::DiffProbe) {
-    path.addRect(QRectF(-30.0, -11.0, 60.0, 22.0));
+  if(type == ComponentType::DiffProbe || type == ComponentType::CurrentProbe) {
+    // 圆圈半径 14（和电压源一样），命中区跟着高一点
+    path.addEllipse(QPointF(0.0, 0.0), 15.0, 15.0);
+    path.addRect(QRectF(-30.0, -12.0, 60.0, 24.0));
     return path;
   }
   if(type == ComponentType::MeasureProbe) {
@@ -1147,12 +1149,13 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
 
     case ComponentType::DiffProbe: {
         // 两端测试点：两根引线各接一个端子，中间一个带「V」的圆圈 ——
-        // 和单端测试点（只有一根引线）一眼分开
-        p->setPen(symbolPen(color, 1.6));
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-9.0, 0.0));
-        p->drawLine(QPointF(9.0, 0.0), QPointF(30.0, 0.0));
+        // 和单端测试点（只有一根引线）一眼分开。
+        // 笔画用默认线宽（和电压源、其它元件一样，选中时更粗）
+        // 圆圈和电压源（交流）一样大：半径 14，引线接到圆边
+        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
+        p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
         p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 9.0, 9.0);
+        p->drawEllipse(QPointF(0.0, 0.0), 14.0, 14.0);
         p->setBrush(Qt::NoBrush);
         QFont font = p->font();
         font.setPointSizeF(8.0);
@@ -1162,7 +1165,7 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         p->translate(0.0, 0.0);
         p->rotate(-double(rotation));
         p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-        p->drawText(QRectF(-8.0, -7.0, 16.0, 14.0), Qt::AlignCenter, QStringLiteral("V"));
+        p->drawText(QRectF(-11.0, -9.0, 22.0, 18.0), Qt::AlignCenter, QStringLiteral("V"));
         p->restore();
 
         // 两端各一个小「+」「−」，一眼看出量的是哪一个方向
@@ -1202,20 +1205,21 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
       }
 
     case ComponentType::CurrentProbe: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-12.0, 0.0));
-        p->drawLine(QPointF(12.0, 0.0), QPointF(30.0, 0.0));
+        // 圆圈和电压源（交流）一样大：半径 14，引线接到圆边
+        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
+        p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
         p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 12.0, 12.0);
+        p->drawEllipse(QPointF(0.0, 0.0), 14.0, 14.0);
         p->setBrush(Qt::NoBrush);
         QFont font = p->font();
-        font.setPointSizeF(7.5);
+        font.setPointSizeF(8.0);
         font.setBold(true);
         p->setFont(font);
         p->save();
         p->translate(0.0, 0.0);
         p->rotate(-double(rotation));
         p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-        p->drawText(QRectF(-8.0, -8.0, 16.0, 16.0), Qt::AlignCenter, QStringLiteral("A"));
+        p->drawText(QRectF(-11.0, -9.0, 22.0, 18.0), Qt::AlignCenter, QStringLiteral("A"));
         p->restore();
         // 极性：0 号引脚是「+」，电流沿 + → − 为正（与万用表、电压源同一套位置）
         drawPinPolarity(p, rotation, mirrorX, mirrorY);
