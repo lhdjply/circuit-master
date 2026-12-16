@@ -91,6 +91,7 @@ class UiPanelTest : public QObject
     void polarizedCapacitorComesFromTheLibrary();
     void capacitorRatedVoltageField();
     void sourceVariantsComeFromTheLibrary();
+    void libraryIconsAreCentred();
     void optocouplerSymbolAndPanel();
     void transistorSymbolsRender();
     void editPropertiesAndRotate();
@@ -1034,6 +1035,50 @@ void UiPanelTest::capacitorRatedVoltageField()
   res->setSelected(true);
   settle();
   QVERIFY2(!rated->isVisible(), "电阻不应显示额定电压输入框");
+}
+
+void UiPanelTest::libraryIconsAreCentred()
+{
+  // 元件库的图标要按实际画出来的墨迹左右、上下都居中：以前按固定外框
+  // 居中，接地、测试点、网络标签这些不围绕原点对称的符号会偏
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QListWidget * library = nullptr;
+  for(QListWidget * list : window.findChildren<QListWidget * >()) {
+    if(list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
+      library = list;
+  }
+  QVERIFY(library);
+  QVERIFY2(library->count() >= 30, "元件库条目不该这么少");
+
+  for(int i = 0; i < library->count(); ++i) {
+    QListWidgetItem * entry = library->item(i);
+    const QImage img = entry->icon().pixmap(QSize(46, 34)).toImage();
+    QVERIFY2(!img.isNull(), qPrintable(entry->text()));
+    int minX = img.width(), maxX = -1, minY = img.height(), maxY = -1;
+    for(int y = 0; y < img.height(); ++y) {
+      for(int x = 0; x < img.width(); ++x) {
+        if(img.pixelColor(x, y).alpha() == 0)
+          continue;
+        minX = std::min(minX, x);
+        maxX = std::max(maxX, x);
+        minY = std::min(minY, y);
+        maxY = std::max(maxY, y);
+      }
+    }
+    QVERIFY2(maxX >= 0, qPrintable(entry->text()));
+    const double cx = (minX + maxX) / 2.0;
+    const double cy = (minY + maxY) / 2.0;
+    QVERIFY2(std::abs(cx - (img.width() - 1) / 2.0) <= 1.5,
+             qPrintable(QStringLiteral("%1 横向不居中（中心 %2 / %3）")
+                        .arg(entry->text()).arg(cx).arg((img.width() - 1) / 2.0)));
+    QVERIFY2(std::abs(cy - (img.height() - 1) / 2.0) <= 1.5,
+             qPrintable(QStringLiteral("%1 纵向不居中（中心 %2 / %3）")
+                        .arg(entry->text()).arg(cy).arg((img.height() - 1) / 2.0)));
+  }
 }
 
 void UiPanelTest::optocouplerSymbolAndPanel()

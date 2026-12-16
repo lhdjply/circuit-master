@@ -3,6 +3,7 @@
 
 #include <QFont>
 #include <QGuiApplication>
+#include <QImage>
 #include <QPainter>
 #include <QPixmap>
 #include <QtSvg/QSvgRenderer>
@@ -1466,6 +1467,57 @@ QIcon componentIcon(ComponentType type, const QSize & size)
   return componentIcon(comp, size);
 }
 
+namespace
+{
+
+/// 元件库图标要画的内容（符号 + 波形叠加 + 测量探针的读数框）。
+/// 调用者的画笔已在符号坐标里。
+void paintIconArt(QPainter * p, const Component & comp)
+{
+  paintSymbol(p, comp, false, false);
+  paintVoltageSourceOverlay(p, comp, Theme::symbol());
+  if(comp.type == ComponentType::MeasureProbe) {
+    // 读数框、接到接点的小引线、框里的读数占位文字：画布上有的这里也画
+    const QRectF box = probeReadoutBox();
+    paintProbeLead(p, box, Theme::symbol(), 2.0);
+    paintProbeBox(p, box);
+    paintProbeText(p, box, ComponentItem::placeholderProbeReadout(), Theme::symbol());
+  }
+}
+
+/// 实际画出来的墨迹范围的中心（符号坐标）。有些符号并不围绕原点对称
+/// （接地、测试点、网络标签……），图标要按墨迹居中，不能按固定外框。
+QPointF iconInkCenter(const Component & comp)
+{
+  const int side = 400;   // 符号坐标 ±200，足够放下任何符号
+  QImage image(side, side, QImage::Format_ARGB32);
+  image.fill(Qt::transparent);
+  QPainter p(&image);
+  p.setRenderHint(QPainter::Antialiasing, true);
+  p.translate(side / 2.0, side / 2.0);
+  paintIconArt(&p, comp);
+  p.end();
+
+  int minX = side, maxX = -1, minY = side, maxY = -1;
+  for(int y = 0; y < side; ++y) {
+    for(int x = 0; x < side; ++x) {
+      if(qAlpha(image.pixel(x, y)) != 0) {
+        minX = std::min(minX, x);
+        maxX = std::max(maxX, x);
+        minY = std::min(minY, y);
+        maxY = std::max(maxY, y);
+      }
+    }
+  }
+  if(maxX < 0)
+    return QPointF(0.0, 0.0);
+  // 像素 x 覆盖 [x, x+1)，所以墨迹范围是 [minX, maxX+1)
+  return QPointF((minX + maxX + 1) / 2.0 - side / 2.0,
+                 (minY + maxY + 1) / 2.0 - side / 2.0);
+}
+
+} // namespace
+
 QIcon componentIcon(const Component & comp, const QSize & size)
 {
   QPixmap pm(size);
@@ -1474,23 +1526,17 @@ QIcon componentIcon(const Component & comp, const QSize & size)
   QPainter p(&pm);
   p.setRenderHint(QPainter::Antialiasing, true);
 
-  // 按符号实际占的范围缩放居中：测量探针多了个读数框，用固定比例会被切掉
+  // 按符号实际占的范围定缩放（测量探针多了个读数框，用固定比例会被切掉），
+  // 再按实际画出来的墨迹中心摆进格子 —— 所有图标左右、上下都居中
   const QRectF bounds = symbolBounds(comp);
   const double sx = size.width() / bounds.width();
   const double sy = size.height() / bounds.height();
   const double scale = std::min(sx, sy);
+  const QPointF center = iconInkCenter(comp);
   p.translate(size.width() / 2.0, size.height() / 2.0);
   p.scale(scale, scale);
-  p.translate(-bounds.center().x(), -bounds.center().y());
-  paintSymbol(&p, comp, false, false);
-  paintVoltageSourceOverlay(&p, comp, Theme::symbol());
-  if(comp.type == ComponentType::MeasureProbe) {
-    // 读数框、接到接点的小引线、框里的读数占位文字：画布上有的这里也画
-    const QRectF box = probeReadoutBox();
-    paintProbeLead(&p, box, Theme::symbol(), 2.0);
-    paintProbeBox(&p, box);
-    paintProbeText(&p, box, ComponentItem::placeholderProbeReadout(), Theme::symbol());
-  }
+  p.translate(-center.x(), -center.y());
+  paintIconArt(&p, comp);
   p.end();
 
   return QIcon(pm);

@@ -16,6 +16,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Library icons**: every component icon is now centred on what is actually drawn
+  (both horizontally and vertically); the fixed frame used before left ground, probes,
+  the net label and others off-centre.
 - **Measurement probe**: the readout box now matches the component symbols in colour
   and line width (symbol-coloured border and fill; the lead to the contact and the
   readout text follow the selection colour too) instead of yellow; the library icon now

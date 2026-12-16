@@ -75,6 +75,7 @@ class UiEditorTest : public QObject
     void everyComponentTypeHasASymbol();
     void currentSourceShowsItsWaveformMark();
     void measureProbeIconShowsLeadLine();
+    void netLabelIconIsCentred();
     void contextMenuOffersCopyForAnySelection();
     void potentiometerSliderChangesWiper();
     void themeSwitchKeepsToolbarMetrics();
@@ -1282,8 +1283,8 @@ void UiEditorTest::measureProbeIconShowsLeadLine()
   const QImage image = icon.pixmap(QSize(84, 60)).toImage();
   QVERIFY(!image.isNull());
 
-  // componentIcon 按 symbolBounds 缩放居中（bounds = 框 ∪ 符号，中心 y ≈ -23.5），
-  // 引线在符号坐标 y -24..0 之间 → 图标像素 y ≈ 30..44；取中间段检查
+  // componentIcon 按实际墨迹居中：读数框在图标上半、接点在下半，
+  // 中间的引线大约落在像素 y 33..40；取这一段检查
   bool ink = false;
   for(int y = 33; y <= 40 && !ink; ++y) {
     for(int x = 40; x <= 44; ++x) {
@@ -1306,6 +1307,37 @@ void UiEditorTest::measureProbeIconShowsLeadLine()
     }
   }
   QVERIFY2(textInk, "测量探针图标的读数框里应当有文字");
+}
+
+void UiEditorTest::netLabelIconIsCentred()
+{
+  // 网络标签的旗标从 x = 6 起向右伸：图标要按旗标本体居中，不能偏到格子右边
+  Component comp;
+  comp.type = ComponentType::NetLabel;
+  const QImage image = componentIcon(comp, QSize(84, 60)).pixmap(QSize(84, 60)).toImage();
+  QVERIFY(!image.isNull());
+
+  int minX = image.width(), maxX = -1;
+  int minY = image.height(), maxY = -1;
+  for(int y = 0; y < image.height(); ++y) {
+    for(int x = 0; x < image.width(); ++x) {
+      if(image.pixelColor(x, y).alpha() == 0)
+        continue;
+      minX = std::min(minX, x);
+      maxX = std::max(maxX, x);
+      minY = std::min(minY, y);
+      maxY = std::max(maxY, y);
+    }
+  }
+  QVERIFY2(minX <= maxX, "网络标签图标应当画出东西");
+  const double centerX = (minX + maxX) / 2.0;
+  const double centerY = (minY + maxY) / 2.0;
+  QVERIFY2(std::abs(centerX - image.width() / 2.0) <= 2.0,
+           qPrintable(QStringLiteral("图标横向中心 %1，应为 %2").arg(centerX)
+                      .arg(image.width() / 2.0)));
+  QVERIFY2(std::abs(centerY - image.height() / 2.0) <= 2.0,
+           qPrintable(QStringLiteral("图标纵向中心 %1，应为 %2").arg(centerY)
+                      .arg(image.height() / 2.0)));
 }
 
 void UiEditorTest::contextMenuOffersCopyForAnySelection()
