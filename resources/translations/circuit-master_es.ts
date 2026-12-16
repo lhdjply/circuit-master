@@ -295,10 +295,6 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Análisis: transitorio %1 / paso %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>Barra de anotaciones</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>Apariencia</translation>
     </message>
@@ -517,6 +513,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Cerrado</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>Contraer</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>Color</translation>
     </message>
@@ -531,6 +531,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
     <message>
         <source>Command</source>
         <translation>Comando</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>Consola</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Arrastre sobre el gráfico para ampliar, clic derecho para restablecer</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>Arrastre componentes al lienzo</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>Dibujar un círculo en la hoja (C)</translation>
     </message>
@@ -747,6 +747,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
     <message>
         <source>Draw wire (W)</source>
         <translation>Dibujar cable (W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>Herramientas de dibujo y vista</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
     <message>
         <source>Example is damaged</source>
         <translation>El ejemplo está dañado</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Expandir</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -921,6 +929,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
     <message>
         <source>Hex</source>
         <translation>Hex</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>Ocultar panel</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1069,10 +1081,6 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
     <message>
         <source>Measurement probe</source>
         <translation>Sonda de medición</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>Mensajes</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1703,6 +1711,10 @@ Coloque un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecu
         <translation>Escala:</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>Buscar componentes…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Punto abajo en el secundario (invertido)</translation>
     </message>
@@ -2123,6 +2135,10 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
         <translation>Valor desconocido: %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>Sin guardar</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Sin título</translation>
     </message>
@@ -2265,10 +2281,6 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
     <message>
         <source>Zoom Out</source>
         <translation>Alejar</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>Ampliar para que toda la hoja llene la vista</translation>
     </message>
     <message>
         <source>e.g. -15</source>

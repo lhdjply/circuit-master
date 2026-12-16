@@ -295,10 +295,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Анализ: переходный процесс %1 / шаг %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>Панель пометок</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>Оформление</translation>
     </message>
@@ -517,6 +513,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Замкнут</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>Свернуть</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>Цвет</translation>
     </message>
@@ -531,6 +531,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Command</source>
         <translation>Команда</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>Консоль</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Потяните по графику для масштабирования, правый щелчок — сброс</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>Перетащите компоненты на холст</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>Нарисовать окружность на листе (C)</translation>
     </message>
@@ -747,6 +747,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Draw wire (W)</source>
         <translation>Нарисовать провод (W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>Инструменты рисования и просмотра</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Example is damaged</source>
         <translation>Пример повреждён</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Развернуть</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -921,6 +929,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Hex</source>
         <translation>Hex</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>Скрыть панель</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1069,10 +1081,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Measurement probe</source>
         <translation>Измерительный щуп</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>Сообщения</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1703,6 +1711,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Масштаб:</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>Поиск компонентов…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Точка внизу вторичной обмотки (инвертировано)</translation>
     </message>
@@ -2123,6 +2135,10 @@ Checked: normally closed, opens while held.</source>
         <translation>Неизвестное значение: %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>Не сохранено</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Без названия</translation>
     </message>
@@ -2265,10 +2281,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Zoom Out</source>
         <translation>Уменьшить</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>Масштаб, при котором весь лист помещается в окно</translation>
     </message>
     <message>
         <source>e.g. -15</source>

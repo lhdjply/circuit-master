@@ -131,6 +131,552 @@ bool systemIsDark()
   return palette.color(QPalette::Window).lightness() < 128;
 }
 
+/// 全局样式表：不只是换色，也统一了控件的圆角、留白、层级与交互反馈。
+/// 用占位符替换而不是一串 .arg()，方便在主题切换时整体重建。
+QString buildStyleSheet()
+{
+  const auto rgb = [](const QColor & color) {
+    return QStringLiteral("%1,%2,%3").arg(color.red()).arg(color.green()).arg(color.blue());
+  };
+  const QColor disabledInk = isDark() ? QColor(0x5b, 0x6b, 0x82) : QColor(0xa3, 0xaf, 0xbf);
+  const QColor base = isDark() ? QColor(0x0f, 0x17, 0x2a) : QColor(0xff, 0xff, 0xff);
+
+  QString css = QStringLiteral(R"CSS(
+QWidget {
+    color: @text;
+}
+QMainWindow, QDialog {
+    background: @chrome;
+}
+QLabel {
+    background: transparent;
+}
+
+/* ── 菜单与浮层 ───────────────────────────────────────────── */
+QMenuBar {
+    background: @surface;
+    color: @textSecondary;
+    border: none;
+    padding: 0px 8px;
+    min-height: 32px;
+    font-size: 13px;
+}
+QMenuBar::item {
+    background: transparent;
+    color: @textSecondary;
+    padding: 7px 10px;
+    margin: 0px 1px;
+    border-radius: 7px;
+}
+QMenuBar::item:selected {
+    background: @surfaceAlt;
+    color: @text;
+}
+QMenuBar::item:pressed {
+    background: rgba(@accentRgb,0.14);
+    color: @accentStrong;
+}
+/* ── 工具栏 ───────────────────────────────────────────────── */
+QToolBar {
+    background: @surface;
+    border: none;
+    padding: 0px;
+    spacing: 4px;
+}
+QToolBar#mainToolBar {
+    border-bottom: 1px solid @border;
+    padding: 0px;
+    spacing: 5px;
+}
+QToolBar#toolRail {
+    border-right: 1px solid @border;
+    padding: 0px;
+    spacing: 5px;
+}
+QToolBar::separator {
+    width: 1px;
+    background: @border;
+    margin: 7px 7px;
+}
+QToolBar#toolRail::separator {
+    height: 1px;
+    width: auto;
+    margin: 6px 8px;
+}
+QToolButton {
+    background: transparent;
+    color: @textSecondary;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px 7px;
+    font-size: 13px;
+}
+QToolButton:hover {
+    background: @surfaceAlt;
+    color: @text;
+    border-color: @border;
+}
+QToolButton:pressed {
+    background: @border;
+}
+QToolButton:checked {
+    background: rgba(@accentRgb,0.13);
+    color: @accentStrong;
+    border-color: rgba(@accentRgb,0.32);
+}
+QToolButton:disabled {
+    color: @disabled;
+}
+QToolBar#toolRail QToolButton {
+    padding: 7px;
+    border-radius: 10px;
+}
+QToolBar#mainToolBar QToolButton[role="segment"] {
+    padding: 6px 12px;
+    font-weight: 600;
+}
+QToolBar#mainToolBar QToolButton[role="segment"]:checked {
+    background: rgba(@accentRgb,0.14);
+    color: @accentStrong;
+    border-color: rgba(@accentRgb,0.38);
+}
+QToolBar#mainToolBar QToolButton[role="primary"] {
+    background: @accent;
+    color: @onAccent;
+    border: 1px solid @accent;
+    padding: 7px 14px;
+    font-weight: 600;
+}
+QToolBar#mainToolBar QToolButton[role="primary"]:hover {
+    background: @accentStrong;
+    border-color: @accentStrong;
+    color: @onAccent;
+}
+QToolBar#mainToolBar QToolButton[role="primary"]:pressed {
+    background: @accentStrong;
+    border-color: @accentStrong;
+}
+QToolBar#mainToolBar QToolButton[role="primary"]:disabled {
+    background: @surfaceAlt;
+    border-color: @border;
+    color: @disabled;
+}
+QToolBar#mainToolBar QToolButton[role="tonal"] {
+    background: @surfaceAlt;
+    border: 1px solid @border;
+    padding: 7px 12px;
+    font-weight: 600;
+}
+QToolBar#mainToolBar QToolButton[role="tonal"]:hover {
+    border-color: rgba(@accentRgb,0.50);
+    color: @accentStrong;
+}
+QToolBar#mainToolBar QToolButton[role="tonal"]:checked {
+    background: rgba(@accentRgb,0.14);
+    border-color: rgba(@accentRgb,0.45);
+    color: @accentStrong;
+}
+QToolBar#mainToolBar QToolButton[role="tonal"]:disabled {
+    color: @disabled;
+    background: @surface;
+    border-color: @border;
+}
+
+/* ── 按钮 ─────────────────────────────────────────────────── */
+QPushButton {
+    background: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 7px 14px;
+    min-height: 18px;
+}
+QPushButton:hover {
+    background: @surfaceAlt;
+    border-color: @muted;
+}
+QPushButton:pressed {
+    background: @border;
+}
+QPushButton:default {
+    background: @accent;
+    color: @onAccent;
+    border-color: @accent;
+    font-weight: 600;
+}
+QPushButton:default:hover {
+    background: @accentStrong;
+    border-color: @accentStrong;
+    color: @onAccent;
+}
+QPushButton:checked {
+    background: rgba(@accentRgb,0.14);
+    border-color: @accent;
+    color: @accentStrong;
+}
+QPushButton:disabled {
+    background: @surfaceAlt;
+    color: @disabled;
+}
+QPushButton:flat {
+    background: transparent;
+    border-color: transparent;
+}
+
+/* ── 输入控件 ─────────────────────────────────────────────── */
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPlainTextEdit, QTextEdit {
+    background: @base;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 6px 9px;
+    selection-background-color: @accent;
+    selection-color: @onAccent;
+    min-height: 18px;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+QPlainTextEdit:focus, QTextEdit:focus {
+    border-color: @accent;
+}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,
+QPlainTextEdit:disabled, QTextEdit:disabled {
+    background: @surfaceAlt;
+    color: @disabled;
+}
+QComboBox {
+    padding-right: 26px;
+}
+QComboBox::drop-down {
+    border: none;
+    width: 24px;
+    background: transparent;
+}
+QComboBox::down-arrow {
+    image: url(:/icons/chevron_down.svg);
+    width: 11px;
+    height: 11px;
+}
+QSpinBox, QDoubleSpinBox {
+    padding-right: 28px;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 22px;
+    border: none;
+    border-left: 1px solid @border;
+    border-top-right-radius: 8px;
+    background: transparent;
+}
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 22px;
+    border: none;
+    border-left: 1px solid @border;
+    border-top: 1px solid @border;
+    border-bottom-right-radius: 8px;
+    background: transparent;
+}
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
+    background: @surfaceAlt;
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(:/icons/chevron_up.svg);
+    width: 9px;
+    height: 9px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(:/icons/chevron_down.svg);
+    width: 9px;
+    height: 9px;
+}
+QComboBox QAbstractItemView {
+    background: @surfaceRaised;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 4px;
+    outline: none;
+    selection-background-color: @surfaceAlt;
+    selection-color: @text;
+}
+QCheckBox::indicator, QTreeView::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid @muted;
+    border-radius: 4px;
+    background: @base;
+}
+QCheckBox::indicator:hover, QTreeView::indicator:hover {
+    border-color: @accent;
+}
+QCheckBox::indicator:checked, QTreeView::indicator:checked {
+    background: @accent;
+    border-color: @accent;
+    image: url(:/icons/check.svg);
+}
+QCheckBox::indicator:disabled {
+    border-color: @border;
+    background: @surfaceAlt;
+}
+QRadioButton::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid @muted;
+    border-radius: 8px;
+    background: @base;
+}
+QRadioButton::indicator:hover {
+    border-color: @accent;
+}
+QRadioButton::indicator:checked {
+    border: 1px solid @accent;
+    background: @accent;
+    image: url(:/icons/radio_dot.svg);
+}
+QRadioButton::indicator:disabled {
+    border-color: @border;
+    background: @surfaceAlt;
+}
+
+/* ── 标签页 / 停靠面板 ────────────────────────────────────── */
+QTabWidget::pane {
+    border: none;
+    background: @surface;
+}
+QTabBar {
+    background: transparent;
+}
+QTabBar::tab {
+    background: transparent;
+    color: @muted;
+    padding: 9px 14px 9px 14px;
+    margin: 5px 2px 0px 2px;
+    border: none;
+    border-top: 2px solid transparent;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+    min-width: 108px;
+    font-size: 13px;
+}
+QTabBar::tab:hover {
+    background: @surfaceAlt;
+    color: @text;
+}
+QTabBar::tab:selected {
+    background: @surface;
+    color: @text;
+    border-top: 2px solid @accent;
+    font-weight: 600;
+}
+QTabWidget#documentTabs {
+    background: @canvas;
+}
+QTabWidget#documentTabs::pane {
+    border: none;
+    background: @canvas;
+}
+QTabWidget#documentTabs QTabBar {
+    background: @canvas;
+}
+QTabWidget#documentTabs QTabBar::tab {
+    background: transparent;
+    color: @muted;
+    margin: 5px 0px 0px 0px;
+    padding: 9px 14px 9px 14px;
+    border-top: 2px solid transparent;
+    border-left: 2px solid transparent;
+    border-right: 2px solid transparent;
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+}
+QTabWidget#documentTabs QTabBar::tab:hover {
+    background: @surfaceAlt;
+    color: @text;
+}
+QTabWidget#documentTabs QTabBar::tab:selected {
+    background: @canvas;
+    color: @text;
+    border-top: 2px solid transparent;
+    border-left: 2px solid transparent;
+    border-right: 2px solid transparent;
+    border-bottom: none;
+    font-weight: 600;
+}
+/* 设置对话框标签页：沿用文档标签的样式，无蓝色强调条，同底色 + 浅灰描边 */
+QTabWidget#settingsTabs,
+QTabWidget#waveTabs {
+    background: @surface;
+}
+QTabWidget#settingsTabs::pane,
+QTabWidget#waveTabs::pane {
+    border: none;
+    background: @surface;
+}
+QTabWidget#settingsTabs QTabBar,
+QTabWidget#waveTabs QTabBar {
+    background: transparent;
+}
+QTabWidget#settingsTabs QTabBar::tab,
+QTabWidget#waveTabs QTabBar::tab {
+    background: transparent;
+    color: @muted;
+    margin: 5px 2px 0px 2px;
+    padding: 9px 14px 9px 14px;
+    border-top: 1px solid transparent;
+    border-left: 1px solid transparent;
+    border-right: 1px solid transparent;
+    border-bottom: none;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
+    min-width: 108px;
+}
+QTabWidget#settingsTabs QTabBar::tab:hover,
+QTabWidget#waveTabs QTabBar::tab:hover {
+    background: @surfaceAlt;
+    color: @text;
+}
+QTabWidget#settingsTabs QTabBar::tab:selected,
+QTabWidget#waveTabs QTabBar::tab:selected {
+    background: @surface;
+    color: @text;
+    border-top: 1px solid transparent;
+    border-left: 1px solid transparent;
+    border-right: 1px solid transparent;
+    border-bottom: none;
+    font-weight: 600;
+}
+QDockWidget {
+    background: @surface;
+    color: @text;
+    border: none;
+}
+QDockWidget::title {
+    background: @surface;
+    color: @text;
+    padding: 8px 10px;
+    border-bottom: 1px solid @border;
+    text-align: left;
+}
+QMainWindow::separator {
+    background: @border;
+    width: 1px;
+    height: 1px;
+}
+
+/* ── 状态栏 / 滚动条 ──────────────────────────────────────── */
+QStatusBar {
+    background: @surface;
+    color: @muted;
+    border-top: 1px solid @border;
+    min-height: 30px;
+}
+QStatusBar::item {
+    border: none;
+}
+QScrollArea {
+    background: transparent;
+    border: none;
+}
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 2px 1px 2px 1px;
+}
+QScrollBar::handle:vertical {
+    background: @border;
+    min-height: 28px;
+    border-radius: 3px;
+}
+QScrollBar::handle:vertical:hover {
+    background: @muted;
+}
+QScrollBar:horizontal {
+    background: transparent;
+    height: 10px;
+    margin: 1px 2px 1px 2px;
+}
+QScrollBar::handle:horizontal {
+    background: @border;
+    min-width: 28px;
+    border-radius: 3px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: @muted;
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+    width: 0px;
+    height: 0px;
+    background: transparent;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+    background: transparent;
+}
+
+/* ── 表格 / 树 / 设置页 ───────────────────────────────────── */
+QTreeView, QTableView, QTableWidget {
+    background: @base;
+    alternate-background-color: @surfaceAlt;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    gridline-color: @border;
+    selection-background-color: rgba(@accentRgb,0.16);
+    selection-color: @text;
+    outline: none;
+}
+QHeaderView::section {
+    background: @surfaceAlt;
+    color: @muted;
+    border: none;
+    border-bottom: 1px solid @border;
+    padding: 7px 8px;
+    font-weight: 600;
+}
+QGroupBox {
+    border: 1px solid @border;
+    border-radius: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    font-weight: 600;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0px 6px;
+    color: @muted;
+}
+)CSS");
+
+  css.replace(QLatin1String("@chrome"), chrome().name());
+  css.replace(QLatin1String("@surfaceAlt"), surfaceAlt().name());
+  css.replace(QLatin1String("@surfaceRaised"), surfaceRaised().name());
+  css.replace(QLatin1String("@surface"), surface().name());
+  css.replace(QLatin1String("@border"), border().name());
+  css.replace(QLatin1String("@canvas"), canvas().name());
+  css.replace(QLatin1String("@outline"), outline().name());
+  css.replace(QLatin1String("@textSecondary"), textSecondary().name());
+  css.replace(QLatin1String("@text"), textPrimary().name());
+  css.replace(QLatin1String("@muted"), textMuted().name());
+  // 先替换更长的占位符，否则 @accent 会先把 @accentRgb 吃成「#rrggbbRgb」
+  css.replace(QLatin1String("@accentStrong"), accentStrong().name());
+  css.replace(QLatin1String("@accentRgb"), rgb(accent()));
+  css.replace(QLatin1String("@accent"), accent().name());
+  css.replace(QLatin1String("@onAccent"), onAccent().name());
+  css.replace(QLatin1String("@base"), base.name());
+  css.replace(QLatin1String("@disabled"), disabledInk.name());
+  return css;
+}
+
 } // namespace
 
 void load()
@@ -274,70 +820,7 @@ void apply(QApplication & app)
                    palette.color(QPalette::Active, QPalette::HighlightedText));
 
   app.setPalette(palette);
-
-  // Fusion 画输入框边框的办法是「在底色上压一层半透明黑」，深色主题下压完
-  // 和底色几乎一样 —— 输入框看起来没有边。这里只给 QLineEdit 显式画一条；
-  // 下拉框、消息区那类控件保持原生画法，别一起改。
-  app.setStyleSheet(QStringLiteral(R"(
-QLineEdit {
-    border: 1px solid %1;
-    border-radius: 4px;
-    padding: 1px 6px;
-    background-color: %2;
-}
-QLineEdit:focus {
-    border-color: %3;
-}
-QLineEdit:disabled {
-    color: %4;
-}
-/* 勾选框：默认样式在深色底上几乎看不见（只有一块和背景同色的方块）。
-   自己画方框与勾，两种主题都有边界 */
-QCheckBox::indicator,
-QTreeView::indicator {
-    width: 14px;
-    height: 14px;
-    /* 边框用次要文字色：深色底上 border() 太暗，几乎看不见 */
-    border: 1px solid %7;
-    border-radius: 3px;
-    background: %6;
-}
-QCheckBox::indicator:hover,
-QTreeView::indicator:hover {
-    border-color: %3;
-}
-QCheckBox::indicator:checked,
-QTreeView::indicator:checked {
-    background: %3;
-    border-color: %3;
-    image: url(:/icons/check.svg);
-}
-QCheckBox::indicator:disabled {
-    border-color: %1;
-}
-
-/* 工具栏：两行用同一块纯色底，不要渐变、也不要行间那条线 —— 默认样式给每条
-   工具栏画一段竖直渐变，两行并排时中间会出现一道浅色接缝 */
-QToolBar {
-    background: %5;
-    border: none;
-    padding: 0px 6px;
-    spacing: 2px;
-}
-/* 按钮自己上下各留 2 px 就够：默认样式的内边距叠在工具栏的内边距上，
-   两行并排时中间的空白会显得很宽 */
-QToolBar QToolButton {
-    padding: 2px 6px;
-    margin: 0px;
-}
-QToolBar::separator {
-    width: 1px;
-    margin: 6px 6px;
-    background: %1;
-}
-)").arg(border().name(), palette.color(QPalette::Base).name(), accent().name(),
-                                           disabledInk.name(), surface().name(),
-                                           palette.color(QPalette::Base).name(), textMuted().name()));
+  app.setStyleSheet(buildStyleSheet());
 
   // 光设 QApplication 的调色板不够：已经 polish 过的菜单栏 / 工具栏 / 标签栏
   // 不会自动重新取色，运行中切主题时它们会保持旧颜色（实测：深色启动正常，
@@ -394,8 +877,8 @@ void save(Mode mode)
 }
 
 // ---------------------------------------------------------------- 颜色表
-// 深色不是把浅色反过来，而是重新定一套：底色压到近黑、文字提到浅灰、
-// 强调色稍微提亮（深底上 #2563eb 偏暗）。
+// 恢复原有配色：白底蓝灰（浅色）/ 深蓝黑（深色）、蓝色强调、橙色选中、
+// 蓝色导线。布局与控件形态是新版的，颜色数值沿用最初那套。
 
 QColor canvas()
 {
@@ -434,6 +917,10 @@ QColor junction()
   return wire();
 }
 
+QColor chrome()
+{
+  return isDark() ? QColor(0x11, 0x18, 0x27) : QColor(0xf5, 0xf7, 0xfa);
+}
 QColor surface()
 {
   return isDark() ? QColor(0x16, 0x20, 0x33) : QColor(0xff, 0xff, 0xff);
@@ -441,6 +928,15 @@ QColor surface()
 QColor surfaceAlt()
 {
   return isDark() ? QColor(0x0f, 0x17, 0x2a) : QColor(0xf8, 0xfa, 0xfc);
+}
+QColor surfaceRaised()
+{
+  return isDark() ? QColor(0x0f, 0x17, 0x2a) : QColor(0xff, 0xff, 0xff);
+}
+QColor outline()
+{
+  // 比 textMuted 浅一档，活动文档外框用柔和的灰色而不是强调色。
+  return isDark() ? QColor(0xe2, 0xe8, 0xf0) : QColor(0xcb, 0xd5, 0xe1);
 }
 QColor border()
 {
@@ -466,9 +962,22 @@ QColor accentStrong()
 {
   return isDark() ? QColor(0x93, 0xc5, 0xfd) : QColor(0x1d, 0x4e, 0xd8);
 }
+QColor onAccent()
+{
+  // 蓝色强调底上的文字：浅色蓝底用白字；深色主题的亮蓝底用深色字保证可读性。
+  return isDark() ? QColor(0x0b, 0x12, 0x20) : QColor(0xff, 0xff, 0xff);
+}
 QColor danger()
 {
   return isDark() ? QColor(0xf8, 0x71, 0x71) : QColor(0xdc, 0x26, 0x26);
+}
+QColor success()
+{
+  return isDark() ? QColor(0x4a, 0xde, 0x80) : QColor(0x16, 0xa3, 0x4a);
+}
+QColor warning()
+{
+  return isDark() ? QColor(0xfb, 0x92, 0x3c) : QColor(0xea, 0x58, 0x0c);
 }
 
 } // namespace Theme

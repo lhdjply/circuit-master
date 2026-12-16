@@ -292,10 +292,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Analysis: transient %1 / step %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>Annotation toolbar</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>Appearance</translation>
     </message>
@@ -514,6 +510,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Closed</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>Collapse</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>Color</translation>
     </message>
@@ -528,6 +528,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Command</source>
         <translation>Command</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>Console</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -726,10 +730,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Drag on the plot to zoom, right-click to reset</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>Drag parts onto the canvas</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>Draw a circle on the sheet (C)</translation>
     </message>
@@ -744,6 +744,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Draw wire (W)</source>
         <translation>Draw wire (W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>Drawing and view tools</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -792,6 +796,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Example is damaged</source>
         <translation>Example is damaged</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Expand</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -918,6 +926,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Hex</source>
         <translation>Hex</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>Hide panel</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1066,10 +1078,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Measurement probe</source>
         <translation>Measurement probe</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>Messages</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1700,6 +1708,10 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Scale:</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>Search parts…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Secondary dot at bottom (inverted)</translation>
     </message>
@@ -2120,6 +2132,10 @@ Checked: normally closed, opens while held.</translation>
         <translation>Unknown value: %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>Unsaved</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Untitled</translation>
     </message>
@@ -2262,10 +2278,6 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>Zoom Out</source>
         <translation>Zoom Out</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>Zoom so the whole sheet fills the view</translation>
     </message>
     <message>
         <source>e.g. -15</source>

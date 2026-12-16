@@ -295,10 +295,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>解析: 過渡 %1 / ステップ %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>注釈ツールバー</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>外観</translation>
     </message>
@@ -517,6 +513,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>閉</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>折りたたむ</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>色</translation>
     </message>
@@ -531,6 +531,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Command</source>
         <translation>コマンド</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>コンソール</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>グラフ上をドラッグで拡大、右クリックでリセット</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>部品をキャンバスへドラッグしてください</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>用紙に円を描く（C）</translation>
     </message>
@@ -747,6 +747,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Draw wire (W)</source>
         <translation>配線を描く（W）</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>描画と表示のツール</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Example is damaged</source>
         <translation>サンプルが壊れています</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>展開</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -921,6 +929,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Hex</source>
         <translation>16 進</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>パネルを隠す</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1069,10 +1081,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Measurement probe</source>
         <translation>測定プローブ</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>メッセージ</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1703,6 +1711,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>スケール:</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>部品を検索…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>ドットが下（逆相）</translation>
     </message>
@@ -2123,6 +2135,10 @@ Checked: normally closed, opens while held.</source>
         <translation>不明な値: %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>未保存</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>無題</translation>
     </message>
@@ -2265,10 +2281,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Zoom Out</source>
         <translation>縮小</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>シート全体が表示されるようにズーム</translation>
     </message>
     <message>
         <source>e.g. -15</source>

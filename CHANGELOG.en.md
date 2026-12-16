@@ -6,6 +6,43 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Added
+
+- **Reworked workspace UI**: the top area is one title bar (brand wordmark, menus, a
+  document-name chip and the window buttons); the main toolbar is a single row and the
+  drawing / view tools live on a vertical rail on the left. Run Simulation and Waveform
+  Monitor now sit directly after Wire. The brand wordmark follows the translation table
+  and reads "电路仿真大师" in the Chinese UI.
+- **Unified document-tab styling**: the tab bar and the content area share one background,
+  and the active tab is joined to the current workspace by a thin light-grey outline.
+  The Settings dialog and Waveform Monitor tabs use the same styling.
+- **Component library improvements**: two-column icon cards with a search box, category
+  chips and a part-count badge; narrowing the dock switches to a compact single column
+  with the icon on the left and the name on the right.
+- **Floating canvas zoom control**: zoom-out, zoom-in, Fit to Sheet and a live zoom
+  percentage at the bottom-right of the canvas.
+- **Documentation screenshots**: regenerated the README screenshots for the main window,
+  properties, op-amp, flyback supply, static waveforms and live scope.
+
+### Changed
+
+- **Dock panels**: headers are Chinese-only again; the right panel is "Properties" again;
+  the bottom "Messages" panel is now "Console", collapsed by default and spanning the
+  full row; the empty Properties state is plain text.
+- **Colours**: the original palette is restored — white with blue-grey in light mode and
+  blue-black in dark mode, keeping the original blue accent, orange selection and wire
+  colours; toolbar and menu icons are coloured again.
+- **Other control styling**: buttons, inputs, combo boxes, spin boxes, radio buttons,
+  tabs and scroll bars share the new styling; the Page Setup spin buttons and radio
+  states are adjusted as well.
+- **Startup and zoom**: the startup fit waits for the window layout to settle; Fit to
+  Sheet temporarily disables scroll bars during calculation so repeated clicks give the
+  same result.
+- **Translations**: all new interface strings from this round were synced to every
+  language.
+
 ## [v0.8.4] - 2026-12-16
 
 ### Added

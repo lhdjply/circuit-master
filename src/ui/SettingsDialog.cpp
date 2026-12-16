@@ -9,6 +9,7 @@
 #include "core/Language.h"
 #include "ui/Dialogs.h"
 #include "ui/Theme.h"
+#include "ui/TabOutline.h"
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -387,6 +388,9 @@ SettingsDialog::SettingsDialog(QWidget * parent, std::function<void()> applyThem
   });
   connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
   outer->addLayout(buttonRow);
+
+  // 标签页 + 内容区外框，和主窗口文档标签同一套连续描边
+  new TabOutlineOverlay(tabs);
 
   // 固定尺寸：快捷键表用滚动容纳，不需要把窗口拉大
   Dialogs::lockSize(*this, 620, 560);

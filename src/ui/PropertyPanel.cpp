@@ -19,6 +19,7 @@
 
 #include <cmath>
 #include <QFormLayout>
+#include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QStackedWidget>
@@ -114,18 +115,31 @@ QIcon colorSwatchIcon(const QColor & color)
 void PropertyPanel::buildUi()
 {
   auto * root = new QVBoxLayout(this);
-  root->setContentsMargins(10, 10, 10, 10);
-  root->setSpacing(8);
+  root->setContentsMargins(16, 16, 16, 16);
+  root->setSpacing(10);
+
+  // 表单标签统一用次级墨色；标题 / 空态等有自己的样式，会覆盖这一条。
+  Theme::styleWidget(this, [] {
+    return QStringLiteral("PropertyPanel { background:transparent; }"
+                          "QLabel { color:%1; font-size:12px; }")
+           .arg(Theme::textSecondary().name());
+  });
 
   // 空态提示**不放进 QStackedWidget**：stack 的 sizeHint 取所有页里最大的，
   // 放进去会被表单页一起撑到上千像素高 —— 提示文字被顶到很下面，
   // 右边还多出一条滚动条。单独摆一个标签，没选中元件时它才是这一页的全部内容，
   // 于是面板只需要文字那么高，滚动区域再把它拉到视口大小，文字正好居中。
   m_placeholder = new QLabel(CSM_TR("Select a part on the schematic\nto edit its parameters"), this);
+  m_placeholder->setObjectName(QStringLiteral("inspectorEmpty"));
   m_placeholder->setAlignment(Qt::AlignCenter);
-  Theme::styleWidget(m_placeholder, [] { return QStringLiteral("color:%1;").arg(Theme::textMuted().name()); });
+  Theme::styleWidget(m_placeholder, [] {
+    return QStringLiteral(
+             "QLabel#inspectorEmpty { color:%1; font-size:12px; background:transparent;"
+             " border:none; padding:0px; }")
+           .arg(Theme::textMuted().name());
+  });
   m_placeholder->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
-  root->addWidget(m_placeholder, 1);
+  root->addWidget(m_placeholder, 1, Qt::AlignCenter);
 
   m_stack = new QStackedWidget(this);
 
@@ -135,19 +149,27 @@ void PropertyPanel::buildUi()
   pageLayout->setSpacing(10);
 
   m_title = new QLabel(page);
-  Theme::styleWidget(m_title, [] { return QStringLiteral("font-size:14px; font-weight:600; color:%1;").arg(Theme::textPrimary().name()); });
+  Theme::styleWidget(m_title, [] { return QStringLiteral("font-size:18px; font-weight:600; color:%1;").arg(Theme::textPrimary().name()); });
   pageLayout->addWidget(m_title);
 
   m_subtitle = new QLabel(page);
-  Theme::styleWidget(m_subtitle, [] { return QStringLiteral("color:%1;").arg(Theme::textMuted().name()); });
+  Theme::styleWidget(m_subtitle, [] { return QStringLiteral("color:%1; font-size:11px;").arg(Theme::textMuted().name()); });
   pageLayout->addWidget(m_subtitle);
+
+  auto * divider = new QFrame(page);
+  divider->setFrameShape(QFrame::HLine);
+  divider->setFixedHeight(1);
+  Theme::styleWidget(divider, [] {
+    return QStringLiteral("background:%1; border:none;").arg(Theme::border().name());
+  });
+  pageLayout->addWidget(divider);
 
   m_form = new QFormLayout();
   m_form->setLabelAlignment(Qt::AlignLeft);
   m_form->setFormAlignment(Qt::AlignTop);
   m_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-  m_form->setHorizontalSpacing(10);
-  m_form->setVerticalSpacing(8);
+  m_form->setHorizontalSpacing(12);
+  m_form->setVerticalSpacing(10);
 
   m_refdes = makeEdit();
   m_form->addRow(CSM_TR("Designator"), m_refdes);

@@ -71,15 +71,21 @@ QColor pin();
 QColor junction();
 
 // ---- 界面 ----
-QColor surface();       // 卡片 / 输入框底色
-QColor surfaceAlt();    // 次级底色（消息区、波形区）
+QColor chrome();        // 窗口外框 / 标签栏
+QColor surface();       // 卡片 / 面板底色
+QColor surfaceAlt();    // 次级底色（悬停、输入框、波形区）
+QColor surfaceRaised(); // 浮起层（菜单、弹层）
+QColor outline();       // 活动文档工作区描边（比次级文字浅一档的灰色）
 QColor border();
 QColor textPrimary();
 QColor textSecondary();
 QColor textMuted();
 QColor accent();
 QColor accentStrong();
+QColor onAccent();      // 压在 accent 上的文字 / 图标颜色
 QColor danger();
+QColor success();
+QColor warning();
 
 } // namespace Theme
 } // namespace csm

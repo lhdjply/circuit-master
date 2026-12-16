@@ -14,8 +14,8 @@ namespace csm
 
 namespace
 {
-constexpr int kBarHeight = 34;
-constexpr int kButtonWidth = 40;
+constexpr int kBarHeight = 46;
+constexpr int kButtonWidth = 42;
 } // namespace
 
 // ---------------------------------------------------------------- 窗口按钮
@@ -55,16 +55,15 @@ void WindowButton::paintEvent(QPaintEvent *)
   QPainter painter(this);
   painter.setRenderHint(QPainter::Antialiasing);
 
-  // 悬停底色：关闭键用红色（和系统一致），其余用次级底色
+  // 悬停底色：做成一枚悬浮的小圆角方块，而不是整条色带
   if(underMouse() || isDown()) {
     const bool closing = m_glyph == Glyph::Close;
     QColor fill = closing ? QColor(0xe8, 0x11, 0x23) : Theme::surfaceAlt();
-    if(closing)
-      painter.setPen(Qt::NoPen);
-    else
-      painter.setPen(Qt::NoPen);
+    painter.setPen(Qt::NoPen);
     painter.setBrush(fill);
-    painter.drawRoundedRect(rect().adjusted(3, 5, -3, -5), 5, 5);
+    const QRectF hover = QRectF(rect().center().x() - 16.0,
+                                rect().center().y() - 16.0, 32.0, 32.0);
+    painter.drawRoundedRect(hover, 9, 9);
   }
 
   QColor stroke = Theme::textSecondary();
@@ -78,7 +77,7 @@ void WindowButton::paintEvent(QPaintEvent *)
   painter.setBrush(Qt::NoBrush);
 
   const QPointF center = rect().center() + QPointF(0, 0.5);
-  const qreal half = 4.5;
+  const qreal half = 4.2;
 
   switch(m_glyph) {
     case Glyph::Minimize:
@@ -114,7 +113,7 @@ TitleBar::TitleBar(QWidget * parent)
 {
   setObjectName(QStringLiteral("titleBar"));
   setFixedHeight(kBarHeight);
-  setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
   auto * row = new QHBoxLayout(this);
   row->setContentsMargins(0, 0, 0, 0);

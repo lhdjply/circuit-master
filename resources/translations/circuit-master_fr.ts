@@ -295,10 +295,6 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Analyse : transitoire %1 / pas %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>Barre d'annotation</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>Apparence</translation>
     </message>
@@ -517,6 +513,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Fermé</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>Couleur</translation>
     </message>
@@ -531,6 +531,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Command</source>
         <translation>Commande</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>Console</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Faites glisser sur le graphique pour zoomer, clic droit pour réinitialiser</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>Faites glisser des composants sur le canevas</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>Dessiner un cercle sur la feuille (C)</translation>
     </message>
@@ -747,6 +747,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Draw wire (W)</source>
         <translation>Dessiner un fil (W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>Outils de dessin et d'affichage</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Example is damaged</source>
         <translation>L'exemple est endommagé</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Développer</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -921,6 +929,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Hex</source>
         <translation>Hex</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>Masquer le panneau</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1069,10 +1081,6 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Measurement probe</source>
         <translation>Sonde de mesure</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>Messages</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1703,6 +1711,10 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Échelle :</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>Rechercher des composants…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Point en bas du secondaire (inversé)</translation>
     </message>
@@ -2123,6 +2135,10 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
         <translation>Valeur inconnue : %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>Non enregistré</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Sans titre</translation>
     </message>
@@ -2265,10 +2281,6 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
     <message>
         <source>Zoom Out</source>
         <translation>Zoom arrière</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>Zoom pour que toute la feuille remplisse la vue</translation>
     </message>
     <message>
         <source>e.g. -15</source>

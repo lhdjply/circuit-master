@@ -60,17 +60,21 @@ class DialogHeader : public QWidget
       : QWidget(dialog)
     {
       setObjectName(QStringLiteral("dialogHeader"));
-      setFixedHeight(38);
+      setFixedHeight(46);
       setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
       auto * row = new QHBoxLayout(this);
-      row->setContentsMargins(14, 0, 0, 0);
+      row->setContentsMargins(28, 0, 4, 0);
       row->setSpacing(0);
 
       auto * label = new QLabel(title, this);
       label->setObjectName(QStringLiteral("dialogHeaderTitle"));
-      label->setAlignment(Qt::AlignCenter);
+      label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
       label->setAttribute(Qt::WA_TransparentForMouseEvents);
+      Theme::styleWidget(label, [] {
+        return QStringLiteral("color:%1; font-size:13px; font-weight:600;")
+               .arg(Theme::textPrimary().name());
+      });
       m_label = label;
       row->addWidget(label, 1);
 
@@ -131,6 +135,10 @@ class DialogHeader : public QWidget
       painter.fillRect(rect(), Theme::surface());
       painter.setPen(Theme::border());
       painter.drawLine(0, height() - 1, width(), height() - 1);
+      // 左侧一道铜橙短竖线：和主窗口的强调色呼应，也让标题区有识别度。
+      painter.setPen(Qt::NoPen);
+      painter.setBrush(Theme::accent());
+      painter.drawRoundedRect(QRectF(14.0, (height() - 16.0) / 2.0, 3.0, 16.0), 1.5, 1.5);
     }
 
   private:

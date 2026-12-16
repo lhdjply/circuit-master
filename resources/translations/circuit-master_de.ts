@@ -295,10 +295,6 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Analyse: Transient %1 / Schritt %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>Beschriftungsleiste</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>Darstellung</translation>
     </message>
@@ -517,6 +513,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Geschlossen</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>Einklappen</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>Farbe</translation>
     </message>
@@ -531,6 +531,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Command</source>
         <translation>Befehl</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>Konsole</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Ziehen Sie im Diagramm zum Zoomen, Rechtsklick setzt zurück</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>Ziehen Sie Bauteile auf die Zeichenfläche</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>Kreis auf das Blatt zeichnen (C)</translation>
     </message>
@@ -747,6 +747,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Draw wire (W)</source>
         <translation>Leitung zeichnen (W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>Zeichen- und Ansichtswerkzeuge</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Example is damaged</source>
         <translation>Beispiel ist beschädigt</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Ausklappen</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -921,6 +929,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Hex</source>
         <translation>Hex</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>Panel ausblenden</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1069,10 +1081,6 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Measurement probe</source>
         <translation>Messsonde</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>Meldungen</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1703,6 +1711,10 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Skalierung:</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>Bauteile suchen…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Punkt unten an der Sekundärwicklung (invertiert)</translation>
     </message>
@@ -2123,6 +2135,10 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
         <translation>Unbekannter Wert: %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>Ungespeichert</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Unbenannt</translation>
     </message>
@@ -2265,10 +2281,6 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
     <message>
         <source>Zoom Out</source>
         <translation>Verkleinern</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>So zoomen, dass das ganze Blatt sichtbar ist</translation>
     </message>
     <message>
         <source>e.g. -15</source>

@@ -10,6 +10,9 @@ class QMenu;
 
 class QGraphicsPathItem;
 class QGraphicsTextItem;
+class QLabel;
+class QResizeEvent;
+class QWidget;
 
 namespace csm
 {
@@ -99,6 +102,7 @@ class SchematicView : public QGraphicsView
     void dragEnterEvent(QDragEnterEvent * event) override;
     void dragMoveEvent(QDragMoveEvent * event) override;
     void dropEvent(QDropEvent * event) override;
+    void resizeEvent(QResizeEvent * event) override;
 
   private:
     void startWire(const QPointF & scenePos);
@@ -108,6 +112,9 @@ class SchematicView : public QGraphicsView
     /// 收掉画线时的两件临时图元（实线的已落段 + 虚线的橡皮筋）
     void clearWirePreview();
     void updateCursorAndHint();
+    /// 画布右下角的悬浮缩放控件
+    void layoutHud();
+    void updateZoomHud();
 
     SchematicScene * m_scene = nullptr;
     Tool m_tool = Tool::Select;
@@ -128,6 +135,8 @@ class SchematicView : public QGraphicsView
     /// 用普通的 QGraphicsTextItem 而不是 TextItem —— 后者算「图纸上的标注」，
     /// 预览不该出现在 toCircuit() / 存盘 / 选中计数里。
     QGraphicsTextItem * m_textPreview = nullptr;
+    QWidget * m_hudZoom = nullptr;
+    QLabel * m_hudZoomLabel = nullptr;
     QPointF m_lastCursorScenePos;
     QVector<QPointF> m_wirePoints;
     /// 已经落下的那几段：实线（点了左键就该看到确定的线）

@@ -36,6 +36,10 @@
     <file alias="page_setup.svg">icons/page_setup.svg</file>
     <file alias="print.svg">icons/print.svg</file>
     <file alias="check.svg">icons/check.svg</file>
+    <file alias="chevron_down.svg">icons/chevron_down.svg</file>
+    <file alias="chevron_right.svg">icons/chevron_right.svg</file>
+    <file alias="chevron_up.svg">icons/chevron_up.svg</file>
+    <file alias="radio_dot.svg">icons/radio_dot.svg</file>
     <file alias="flip_h.svg">icons/flip_h.svg</file>
     <file alias="flip_v.svg">icons/flip_v.svg</file>
     <file alias="reset_labels.svg">icons/reset_labels.svg</file>

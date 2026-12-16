@@ -20,6 +20,9 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPlainTextEdit;
+class QShowEvent;
+class QLineEdit;
+class QToolButton;
 
 class QPrinter;
 
@@ -82,6 +85,7 @@ class MainWindow : public QMainWindow
     void resizeEvent(QResizeEvent * event) override;
     void closeEvent(QCloseEvent * event) override;
     bool eventFilter(QObject * watched, QEvent * event) override;
+    void showEvent(QShowEvent * event) override;
 
   private:
     void createActions();
@@ -97,6 +101,12 @@ class MainWindow : public QMainWindow
     void applyTheme();
   private:
 
+    /// 把文档名放到顶栏正中的胶囊里（窗口太窄时自动隐藏）
+    void positionDocTitle();
+    /// 消息区展开 / 收起到一条状态条
+    void setLogExpanded(bool expanded);
+    /// 刷新元件库标题上的数量徽标
+    void updateLibraryCount();
     void newCircuit();
     void openCircuit();
     bool saveCircuit();
@@ -268,6 +278,11 @@ class MainWindow : public QMainWindow
     QLabel * m_coordLabel = nullptr;
     QLabel * m_hintLabel = nullptr;
     QLabel * m_analysisLabel = nullptr;
+    QLabel * m_docTitle = nullptr;          // 顶栏正中的文档名胶囊
+    QWidget * m_docOutline = nullptr;       // 当前文档工作区蓝色外框（自绘覆盖层）
+    QLineEdit * m_librarySearch = nullptr;  // 元件库搜索框
+    QLabel * m_libraryCount = nullptr;      // 元件库数量徽标
+    QToolButton * m_logToggle = nullptr;    // 消息区展开 / 收起
 
     QStringList m_examplePaths;
     QStringList m_exampleTitles;
@@ -284,11 +299,14 @@ class MainWindow : public QMainWindow
     QTimer * m_autosaveTimer = nullptr;   // 自动保存（写回原文件）
     QTimer * m_recoveryTimer = nullptr;   // 崩溃恢复（写恢复副本）
     QTimer * m_blastTimer = nullptr;      // 爆炸动画驱动
+    QTimer * m_startupFitTimer = nullptr; // 启动时等布局稳定后自适应图纸
     double m_blastProgress = 0.0;
     QSet<int> m_blownIds;
     /// 正在销毁：子控件在 ~QWidget() 阶段被析构时仍会发信号（例如 QLineEdit
     /// 失焦触发 editingFinished），那时本窗口的成员已经析构，回调必须直接返回。
     bool m_destroying = false;
+    bool m_startupFitPending = false;
+    bool m_startupFitArmed = false;
 
     QAction * m_actNew = nullptr;
     QAction * m_actOpen = nullptr;

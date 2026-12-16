@@ -68,6 +68,7 @@ QString dialogStyleSheet()
   const QString pressed = Theme::border().name();
   const QString accent = Theme::accent().name();
   const QString accentStrong = Theme::accentStrong().name();
+  const QString accentInk = Theme::onAccent().name();
 
   return QStringLiteral(R"(
 QDialog {
@@ -79,9 +80,9 @@ QLabel {
 }
 QPushButton {
     min-width: 56px;
-    padding: 6px 12px;
+    padding: 7px 14px;
     border: 1px solid %3;
-    border-radius: 6px;
+    border-radius: 8px;
     background: %1;
     color: %2;
 }
@@ -95,14 +96,15 @@ QPushButton:pressed {
 QPushButton:default {
     background: %6;
     border-color: %6;
-    color: #ffffff;
+    color: %8;
 }
 QPushButton:default:hover {
     background: %7;
     border-color: %7;
+    color: %8;
 }
 )")
-         .arg(surface, text, border, hover, pressed, accent, accentStrong);
+         .arg(surface, text, border, hover, pressed, accent, accentStrong, accentInk);
 }
 
 /// 一个按钮的说明：文字 + 是否是主操作
@@ -266,9 +268,10 @@ QTextBrowser {
     border-radius: 8px;
     padding: 10px 14px;
     selection-background-color: %3;
-    selection-color: #ffffff;
+    selection-color: %4;
 }
-)").arg(Theme::surface().name(), Theme::border().name(), Theme::accent().name()));
+)").arg(Theme::surface().name(), Theme::border().name(), Theme::accent().name(),
+                                                                   Theme::onAccent().name()));
 
   auto* outer = makeFramelessShell(dialog, CSM_TR("Changelog"), QMargins(20, 16, 20, 14), 14);
 

@@ -6,25 +6,31 @@
 #include "ui/ComponentItem.h"
 #include "ui/SchematicScene.h"
 #include "ui/AnnotationItem.h"
+#include "ui/Theme.h"
 #include "ui/WireItem.h"
 #include "ui/Symbols.h"
 
 #include <QGraphicsPathItem>
 #include <QGraphicsTextItem>
 #include <QContextMenuEvent>
+#include <QHBoxLayout>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QLabel>
 #include <QMimeData>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QLineF>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QResizeEvent>
 #include <QScrollBar>
+#include <QToolButton>
 #include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 namespace csm
 {
@@ -86,6 +92,49 @@ SchematicView::SchematicView(SchematicScene * scene, QWidget * parent)
   setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   setBackgroundBrush(Qt::NoBrush);
   centerOn(300.0, 300.0);
+
+  // 悬浮缩放 HUD：不占用画布布局，贴在视口右下角。
+  m_hudZoom = new QWidget(viewport());
+  m_hudZoom->setObjectName(QStringLiteral("canvasZoomHud"));
+  m_hudZoom->setAttribute(Qt::WA_StyledBackground, true);
+  auto * zoomRow = new QHBoxLayout(m_hudZoom);
+  zoomRow->setContentsMargins(5, 3, 5, 3);
+  zoomRow->setSpacing(1);
+  const auto makeZoomButton = [this, zoomRow](const QString & text, const QString & tip,
+                                              const std::function<void()> & action) {
+    auto * button = new QToolButton(m_hudZoom);
+    button->setObjectName(QStringLiteral("hudButton"));
+    button->setText(text);
+    button->setToolTip(tip);
+    button->setCursor(Qt::PointingHandCursor);
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setFixedSize(24, 24);
+    zoomRow->addWidget(button);
+    connect(button, &QToolButton::clicked, this, [action] { action(); });
+  };
+  makeZoomButton(QStringLiteral("−"), CSM_TR("Zoom Out"), [this] { zoomBy(1.0 / 1.2); });
+  m_hudZoomLabel = new QLabel(QStringLiteral("100%"), m_hudZoom);
+  m_hudZoomLabel->setObjectName(QStringLiteral("hudZoomLabel"));
+  m_hudZoomLabel->setAlignment(Qt::AlignCenter);
+  m_hudZoomLabel->setMinimumWidth(42);
+  zoomRow->addWidget(m_hudZoomLabel);
+  makeZoomButton(QStringLiteral("+"), CSM_TR("Zoom In"), [this] { zoomBy(1.2); });
+  makeZoomButton(QStringLiteral("⤢"), CSM_TR("Fit to Sheet"), [this] { zoomFitPage(); });
+  Theme::styleWidget(m_hudZoom, [] {
+    return QStringLiteral(
+             "QWidget#canvasZoomHud { background:%1; border:1px solid %2; border-radius:12px; }"
+             "QToolButton#hudButton { background:transparent; color:%3; border:none;"
+             " border-radius:7px; padding:0px; font-size:15px; font-weight:600; }"
+             "QToolButton#hudButton:hover { background:%4; color:%5; }"
+             "QLabel#hudZoomLabel { color:%3; font-size:11px; font-weight:600;"
+             " background:transparent; }")
+           .arg(Theme::surface().name(), Theme::border().name(),
+                Theme::textSecondary().name(), Theme::surfaceAlt().name(),
+                Theme::textPrimary().name());
+  });
+  connect(this, &SchematicView::scaleChanged, this, [this](double) { updateZoomHud(); });
+  updateZoomHud();
+  layoutHud();
 }
 
 void SchematicView::setTool(Tool tool)
@@ -155,6 +204,30 @@ void SchematicView::updateCursorAndHint()
                               "hold Shift for a perfect circle, right-click to cancel"));
       break;
   }
+}
+
+void SchematicView::updateZoomHud()
+{
+  if(!m_hudZoomLabel)
+    return;
+  m_hudZoomLabel->setText(QStringLiteral("%1%").arg(qRound(transform().m11() * 100.0)));
+  layoutHud();
+}
+
+void SchematicView::layoutHud()
+{
+  if(!m_hudZoom)
+    return;
+  m_hudZoom->adjustSize();
+  m_hudZoom->move(viewport()->width() - m_hudZoom->width() - 16,
+                  viewport()->height() - m_hudZoom->height() - 16);
+  m_hudZoom->raise();
+}
+
+void SchematicView::resizeEvent(QResizeEvent * event)
+{
+  QGraphicsView::resizeEvent(event);
+  layoutHud();
 }
 
 bool SchematicView::isShapeTool() const
@@ -522,7 +595,7 @@ namespace
 
 /// 往菜单里挂「对齐与分布」子菜单。动作直接连到场景，不靠 exec 的返回值分发，
 /// 所以放在右键菜单里也不用改后面的 if 链
-/// 右键菜单里的图标：和工具栏用同一份 SVG，深色主题下刷成浅色
+/// 右键菜单里的图标：恢复原有彩色 SVG，深色主题下提亮
 QIcon menuIcon(const QString & name)
 {
   QIcon icon = svgIcon(QStringLiteral(":/icons/%1.svg").arg(name));
@@ -892,6 +965,7 @@ void SchematicView::zoomFit()
   if(bounds.isEmpty()) {
     resetTransform();
     centerOn(300.0, 300.0);
+    emit scaleChanged(transform().m11());
     return;
   }
   fitInView(bounds.adjusted(-60.0, -60.0, 60.0, 60.0), Qt::KeepAspectRatio);
@@ -906,7 +980,21 @@ void SchematicView::zoomFitPage()
     return;
   }
   // 留一点边：纸框贴着视图边缘时，边框线会被裁掉一半
-  fitInView(page.adjusted(-24.0, -24.0, 24.0, 24.0), Qt::KeepAspectRatio);
+  const QRectF target = page.adjusted(-24.0, -24.0, 24.0, 24.0);
+
+  // fitInView 看的是当前视口大小，而视口大小会随滚动条显隐变化。
+  // 上一次是「适应窗口」还是手动缩放，滚动条状态不同，同一个「适应图纸」
+  // 就会算出不同结果。这里先固定关闭滚动条再算，保证每次点击结果一致；
+  // 算完恢复原策略，若仍需滚动条再按最终视口补算一次（结果仍然确定）。
+  const Qt::ScrollBarPolicy hPolicy = horizontalScrollBarPolicy();
+  const Qt::ScrollBarPolicy vPolicy = verticalScrollBarPolicy();
+  setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  fitInView(target, Qt::KeepAspectRatio);
+  setHorizontalScrollBarPolicy(hPolicy);
+  setVerticalScrollBarPolicy(vPolicy);
+  if(horizontalScrollBar()->isVisible() || verticalScrollBar()->isVisible())
+    fitInView(target, Qt::KeepAspectRatio);
   emit scaleChanged(transform().m11());
 }
 

@@ -295,10 +295,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>分析：瞬態 %1 / 步長 %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>標注工具欄</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>外觀</translation>
     </message>
@@ -517,6 +513,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>閉合</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>收合</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>彩色</translation>
     </message>
@@ -531,6 +531,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Command</source>
         <translation>命令</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>控制台</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>在圖上拖拽可框選放大，右鍵複位</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>把元件拖到畫布上放置</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>在圖紙上畫一個圓（C）</translation>
     </message>
@@ -747,6 +747,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Draw wire (W)</source>
         <translation>繪制導線 (W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>繪圖與檢視工具</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Example is damaged</source>
         <translation>示例損壞</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>展開</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -920,6 +928,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Hex</source>
         <translation>十六進制</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>隱藏面板</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1068,10 +1080,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Measurement probe</source>
         <translation>測量探針</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>消息</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1702,6 +1710,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>比例：</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>搜尋元件…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>次級同名端在下（反相）</translation>
     </message>
@@ -2122,6 +2134,10 @@ Checked: normally closed, opens while held.</source>
         <translation>無法識別的數值：%1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>未儲存</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>未命名</translation>
     </message>
@@ -2264,10 +2280,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Zoom Out</source>
         <translation>縮小</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>縮放到整張圖紙鋪滿視圖</translation>
     </message>
     <message>
         <source>e.g. -15</source>

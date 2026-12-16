@@ -295,10 +295,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>해석: 과도 %1 / 스텝 %2</translation>
     </message>
     <message>
-        <source>Annotation toolbar</source>
-        <translation>주석 도구 모음</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>모양</translation>
     </message>
@@ -517,6 +513,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>닫힘</translation>
     </message>
     <message>
+        <source>Collapse</source>
+        <translation>접기</translation>
+    </message>
+    <message>
         <source>Color</source>
         <translation>색</translation>
     </message>
@@ -531,6 +531,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Command</source>
         <translation>명령</translation>
+    </message>
+    <message>
+        <source>Console</source>
+        <translation>콘솔</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -729,10 +733,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>그래프에서 끌어 확대하고 오른쪽 클릭으로 초기화</translation>
     </message>
     <message>
-        <source>Drag parts onto the canvas</source>
-        <translation>부품을 캔버스로 끌어다 놓으세요</translation>
-    </message>
-    <message>
         <source>Draw a circle on the sheet (C)</source>
         <translation>용지에 원 그리기(C)</translation>
     </message>
@@ -747,6 +747,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Draw wire (W)</source>
         <translation>배선 그리기(W)</translation>
+    </message>
+    <message>
+        <source>Drawing and view tools</source>
+        <translation>그리기 및 보기 도구</translation>
     </message>
     <message>
         <source>Duplicate component id %1, renumbered to %2.</source>
@@ -795,6 +799,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Example is damaged</source>
         <translation>예제가 손상되었습니다</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>펼치기</translation>
     </message>
     <message>
         <source>Export CSV</source>
@@ -921,6 +929,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Hex</source>
         <translation>16진</translation>
+    </message>
+    <message>
+        <source>Hide panel</source>
+        <translation>패널 숨기기</translation>
     </message>
     <message>
         <source>High level (V)</source>
@@ -1069,10 +1081,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Measurement probe</source>
         <translation>측정 프로브</translation>
-    </message>
-    <message>
-        <source>Messages</source>
-        <translation>메시지</translation>
     </message>
     <message>
         <source>Minimize</source>
@@ -1703,6 +1711,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>스케일:</translation>
     </message>
     <message>
+        <source>Search parts…</source>
+        <translation>부품 검색…</translation>
+    </message>
+    <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>2차 권선 점이 아래(반전)</translation>
     </message>
@@ -2123,6 +2135,10 @@ Checked: normally closed, opens while held.</source>
         <translation>알 수 없는 값: %1</translation>
     </message>
     <message>
+        <source>Unsaved</source>
+        <translation>저장되지 않음</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>제목 없음</translation>
     </message>
@@ -2265,10 +2281,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Zoom Out</source>
         <translation>축소</translation>
-    </message>
-    <message>
-        <source>Zoom so the whole sheet fills the view</source>
-        <translation>시트 전체가 보이도록 확대</translation>
     </message>
     <message>
         <source>e.g. -15</source>

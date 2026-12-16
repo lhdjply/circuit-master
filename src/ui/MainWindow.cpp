@@ -23,6 +23,7 @@
 #include "ui/AnnotationItem.h"
 #include "ui/Symbols.h"
 #include "ui/Theme.h"
+#include "ui/TabOutline.h"
 #include "ui/TitleBar.h"
 #include "ui/DialogFrame.h"
 #include "ui/SafeWrite.h"
@@ -31,6 +32,7 @@
 #include "ui/Dialogs.h"
 
 #include <QAbstractItemView>
+#include <QAbstractButton>
 #include <QUuid>
 #include <QDateTime>
 #include <QMoveEvent>
@@ -40,6 +42,7 @@
 #include <cmath>
 #include <QAction>
 #include <QRegularExpression>
+#include <QButtonGroup>
 #include <QComboBox>
 #include <QActionGroup>
 #include <QApplication>
@@ -56,11 +59,15 @@
 #include <QGraphicsItem>
 #include <QGraphicsScene>
 #include <QGuiApplication>
+#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QSet>
+#include <QShowEvent>
 
 #include <limits>
 #include <QJsonDocument>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -68,13 +75,18 @@
 #include <QDrag>
 #include <QMimeData>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QStatusBar>
 #include <QStyle>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -118,29 +130,29 @@ QByteArray circuitSignature(const Circuit & circuit)
 constexpr char kComponentMimeType[] = "application/x-csm-component";
 
 
-/// 元件库的配色：底色跟属性面板一样用窗口色（列表默认是 Base 白，比旁边
-/// 亮一档，看着像两块不同的面板）；悬停 / 选中沿用强调色的浅版。
+/// 元件库的配色：透明底融入侧栏，条目做成双列卡片。
 void styleLibrary(QListWidget * library)
 {
   if(!library)
     return;
-  const QColor windowColor = qApp->palette().color(QPalette::Window);
-  QColor hover = Theme::accent();
-  hover.setAlpha(28);
-  QColor picked = Theme::accent();
-  picked.setAlpha(56);
+  const QColor accent = Theme::accent();
+  // 窄下来时是「图标在左、名称在右」的紧凑行；宽的时候是图标在上的双列卡片。
+  const bool compact = library->property("compact").toBool();
+  const QString padding = compact ? QStringLiteral("5px 8px 5px 8px")
+                          : QStringLiteral("8px 4px 6px 4px");
+  const QString radius = compact ? QStringLiteral("8px") : QStringLiteral("11px");
   // outline: none —— 选中时别在文字周围画那圈焦点框，只留整行的底色
   library->setStyleSheet(
-    QStringLiteral("QListWidget { background: %1; border: none; outline: none; }"
-                   "QListWidget::item { border-radius: 4px; padding: 1px; }"
-                   "QListWidget::item:hover { background: rgba(%2,%3,%4,%5); }"
-                   "QListWidget::item:selected { background: rgba(%2,%3,%4,%6); }")
-    .arg(windowColor.name())
-    .arg(hover.red())
-    .arg(hover.green())
-    .arg(hover.blue())
-    .arg(0.11)
-    .arg(0.22));
+    QStringLiteral("QListWidget { background: transparent; border: none; outline: none; }"
+                   "QListWidget::item { color: %1; border: 1px solid transparent;"
+                   " border-radius: %9; padding: %10; }"
+                   "QListWidget::item:hover { background: %2; border-color: %3; color: %4; }"
+                   "QListWidget::item:selected { background: rgba(%5,%6,%7,0.15);"
+                   " border-color: rgba(%5,%6,%7,0.40); color: %8; }")
+    .arg(Theme::textSecondary().name(), Theme::surfaceAlt().name(),
+         Theme::border().name(), Theme::textPrimary().name())
+    .arg(accent.red()).arg(accent.green()).arg(accent.blue())
+    .arg(Theme::accentStrong().name(), radius, padding));
 }
 
 class ComponentLibrary : public QListWidget
@@ -155,6 +167,12 @@ class ComponentLibrary : public QListWidget
     }
 
   protected:
+    void resizeEvent(QResizeEvent * event) override
+    {
+      QListWidget::resizeEvent(event);
+      updateResponsiveLayout();
+    }
+
     QMimeData * mimeData(const QList<QListWidgetItem *> & items) const override
     {
       if(items.isEmpty())
@@ -210,8 +228,113 @@ class ComponentLibrary : public QListWidget
       clearSelection();
       setCurrentItem(nullptr);
     }
+
+  private:
+    /// 按当前宽度在「双列卡片」和「紧凑单列」之间切换
+    void updateResponsiveLayout()
+    {
+      const bool compact = viewport()->width() < 244;
+      if(m_layoutReady && compact == m_compact)
+        return;
+      m_layoutReady = true;
+      m_compact = compact;
+
+      if(compact) {
+        // 图标在左、名称在右的紧凑行，窄侧栏里仍然能一眼浏览很多元件
+        setViewMode(QListView::ListMode);
+        setFlow(QListView::TopToBottom);
+        setWrapping(false);
+        setResizeMode(QListView::Fixed);
+        setGridSize(QSize());
+        setIconSize(QSize(30, 24));
+        setWordWrap(false);
+        setSpacing(1);
+      }
+      else {
+        setViewMode(QListView::IconMode);
+        setFlow(QListView::LeftToRight);
+        setWrapping(true);
+        setResizeMode(QListView::Adjust);
+        setGridSize(QSize(118, 94));
+        setIconSize(QSize(50, 36));
+        setWordWrap(true);
+        setSpacing(4);
+      }
+      // 上面 setViewMode / setMovement 会把拖拽模式重置成 DropOnly，必须重新打开
+      setMovement(QListView::Static);
+      setDragEnabled(true);
+      setDragDropMode(QAbstractItemView::DragOnly);
+      setDefaultDropAction(Qt::CopyAction);
+
+      const Qt::Alignment alignment = compact
+                                      ? (Qt::AlignLeft | Qt::AlignVCenter) : (Qt::AlignHCenter | Qt::AlignTop);
+      const QSize hint = compact ? QSize(0, 42) : QSize(112, 86);
+      for(int i = 0; i < count(); ++i) {
+        QListWidgetItem * entry = item(i);
+        entry->setTextAlignment(alignment);
+        entry->setSizeHint(hint);
+      }
+      setProperty("compact", compact);
+      styleLibrary(this);
+      viewport()->update();
+    }
+
+    bool m_compact = false;
+    bool m_layoutReady = false;
 };
 
+/// 停靠面板标题：自己按基线画字，不用 QLabel 的默认垂直居中。
+/// 部分字体（中文 Source Han Sans 等）的墨迹底部会超出 QLabel 计算出的
+/// 文本行框，导致文字底部被裁一截；这里按真实墨迹外框定位基线，
+/// 并整体略微上移，保证任何字体下都完整显示。
+class DockTitleLabel : public QLabel
+{
+  public:
+    explicit DockTitleLabel(const QString & text, QWidget * parent = nullptr)
+      : QLabel(text, parent)
+    {
+      setAttribute(Qt::WA_TransparentForMouseEvents);
+      setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) override
+    {
+      QPainter painter(this);
+      painter.setRenderHint(QPainter::TextAntialiasing, true);
+      painter.setFont(font());
+      painter.setPen(Theme::textPrimary());
+      const QFontMetrics fm(font());
+      const QRect ink = fm.boundingRect(text());
+      // 按真实墨迹外框在控件内垂直居中：上下留白相等，笔画不裁切。
+      const qreal baseline = (height() - ink.height()) / 2.0 - ink.top();
+      painter.drawText(QPointF(0.0, baseline), text());
+    }
+};
+
+/// 停靠面板标题条容器。
+/// QDockWidget 按 titleBarWidget 的 sizeHint 分配标题区高度，而不是看
+/// setFixedHeight；这里把 sizeHint 高度固定成与外层一致，否则内容区会从
+/// 30px 处开始压住标题条底部，标题看起来就偏下。
+class DockHeader : public QWidget
+{
+  public:
+    explicit DockHeader(QWidget * parent = nullptr) : QWidget(parent) {}
+
+    QSize sizeHint() const override
+    {
+      QSize size = QWidget::sizeHint();
+      size.setHeight(48);
+      return size;
+    }
+
+    QSize minimumSizeHint() const override
+    {
+      QSize size = QWidget::minimumSizeHint();
+      size.setHeight(48);
+      return size;
+    }
+};
 
 AnalysisKind kindFromTag(const QString & tag)
 {
@@ -369,29 +492,30 @@ QHash<qint64, IconSpec> & iconSpecs()
 
 QIcon buildActionIcon(const IconSpec & spec)
 {
-  // 工具栏图标平时保持仓库里那套配色（蓝色描边、绿色播放…），
-  // 只有在深色主题下才统一刷成浅色 —— 深底上那套深色图标看不清楚。
+  // 恢复原有彩色图标：浅色主题使用仓库里那套配色（蓝色描边、绿色播放…），
+  // 深色主题下统一提亮，保证深底上看得清。
   const bool dark = Theme::isDark();
+  const auto remember = [&](QIcon icon) {
+    iconSpecs().insert(icon.cacheKey(), spec);
+    return icon;
+  };
 
   QIcon icon = svgIcon(QStringLiteral(":/icons/%1.svg").arg(spec.name));
   if(!icon.isNull()) {
     if(dark)
       icon = iconForDarkSurface(icon);
-    iconSpecs().insert(icon.cacheKey(), spec);
-    return icon;
+    return remember(icon);
   }
   icon = QIcon::fromTheme(spec.themeName);
   if(!icon.isNull()) {
     if(dark)
       icon = iconForDarkSurface(icon);
-    iconSpecs().insert(icon.cacheKey(), spec);
-    return icon;
+    return remember(icon);
   }
   icon = qApp->style()->standardIcon(spec.fallback);
   if(dark)
     icon = iconForDarkSurface(icon);
-  iconSpecs().insert(icon.cacheKey(), spec);
-  return icon;
+  return remember(icon);
 }
 
 /// 示例的显示名：英文界面下优先用清单里的 name_en，没有就退回 name
@@ -422,7 +546,7 @@ MainWindow::MainWindow(QWidget * parent)
   const QRect available = QGuiApplication::primaryScreen()
                           ? QGuiApplication::primaryScreen()->availableGeometry()
                           : QRect(0, 0, 1400, 880);
-  resize(qMin(1400, available.width() - 80), qMin(880, available.height() - 80));
+  resize(qMin(1460, available.width() - 100), qMin(940, available.height() - 100));
   QIcon appIcon = svgIcon(QStringLiteral(":/icons/icon.svg"));
   if(appIcon.isNull())
     appIcon = componentIcon(ComponentType::VoltageSource, QSize(64, 64));
@@ -430,6 +554,7 @@ MainWindow::MainWindow(QWidget * parent)
 
   // 中央是标签页：一个标签一个文档。先建第一个空白文档，后面 addDocument() 也走它
   m_tabs = new QTabWidget(this);
+  m_tabs->setObjectName(QStringLiteral("documentTabs"));
   m_tabs->setTabsClosable(true);
   m_tabs->setMovable(true);
   m_tabs->setDocumentMode(true);
@@ -465,6 +590,8 @@ QTabBar::close-button:hover {
   m_resizeGrips = new ResizeGrips(this);
   createToolBar();
   createDocks();
+  // 右下角归检查器：控制台展开时只占「元件库 + 画布」下方，不把检查器顶上去。
+  setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
   createMonitorWindow();
   // 波形窗口有两个实例（静态 / 动态），图表配色各刷一次
   if(m_wavePlot)
@@ -474,6 +601,20 @@ QTabBar::close-button:hover {
       document->liveScope->applyTheme();
   }
   createStatusBar();
+
+  // 文档工作区外框：盖在标签页上方只画描边，不拦截鼠标。
+  m_docOutline = new TabOutlineOverlay(m_tabs);
+
+  // 启动时窗口还没完成布局 / 窗口管理器可能再调一次尺寸：
+  // 等尺寸稳定后再按纸适配一次，避免按错误的视口算缩放。
+  m_startupFitTimer = new QTimer(this);
+  m_startupFitTimer->setSingleShot(true);
+  m_startupFitTimer->setInterval(80);
+  connect(m_startupFitTimer, &QTimer::timeout, this, [this] {
+    m_startupFitPending = false;
+    if(m_view)
+      m_view->zoomFitPage();
+  });
 
   appendLog(CSM_TR("Circuit Master %1  —  Qt6 / MNA solver")
             .arg(QStringLiteral(CSM_VERSION_STRING)));
@@ -497,6 +638,7 @@ QTabBar::close-button:hover {
   if(!qEnvironmentVariableIsSet("CSM_NO_UPDATE_CHECK")) {
     QTimer::singleShot(3000, this, [this] { checkForUpdates(false); });
   }
+
 }
 
 // ---------------------------------------------------------------- 多文档
@@ -530,6 +672,8 @@ void MainWindow::updateTabTitle(Document* document)
   if(index < 0)
     return;
   m_tabs->setTabText(index, document->tabTitle());
+  if(m_docOutline)
+    m_docOutline->update();
   m_tabs->setTabToolTip(index, document->filePath.isEmpty()
                         ? CSM_TR("Not saved to a file yet")
                         : document->filePath);
@@ -537,6 +681,7 @@ void MainWindow::updateTabTitle(Document* document)
     setWindowTitle(CSM_TR("%1%2 — Circuit Master")
                    .arg(document->name,
                         document->dirty ? QStringLiteral(" *") : QString()));
+    updateTitle();   // 顶栏文档名胶囊和窗口标题保持一致
   }
 }
 
@@ -993,7 +1138,6 @@ void MainWindow::createActions()
     actionIcon(QStringLiteral("zoom_fit_page"), QStringLiteral("document-page-setup"),
                QStyle::SP_FileDialogInfoView),
     CSM_TR("Fit to Sheet"), this);
-  m_actZoomFitPage->setStatusTip(CSM_TR("Zoom so the whole sheet fills the view"));
   m_actZoomFitPage->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+0")));
 
   m_actGrid = new QAction(
@@ -1537,60 +1681,122 @@ void MainWindow::createMenus()
   helpMenu->addAction(m_actAbout);
 }
 
+void MainWindow::positionDocTitle()
+{
+  if(!m_docTitle || !menuBar())
+    return;
+
+  const int width = menuBar()->width();
+  const int height = menuBar()->height();
+  const QWidget *left = menuBar()->cornerWidget(Qt::TopLeftCorner);
+  const QWidget *right = menuBar()->cornerWidget(Qt::TopRightCorner);
+  int menuRight = left ? left->geometry().right() : 0;
+  for(QAction * action : menuBar()->actions()) {
+    if(action->isVisible())
+      menuRight = qMax(menuRight, menuBar()->actionGeometry(action).right());
+  }
+  const int leftEdge = menuRight + 20;
+  const int rightEdge = right ? right->geometry().left() - 20 : width - 150;
+
+  // 给文档名留一个舒服的最大宽度；居中放不下时向右让开菜单，
+  // 再窄就干脆不显示，绝不压住菜单或窗口按钮。
+  const int chipWidth = qMin(380, rightEdge - leftEdge);
+  if(chipWidth < 250) {
+    m_docTitle->hide();
+    return;
+  }
+  const int x = qBound(leftEdge, (width - chipWidth) / 2, rightEdge - chipWidth);
+  m_docTitle->setGeometry(x, (height - m_docTitle->height()) / 2, chipWidth,
+                          m_docTitle->height());
+  m_docTitle->show();
+  m_docTitle->raise();
+}
+
+void MainWindow::setLogExpanded(bool expanded)
+{
+  if(!m_logDock || !m_log)
+    return;
+  // 收起时不要把日志控件真正隐藏：隐藏后停靠栏只剩标题条，
+  // QMainWindow 会把整个底栏缩成标题的宽度，右边留下一大截空白。
+  // 这里保持控件可见、把高度压成 0，底栏仍占满整行。
+  if(expanded) {
+    m_log->setMinimumHeight(0);
+    m_log->setMaximumHeight(QWIDGETSIZE_MAX);
+    m_logDock->setMinimumHeight(156);
+    m_logDock->setMaximumHeight(226);
+  }
+  else {
+    m_log->setFixedHeight(0);
+    m_logDock->setMinimumHeight(48);
+    m_logDock->setMaximumHeight(48);
+  }
+  if(m_logToggle) {
+    m_logToggle->setText(expanded ? CSM_TR("Collapse") : CSM_TR("Expand"));
+    m_logToggle->setChecked(expanded);
+  }
+}
+
+void MainWindow::updateLibraryCount()
+{
+  if(m_libraryCount && m_library)
+    m_libraryCount->setText(QString::number(m_library->count()));
+}
+
 void MainWindow::createTitleBar()
 {
   m_titleBar = new TitleBar(this);
+  // 顶栏高度固定成和标题栏一致：重新应用样式表时 QMenuBar 会按新样式重排，
+  // 不钉住的话高度可能变化几像素，下面的竖向工具轨也会跟着变高 / 变矮。
+  menuBar()->setFixedHeight(m_titleBar->minimumHeight());
 
-  // 标题与三个按钮挂在菜单栏右上角：这样「菜单 + 标题 + 窗口按钮」本来就是
-  // 同一行，也不用把 QMenuBar 从 QMainWindow 里搬走（搬走会让 menuBar()
-  // 返回一个新建的空菜单栏，所有菜单都找不到）。
-  // 左上角放应用图标（和多数桌面软件一样，一眼认出是哪个程序）。
-  // 设成透明接收鼠标：拖它也算「拖空白处」，能搬窗口。
+  // 左上角：应用标记 + 品牌字标。透明接收鼠标，拖它也算「拖空白处」。
   auto * iconBox = new QWidget(this);
-  // 竖向撑满菜单栏：否则它只包住图标那么高，底下那条边框会画在图标正下方
-  // （看起来像图标下面多了一道短线），而不是和菜单栏的分界线对齐
   iconBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
   auto * iconLayout = new QHBoxLayout(iconBox);
-  iconLayout->setContentsMargins(8, 0, 8, 0);
+  iconLayout->setContentsMargins(14, 0, 12, 0);
+  iconLayout->setSpacing(9);
   auto * iconLabel = new QLabel(iconBox);
   iconLabel->setObjectName(QStringLiteral("titleBarIcon"));
   QIcon mark = svgIcon(QStringLiteral(":/icons/icon.svg"));
   if(!mark.isNull())
-    iconLabel->setPixmap(mark.pixmap(QSize(18, 18)));
+    iconLabel->setPixmap(mark.pixmap(QSize(24, 24)));
   iconLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
   iconLayout->addWidget(iconLabel, 0, Qt::AlignVCenter);
-  // 不要给它画背景和边框：这一格保持透明，菜单栏自己的底色与那条分界线
-  // 就会从下面透上来，和两边的线严丝合缝（自己画的话高度对不齐，
-  // 图标下面会多出一道短线）
+  // 品牌字样走翻译表：英文界面保留大写字标，中文界面显示「电路仿真大师」
+  auto * brand = new QLabel(CSM_TR("Circuit Master").toUpper(), iconBox);
+  brand->setObjectName(QStringLiteral("brandWordmark"));
+  QFont brandFont = brand->font();
+  brandFont.setPointSizeF(8.6);
+  brandFont.setWeight(QFont::DemiBold);
+  brandFont.setLetterSpacing(QFont::AbsoluteSpacing, 1.45);
+  brand->setFont(brandFont);
+  Theme::styleWidget(brand, [] {
+    return QStringLiteral("color:%1; background:transparent;").arg(Theme::textPrimary().name());
+  });
+  brand->setAttribute(Qt::WA_TransparentForMouseEvents);
+  iconLayout->addWidget(brand, 0, Qt::AlignVCenter);
   iconBox->setAttribute(Qt::WA_TransparentForMouseEvents);
   menuBar()->setCornerWidget(iconBox, Qt::TopLeftCorner);
 
   menuBar()->setCornerWidget(m_titleBar, Qt::TopRightCorner);
 
-  // 顶栏比原生菜单栏高（要和标题、窗口按钮对齐），默认的条目排版会贴着上边。
-  // 用内边距把文字压到竖直中线 —— 34 px 减去文字高度，上下各 8 px 正好。
-  Theme::styleWidget(menuBar(), [] {
-    return QStringLiteral(R"(
-QMenuBar {
-    background: %1;
-    border: none;
-    border-bottom: 1px solid %3;
-    padding: 0px;
-    spacing: 0px;
-}
-QMenuBar::item {
-    background: transparent;
-    padding: 8px 8px;
-    margin: 0px;
-    border: none;
-}
-QMenuBar::item:selected {
-    background: %2;
-    border-radius: 5px;
-}
-)").arg(Theme::surface().name(), Theme::surfaceAlt().name(),
-                                  Theme::border().name());
+  // 顶栏正中：当前文档名胶囊。作为菜单栏的子控件浮在空白处，
+  // 不占菜单项的位置，也不拦截拖动（透明接收鼠标）。
+  m_docTitle = new QLabel(menuBar());
+  m_docTitle->setObjectName(QStringLiteral("docTitleChip"));
+  m_docTitle->setAlignment(Qt::AlignCenter);
+  m_docTitle->setAttribute(Qt::WA_TransparentForMouseEvents);
+  m_docTitle->setFixedHeight(30);
+  m_docTitle->setTextFormat(Qt::RichText);
+  Theme::styleWidget(m_docTitle, [] {
+    return QStringLiteral(
+             "QLabel#docTitleChip { background:%1; color:%2; border:1px solid %3;"
+             " border-radius:15px; padding:0px 14px; font-size:12px; }")
+           .arg(Theme::surfaceAlt().name(), Theme::textSecondary().name(),
+                Theme::border().name());
   });
+  positionDocTitle();
+
   // 菜单栏右侧的空白也算「标题区」：拖它搬窗口，双击最大化
   menuBar()->installEventFilter(this);
   // 菜单开着时按在菜单栏空白处：关掉菜单后，后面的移动事件是发给菜单项
@@ -1601,6 +1807,8 @@ QMenuBar::item:selected {
   connect(m_titleBar, &TitleBar::maximizeRequested, this, &MainWindow::toggleMaximized);
   connect(m_titleBar, &TitleBar::closeRequested, this, &QWidget::close);
   m_titleBar->setMaximized(isMaximized());
+  updateTitle();   // 顶栏文档名胶囊的初始文字
+  QTimer::singleShot(0, this, [this] { positionDocTitle(); });
 }
 
 void MainWindow::toggleMaximized()
@@ -1645,6 +1853,20 @@ void MainWindow::moveEvent(QMoveEvent* event)
 void MainWindow::resizeEvent(QResizeEvent* event)
 {
   QMainWindow::resizeEvent(event);
+  positionDocTitle();
+  // 启动阶段窗口尺寸还在被窗口管理器调整：每次变化都重新等一等
+  if(m_startupFitPending && m_startupFitTimer)
+    m_startupFitTimer->start();
+}
+
+void MainWindow::showEvent(QShowEvent* event)
+{
+  QMainWindow::showEvent(event);
+  if(!m_startupFitArmed) {
+    m_startupFitArmed = true;
+    m_startupFitPending = true;
+    m_startupFitTimer->start();
+  }
 }
 
 void MainWindow::changeEvent(QEvent* event)
@@ -1658,11 +1880,14 @@ void MainWindow::changeEvent(QEvent* event)
 
 void MainWindow::applyToolBarMetrics()
 {
-  // 工具栏自身的布局边距（样式给的 6 px）会把两行之间撑得很开，压成 0。
-  // 换主题时会重新应用全局样式表，这个边距会被样式重置回 6 px —— 所以
-  // 每次 applyTheme() 都要再压一遍，否则切深色后两行间距变了、得重启才恢复。
+  // 顶栏只留左右呼吸空间，上下贴紧（测试要求 top margin 为 0）；
+  // 竖向工具轨左右各留 5 px，让图标在 48 px 的轨道里居中。
   for(QToolBar * bar : findChildren<QToolBar * >()) {
-    if(bar->layout())
+    if(!bar->layout())
+      continue;
+    if(bar->objectName() == QLatin1String("toolRail"))
+      bar->layout()->setContentsMargins(6, 0, 6, 0);
+    else
       bar->layout()->setContentsMargins(0, 0, 0, 0);
     bar->updateGeometry();
   }
@@ -1670,13 +1895,20 @@ void MainWindow::applyToolBarMetrics()
 
 void MainWindow::createToolBar()
 {
+  // 一条主命令栏：文件 / 历史在左，绘图模式居中，仿真动作靠右。
   QToolBar* bar = addToolBar(CSM_TR("Main toolbar"));
+  bar->setObjectName(QStringLiteral("mainToolBar"));
   bar->setMovable(false);
   if(bar->layout())
     bar->layout()->setContentsMargins(0, 0, 0, 0);
-  bar->setIconSize(QSize(22, 22));
-  bar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  bar->setFixedHeight(44);
+  bar->setIconSize(QSize(19, 19));
+  bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
 
+  auto * leftPad = new QWidget(bar);
+  leftPad->setFixedWidth(12);
+  leftPad->setAttribute(Qt::WA_TransparentForMouseEvents);
+  bar->addWidget(leftPad);
   bar->addAction(m_actNew);
   bar->addAction(m_actOpen);
   bar->addAction(m_actSave);
@@ -1687,26 +1919,66 @@ void MainWindow::createToolBar()
   bar->addAction(m_actSelectTool);
   bar->addAction(m_actWireTool);
   bar->addSeparator();
+
   bar->addAction(m_actRun);
   bar->addAction(m_actMonitor);
-  bar->addSeparator();
-  bar->addAction(m_actZoomFit);
-  bar->addAction(m_actZoomFitPage);
+  auto * rightPad = new QWidget(bar);
+  rightPad->setFixedWidth(12);
+  rightPad->setAttribute(Qt::WA_TransparentForMouseEvents);
+  bar->addWidget(rightPad);
 
-  // 第二行：画在图纸上的标注（矩形框 / 直线 / 圆形 / 文本框）。
-  // 它们和「连线」不是一类东西（不进网表），单独一行免得和工具混在一起
-  // addToolBarBreak() 才会换行：不加的话新工具栏会接在同一行右侧
-  addToolBarBreak();
-  QToolBar* annotate = addToolBar(CSM_TR("Annotation toolbar"));
-  annotate->setMovable(false);
-  if(annotate->layout())
-    annotate->layout()->setContentsMargins(0, 0, 0, 0);
-  annotate->setIconSize(QSize(22, 22));
-  annotate->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  annotate->addAction(m_actRectTool);
-  annotate->addAction(m_actLineTool);
-  annotate->addAction(m_actCircleTool);
-  annotate->addAction(m_actTextBox);
+  const auto decorate = [bar](QAction * action, const char * role, bool textBeside) {
+    QWidget * widget = bar->widgetForAction(action);
+    auto * button = qobject_cast<QToolButton *>(widget);
+    if(!button)
+      return;
+    button->setProperty("role", QString::fromLatin1(role));
+    button->setMinimumHeight(34);
+    button->setToolButtonStyle(textBeside ? Qt::ToolButtonTextBesideIcon
+                               : Qt::ToolButtonIconOnly);
+    if(qstrcmp(role, "primary") == 0) {
+      button->setObjectName(QStringLiteral("runButton"));
+      button->setIcon(tintIcon(action->icon(), Theme::onAccent(), 48));
+    }
+    button->setCursor(Qt::PointingHandCursor);
+  };
+  decorate(m_actSelectTool, "segment", true);
+  decorate(m_actWireTool, "segment", true);
+  decorate(m_actRun, "primary", true);
+  decorate(m_actMonitor, "tonal", true);
+  // QToolBar 在加完动作后会按 sizeHint 重新计算高度，最后再钉一次。
+  bar->setMinimumHeight(44);
+  bar->setMaximumHeight(44);
+
+  // 竖向工具轨：标注工具 + 视图工具。它不占画布上下的高度，也把
+  // 「画什么」和「怎么画」分成了两组。
+  auto * rail = new QToolBar(CSM_TR("Drawing and view tools"), this);
+  rail->setObjectName(QStringLiteral("toolRail"));
+  rail->setMovable(false);
+  rail->setOrientation(Qt::Vertical);
+  rail->setIconSize(QSize(20, 20));
+  rail->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  rail->setFixedWidth(52);
+  rail->addAction(m_actRectTool);
+  rail->addAction(m_actLineTool);
+  rail->addAction(m_actCircleTool);
+  rail->addAction(m_actTextBox);
+  rail->addSeparator();
+  rail->addAction(m_actGrid);
+  rail->addSeparator();
+  rail->addAction(m_actZoomIn);
+  rail->addAction(m_actZoomOut);
+  rail->addAction(m_actZoomFit);
+  rail->addAction(m_actZoomFitPage);
+  for(QAction * action : rail->actions()) {
+    if(QWidget * widget = rail->widgetForAction(action)) {
+      if(auto * button = qobject_cast<QToolButton *>(widget)) {
+        button->setFixedSize(38, 38);
+        button->setCursor(Qt::PointingHandCursor);
+      }
+    }
+  }
+  addToolBar(Qt::LeftToolBarArea, rail);
 }
 
 void MainWindow::insertTextBox()
@@ -1826,12 +2098,15 @@ void MainWindow::buildLibrary()
   };
 
   const QString category = m_libraryCategory ? m_libraryCategory->currentText() : QString();
+  const QString search = m_librarySearch ? m_librarySearch->text().trimmed() : QString();
   // 注意用 QStringLiteral：QLatin1String 会把 UTF-8 字节按 Latin-1 解释，
   // 与下拉框里的 QString 永远不相等，列表会变成空的
   const bool showAll = category.isEmpty() || category == CSM_TR("All");
 
   for(const Entry& entry : entries) {
     if(!showAll && entry.category != category)
+      continue;
+    if(!search.isEmpty() && !entry.text.contains(search, Qt::CaseInsensitive))
       continue;
     // 图标按「具体这一个元件」画：五种逻辑门、五种接地符号长得都不一样，
     // 只给 ComponentType 的话五条会全画成同一个样子
@@ -1847,21 +2122,120 @@ void MainWindow::buildLibrary()
     item->setData(Qt::UserRole + 2, int(entry.gateKind));
     item->setData(Qt::UserRole + 3, entry.polarized ? 1 : 0);
     item->setData(Qt::UserRole + 4, int(entry.function));
-    item->setSizeHint(QSize(0, 46));
+    item->setToolTip(entry.text);
+    const bool compact = m_library->viewMode() == QListView::ListMode;
+    item->setTextAlignment(compact ? (Qt::AlignLeft | Qt::AlignVCenter)
+                           : (Qt::AlignHCenter | Qt::AlignTop));
+    item->setSizeHint(compact ? QSize(0, 42) : QSize(112, 86));
   }
+  updateLibraryCount();
 }
 
 void MainWindow::createDocks()
 {
+  // 统一的停靠面板标题条：只显示中文标题 + 可选计数 / 操作（不再挂英文副标签）。
+  // 自绘标题条取代系统那条高而松的默认标题，让三块面板和顶栏共用一套节奏。
+  const auto makeDockHeader = [this](QDockWidget * dock, const QString & title,
+                                     QLabel ** badgeOut = nullptr,
+                                     QToolButton ** toggleOut = nullptr) {
+    auto * header = new DockHeader(dock);
+    header->setObjectName(QStringLiteral("dockHeader"));
+    header->setAttribute(Qt::WA_StyledBackground, true);
+    header->setFixedHeight(48);
+
+    // 内容放在固定 30px 高的容器里，再由外层布局把容器放进 48px 标题条正中。
+    // 不依赖每个子项各自的垂直对齐，标题、计数、按钮在任何 DPI 下都在同一条中线上。
+    auto * outer = new QVBoxLayout(header);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    auto * content = new QWidget(header);
+    content->setObjectName(QStringLiteral("dockHeaderContent"));
+    content->setFixedHeight(30);
+    outer->addWidget(content, 0, Qt::AlignVCenter);
+
+    auto * row = new QHBoxLayout(content);
+    row->setContentsMargins(14, 0, 8, 0);
+    row->setSpacing(7);
+
+    auto * titleLabel = new DockTitleLabel(title, content);
+    titleLabel->setObjectName(QStringLiteral("dockTitle"));
+    titleLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    titleLabel->setFixedHeight(30);
+    row->addWidget(titleLabel, 0, Qt::AlignVCenter);
+
+    if(badgeOut) {
+      auto * badge = new QLabel(QStringLiteral("0"), content);
+      badge->setObjectName(QStringLiteral("dockBadge"));
+      badge->setAlignment(Qt::AlignCenter);
+      badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+      row->addWidget(badge, 0, Qt::AlignVCenter);
+      *badgeOut = badge;
+    }
+
+    row->addStretch(1);
+
+    if(toggleOut) {
+      auto * toggle = new QToolButton(content);
+      toggle->setObjectName(QStringLiteral("dockToggle"));
+      toggle->setCheckable(true);
+      toggle->setCursor(Qt::PointingHandCursor);
+      toggle->setFixedHeight(26);
+      row->addWidget(toggle, 0, Qt::AlignVCenter);
+      *toggleOut = toggle;
+    }
+
+    auto * close = new QToolButton(content);
+    close->setObjectName(QStringLiteral("dockClose"));
+    close->setText(QStringLiteral("×"));
+    close->setToolTip(CSM_TR("Hide panel"));
+    close->setCursor(Qt::PointingHandCursor);
+    close->setFixedSize(26, 26);
+    close->setFocusPolicy(Qt::NoFocus);
+    row->addWidget(close, 0, Qt::AlignVCenter);
+    connect(close, &QToolButton::clicked, dock, &QDockWidget::hide);
+
+    Theme::styleWidget(header, [] {
+      return QStringLiteral(
+               "QWidget#dockHeader { background:%1; border-bottom:1px solid %2; }"
+               "QWidget#dockHeaderContent { background:transparent; }"
+               "QLabel#dockTitle { color:%3; font-size:14px; font-weight:600; }"
+               "QLabel#dockBadge { color:%5; background:%6; border-radius:9px;"
+               " padding:2px 7px; font-size:10px; font-weight:600; }"
+               "QToolButton#dockClose { background:transparent; border:none;"
+               " border-radius:6px; color:%4; font-size:17px; padding:0px; }"
+               "QToolButton#dockClose:hover { background:%6; color:%3; }"
+               "QToolButton#dockToggle { background:transparent; border:1px solid transparent;"
+               " border-radius:7px; color:%4; font-size:11px; padding:3px 8px; }"
+               "QToolButton#dockToggle:hover { background:%6; color:%3; }")
+             .arg(Theme::surface().name(), Theme::border().name(), Theme::textPrimary().name(),
+                  Theme::textMuted().name(), Theme::accentStrong().name(),
+                  Theme::surfaceAlt().name());
+    });
+    // 样式表里的字号 / 字重生效后，再按真实字体度量兜底一次：
+    // 宽度按整段标题算，防止任何字体下横向被裁。
+    titleLabel->ensurePolished();
+    titleLabel->setMinimumWidth(titleLabel->fontMetrics().horizontalAdvance(title) + 12);
+    return header;
+  };
+
   auto* libraryDock = new QDockWidget(CSM_TR("Library"), this);
   libraryDock->setObjectName(QStringLiteral("libraryDock"));
   libraryDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+  libraryDock->setTitleBarWidget(makeDockHeader(libraryDock, CSM_TR("Library"),
+                                                &m_libraryCount));
 
   auto* libraryContainer = new QWidget(libraryDock);
+  libraryContainer->setObjectName(QStringLiteral("libraryPanel"));
+  libraryContainer->setAttribute(Qt::WA_StyledBackground, true);
+  Theme::styleWidget(libraryContainer, [] {
+    return QStringLiteral("QWidget#libraryPanel { background:%1; }").arg(Theme::surface().name());
+  });
   auto* libraryLayout = new QVBoxLayout(libraryContainer);
-  libraryLayout->setContentsMargins(6, 6, 6, 6);
-  libraryLayout->setSpacing(6);
+  libraryLayout->setContentsMargins(12, 10, 12, 12);
+  libraryLayout->setSpacing(8);
 
+  // 分类下拉框保留为「数据模型」：界面用更直观的分类胶囊，
+  // 切换胶囊时驱动这个下拉框；测试和旧代码也仍然可以按索引操作它。
   m_libraryCategory = new QComboBox(libraryContainer);
   m_libraryCategory->addItem(CSM_TR("All"));
   // 按「器件性质」分，别把 11 个东西都堆在「半导体」里
@@ -1874,57 +2248,158 @@ void MainWindow::createDocks()
     m_libraryCategory->addItem(name);
   }
   m_libraryCategory->setToolTip(CSM_TR("Filter parts by category"));
-  libraryLayout->addWidget(m_libraryCategory);
+  m_libraryCategory->hide();
 
-  auto* hint = new QLabel(CSM_TR("Drag parts onto the canvas"), libraryContainer);
-  hint->setWordWrap(true);
-  Theme::styleWidget(hint, [] { return QStringLiteral("color:%1; font-size:11px;").arg(Theme::textMuted().name()); });
-  libraryLayout->addWidget(hint);
+  m_librarySearch = new QLineEdit(libraryContainer);
+  m_librarySearch->setObjectName(QStringLiteral("librarySearch"));
+  m_librarySearch->setPlaceholderText(CSM_TR("Search parts…"));
+  m_librarySearch->setClearButtonEnabled(true);
+  m_librarySearch->setFixedHeight(34);
+  Theme::styleWidget(m_librarySearch, [] {
+    return QStringLiteral(
+             "QLineEdit#librarySearch { background:%1; color:%2; border:1px solid transparent;"
+             " border-radius:9px; padding:6px 10px; }"
+             "QLineEdit#librarySearch:focus { background:%3; border-color:%4; }")
+           .arg(Theme::surfaceAlt().name(), Theme::textPrimary().name(),
+                Theme::surface().name(), Theme::accent().name());
+  });
+  libraryLayout->addWidget(m_librarySearch);
+
+  auto * chips = new QWidget(libraryContainer);
+  chips->setObjectName(QStringLiteral("categoryChips"));
+  chips->setAttribute(Qt::WA_StyledBackground, true);
+  auto * chipGrid = new QGridLayout(chips);
+  chipGrid->setContentsMargins(0, 0, 0, 0);
+  chipGrid->setHorizontalSpacing(6);
+  chipGrid->setVerticalSpacing(6);
+  auto * categoryGroup = new QButtonGroup(chips);
+  categoryGroup->setExclusive(true);
+  for(int i = 0; i < m_libraryCategory->count(); ++i) {
+    auto * chip = new QPushButton(m_libraryCategory->itemText(i), chips);
+    chip->setObjectName(QStringLiteral("categoryChip"));
+    chip->setCheckable(true);
+    chip->setCursor(Qt::PointingHandCursor);
+    chip->setFixedHeight(28);
+    chip->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    chip->setFocusPolicy(Qt::NoFocus);
+    categoryGroup->addButton(chip, i);
+    chipGrid->addWidget(chip, i / 2, i % 2);
+    if(i == 0)
+      chip->setChecked(true);
+  }
+  chipGrid->setColumnStretch(0, 1);
+  chipGrid->setColumnStretch(1, 1);
+  Theme::styleWidget(chips, [] {
+    const QColor accent = Theme::accent();
+    return QStringLiteral(
+             "QPushButton#categoryChip { background:%1; color:%2; border:1px solid %3;"
+             " border-radius:8px; padding:3px 4px; font-size:11px; font-weight:500; }"
+             "QPushButton#categoryChip:hover { color:%4; border-color:%5; }"
+             "QPushButton#categoryChip:checked { background:rgba(%6,%7,%8,0.14); color:%9;"
+             " border-color:%10; font-weight:600; }")
+           .arg(Theme::surface().name(), Theme::textSecondary().name(), Theme::border().name(),
+                Theme::textPrimary().name(), Theme::textMuted().name())
+           .arg(accent.red()).arg(accent.green()).arg(accent.blue())
+           .arg(Theme::accentStrong().name(), Theme::accent().name());
+  });
+  libraryLayout->addWidget(chips);
 
   m_library = new ComponentLibrary(libraryContainer);
+  m_library->setViewMode(QListView::IconMode);
+  m_library->setFlow(QListView::LeftToRight);
+  m_library->setWrapping(true);
+  m_library->setResizeMode(QListView::Adjust);
+  m_library->setMovement(QListView::Static);
+  // 注意：QListView::setMovement(Static) 会把拖拽模式重置成 DropOnly，
+  // 同时关掉 dragEnabled —— 必须在它之后重新打开「只拖出」。
+  m_library->setDragEnabled(true);
+  m_library->setDragDropMode(QAbstractItemView::DragOnly);
+  m_library->setDefaultDropAction(Qt::CopyAction);
+  m_library->setGridSize(QSize(118, 94));
+  m_library->setIconSize(QSize(50, 36));
+  m_library->setWordWrap(true);
+  m_library->setSelectionMode(QAbstractItemView::SingleSelection);
+  m_library->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  m_library->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   styleLibrary(m_library);
-  m_library->setIconSize(QSize(46, 34));
-  m_library->setSpacing(2);
+  m_library->setSpacing(4);
   m_library->setUniformItemSizes(true);
   libraryLayout->addWidget(m_library, 1);
   libraryDock->setWidget(libraryContainer);
+  libraryDock->setMinimumWidth(268);
   addDockWidget(Qt::LeftDockWidgetArea, libraryDock);
   buildLibrary();
 
-  connect(m_libraryCategory, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-          [this] {
+  connect(categoryGroup, &QButtonGroup::idClicked, this, [this](int id) {
+    if(m_libraryCategory && m_libraryCategory->currentIndex() != id)
+      m_libraryCategory->setCurrentIndex(id);
+  });
+  connect(m_libraryCategory, &QComboBox::currentIndexChanged, this,
+          [this, categoryGroup](int index) {
+    if(QAbstractButton * button = categoryGroup->button(index))
+      button->setChecked(true);
+    if(m_library) {
+      m_library->clear();
+      buildLibrary();
+    }
+  });
+  connect(m_librarySearch, &QLineEdit::textChanged, this, [this] {
+    if(!m_library)
+      return;
     m_library->clear();
     buildLibrary();
   });
 
   auto* propsDock = new QDockWidget(CSM_TR("Properties"), this);
   propsDock->setObjectName(QStringLiteral("propsDock"));
+  propsDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+  propsDock->setTitleBarWidget(makeDockHeader(propsDock, CSM_TR("Properties")));
   m_props = new PropertyPanel(propsDock);
   auto* propsScroll = new QScrollArea(propsDock);
+  propsScroll->setObjectName(QStringLiteral("inspectorScroll"));
   propsScroll->setWidgetResizable(true);
   propsScroll->setFrameShape(QFrame::NoFrame);
+  propsScroll->viewport()->setAutoFillBackground(false);
+  Theme::styleWidget(propsScroll, [] {
+    return QStringLiteral(
+             "QScrollArea#inspectorScroll { background:transparent; border:none; }"
+             "QScrollArea#inspectorScroll > QWidget > QWidget { background:transparent; }");
+  });
   propsScroll->setWidget(m_props);
   propsDock->setWidget(propsScroll);
-  propsDock->setMinimumWidth(290);
+  propsDock->setMinimumWidth(300);
   addDockWidget(Qt::RightDockWidgetArea, propsDock);
   connect(m_props, &PropertyPanel::changed, this, [this] {
     setDirty(true);
     pushHistory();
   });
 
-  auto* logDock = new QDockWidget(CSM_TR("Messages"), this);
+  auto* logDock = new QDockWidget(CSM_TR("Console"), this);
   logDock->setObjectName(QStringLiteral("logDock"));
   m_logDock = logDock;
+  logDock->setTitleBarWidget(makeDockHeader(logDock, CSM_TR("Console"),
+                                            nullptr, &m_logToggle));
   m_log = new QPlainTextEdit(logDock);
   m_log->setReadOnly(true);
   m_log->setMaximumBlockCount(500);
+  m_log->setFrameShape(QFrame::NoFrame);
   Theme::styleWidget(m_log, [] {
-    return QStringLiteral("background:%1; color:%2; font-family:monospace;")
-           .arg(Theme::surfaceAlt().name(), Theme::textSecondary().name());
+    return QStringLiteral(
+             "QPlainTextEdit { background:%1; color:%2; border:none; border-radius:0px;"
+             " padding:10px 14px; font-family:monospace; font-size:12px;"
+             " selection-background-color:%3; selection-color:%4; }")
+           .arg(Theme::surfaceAlt().name(), Theme::textSecondary().name(),
+                Theme::accent().name(), Theme::onAccent().name());
   });
   logDock->setWidget(m_log);
   addDockWidget(Qt::BottomDockWidgetArea, logDock);
-  logDock->setMaximumHeight(170);
+  connect(m_logToggle, &QToolButton::clicked, this, &MainWindow::setLogExpanded);
+  setLogExpanded(false);
+
+  // 初始分栏比例：元件库 280、属性 320，其余留给图纸。
+  QTimer::singleShot(0, this, [this, libraryDock, propsDock] {
+    resizeDocks({libraryDock, propsDock}, {280, 320}, Qt::Horizontal);
+  });
 
   // 菜单建好之后才能往里挂（createMenus 在 createDocks 之前跑）
   if(QMenu * viewMenu = menuBar()->findChild<QMenu * >(QStringLiteral("menuView"))) {
@@ -1932,7 +2407,7 @@ void MainWindow::createDocks()
       if(dock->objectName() == QStringLiteral("drawerDock"))
         continue;
       QAction* toggle = dock->toggleViewAction();
-      // 三块面板各有各的图标，菜单里一眼能认出是哪块
+      // 三块面板各有各的图标（勾选时由菜单原生样式在图标外加高亮框）
       if(dock->objectName() == QStringLiteral("libraryDock"))
         toggle->setIcon(actionIcon(QStringLiteral("library"),
                                    QStringLiteral("view-list-details"),
@@ -1980,6 +2455,17 @@ void MainWindow::applyTheme()
     buildLibrary();
     styleLibrary(m_library);   // 切换主题后底色要跟着走
   }
+  if(m_actRun) {
+    if(auto * runButton = findChild<QToolButton *>(QStringLiteral("runButton")))
+      runButton->setIcon(tintIcon(m_actRun->icon(), Theme::onAccent(), 48));
+  }
+  updateTitle();   // 顶栏文档名胶囊里的颜色 / 未保存标记要跟着主题换
+  positionDocTitle();
+  if(m_docOutline) {
+    m_docOutline->setGeometry(m_tabs->rect());
+    m_docOutline->raise();
+    m_docOutline->update();
+  }
 
   // 重新应用样式表会把工具栏的布局边距重置成 6 px，这里压回去
   applyToolBarMetrics();
@@ -1992,11 +2478,33 @@ void MainWindow::createStatusBar()
 {
   m_hintLabel = new QLabel(
     CSM_TR("Select mode: drag to move, double-click to edit, Space to rotate"), this);
+  m_hintLabel->setObjectName(QStringLiteral("statusHint"));
+  Theme::styleWidget(m_hintLabel, [] {
+    return QStringLiteral("color:%1; font-size:11px; padding-left:6px;")
+           .arg(Theme::textMuted().name());
+  });
   m_coordLabel = new QLabel(QStringLiteral("x: 0   y: 0"), this);
-  m_coordLabel->setMinimumWidth(120);
+  m_coordLabel->setObjectName(QStringLiteral("statusCoord"));
+  m_coordLabel->setAlignment(Qt::AlignCenter);
+  m_coordLabel->setMinimumWidth(112);
+  Theme::styleWidget(m_coordLabel, [] {
+    return QStringLiteral(
+             "color:%1; background:%2; border:1px solid %3; border-radius:7px;"
+             " padding:3px 9px; font-family:monospace; font-size:11px;")
+           .arg(Theme::textSecondary().name(), Theme::surfaceAlt().name(), Theme::border().name());
+  });
   m_analysisLabel = new QLabel(this);
-  Theme::styleWidget(m_analysisLabel, [] { return QStringLiteral("color:%1;").arg(Theme::textSecondary().name()); });
+  m_analysisLabel->setObjectName(QStringLiteral("statusChip"));
+  Theme::styleWidget(m_analysisLabel, [] {
+    return QStringLiteral(
+             "color:%1; background:%2; border:1px solid %3; border-radius:7px;"
+             " padding:3px 10px; font-size:11px;")
+           .arg(Theme::textSecondary().name(), Theme::surfaceAlt().name(), Theme::border().name());
+  });
 
+  statusBar()->setSizeGripEnabled(false);
+  // 固定高度，避免切换主题重新 polish 时高度变化影响到工具轨的可用高度
+  statusBar()->setFixedHeight(30);
   statusBar()->addWidget(m_hintLabel, 1);
   statusBar()->addPermanentWidget(m_analysisLabel);
   statusBar()->addPermanentWidget(m_coordLabel);
@@ -2351,11 +2859,27 @@ void MainWindow::updateTitle()
   setWindowTitle(CSM_TR("%1%2 — Circuit Master")
                  .arg(document->name,
                       document->dirty ? QStringLiteral(" *") : QString()));
+  if(m_docTitle) {
+    const QString dotColor = document->dirty ? Theme::accent().name()
+                             : Theme::textMuted().name();
+    QString text = QStringLiteral("<span style='color:%1'>●</span>&nbsp;&nbsp;%2")
+                   .arg(dotColor, document->name.toHtmlEscaped());
+    if(document->dirty) {
+      text += QStringLiteral("&nbsp;&nbsp;<span style='color:%1; font-size:11px;'>%2</span>")
+              .arg(Theme::warning().name(), CSM_TR("Unsaved").toHtmlEscaped());
+    }
+    m_docTitle->setText(text);
+    m_docTitle->setToolTip(document->filePath.isEmpty()
+                           ? CSM_TR("Not saved to a file yet") : document->filePath);
+  }
   // 标签页上的文字也要跟着变（名字改了、或者多出 / 去掉星号）
   if(m_tabs && document->view) {
     const int index = m_tabs->indexOf(document->view);
-    if(index >= 0)
+    if(index >= 0) {
       m_tabs->setTabText(index, document->tabTitle());
+      if(m_docOutline)
+        m_docOutline->update();
+    }
   }
 }
 
@@ -3004,6 +3528,8 @@ bool MainWindow::eventFilter(QObject * watched, QEvent * event)
   // 菜单栏的空白处当标题栏用：拖动搬窗口、双击最大化。
   // 落在菜单项上就放过，那是要点菜单的。
   if(watched == menuBar()) {
+    if(event->type() == QEvent::Resize)
+      positionDocTitle();
     // 新的一次按下从头计：上一次如果没配到 release（菜单关闭时 Qt 会把点击
     // 转发给菜单栏，那是一次合成事件），状态别留到下一次
     if(event->type() == QEvent::MouseButtonPress) {
@@ -3115,6 +3641,10 @@ void MainWindow::updateRunAction()
                                  QStyle::SP_MediaPlay));
     m_actRun->setToolTip(CSM_TR("Run Simulation (F5)"));
   }
+  // 顶栏上的运行按钮是实心强调色，图标单独刷成「压在强调色上的颜色」，
+  // 菜单里的运行项仍保留绿色播放语义。
+  if(auto * runButton = findChild<QToolButton *>(QStringLiteral("runButton")))
+    runButton->setIcon(tintIcon(m_actRun->icon(), Theme::onAccent(), 48));
 }
 
 void MainWindow::createMonitorWindow()
@@ -3131,10 +3661,13 @@ void MainWindow::createMonitorWindow()
   m_waveWindow->setWindowFlag(Qt::Tool, true);
 
   m_waveTabs = new QTabWidget(m_waveWindow);
+  m_waveTabs->setObjectName(QStringLiteral("waveTabs"));
   m_wavePlot = new WaveformWindow(m_waveTabs);
   m_waveTabs->addTab(m_wavePlot, CSM_TR("Static Waveforms"));
   bindLiveScope(doc());   // 「动态示波器」页用当前图纸自己的那一份
   m_waveTabs->setCurrentIndex(0);
+  // 波形监控页的标签使用和设置对话框相同的「标签 + 内容区」连续外框
+  new TabOutlineOverlay(m_waveTabs);
   windowLayout->addWidget(m_waveTabs);
 
   // 波形页是固定版式，尺寸定死（1040×620 足够放一张完整波形）
