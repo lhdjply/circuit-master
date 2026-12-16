@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Voltage / current sources**: the "Waveform" dropdown is gone from the properties
+  panel; the library now lists DC, AC (sine) and pulse voltage sources and current
+  sources separately, each with its own icon.
 - **Capacitor polarity**: the "Polarized (electrolytic)" checkbox is gone from the
   properties panel; the library now lists "Non-polarized capacitor" and "Polarized
   capacitor" separately, each with its own icon.

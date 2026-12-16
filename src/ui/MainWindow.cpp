@@ -161,11 +161,12 @@ class ComponentLibrary : public QListWidget
         return nullptr;
       auto * mime = new QMimeData;
       mime->setData(QLatin1String(kComponentMimeType),
-                    QStringLiteral("%1:%2:%3:%4")
+                    QStringLiteral("%1:%2:%3:%4:%5")
                     .arg(items.first()->data(Qt::UserRole).toInt())
                     .arg(items.first()->data(Qt::UserRole + 1).toInt())
                     .arg(items.first()->data(Qt::UserRole + 2).toInt())
                     .arg(items.first()->data(Qt::UserRole + 3).toInt())
+                    .arg(items.first()->data(Qt::UserRole + 4).toInt())
                     .toUtf8());
       return mime;
     }
@@ -181,11 +182,12 @@ class ComponentLibrary : public QListWidget
 
       auto * mime = new QMimeData;
       mime->setData(QLatin1String(kComponentMimeType),
-                    QStringLiteral("%1:%2:%3:%4")
+                    QStringLiteral("%1:%2:%3:%4:%5")
                     .arg(item->data(Qt::UserRole).toInt())
                     .arg(item->data(Qt::UserRole + 1).toInt())
                     .arg(item->data(Qt::UserRole + 2).toInt())
                     .arg(item->data(Qt::UserRole + 3).toInt())
+                    .arg(item->data(Qt::UserRole + 4).toInt())
                     .toUtf8());
 
       const qreal ratio = devicePixelRatioF();
@@ -1727,6 +1729,7 @@ void MainWindow::buildLibrary()
     GroundKind groundKind = GroundKind::Gnd; // 接地符号的种类
     GateKind gateKind = GateKind::And;       // 逻辑门的种类
     bool polarized = false;                  // 有极性电容（电解）
+    SourceFunction function = SourceFunction::Constant; // 电压源 / 电流源的波形
   };
   const QVector<Entry> entries = {
     // 按分类排好，同类的挨在一起，「全部」列表也有顺序
@@ -1775,8 +1778,31 @@ void MainWindow::buildLibrary()
       GroundKind::Gnd, GateKind::Xnor
     },
 
-    {ComponentType::VoltageSource, CSM_TR("Voltage source"), CSM_TR("Sources")},
-    {ComponentType::CurrentSource, CSM_TR("Current source"), CSM_TR("Sources")},
+    // 电压源 / 电流源按波形分成三条：属性面板里不再有「波形」下拉框
+    {
+      ComponentType::VoltageSource, CSM_TR("DC voltage source"), CSM_TR("Sources"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant
+    },
+    {
+      ComponentType::VoltageSource, CSM_TR("AC voltage source"), CSM_TR("Sources"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Sine
+    },
+    {
+      ComponentType::VoltageSource, CSM_TR("Pulse voltage source"), CSM_TR("Sources"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Pulse
+    },
+    {
+      ComponentType::CurrentSource, CSM_TR("DC current source"), CSM_TR("Sources"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant
+    },
+    {
+      ComponentType::CurrentSource, CSM_TR("AC current source"), CSM_TR("Sources"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Sine
+    },
+    {
+      ComponentType::CurrentSource, CSM_TR("Pulse current source"), CSM_TR("Sources"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Pulse
+    },
     {ComponentType::SignalGenerator, CSM_TR("Signal generator"), CSM_TR("Sources")},
     // 元件库里只写中文全称：型号缩写对用户没意义，看图上的 SRC1 就够了
     {ComponentType::Vcvs, CSM_TR("Voltage-controlled voltage source"), CSM_TR("Sources")},
@@ -1814,11 +1840,13 @@ void MainWindow::buildLibrary()
     proto.gateKind = entry.gateKind;
     proto.groundKind = entry.groundKind;
     proto.polarized = entry.polarized;
+    proto.function = entry.function;
     auto* item = new QListWidgetItem(componentIcon(proto), entry.text, m_library);
     item->setData(Qt::UserRole, int(entry.type));
     item->setData(Qt::UserRole + 1, int(entry.groundKind));
     item->setData(Qt::UserRole + 2, int(entry.gateKind));
     item->setData(Qt::UserRole + 3, entry.polarized ? 1 : 0);
+    item->setData(Qt::UserRole + 4, int(entry.function));
     item->setSizeHint(QSize(0, 46));
   }
 }

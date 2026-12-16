@@ -184,6 +184,10 @@ See the report on this page; switch to Live Scope for waveforms</translation>
         <translation>AC analysis failed at %1: %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>AC current source</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>AC frequency</translation>
     </message>
@@ -196,6 +200,10 @@ See the report on this page; switch to Live Scope for waveforms</translation>
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>AC mode averages one full period: window = 1 / this frequency (%1-%2 Hz).
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>AC voltage source</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -582,12 +590,12 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Cut</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>DC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>DC amps</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>DC current source</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -604,6 +612,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>DC value</source>
         <translation>DC value</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>DC voltage source</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1500,12 +1512,16 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Published %1. %2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>Pulse (PULSE)</translation>
+        <source>Pulse current source</source>
+        <translation>Pulse current source</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>Pulse value</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>Pulse voltage source</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1760,10 +1776,6 @@ to edit its parameters</translation>
     <message>
         <source>Sine</source>
         <translation>Sine</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>Sine (SIN)</translation>
     </message>
     <message>
         <source>Single winding</source>

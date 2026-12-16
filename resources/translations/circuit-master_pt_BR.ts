@@ -187,6 +187,10 @@ Veja o relatório nesta página; mude para o osciloscópio ao vivo para ver as f
         <translation>A análise CA falhou em %1: %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>Fonte de corrente CA</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>Frequência CA</translation>
     </message>
@@ -199,6 +203,10 @@ Veja o relatório nesta página; mude para o osciloscópio ao vivo para ver as f
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>O modo CA faz a média de um período completo: janela = 1 / esta frequência (%1-%2 Hz).
 Ajuste-a para a frequência do sinal medido, senão a janela não se alinha à forma de onda e a leitura oscila.</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>Fonte de tensão CA</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -585,12 +593,12 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Recortar</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>CC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>Corrente CC</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>Fonte de corrente CC</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -607,6 +615,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>DC value</source>
         <translation>Valor CC</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>Fonte de tensão CC</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1503,12 +1515,16 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Publicado em %1. %2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>Pulso (PULSE)</translation>
+        <source>Pulse current source</source>
+        <translation>Fonte de corrente de pulso</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>Valor do pulso</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>Fonte de tensão de pulso</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1763,10 +1779,6 @@ para editar seus parâmetros</translation>
     <message>
         <source>Sine</source>
         <translation>Senoidal</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>Senoidal (SIN)</translation>
     </message>
     <message>
         <source>Single winding</source>

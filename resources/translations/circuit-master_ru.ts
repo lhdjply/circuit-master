@@ -187,6 +187,10 @@ See the report on this page; switch to Live Scope for waveforms</source>
         <translation>Анализ AC не удался на %1: %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>Источник переменного тока</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>Частота AC</translation>
     </message>
@@ -199,6 +203,10 @@ See the report on this page; switch to Live Scope for waveforms</source>
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>Режим AC усредняет за один полный период: окно = 1 / эта частота (%1-%2 Гц).
 Задайте частоту измеряемого сигнала, иначе окно не совпадёт с формой сигнала и показания будут уплывать.</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>Источник переменного напряжения</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -585,12 +593,12 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Вырезать</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>DC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>Постоянный ток</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>Источник постоянного тока</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -607,6 +615,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>DC value</source>
         <translation>Значение DC</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>Источник постоянного напряжения</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1503,12 +1515,16 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Опубликовано %1. %2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>Импульс (PULSE)</translation>
+        <source>Pulse current source</source>
+        <translation>Импульсный источник тока</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>Значение импульса</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>Импульсный источник напряжения</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1763,10 +1779,6 @@ to edit its parameters</source>
     <message>
         <source>Sine</source>
         <translation>Синусоидальный</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>Синусоида (SIN)</translation>
     </message>
     <message>
         <source>Single winding</source>

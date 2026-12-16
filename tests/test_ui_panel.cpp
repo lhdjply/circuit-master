@@ -89,6 +89,7 @@ class UiPanelTest : public QObject
     void transformerRatioKeepsPrimaryAsEntered();
     void groundCanBeRotated();
     void polarizedCapacitorComesFromTheLibrary();
+    void sourceVariantsComeFromTheLibrary();
     void optocouplerSymbolAndPanel();
     void transistorSymbolsRender();
     void editPropertiesAndRotate();
@@ -858,6 +859,124 @@ void UiPanelTest::polarizedCapacitorComesFromTheLibrary()
   }
 }
 
+void UiPanelTest::sourceVariantsComeFromTheLibrary()
+{
+  // 电压源 / 电流源按波形拆成三条放在元件库里（直流 / 交流 / 脉冲），
+  // 属性面板里的「波形」下拉框已经去掉
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QListWidget * library = nullptr;
+  for(QListWidget * list : window.findChildren<QListWidget * >()) {
+    if(list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
+      library = list;
+  }
+  QVERIFY(library);
+
+  const auto findItem = [&](const QString & text) -> QListWidgetItem * {
+    for(int i = 0; i < library->count(); ++i)
+      if(library->item(i)->text() == text)
+        return library->item(i);
+    return nullptr;
+  };
+
+  struct Variant {
+    QString text;
+    ComponentType type;
+    SourceFunction function;
+  };
+  const QVector<Variant> variants = {
+    {QStringLiteral("直流电压源"), ComponentType::VoltageSource, SourceFunction::Constant},
+    {QStringLiteral("交流电压源"), ComponentType::VoltageSource, SourceFunction::Sine},
+    {QStringLiteral("脉冲电压源"), ComponentType::VoltageSource, SourceFunction::Pulse},
+    {QStringLiteral("直流电流源"), ComponentType::CurrentSource, SourceFunction::Constant},
+    {QStringLiteral("交流电流源"), ComponentType::CurrentSource, SourceFunction::Sine},
+    {QStringLiteral("脉冲电流源"), ComponentType::CurrentSource, SourceFunction::Pulse},
+  };
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+
+  // 模拟从元件库拖到画布：载荷和 ComponentLibrary 里拼的一样
+  const auto drop = [&](QListWidgetItem * item, const QPointF & at) {
+    QMimeData mime;
+    mime.setData(QStringLiteral("application/x-csm-component"),
+                 QStringLiteral("%1:%2:%3:%4:%5")
+                 .arg(item->data(Qt::UserRole).toInt())
+                 .arg(item->data(Qt::UserRole + 1).toInt())
+                 .arg(item->data(Qt::UserRole + 2).toInt())
+                 .arg(item->data(Qt::UserRole + 3).toInt())
+                 .arg(item->data(Qt::UserRole + 4).toInt())
+                 .toUtf8());
+    const QPoint targetInView = view->mapFromScene(at);
+    const QPointF target = view->viewport()->mapFrom(view, targetInView);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 16, 0)
+    QDragEnterEvent enter(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#else
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+    QDragEnterEvent enter(target.toPoint(), Qt::CopyAction, &mime, Qt::LeftButton,
+                          Qt::NoModifier);
+    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QT_WARNING_POP
+#endif
+    QApplication::sendEvent(view->viewport(), &enter);
+    QApplication::sendEvent(view->viewport(), &dropEvent);
+    settle();
+  };
+
+  double y = 200.0;
+  for(const Variant & v : variants) {
+    QListWidgetItem * item = findItem(v.text);
+    QVERIFY2(item, qPrintable(QStringLiteral("元件库里应当有 ") + v.text));
+    QCOMPARE(item->data(Qt::UserRole).toInt(), int(v.type));
+    QCOMPARE(item->data(Qt::UserRole + 4).toInt(), int(v.function));
+    drop(item, QPointF(200, y));
+    y += 100.0;
+  }
+  settle();
+
+  QCOMPARE(scene->componentItems().size(), variants.size());
+  for(const Variant & v : variants) {
+    int n = 0;
+    for(ComponentItem * item : scene->componentItems()) {
+      if(item->component().type == v.type && item->component().function == v.function)
+        ++n;
+    }
+    QVERIFY2(n == 1, qPrintable(QStringLiteral("拖「%1」应当放成对应波形的元件").arg(v.text)));
+  }
+
+  // 属性面板里不再有波形下拉框
+  ComponentItem * source = nullptr;
+  for(ComponentItem * item : scene->componentItems()) {
+    if(item->component().type == ComponentType::VoltageSource) {
+      source = item;
+      break;
+    }
+  }
+  QVERIFY(source);
+  scene->clearSelection();
+  source->setSelected(true);
+  settle();
+
+  auto * panel = window.findChild<PropertyPanel * >();
+  QVERIFY(panel);
+  for(QComboBox * box : panel->findChildren<QComboBox * >()) {
+    if(!box->isVisible())
+      continue;
+    for(int i = 0; i < box->count(); ++i) {
+      QVERIFY2(!box->itemText(i).contains(QStringLiteral("DC"))
+               && !box->itemText(i).contains(QStringLiteral("SIN"))
+               && !box->itemText(i).contains(QStringLiteral("PULSE")),
+               "电压源的属性面板不该再出现波形选项");
+    }
+  }
+}
+
 void UiPanelTest::optocouplerSymbolAndPanel()
 {
   MainWindow window;
@@ -1029,7 +1148,7 @@ void UiPanelTest::libraryFiltersByCategory()
   QCOMPARE(counts.value(QStringLiteral("模拟 IC")), 4);     // 运放 / TL431 / 光耦 / OB2362
   QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或
   // 电压源 / 电流源 / 信号发生器 / 四种受控源
-  QCOMPARE(counts.value(QStringLiteral("电源")), 7);
+  QCOMPARE(counts.value(QStringLiteral("电源")), 11);
   QCOMPARE(counts.value(QStringLiteral("开关与接地")), 4);  // 开关 / 按钮开关 / 接地 / 网络标签
   QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
 

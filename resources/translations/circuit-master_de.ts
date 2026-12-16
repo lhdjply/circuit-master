@@ -187,6 +187,10 @@ Siehe den Bericht auf dieser Seite; für Wellenformen zum Live-Scope wechseln</t
         <translation>AC-Analyse bei %1 fehlgeschlagen: %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>Wechselstromquelle</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>AC-Frequenz</translation>
     </message>
@@ -199,6 +203,10 @@ Siehe den Bericht auf dieser Seite; für Wellenformen zum Live-Scope wechseln</t
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>Der AC-Modus mittelt über eine volle Periode: Fenster = 1 / diese Frequenz (%1-%2 Hz).
 Stellen Sie die Frequenz des gemessenen Signals ein, sonst passt das Fenster nicht zur Wellenform und der Messwert driftet.</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>Wechselspannungsquelle</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -585,12 +593,12 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Ausschneiden</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>DC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>DC-Strom</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>Gleichstromquelle</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -607,6 +615,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>DC value</source>
         <translation>DC-Wert</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>Gleichspannungsquelle</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1503,12 +1515,16 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Veröffentlicht am %1. %2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>Puls (PULSE)</translation>
+        <source>Pulse current source</source>
+        <translation>Impulsstromquelle</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>Pulswert</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>Impulsspannungsquelle</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1763,10 +1779,6 @@ um seine Parameter zu bearbeiten</translation>
     <message>
         <source>Sine</source>
         <translation>Sinus</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>Sinus (SIN)</translation>
     </message>
     <message>
         <source>Single winding</source>

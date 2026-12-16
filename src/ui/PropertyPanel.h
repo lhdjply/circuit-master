@@ -53,7 +53,6 @@ class PropertyPanel : public QWidget
     void applyValue();
     void applyNetLabel();
     void applyRefdes();
-    void applyFunction();
     void applyClosed();
     void applyDc();
     void applySine();
@@ -120,7 +119,6 @@ class PropertyPanel : public QWidget
     QLineEdit * m_acFrequency = nullptr; // 万用表交流档的测量频率
     QLineEdit * m_netLabel = nullptr;   // 网络标签的名字
     QLabel * m_valueLabel = nullptr;
-    QComboBox * m_function = nullptr;
     QComboBox * m_waveform = nullptr;   // 信号发生器的波形
     QLineEdit * m_peak = nullptr;       // 信号发生器的峰值幅值
     QLineEdit * m_duty = nullptr;       // 方波的占空比

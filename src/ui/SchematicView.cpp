@@ -475,6 +475,7 @@ void SchematicView::dropEvent(QDropEvent * event)
   const int groundKind = parts.size() > 1 ? parts.at(1).toInt() : 0;
   const int gateKind = parts.size() > 2 ? parts.at(2).toInt() : 0;
   const int polarized = parts.size() > 3 ? parts.at(3).toInt() : 0;
+  const int function = parts.size() > 4 ? parts.at(4).toInt() : 0;
   if(!ok) {
     event->ignore();
     return;
@@ -498,6 +499,13 @@ void SchematicView::dropEvent(QDropEvent * event)
     if(item->component().type == ComponentType::Capacitor && polarized != 0) {
       Component comp = item->component();
       comp.polarized = true;
+      item->setComponent(comp);
+    }
+    if((item->component().type == ComponentType::VoltageSource
+        || item->component().type == ComponentType::CurrentSource)
+       && function != int(SourceFunction::Constant)) {
+      Component comp = item->component();
+      comp.function = static_cast<SourceFunction>(function);
       item->setComponent(comp);
     }
     m_scene->clearSelection();

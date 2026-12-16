@@ -187,6 +187,10 @@ Voir le rapport sur cette page ; passez à l'oscilloscope live pour les formes d
         <translation>Analyse AC échouée à %1 : %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>Source de courant alternatif</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>Fréquence AC</translation>
     </message>
@@ -199,6 +203,10 @@ Voir le rapport sur cette page ; passez à l'oscilloscope live pour les formes d
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>Le mode AC moyenne sur une période complète : fenêtre = 1 / cette fréquence (%1-%2 Hz).
 Réglez-la sur la fréquence du signal mesuré, sinon la fenêtre ne s'aligne pas sur la forme d'onde et la lecture dérive.</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>Source de tension alternative</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -585,12 +593,12 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Couper</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>DC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>Courant DC</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>Source de courant continu</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -607,6 +615,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>DC value</source>
         <translation>Valeur DC</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>Source de tension continue</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1503,12 +1515,16 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Publié le %1. %2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>Impulsion (PULSE)</translation>
+        <source>Pulse current source</source>
+        <translation>Source de courant impulsionnel</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>Valeur d'impulsion</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>Source de tension impulsionnelle</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1763,10 +1779,6 @@ pour modifier ses paramètres</translation>
     <message>
         <source>Sine</source>
         <translation>Sinus</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>Sinus (SIN)</translation>
     </message>
     <message>
         <source>Single winding</source>

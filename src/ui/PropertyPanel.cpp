@@ -269,12 +269,6 @@ void PropertyPanel::buildUi()
   m_form->addRow(CSM_TR("Dot polarity"), m_polarity);
 
 
-  m_function = new QComboBox(page);
-  m_function->addItem(CSM_TR("DC"), int(SourceFunction::Constant));
-  m_function->addItem(CSM_TR("Sine (SIN)"), int(SourceFunction::Sine));
-  m_function->addItem(CSM_TR("Pulse (PULSE)"), int(SourceFunction::Pulse));
-  m_form->addRow(CSM_TR("Waveform"), m_function);
-
   // 信号发生器：波形、峰值、频率、偏置、占空比
   m_waveform = new QComboBox(page);
   m_waveform->setObjectName(QStringLiteral("waveformCombo"));   // 测试按名字找
@@ -288,7 +282,7 @@ void PropertyPanel::buildUi()
   // 免得某一项的长文字把整行顶出可视区（右边被裁、底下多出横向滚动条）。
   // 必须等这些下拉框都建好再统一设 —— 提前引用还没 new 的成员会直接崩。
   for(QComboBox * box : {
-    m_windings, m_meterMode, m_groundKind, m_polarity, m_function,
+    m_windings, m_meterMode, m_groundKind, m_polarity,
     m_waveform
   }) {
     if(!box)
@@ -530,8 +524,6 @@ void PropertyPanel::buildUi()
           [this](int) {
     applyValue();
   });
-  connect(m_function, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-          &PropertyPanel::applyFunction);
   connect(m_closed, &QCheckBox::toggled, this, &PropertyPanel::applyClosed);
   connect(m_normallyClosed, &QCheckBox::toggled, this, [this](bool on) {
     if(!m_item || m_updating || m_item->component().type != ComponentType::PushButton)
@@ -790,7 +782,6 @@ void PropertyPanel::refreshFromItem()
   m_acFrequency->setText(quantityText(c.acFrequency, UnitKind::Hertz));
   m_polarity->setCurrentIndex(m_polarity->findData(c.secondaryInverted ? 1 : 0));
   m_groundKind->setCurrentIndex(m_groundKind->findData(int(c.groundKind)));
-  m_function->setCurrentIndex(m_function->findData(int(c.function)));
 
   const UnitKind unit = sourceUnitFor(c.type);
   // 信号发生器：峰值、频率、偏置、占空比
@@ -944,7 +935,6 @@ void PropertyPanel::updateVisibility()
   // 网络标签只有「网络名」，没有编号，也不该有数值
   m_form->setRowVisible(m_refdes, c.type != ComponentType::NetLabel);
   m_form->setRowVisible(m_value, analog);
-  m_form->setRowVisible(m_function, source);
   m_form->setRowVisible(m_netLabel, c.type == ComponentType::NetLabel);
   // 交流频率只对交流档有意义
   m_form->setRowVisible(m_acFrequency,
@@ -1310,18 +1300,6 @@ void PropertyPanel::applyValue()
   }
   markValid(m_value);
   m_item->setValue(v);
-  updateSubtitle();
-  emit changed();
-}
-
-void PropertyPanel::applyFunction()
-{
-  if(!m_item || m_updating)
-    return;
-  Component c = m_item->component();
-  c.function = SourceFunction(m_function->currentData().toInt());
-  m_item->setComponent(c);
-  updateVisibility();
   updateSubtitle();
   emit changed();
 }

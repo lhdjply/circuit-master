@@ -187,6 +187,10 @@ See the report on this page; switch to Live Scope for waveforms</source>
         <translation>AC 해석이 %1에서 실패했습니다: %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>교류 전류원</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>AC 주파수</translation>
     </message>
@@ -199,6 +203,10 @@ See the report on this page; switch to Live Scope for waveforms</source>
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>AC 모드는 한 주기 전체를 평균합니다: 창 = 1 / 이 주파수(%1-%2 Hz).
 측정하는 신호의 주파수로 맞추세요. 맞지 않으면 창이 파형과 정렬되지 않아 측정값이 흔들립니다.</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>교류 전압원</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -585,12 +593,12 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>잘라내기</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>DC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>DC 전류</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>직류 전류원</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -607,6 +615,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>DC value</source>
         <translation>DC 값</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>직류 전압원</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1503,12 +1515,16 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>%1에 게시되었습니다. %2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>펄스(PULSE)</translation>
+        <source>Pulse current source</source>
+        <translation>펄스 전류원</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>펄스 값</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>펄스 전압원</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1763,10 +1779,6 @@ to edit its parameters</source>
     <message>
         <source>Sine</source>
         <translation>사인파</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>사인파(SIN)</translation>
     </message>
     <message>
         <source>Single winding</source>

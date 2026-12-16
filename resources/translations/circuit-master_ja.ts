@@ -187,6 +187,10 @@ See the report on this page; switch to Live Scope for waveforms</source>
         <translation>AC 解析が %1 で失敗しました: %2</translation>
     </message>
     <message>
+        <source>AC current source</source>
+        <translation>交流電流源</translation>
+    </message>
+    <message>
         <source>AC frequency</source>
         <translation>AC 周波数</translation>
     </message>
@@ -199,6 +203,10 @@ See the report on this page; switch to Live Scope for waveforms</source>
 Set it to the measured signal's frequency, otherwise the window does not line up with the waveform and the reading drifts.</source>
         <translation>AC モードは 1 周期分を平均します。窓 = 1 / この周波数（%1〜%2 Hz）。
 測定する信号の周波数に合わせてください。合っていないと窓が波形と揃わず、読み値がふらつきます。</translation>
+    </message>
+    <message>
+        <source>AC voltage source</source>
+        <translation>交流電圧源</translation>
     </message>
     <message>
         <source>AC volts</source>
@@ -585,12 +593,12 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>切り取り</translation>
     </message>
     <message>
-        <source>DC</source>
-        <translation>DC</translation>
-    </message>
-    <message>
         <source>DC amps</source>
         <translation>DC 電流</translation>
+    </message>
+    <message>
+        <source>DC current source</source>
+        <translation>直流電流源</translation>
     </message>
     <message>
         <source>DC operating point computed; the report is in Waveform Monitor → Static Waveforms; switch to Live Scope to see continuous waveforms.</source>
@@ -607,6 +615,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>DC value</source>
         <translation>DC 値</translation>
+    </message>
+    <message>
+        <source>DC voltage source</source>
+        <translation>直流電圧源</translation>
     </message>
     <message>
         <source>DC volts</source>
@@ -1503,12 +1515,16 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>%1 に公開されました。%2</translation>
     </message>
     <message>
-        <source>Pulse (PULSE)</source>
-        <translation>パルス（PULSE）</translation>
+        <source>Pulse current source</source>
+        <translation>パルス電流源</translation>
     </message>
     <message>
         <source>Pulse value</source>
         <translation>パルス値</translation>
+    </message>
+    <message>
+        <source>Pulse voltage source</source>
+        <translation>パルス電圧源</translation>
     </message>
     <message>
         <source>Pulse width</source>
@@ -1763,10 +1779,6 @@ to edit its parameters</source>
     <message>
         <source>Sine</source>
         <translation>正弦波</translation>
-    </message>
-    <message>
-        <source>Sine (SIN)</source>
-        <translation>正弦波（SIN）</translation>
     </message>
     <message>
         <source>Single winding</source>
