@@ -1043,10 +1043,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Основная панель инструментов</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>Отмечено «+»: положительный вывод на выводе 1</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>Макс. шаг</translation>
     </message>
@@ -1183,6 +1179,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>Узлов %1, неизвестных ветвей %2, компонентов %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>Неполярный конденсатор</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Точки</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>Полярность</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>Полярный (электролитический)</translation>
+        <source>Polarized capacitor</source>
+        <translation>Полярный конденсатор</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Restore them?</source>
         <translation>Совет: окно мультиметра открывается только во время моделирования в реальном времени. Нажмите %1, затем щёлкните по нему.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>Совет: положительный вывод электролитического конденсатора — это вывод 1; при обратной полярности он пробьётся. Выберите конденсатор, чтобы переключить полярность.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>Совет: положительный вывод электролитического конденсатора — это вывод 1; при обратной полярности он пробьётся.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

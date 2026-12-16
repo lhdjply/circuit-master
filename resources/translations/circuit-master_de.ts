@@ -1043,10 +1043,6 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Hauptwerkzeugleiste</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>Mit „+“ markiert: Pluspol an Pin 1</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>Max. Schrittweite</translation>
     </message>
@@ -1183,6 +1179,10 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>Knoten %1, Zweigunbekannte %2, Bauteile %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>Unpolarisierter Kondensator</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Punkte</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>Polarität</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>Gepolt (Elektrolyt)</translation>
+        <source>Polarized capacitor</source>
+        <translation>Polarisierter Kondensator</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Wiederherstellen?</translation>
         <translation>Tipp: Das Multimeter-Fenster öffnet sich nur während der Live-Simulation. Drücken Sie %1 und klicken Sie dann darauf.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>Tipp: Der Pluspol eines Elektrolytkondensators liegt an Pin 1; umgekehrt polt er sich durch. Wählen Sie den Kondensator aus, um die Polarität umzuschalten.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>Tipp: Der Pluspol eines Elektrolytkondensators liegt an Pin 1; umgekehrt polt er sich durch.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

@@ -1043,10 +1043,6 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Barra de ferramentas principal</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>Marcado com «+»: terminal positivo no pino 1</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>Passo máx.</translation>
     </message>
@@ -1183,6 +1179,10 @@ Adicione um ponto de teste de tensão (TP) ou de corrente (IP) e execute novamen
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>Nós %1, incógnitas de ramo %2, componentes %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>Capacitor não polarizado</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Pontos</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>Polaridade</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>Polarizado (eletrolítico)</translation>
+        <source>Polarized capacitor</source>
+        <translation>Capacitor polarizado</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Restaurá-los?</translation>
         <translation>Dica: a janela do multímetro só abre enquanto a simulação ao vivo roda. Pressione %1 e depois clique nela.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>Dica: o terminal positivo de um capacitor eletrolítico fica no pino 1; invertê-lo o danifica. Selecione o capacitor para alternar a polaridade.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>Dica: o terminal positivo de um capacitor eletrolítico fica no pino 1; invertê-lo o danifica.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

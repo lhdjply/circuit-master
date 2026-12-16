@@ -1040,10 +1040,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Main toolbar</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>Marked with '+': positive terminal on pin 1</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>Max Step</translation>
     </message>
@@ -1180,6 +1176,10 @@ Add a voltage (TP) or current (IP) test point and run again.</translation>
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>Nodes %1, branch unknowns %2, components %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>Non-polarized capacitor</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1400,12 +1400,8 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Points</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>Polarity</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>Polarized (electrolytic)</translation>
+        <source>Polarized capacitor</source>
+        <translation>Polarized capacitor</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2010,8 +2006,8 @@ Restore them?</translation>
         <translation>Tip: the multimeter window opens only while the live simulation runs. Press %1, then click it.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

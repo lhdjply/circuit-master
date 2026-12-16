@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Capacitor polarity**: the "Polarized (electrolytic)" checkbox is gone from the
+  properties panel; the library now lists "Non-polarized capacitor" and "Polarized
+  capacitor" separately, each with its own icon.
 - **Current-source symbol**: an AC (sine) or pulse current source now shows the matching
   waveform mark at the upper right of the circle (DC keeps the plain circle and arrow),
   so you can tell the kind at a glance.

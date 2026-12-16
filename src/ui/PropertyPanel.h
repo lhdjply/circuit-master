@@ -96,7 +96,6 @@ class PropertyPanel : public QWidget
     QLineEdit * m_gain = nullptr;
     /// 电位器：滑臂位置 0–100 %
     QLineEdit * m_wiper = nullptr;
-    QCheckBox * m_polarized = nullptr;
     QLineEdit * m_k = nullptr;
     QLineEdit * m_vf = nullptr;
     QLineEdit * m_ctr = nullptr;

@@ -1043,10 +1043,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>기본 도구 모음</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>「+」 표시: 1번 핀이 양극</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>최대 스텝</translation>
     </message>
@@ -1183,6 +1179,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>노드 %1, 가지 미지수 %2, 부품 %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>무극성 커패시터</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>포인트</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>극성</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>극성 있음(전해)</translation>
+        <source>Polarized capacitor</source>
+        <translation>유극성 커패시터</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Restore them?</source>
         <translation>팁: 멀티미터 창은 라이브 시뮬레이션이 실행되는 동안에만 열립니다. %1을 누른 뒤 클릭하세요.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>팁: 전해 커패시터의 양극은 1번 핀입니다. 반대로 연결하면 파손됩니다. 커패시터를 선택해 극성을 바꿀 수 있습니다.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>팁: 전해 커패시터의 양극은 1번 핀입니다. 반대로 연결하면 파손됩니다.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

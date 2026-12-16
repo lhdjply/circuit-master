@@ -161,10 +161,11 @@ class ComponentLibrary : public QListWidget
         return nullptr;
       auto * mime = new QMimeData;
       mime->setData(QLatin1String(kComponentMimeType),
-                    QStringLiteral("%1:%2:%3")
+                    QStringLiteral("%1:%2:%3:%4")
                     .arg(items.first()->data(Qt::UserRole).toInt())
                     .arg(items.first()->data(Qt::UserRole + 1).toInt())
                     .arg(items.first()->data(Qt::UserRole + 2).toInt())
+                    .arg(items.first()->data(Qt::UserRole + 3).toInt())
                     .toUtf8());
       return mime;
     }
@@ -180,10 +181,11 @@ class ComponentLibrary : public QListWidget
 
       auto * mime = new QMimeData;
       mime->setData(QLatin1String(kComponentMimeType),
-                    QStringLiteral("%1:%2:%3")
+                    QStringLiteral("%1:%2:%3:%4")
                     .arg(item->data(Qt::UserRole).toInt())
                     .arg(item->data(Qt::UserRole + 1).toInt())
                     .arg(item->data(Qt::UserRole + 2).toInt())
+                    .arg(item->data(Qt::UserRole + 3).toInt())
                     .toUtf8());
 
       const qreal ratio = devicePixelRatioF();
@@ -1724,12 +1726,17 @@ void MainWindow::buildLibrary()
     QString category;
     GroundKind groundKind = GroundKind::Gnd; // 接地符号的种类
     GateKind gateKind = GateKind::And;       // 逻辑门的种类
+    bool polarized = false;                  // 有极性电容（电解）
   };
   const QVector<Entry> entries = {
     // 按分类排好，同类的挨在一起，「全部」列表也有顺序
     {ComponentType::Resistor, CSM_TR("Resistor"), CSM_TR("Basic")},
     {ComponentType::Potentiometer, CSM_TR("Potentiometer"), CSM_TR("Basic")},
-    {ComponentType::Capacitor, CSM_TR("Capacitor"), CSM_TR("Basic")},
+    {ComponentType::Capacitor, CSM_TR("Non-polarized capacitor"), CSM_TR("Basic")},
+    {
+      ComponentType::Capacitor, CSM_TR("Polarized capacitor"), CSM_TR("Basic"),
+      GroundKind::Gnd, GateKind::And, true
+    },
     {ComponentType::Inductor, CSM_TR("Inductor"), CSM_TR("Basic")},
     {ComponentType::Transformer, CSM_TR("Transformer"), CSM_TR("Basic")},
 
@@ -1806,10 +1813,12 @@ void MainWindow::buildLibrary()
     proto.type = entry.type;
     proto.gateKind = entry.gateKind;
     proto.groundKind = entry.groundKind;
+    proto.polarized = entry.polarized;
     auto* item = new QListWidgetItem(componentIcon(proto), entry.text, m_library);
     item->setData(Qt::UserRole, int(entry.type));
     item->setData(Qt::UserRole + 1, int(entry.groundKind));
     item->setData(Qt::UserRole + 2, int(entry.gateKind));
+    item->setData(Qt::UserRole + 3, entry.polarized ? 1 : 0);
     item->setSizeHint(QSize(0, 46));
   }
 }
@@ -3776,7 +3785,7 @@ void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown)
               .arg(refdes, formatEng(reverse, QStringLiteral("V"), 3)));
   }
   appendLog(
-    CSM_TR("Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity."));
+    CSM_TR("Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down."));
 
   // 600ms 的爆炸动画
   if(!m_blastTimer) {

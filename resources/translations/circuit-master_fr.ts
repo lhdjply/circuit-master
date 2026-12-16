@@ -1043,10 +1043,6 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Barre d'outils principale</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>Marqué d'un « + » : borne positive sur la broche 1</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>Pas max.</translation>
     </message>
@@ -1183,6 +1179,10 @@ Ajoutez un point de test de tension (TP) ou de courant (IP) et relancez.</transl
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>Nœuds %1, inconnues de branche %2, composants %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>Condensateur non polarisé</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Points</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>Polarité</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>Polarisé (électrolytique)</translation>
+        <source>Polarized capacitor</source>
+        <translation>Condensateur polarisé</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Les restaurer ?</translation>
         <translation>Astuce : la fenêtre du multimètre ne s'ouvre que pendant la simulation live. Appuyez sur %1, puis cliquez dessus.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>Astuce : la borne positive d'un condensateur électrolytique est sur la broche 1 ; l'inverser le détruira. Sélectionnez le condensateur pour changer la polarité.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>Astuce : la borne positive d'un condensateur électrolytique est sur la broche 1 ; l'inverser le détruira.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

@@ -1042,10 +1042,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>主工具栏</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>符号带「+」，正极在引脚 1 一侧</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>最大步长</translation>
     </message>
@@ -1182,6 +1178,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>节点数 %1，支路未知量 %2，元件 %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>无极性电容</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1402,12 +1402,8 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>点数</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>极性</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>有极性（电解电容）</translation>
+        <source>Polarized capacitor</source>
+        <translation>有极性电容</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2012,8 +2008,8 @@ Restore them?</source>
         <translation>提示：万用表读数窗口只在实时仿真运行时打开。按 %1 运行仿真后再点它。</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>提示：电解电容的正极在引脚 1 一侧，反接会击穿。选中电容可勾选/取消极性。</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>提示：电解电容的正极在引脚 1 一侧，反接会击穿。</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

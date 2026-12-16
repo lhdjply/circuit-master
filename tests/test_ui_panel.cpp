@@ -49,6 +49,8 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMimeData>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QPixmap>
 #include <QEvent>
 #include <QPlainTextEdit>
@@ -86,7 +88,7 @@ class UiPanelTest : public QObject
     void transformerPanelFitsTheDock();
     void transformerRatioKeepsPrimaryAsEntered();
     void groundCanBeRotated();
-    void capacitorPolarityToggle();
+    void polarizedCapacitorComesFromTheLibrary();
     void optocouplerSymbolAndPanel();
     void transistorSymbolsRender();
     void editPropertiesAndRotate();
@@ -766,40 +768,94 @@ void UiPanelTest::groundCanBeRotated()
   QCOMPARE(net.nodeOf(ground->component().id, 0), 0);
 }
 
-void UiPanelTest::capacitorPolarityToggle()
+void UiPanelTest::polarizedCapacitorComesFromTheLibrary()
 {
+  // 有极性（电解）电容不再靠属性面板的勾选框，而是元件库里单独的一条：
+  // 「无极性电容」与「有极性电容」各一条，拖哪条就是哪种
   MainWindow window;
   window.resize(1200, 800);
   window.show();
   waitShown(window);
 
+  QListWidget * library = nullptr;
+  for(QListWidget * list : window.findChildren<QListWidget * >()) {
+    if(list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
+      library = list;
+  }
+  QVERIFY(library);
+
+  QListWidgetItem * plain = nullptr;
+  QListWidgetItem * polarized = nullptr;
+  for(int i = 0; i < library->count(); ++i) {
+    QListWidgetItem * item = library->item(i);
+    if(item->text() == QStringLiteral("无极性电容"))
+      plain = item;
+    else if(item->text() == QStringLiteral("有极性电容"))
+      polarized = item;
+  }
+  QVERIFY2(plain, "元件库里应当有「无极性电容」");
+  QVERIFY2(polarized, "元件库里应当有「有极性电容」");
+  QCOMPARE(plain->data(Qt::UserRole).toInt(), int(ComponentType::Capacitor));
+  QCOMPARE(polarized->data(Qt::UserRole).toInt(), int(ComponentType::Capacitor));
+  QVERIFY(plain->data(Qt::UserRole + 3).toInt() == 0);
+  QVERIFY(polarized->data(Qt::UserRole + 3).toInt() != 0);
+
   auto * scene = window.findChild<SchematicScene *>();
-  QVERIFY(scene);
-  ComponentItem * cap = scene->placeComponent(ComponentType::Capacitor, QPointF(200, 200));
-  QVERIFY(cap);
-  QCOMPARE(cap->component().polarized, false);
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+
+  // 模拟从元件库拖到画布：载荷和 ComponentLibrary 里拼的一样
+  const auto drop = [&](QListWidgetItem * item, const QPointF & at) {
+    QMimeData mime;
+    mime.setData(QStringLiteral("application/x-csm-component"),
+                 QStringLiteral("%1:%2:%3:%4")
+                 .arg(item->data(Qt::UserRole).toInt())
+                 .arg(item->data(Qt::UserRole + 1).toInt())
+                 .arg(item->data(Qt::UserRole + 2).toInt())
+                 .arg(item->data(Qt::UserRole + 3).toInt())
+                 .toUtf8());
+    const QPoint targetInView = view->mapFromScene(at);
+    const QPointF target = view->viewport()->mapFrom(view, targetInView);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 16, 0)
+    QDragEnterEvent enter(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#else
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+    QDragEnterEvent enter(target.toPoint(), Qt::CopyAction, &mime, Qt::LeftButton,
+                          Qt::NoModifier);
+    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QT_WARNING_POP
+#endif
+    QApplication::sendEvent(view->viewport(), &enter);
+    QApplication::sendEvent(view->viewport(), &dropEvent);
+    settle();
+  };
+
+  drop(polarized, QPointF(200, 200));
+  QCOMPARE(scene->componentItems().size(), 1);
+  QVERIFY2(scene->componentItems().first()->component().polarized,
+           "拖「有极性电容」应当放成有极性电容");
+
+  drop(plain, QPointF(400, 200));
+  QCOMPARE(scene->componentItems().size(), 2);
+  int polarizedCount = 0;
+  for(ComponentItem * item : scene->componentItems()) {
+    QCOMPARE(item->component().type, ComponentType::Capacitor);
+    if(item->component().polarized)
+      ++polarizedCount;
+  }
+  QCOMPARE(polarizedCount, 1);   // 只有拖「有极性电容」那一条是电解电容
+
+  // 属性面板不再有「有极性」勾选框
+  ComponentItem * cap = scene->componentItems().first();
+  scene->clearSelection();
   cap->setSelected(true);
   settle();
-
-  QCheckBox * polarized = nullptr;
   for(QCheckBox * box : window.findChildren<QCheckBox * >()) {
-    if(box->text().contains(QStringLiteral("有极性")))
-      polarized = box;
+    QVERIFY2(!box->isVisible() || !box->text().contains(QStringLiteral("有极性")),
+             "极性改在元件库里选，属性面板不该再出现极性勾选框");
   }
-  QVERIFY(polarized);
-  QVERIFY2(polarized->isVisible(), "电容应当显示极性选项");
-  QVERIFY(!polarized->isChecked());
-
-  polarized->setChecked(true);
-  settle();
-  QVERIFY2(cap->component().polarized, "勾选后元件应当标记为有极性");
-
-  // 电阻不显示这一项
-  ComponentItem * res = scene->placeComponent(ComponentType::Resistor, QPointF(400, 200));
-  scene->clearSelection(); // 先取消电容的选中，面板才会切到电阻
-  res->setSelected(true);
-  settle();
-  QVERIFY2(!polarized->isVisible(), "电阻不应显示极性选项");
 }
 
 void UiPanelTest::optocouplerSymbolAndPanel()
@@ -968,7 +1024,7 @@ void UiPanelTest::libraryFiltersByCategory()
   }
 
   // 分类按「器件性质」划分，同类元件数量不该悬殊
-  QCOMPARE(counts.value(QStringLiteral("基础")), 5);        // R / 电位器 / C / L / 变压器
+  QCOMPARE(counts.value(QStringLiteral("基础")), 6);        // R / 电位器 / 无极性C / 有极性C / L / 变压器
   QCOMPARE(counts.value(QStringLiteral("半导体")), 8);      // 二极管、稳压管、LED、三极管、MOS、IGBT
   QCOMPARE(counts.value(QStringLiteral("模拟 IC")), 4);     // 运放 / TL431 / 光耦 / OB2362
   QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或

@@ -165,10 +165,6 @@ void PropertyPanel::buildUi()
   m_wiper->setToolTip(CSM_TR("Wiper position: 0 % = left end, 100 % = right end"));
   m_form->addRow(CSM_TR("Wiper"), m_wiper);
 
-  m_polarized = new QCheckBox(CSM_TR("Polarized (electrolytic)"), page);
-  m_polarized->setToolTip(CSM_TR("Marked with '+': positive terminal on pin 1"));
-  m_form->addRow(CSM_TR("Polarity"), m_polarized);
-
   m_k = makeEdit(CSM_TR("e.g. 2m"));
   m_form->addRow(QStringLiteral("K (A/V²)"), m_k);
   m_vf = makeEdit(CSM_TR("e.g. 0.7"));
@@ -504,16 +500,6 @@ void PropertyPanel::buildUi()
   connect(m_wiper, &QLineEdit::editingFinished, this, &PropertyPanel::applyWiper);
 
   connect(m_refdes, &QLineEdit::editingFinished, this, &PropertyPanel::applyRefdes);
-  connect(m_polarized, &QCheckBox::toggled, this, [this](bool on) {
-    if(m_updating || !m_item)
-      return;
-    Component c = m_item->component();
-    if(c.polarized == on)
-      return;
-    c.polarized = on;
-    m_item->setComponent(c); // 走同一条路径，撤销/重做与脏标记都能生效
-    emit changed();
-  });
 
   connect(m_value, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_k, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
@@ -827,7 +813,6 @@ void PropertyPanel::refreshFromItem()
 
   m_closed->setChecked(c.closed);
   m_normallyClosed->setChecked(c.normallyClosed);
-  m_polarized->setChecked(c.polarized);
 
   // 受控源：增益按普通数字显示（0.5 不该写成 500 m）
   m_gain->setText(QString::number(c.value, 'g', 6));
@@ -858,7 +843,6 @@ void PropertyPanel::updateVisibility()
                      || c.type == ComponentType::Igbt;
   const bool controlled = isControlledSource(c.type);
   m_form->setRowVisible(m_wiper, c.type == ComponentType::Potentiometer);
-  m_form->setRowVisible(m_polarized, c.type == ComponentType::Capacitor);
   m_form->setRowVisible(m_gain, controlled);
   // 受控源的「数值」就是增益，别同时出现两个输入框
   m_form->setRowVisible(m_value, !controlled);

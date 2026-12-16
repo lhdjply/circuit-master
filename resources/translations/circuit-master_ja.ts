@@ -1043,10 +1043,6 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>メインツールバー</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>「+」付き: ピン 1 が正極</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>最大ステップ</translation>
     </message>
@@ -1183,6 +1179,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>ノード %1、枝の未知数 %2、部品 %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>無極性コンデンサ</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>点数</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>極性</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>極性あり（電解）</translation>
+        <source>Polarized capacitor</source>
+        <translation>有極性コンデンサ</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Restore them?</source>
         <translation>ヒント: マルチメータウィンドウはライブシミュレーション中だけ開けます。%1 を押してからクリックしてください。</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>ヒント: 電解コンデンサの正極はピン 1 です。逆にすると破壊されます。コンデンサを選択すると極性を切り替えられます。</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>ヒント: 電解コンデンサの正極はピン 1 です。逆にすると破壊されます。</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>

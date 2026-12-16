@@ -1043,10 +1043,6 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Barra degli strumenti principale</translation>
     </message>
     <message>
-        <source>Marked with '+': positive terminal on pin 1</source>
-        <translation>Contrassegnato con «+»: terminale positivo sul pin 1</translation>
-    </message>
-    <message>
         <source>Max Step</source>
         <translation>Passo max</translation>
     </message>
@@ -1183,6 +1179,10 @@ Aggiungi un punto di test di tensione (TP) o di corrente (IP) e riavvia.</transl
     <message>
         <source>Nodes %1, branch unknowns %2, components %3</source>
         <translation>Nodi %1, incognite di ramo %2, componenti %3</translation>
+    </message>
+    <message>
+        <source>Non-polarized capacitor</source>
+        <translation>Condensatore non polarizzato</translation>
     </message>
     <message>
         <source>Normally closed</source>
@@ -1403,12 +1403,8 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
         <translation>Punti</translation>
     </message>
     <message>
-        <source>Polarity</source>
-        <translation>Polarità</translation>
-    </message>
-    <message>
-        <source>Polarized (electrolytic)</source>
-        <translation>Polarizzato (elettrolitico)</translation>
+        <source>Polarized capacitor</source>
+        <translation>Condensatore polarizzato</translation>
     </message>
     <message>
         <source>Portable</source>
@@ -2013,8 +2009,8 @@ Ripristinarli?</translation>
         <translation>Suggerimento: la finestra del multimetro si apre solo durante la simulazione live. Premi %1, poi fai clic su di essa.</translation>
     </message>
     <message>
-        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down. Select the capacitor to toggle polarity.</source>
-        <translation>Suggerimento: il terminale positivo di un condensatore elettrolitico è sul pin 1; invertirlo lo danneggerà. Seleziona il condensatore per cambiare la polarità.</translation>
+        <source>Tip: the positive terminal of an electrolytic capacitor is on pin 1; reversing it will break it down.</source>
+        <translation>Suggerimento: il terminale positivo di un condensatore elettrolitico è sul pin 1; invertirlo lo danneggerà.</translation>
     </message>
     <message>
         <source>Tip: values may carry units (10kΩ, 4.7µF, 10mH, 5V, 1mA); without a unit the component default applies.</source>
