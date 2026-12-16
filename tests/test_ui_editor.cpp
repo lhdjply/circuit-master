@@ -73,6 +73,7 @@ class UiEditorTest : public QObject
     void multiSelectionDrag();
     void cutCopyPasteFromEditMenu();
     void everyComponentTypeHasASymbol();
+    void currentSourceShowsItsWaveformMark();
     void contextMenuOffersCopyForAnySelection();
     void potentiometerSliderChangesWiper();
     void themeSwitchKeepsToolbarMetrics();
@@ -1225,6 +1226,51 @@ void UiEditorTest::everyComponentTypeHasASymbol()
                                   .arg(entry.second)
                                   .arg(ink)));
   }
+}
+
+void UiEditorTest::currentSourceShowsItsWaveformMark()
+{
+  // 交流 / 脉冲电流源：圆圈里已经有箭头，波形图案放到圆圈右上方的外面
+  // （保持正立）；直流电流源不带波形，还是只有圆圈 + 箭头
+  const auto render = [](SourceFunction fn) {
+    Component comp;
+    comp.id = 1;
+    comp.type = ComponentType::CurrentSource;
+    comp.function = fn;
+    QImage image(240, 240, QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.translate(120.0, 120.0);
+    paintSymbol(&painter, comp, false, false);
+    paintVoltageSourceOverlay(&painter, comp, Theme::symbol());
+    return image;
+  };
+
+  // 数「圆圈右上方外面」的墨迹：符号坐标 x 4..20、y -24..-10，且离圆心
+  // 超过 16（圆半径 14 + 线宽）—— 那里本应只有波形图案
+  const auto waveInk = [](const QImage & image) {
+    int ink = 0;
+    for(int y = 120 - 24; y <= 120 - 10; ++y) {
+      for(int x = 120 + 4; x <= 120 + 20; ++x) {
+        const int ux = x - 120, uy = y - 120;
+        if(ux * ux + uy * uy <= 16 * 16)
+          continue;
+        if(image.pixelColor(x, y) != QColor(Qt::white))
+          ++ink;
+      }
+    }
+    return ink;
+  };
+
+  const QImage dc = render(SourceFunction::Constant);
+  const QImage sine = render(SourceFunction::Sine);
+  const QImage pulse = render(SourceFunction::Pulse);
+
+  QCOMPARE(waveInk(dc), 0);
+  QVERIFY2(waveInk(sine) > 30, "交流电流源应当在圆圈右上画出正弦波");
+  QVERIFY2(waveInk(pulse) > 30, "脉冲电流源应当在圆圈右上画出脉冲波");
+  QVERIFY2(sine != pulse, "正弦 / 脉冲的图案应当不一样");
 }
 
 void UiEditorTest::contextMenuOffersCopyForAnySelection()

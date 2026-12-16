@@ -62,8 +62,39 @@ void drawPinDots(QPainter * p, const Component & comp, bool selected)
 void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColor & color)
 {
   const bool generator = (comp.type == ComponentType::SignalGenerator);
-  if(comp.type != ComponentType::VoltageSource && !generator)
+  const bool currentSource = (comp.type == ComponentType::CurrentSource);
+  if(comp.type != ComponentType::VoltageSource && !generator && !currentSource)
     return;
+
+  // 交流 / 脉冲电流源：圆圈里已经有一支箭头，波形图案放不进圆心 —— 挪到
+  // 圆圈右上方的外面，照样保持正立（和常见的 AC / 脉冲电流源画法一致）
+  if(currentSource) {
+    if(comp.function == SourceFunction::Constant)
+      return;
+    p->save();
+    p->setPen(symbolPen(color, 1.8));
+    p->setBrush(Qt::NoBrush);
+    QPainterPath wave;
+    if(comp.function == SourceFunction::Sine) {
+      p->translate(11.4, -16.2);
+      wave.moveTo(-5.8, 0.0);
+      wave.cubicTo(-4.1, -4.07, -1.7, -4.07, 0.0, 0.0);
+      wave.cubicTo(1.7, 4.07, 4.1, 4.07, 5.8, 0.0);
+    }
+    else {
+      p->translate(12.55, -18.2);
+      wave.moveTo(-5.0, 3.05);
+      wave.lineTo(-2.1, 3.05);
+      wave.lineTo(-2.1, -3.05);
+      wave.lineTo(2.1, -3.05);
+      wave.lineTo(2.1, 3.05);
+      wave.lineTo(5.0, 3.05);
+    }
+    p->drawPath(wave);
+    p->restore();
+    return;
+  }
+
   const bool centred = generator || (comp.function != SourceFunction::Constant);
 
   // 波形图案：画在圆心，保持正立

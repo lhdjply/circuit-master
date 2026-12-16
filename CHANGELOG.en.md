@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Current-source symbol**: an AC (sine) or pulse current source now shows the matching
+  waveform mark at the upper right of the circle (DC keeps the plain circle and arrow),
+  so you can tell the kind at a glance.
 - **Wiring**: clicking another component's pin now finishes that wire — no need to
   double-click or right-click to end it, and the wire no longer keeps extending from that
   pin. The Wire tool stays active, so the next click starts a new wire.
