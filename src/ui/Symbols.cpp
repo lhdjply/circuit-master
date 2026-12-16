@@ -1,4 +1,5 @@
 #include "ui/Symbols.h"
+#include "ui/ComponentItem.h"
 
 #include <QFont>
 #include <QGuiApplication>
@@ -6,6 +7,8 @@
 #include <QPixmap>
 #include <QtSvg/QSvgRenderer>
 #include <QPolygonF>
+
+#include <algorithm>
 
 namespace csm
 {
@@ -201,12 +204,43 @@ QRectF probeReadoutBoxFor(int rotation)
                 box.width(), box.height());
 }
 
-void paintProbeBox(QPainter * p, const QRectF & box)
+void paintProbeBox(QPainter * p, const QRectF & box, const QColor & color, qreal width)
 {
   p->save();
-  p->setPen(QPen(QColor(0xca, 0x8a, 0x04), 1.0));
-  p->setBrush(QColor(0xfe, 0xf9, 0xc3, 235));
+  p->setPen(QPen(color.isValid() ? color : Theme::symbol(), width));
+  p->setBrush(Theme::symbolFill());   // 框里填符号底色（和别的元件一样）
   p->drawRoundedRect(box, 3.0, 3.0);
+  p->restore();
+}
+
+void paintProbeLead(QPainter * p, const QRectF & box, const QColor & color, qreal width)
+{
+  // 接点（原点）到框最近那一边的一小段
+  const QPointF attach(std::clamp(0.0, box.left(), box.right()),
+                       std::clamp(0.0, box.top(), box.bottom()));
+  p->save();
+  p->setPen(QPen(color.isValid() ? color : Theme::symbol(), width));
+  p->drawLine(QPointF(0.0, 0.0), attach);
+  p->restore();
+}
+
+void paintProbeText(QPainter * p, const QRectF & box, const QStringList & lines,
+                    const QColor & color)
+{
+  if(lines.isEmpty())
+    return;
+  p->save();
+  QFont font = p->font();
+  font.setPointSizeF(5.5);
+  p->setFont(font);
+  p->setPen(color);
+  const double lineHeight = box.height() / std::max<qsizetype>(1, lines.size());
+  double y = box.top();
+  for(const QString & line : lines) {
+    p->drawText(QRectF(box.left() + 3.0, y, box.width() - 6.0, lineHeight),
+                Qt::AlignLeft | Qt::AlignVCenter, line);
+    y += lineHeight;
+  }
   p->restore();
 }
 
@@ -288,7 +322,7 @@ QPainterPath symbolShape(ComponentType type)
     return path;
   }
   if(type == ComponentType::MeasureProbe) {
-    // 探针本体 = 黄框 + 一小段引线 + 接点小球
+    // 探针本体 = 读数框 + 一小段引线 + 接点小球
     QPainterPath probe;
     probe.addRoundedRect(probeReadoutBox(), 3.0, 3.0);
     probe.addRect(QRectF(-5.0, probeReadoutBox().bottom() - 2.0, 10.0,
@@ -1099,9 +1133,9 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
       }
 
     case ComponentType::MeasureProbe: {
-        // 测量探针 = 黄框 + 下面一个小圆球（接点）。不再画圆圈字母 ——
+        // 测量探针 = 读数框 + 下面一个小圆球（接点）。不再画圆圈字母 ——
         // 框本身就是它的样子，多一个圈反而抢眼
-        // 只有接点小球：引线与黄框由调用方在「未旋转」的坐标系里画，
+        // 只有接点小球：引线与读数框由调用方在「未旋转」的坐标系里画，
         // 否则框转了、字还是正的，就错位了
         p->setPen(symbolPen(color, 1.6));
         p->setBrush(Theme::symbolFill());
@@ -1450,8 +1484,13 @@ QIcon componentIcon(const Component & comp, const QSize & size)
   p.translate(-bounds.center().x(), -bounds.center().y());
   paintSymbol(&p, comp, false, false);
   paintVoltageSourceOverlay(&p, comp, Theme::symbol());
-  if(comp.type == ComponentType::MeasureProbe)
-    paintProbeBox(&p, probeReadoutBox());
+  if(comp.type == ComponentType::MeasureProbe) {
+    // 读数框、接到接点的小引线、框里的读数占位文字：画布上有的这里也画
+    const QRectF box = probeReadoutBox();
+    paintProbeLead(&p, box, Theme::symbol(), 2.0);
+    paintProbeBox(&p, box);
+    paintProbeText(&p, box, ComponentItem::placeholderProbeReadout(), Theme::symbol());
+  }
   p.end();
 
   return QIcon(pm);

@@ -4,6 +4,7 @@
 #include "ui/Theme.h"
 
 #include <QColor>
+#include <QStringList>
 #include <QIcon>
 #include <QPainterPath>
 #include <QRectF>
@@ -31,8 +32,19 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
 /// 框本身始终是正的 —— 所以旋转后框会挪位置，但不会歪。
 QRectF probeReadoutBoxFor(int rotation);
 
-/// 画读数框（淡黄底 + 琥珀边）。画布与元件库图标共用。
-void paintProbeBox(QPainter * p, const QRectF & box);
+/// 画读数框（符号色描边 + 符号色填充，跟其它元件同一个配色和线宽；选中时传选中色
+/// 与 2.4 的线宽）。画布与元件库图标共用。
+void paintProbeBox(QPainter * p, const QRectF & box, const QColor & color = QColor(),
+                   qreal width = 2.0);
+
+/// 读数框接到接点（引脚原点）的那一小段引线；颜色与线宽和读数框边框一致。
+/// 画布与元件库图标共用。
+void paintProbeLead(QPainter * p, const QRectF & box, const QColor & color = QColor(),
+                    qreal width = 2.0);
+
+/// 读数框里的文字（一行一行等分框高，贴左）；画布与元件库图标共用。
+void paintProbeText(QPainter * p, const QRectF & box, const QStringList & lines,
+                    const QColor & color);
 
 /// 符号在局部坐标里占的范围（含测量探针的读数框）。
 /// 元件库图标按它缩放，保证不同元件都完整、居中。

@@ -28,7 +28,7 @@ class ComponentItem : public QGraphicsObject
 
   private:
     QRectF probePanelRect() const;
-    void paintProbeReadout(QPainter * painter) const;
+    void paintProbeReadout(QPainter * painter, bool selected) const;
     void paintProbeArrow(QPainter * painter) const;
 
   public:
@@ -64,7 +64,7 @@ class ComponentItem : public QGraphicsObject
     /// 传空列表即隐藏面板。
     void setProbeReadout(const QStringList & lines);
     /// 测量探针的占位读数（横杠）。还没仿真、或某几项算不出来时用它，
-    /// 保证黄框始终存在、行数固定。
+    /// 保证读数框始终存在、行数固定。
     static QStringList placeholderProbeReadout();
     /// 测量探针是否落在导线上，以及它读到的是哪个元件的电流。
     /// 落线上时符号旁会画一个绿色箭头（和 Multisim 的探头一样）。

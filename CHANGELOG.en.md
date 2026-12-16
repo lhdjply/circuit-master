@@ -16,6 +16,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Measurement probe**: the readout box now matches the component symbols in colour
+  and line width (symbol-coloured border and fill; the lead to the contact and the
+  readout text follow the selection colour too) instead of yellow; the library icon now
+  shows the lead and the text inside the box as well.
 - **Voltage / current sources**: the "Waveform" dropdown is gone from the properties
   panel; the library now lists DC, AC (sine) and pulse voltage sources and current
   sources separately, each with its own icon.

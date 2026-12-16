@@ -74,6 +74,7 @@ class UiEditorTest : public QObject
     void cutCopyPasteFromEditMenu();
     void everyComponentTypeHasASymbol();
     void currentSourceShowsItsWaveformMark();
+    void measureProbeIconShowsLeadLine();
     void contextMenuOffersCopyForAnySelection();
     void potentiometerSliderChangesWiper();
     void themeSwitchKeepsToolbarMetrics();
@@ -1273,6 +1274,40 @@ void UiEditorTest::currentSourceShowsItsWaveformMark()
   QVERIFY2(sine != pulse, "正弦 / 脉冲的图案应当不一样");
 }
 
+void UiEditorTest::measureProbeIconShowsLeadLine()
+{
+  // 元件库里的测量探针图标也要有「读数框 → 接点」的那一段引线（以前漏画）
+  const QIcon icon = componentIcon(ComponentType::MeasureProbe, QSize(84, 60));
+  QVERIFY(!icon.isNull());
+  const QImage image = icon.pixmap(QSize(84, 60)).toImage();
+  QVERIFY(!image.isNull());
+
+  // componentIcon 按 symbolBounds 缩放居中（bounds = 框 ∪ 符号，中心 y ≈ -23.5），
+  // 引线在符号坐标 y -24..0 之间 → 图标像素 y ≈ 30..44；取中间段检查
+  bool ink = false;
+  for(int y = 33; y <= 40 && !ink; ++y) {
+    for(int x = 40; x <= 44; ++x) {
+      if(image.pixelColor(x, y).alpha() > 0) {
+        ink = true;
+        break;
+      }
+    }
+  }
+  QVERIFY2(ink, "测量探针图标里应当画出了读数框到接点的引线");
+
+  // 读数框里也要有占位文字（框内部以前是空的）
+  bool textInk = false;
+  for(int y = 6; y <= 25 && !textInk; ++y) {
+    for(int x = 20; x <= 40; ++x) {
+      if(image.pixelColor(x, y).alpha() > 0) {
+        textInk = true;
+        break;
+      }
+    }
+  }
+  QVERIFY2(textInk, "测量探针图标的读数框里应当有文字");
+}
+
 void UiEditorTest::contextMenuOffersCopyForAnySelection()
 {
   // 右键菜单以前只在「点在元件上」时才有剪切 / 复制，点在导线或文本框上就没有。
@@ -1496,7 +1531,7 @@ void UiEditorTest::themeSwitchKeepsToolbarMetrics()
 
 void UiEditorTest::measureProbeReadsTheWire()
 {
-  // 测量探针：贴在导线上就立刻有黄框（未仿真时是横杠），
+  // 测量探针：贴在导线上就立刻有读数框（未仿真时是横杠），
   // 跑完瞬态后填上峰峰值 / 有效值 / 直流，并沿导线给一个方向箭头。
   MainWindow window;
   window.resize(1200, 800);
@@ -1562,7 +1597,7 @@ void UiEditorTest::measureProbeReadsTheWire()
   for(const QString & line : lines)
     QVERIFY2(!line.contains(QStringLiteral("--")), qPrintable(line));
 
-  // 挪到空白处：不再算「贴在导线上」，但黄框要留着（行数不变，值是横杠）
+  // 挪到空白处：不再算「贴在导线上」，但读数框要留着（行数不变，值是横杠）
   item->setPos(QPointF(250.0, 420.0));
   settle();
   QVERIFY(!item->probeOnWire());

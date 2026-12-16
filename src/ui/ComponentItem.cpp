@@ -56,37 +56,25 @@ void ComponentItem::paintProbeArrow(QPainter * painter) const
   painter->restore();
 }
 
-void ComponentItem::paintProbeReadout(QPainter * painter) const
+void ComponentItem::paintProbeReadout(QPainter * painter, bool selected) const
 {
   if(m_probeReadout.isEmpty() || !isVoltageTap(m_comp.type))
     return;
 
   const QRectF box = probePanelRect();
 
-  // 接点到框的一小段引线（在未旋转的坐标系里画，框转到哪一侧就朝哪一侧连）
-  const QPointF attach(std::clamp(0.0, box.left(), box.right()),
-                       std::clamp(0.0, box.top(), box.bottom()));
-  painter->save();
-  painter->setPen(QPen(Theme::symbol(), 1.6));
-  painter->drawLine(QPointF(0.0, 0.0), attach);
-  painter->restore();
+  // 接点到框的一小段引线（在未旋转的坐标系里画，框转到哪一侧就朝哪一侧连）；
+  // 颜色和线宽都跟着读数框边框走（选中时选中色 + 2.4）
+  paintProbeLead(painter, box, selected ? Theme::selected() : Theme::symbol(),
+                 selected ? 2.4 : 2.0);
 
-  paintProbeBox(painter, box);   // 框始终是正的
+  // 框始终是正的；颜色和线宽都跟符号走（选中时选中色 + 2.4），不再是黄框
+  paintProbeBox(painter, box, selected ? Theme::selected() : Theme::symbol(),
+                selected ? 2.4 : 2.0);
 
-  painter->save();
-  QFont font = painter->font();
-  font.setPointSizeF(5.5);
-  painter->setFont(font);
-  painter->setPen(QColor(0x42, 0x2a, 0x00));
-
-  const double lineHeight = box.height() / std::max<qsizetype>(1, m_probeReadout.size());
-  double y = box.top();
-  for(const QString & line : m_probeReadout) {
-    painter->drawText(QRectF(box.left() + 3.0, y, box.width() - 6.0, lineHeight),
-                      Qt::AlignLeft | Qt::AlignVCenter, line);
-    y += lineHeight;
-  }
-  painter->restore();
+  // 框里的读数文字（和元件库图标共用同一套排版）
+  paintProbeText(painter, box, m_probeReadout,
+                 selected ? Theme::selected() : Theme::symbol());
 }
 
 QRectF ComponentItem::boundingRect() const
@@ -206,7 +194,7 @@ QStringList ComponentItem::placeholderProbeReadout()
 void ComponentItem::setProbeAttachment(bool onWire, const QPointF & arrowDir,
                                        const QVector<QPair<int, double>> & currentWeights)
 {
-  // 黄框一直在：没数据时先铺一层横杠占位。这一步必须放在「值没变就返回」
+  // 读数框一直在：没数据时先铺一层横杠占位。这一步必须放在「值没变就返回」
   // 之前 —— 探针一开始就在空白处时，下面的判断会直接返回，框就永远不出现。
   if(m_probeReadout.isEmpty()) {
     m_probeReadout = placeholderProbeReadout();
@@ -420,7 +408,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
     // 测量探针还有箭头与读数框，画完标号不能直接返回
     if(m_comp.type == ComponentType::MeasureProbe) {
       paintProbeArrow(painter);
-      paintProbeReadout(painter);
+      paintProbeReadout(painter, selected);
     }
     return;
   }
@@ -506,7 +494,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
   const QString elided = fm.elidedText(value, Qt::ElideRight, int(valueRect.width()));
   painter->drawText(valueRect, valueAlign, elided);
   paintProbeArrow(painter);
-  paintProbeReadout(painter);
+  paintProbeReadout(painter, selected);
 }
 
 void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * valueRect,
@@ -638,7 +626,7 @@ QPointF ComponentItem::probeLabelAnchor() const
 {
   // 标签放到「和引脚相反」的方向：0° 在上、90° 在右、180° 在下、270° 在左。
   if(m_comp.type == ComponentType::MeasureProbe) {
-    // 测量探针的标号要避开黄框 —— 框转到哪一侧，标号就贴到那一侧的外沿，
+    // 测量探针的标号要避开读数框 —— 框转到哪一侧，标号就贴到那一侧的外沿，
     // 否则 90° / 270° 时标号正好被框整个盖住（转一下就「看不见 MP1」了）
     const QRectF box = probeReadoutBoxFor(m_comp.rotation);
     if(box.center().y() < 0.0)
