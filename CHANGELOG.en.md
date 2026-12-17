@@ -23,11 +23,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   with the icon on the left and the name on the right.
 - **Floating canvas zoom control**: zoom-out, zoom-in, Fit to Sheet and a live zoom
   percentage at the bottom-right of the canvas.
-- **Documentation screenshots**: regenerated the README screenshots for the main window,
-  properties, op-amp, flyback supply, static waveforms and live scope.
 
 ### Changed
 
+- **Documentation screenshots**: all screenshots under `docs/screenshots` were retaken
+  with the new UI, covering the main window, properties, component library, symbols,
+  canvas close-ups and update dialogs.
 - **Dock panels**: headers are Chinese-only again; the right panel is "Properties" again;
   the bottom "Messages" panel is now "Console", collapsed by default and spanning the
   full row; the empty Properties state is plain text.

@@ -90,6 +90,24 @@ BREAKING CHANGE: Netlist::nodeOf 参数由引脚指针改为 (componentId, pinIn
 - 中英两份（`CHANGELOG.md` / `CHANGELOG.en.md`）内容保持一致，新改动写在 `## [未发布]` 下
 - 改完跑 `python3 scripts/check-changelog.py`（已发布的段落不许再动）
 
+## 文档截图
+
+`docs/screenshots` 里的图片都由 `scripts/update-docs-screenshots.py` 在 Qt 的
+offscreen 平台上生成。截图工具的 C++ 源码也内嵌在这个脚本里，运行时先写到
+`build/doc_screenshots.cpp`，再由 CMake 的 `doc_screenshots` 目标编译。改完界面后
+不要手工截图覆盖，运行脚本重拍即可：
+
+```bash
+python3 scripts/update-docs-screenshots.py                 # 全部重拍
+python3 scripts/update-docs-screenshots.py --only main,scope
+cmake --build build --target update_docs_screenshots        # 等价于全部重拍
+```
+
+脚本会先生成并构建 `doc_screenshots`（按需生成翻译），再逐张写入
+`docs/screenshots`。截图固定使用中文界面和浅色主题，不会改动本机的语言与主题
+设置。新增截图时，在脚本的 `DOC_SCREENSHOTS_CPP` 里加一个渲染函数，并在
+`SHOTS` 列表里登记即可。`build/doc_screenshots.cpp` 是生成产物，不要直接改。
+
 ## 代码风格
 
 - C++17，4 空格缩进，类型使用 `PascalCase`，成员使用 `m_` 前缀

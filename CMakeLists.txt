@@ -400,6 +400,46 @@ if(WIN32)
     target_sources(CircuitMaster PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/circuit-master.rc")
 endif()
 
+# ---------------------------------------------------------------- 文档截图
+# docs/screenshots 里的截图用离屏工具重拍，不依赖桌面环境。
+# 工具的 C++ 源码由 scripts/update-docs-screenshots.py 生成到构建目录里；
+# 平时不编（EXCLUDE_FROM_ALL），需要时由脚本或 update_docs_screenshots 目标构建。
+set(CSM_DOC_SCREENSHOTS_CPP "${CMAKE_CURRENT_BINARY_DIR}/doc_screenshots.cpp")
+add_custom_command(
+    OUTPUT "${CSM_DOC_SCREENSHOTS_CPP}"
+    COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-docs-screenshots.py"
+            --emit-cpp "${CSM_DOC_SCREENSHOTS_CPP}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-docs-screenshots.py"
+    COMMENT "Generating the doc_screenshots.cpp source"
+    VERBATIM
+)
+add_executable(doc_screenshots EXCLUDE_FROM_ALL
+    "${CSM_DOC_SCREENSHOTS_CPP}"
+    ${CSM_RESOURCES}
+)
+target_link_libraries(doc_screenshots PRIVATE csm_ui csm_core)
+target_compile_definitions(doc_screenshots PRIVATE
+    CSM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+if(TARGET csm_translations)
+    add_dependencies(doc_screenshots csm_translations)
+endif()
+# 多配置生成器默认把可执行文件放进 Debug/Release 子目录；截图工具在构建
+# 根目录，这样 applicationDirPath()/translations 与 csm_translations 的输出
+# 总是对得上，脚本也只需找一处。
+set_target_properties(doc_screenshots PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+foreach(csm_doc_config IN ITEMS DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+    set_target_properties(doc_screenshots PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY_${csm_doc_config} "${CMAKE_CURRENT_BINARY_DIR}")
+endforeach()
+add_custom_target(update_docs_screenshots
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-docs-screenshots.py
+            --build-dir ${CMAKE_CURRENT_BINARY_DIR} --no-build
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Updating the screenshots in docs/screenshots"
+    VERBATIM)
+add_dependencies(update_docs_screenshots doc_screenshots)
+
 # ---------------------------------------------------------------- 测试
 # 默认构建测试；debian/rules 里也开着，打包时会顺带跑一遍 ctest。
 # 需要 Qt6::Test（Qt6Test 的 CMake 配置在 qt6-base-dev 里）。
