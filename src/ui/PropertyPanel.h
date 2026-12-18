@@ -54,11 +54,14 @@ class PropertyPanel : public QWidget
     void applyNetLabel();
     void applyRefdes();
     void applyClosed();
+    void applySwitchOnResistance();
+    void applySwitchOffResistance();
     void applyDc();
     void applySine();
     void applyGenerator();
     void applyPulse();
-    void markInvalid(QLineEdit * edit, const QString & reason = QString());
+    void markInvalid(QLineEdit * edit, const QString & reason = QString(),
+                     bool takeFocus = true);
     void markValid(QLineEdit * edit);
     /// 标注页：刷新 / 应用
     void refreshFromAnnotation();
@@ -138,6 +141,8 @@ class PropertyPanel : public QWidget
     QLineEdit * m_width = nullptr;
     QLineEdit * m_period = nullptr;
     QCheckBox * m_closed = nullptr;
+    QLineEdit * m_switchOnResistance = nullptr;
+    QLineEdit * m_switchOffResistance = nullptr;
 };
 
 } // namespace csm

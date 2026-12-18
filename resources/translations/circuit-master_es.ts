@@ -1299,8 +1299,20 @@ Coloque un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecu
         <translation>Puerta OR</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Resistencia en estado abierto (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>La resistencia en estado abierto debe ser mayor que la resistencia en estado cerrado</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Offset</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>Resistencia en estado cerrado (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Coloque un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecu
     <message>
         <source>Resistance</source>
         <translation>Resistencia</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Resistencia entre los terminales del interruptor cuando está cerrado</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Resistencia entre los terminales del interruptor cuando está abierto</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>La resistencia debe ser mayor que 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
         <translation>p. ej. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>p. ej. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>p. ej. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>p. ej. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>p. ej. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

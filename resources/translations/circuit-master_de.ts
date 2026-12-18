@@ -1299,8 +1299,20 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>OR-Gatter</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Ausschaltwiderstand (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>Der Ausschaltwiderstand muss größer als der Einschaltwiderstand sein</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Offset</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>Einschaltwiderstand (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
     <message>
         <source>Resistance</source>
         <translation>Widerstand</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Widerstand zwischen den Schalterklemmen, wenn er geschlossen ist</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Widerstand zwischen den Schalterklemmen, wenn er geöffnet ist</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>Der Widerstand muss größer als 0 sein</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
         <translation>z. B. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>z. B. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>z. B. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>z. B. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>z. B. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

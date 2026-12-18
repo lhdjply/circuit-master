@@ -447,7 +447,8 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
         }
       case ComponentType::Switch:
       case ComponentType::PushButton: {
-          const double r = comp.closed ? kSwitchOnResistance : kSwitchOffResistance;
+          const double r = comp.closed ? comp.effectiveSwitchOnResistance()
+                                       : comp.effectiveSwitchOffResistance();
           addG(a, n1, n2, 1.0 / r);
           break;
         }
@@ -455,8 +456,8 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int common = p.nodeOf(comp.id, 0);
           const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
           const int idle = p.nodeOf(comp.id, comp.closed ? 2 : 1);
-          addG(a, common, active, 1.0 / kSwitchOnResistance);
-          addG(a, common, idle, 1.0 / kSwitchOffResistance);
+          addG(a, common, active, 1.0 / comp.effectiveSwitchOnResistance());
+          addG(a, common, idle, 1.0 / comp.effectiveSwitchOffResistance());
           break;
         }
       case ComponentType::DpdtSwitch: {
@@ -465,14 +466,14 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
             const int common = p.nodeOf(comp.id, base);
             const int active = p.nodeOf(comp.id, base + (comp.closed ? 1 : 2));
             const int idle = p.nodeOf(comp.id, base + (comp.closed ? 2 : 1));
-            addG(a, common, active, 1.0 / kSwitchOnResistance);
-            addG(a, common, idle, 1.0 / kSwitchOffResistance);
+            addG(a, common, active, 1.0 / comp.effectiveSwitchOnResistance());
+            addG(a, common, idle, 1.0 / comp.effectiveSwitchOffResistance());
           }
           break;
         }
       case ComponentType::Potentiometer: {
           // 三端：左端—滑臂、右端—滑臂各一段，两段之和等于总阻值。
-          // 滑到端点时那一段是 0 Ω，用 1 mΩ 兜住（和开关的闭合电阻一致），
+          // 滑到端点时那一段是 0 Ω，用 1 mΩ 兜住（和开关的默认导通电阻一致），
           // 否则矩阵会奇异
           const int wiper = p.nodeOf(comp.id, 2);
           const double total = std::max(comp.value, 1e-3);
@@ -716,15 +717,15 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
         }
       case ComponentType::Switch:
       case ComponentType::PushButton:
-        addG(a, n1, n2, Cx(1.0 / (comp.closed ? kSwitchOnResistance
-                                              : kSwitchOffResistance), 0.0));
+        addG(a, n1, n2, Cx(1.0 / (comp.closed ? comp.effectiveSwitchOnResistance()
+                                              : comp.effectiveSwitchOffResistance()), 0.0));
         break;
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);
           const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
           const int idle = p.nodeOf(comp.id, comp.closed ? 2 : 1);
-          addG(a, common, active, Cx(1.0 / kSwitchOnResistance, 0.0));
-          addG(a, common, idle, Cx(1.0 / kSwitchOffResistance, 0.0));
+          addG(a, common, active, Cx(1.0 / comp.effectiveSwitchOnResistance(), 0.0));
+          addG(a, common, idle, Cx(1.0 / comp.effectiveSwitchOffResistance(), 0.0));
           break;
         }
       case ComponentType::DpdtSwitch: {
@@ -732,8 +733,8 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
             const int common = p.nodeOf(comp.id, base);
             const int active = p.nodeOf(comp.id, base + (comp.closed ? 1 : 2));
             const int idle = p.nodeOf(comp.id, base + (comp.closed ? 2 : 1));
-            addG(a, common, active, Cx(1.0 / kSwitchOnResistance, 0.0));
-            addG(a, common, idle, Cx(1.0 / kSwitchOffResistance, 0.0));
+            addG(a, common, active, Cx(1.0 / comp.effectiveSwitchOnResistance(), 0.0));
+            addG(a, common, idle, Cx(1.0 / comp.effectiveSwitchOffResistance(), 0.0));
           }
           break;
         }

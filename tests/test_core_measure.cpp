@@ -165,7 +165,8 @@ void CoreMeasureTest::liveScopeSignalsLineUpWithValues()
 
 void CoreMeasureTest::pushButtonContactsFollowState()
 {
-  // 按钮开关和普通开关共用一套接触电阻模型：闭合 1 mΩ、断开 1 GΩ。
+  // 按钮开关和普通开关共用一套接触电阻模型：默认闭合 1 mΩ、断开 1 GΩ
+  //（属性面板里可改）。
   // 区别只在「谁来决定 closed」—— 按钮由按住 / 松开决定，静止状态由
   // normallyClosed 决定。这里验证两种静止状态各自的导通情况。
   auto nodeVoltage = [this](bool normallyClosed, bool closed) {

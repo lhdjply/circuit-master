@@ -131,6 +131,8 @@ class CoreAnalysisTest : public QObject
     void fourierAnalysisFromCircuit();
     void spdtSwitchSelectsThrow();
     void dpdtSwitchSwitchesBothPoles();
+    void switchResistanceIsConfigurable();
+    void switchResistanceRoundTrip();
 };
 
 void CoreAnalysisTest::suggestedStepUsesPulseWidthNotEdge()
@@ -746,6 +748,8 @@ void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
   QVERIFY2(!resistor.contains(QStringLiteral("gbw")), "电阻不该有 gbw");
   QVERIFY2(!resistor.contains(QStringLiteral("pulseWidth")), "电阻不该有 pulseWidth");
   QVERIFY2(!resistor.contains(QStringLiteral("beta")), "电阻不该有 beta");
+  QVERIFY2(!resistor.contains(QStringLiteral("switchOnResistance")),
+           "电阻不该有 switchOnResistance");
 
   const QJsonObject opamp = comps.at(1).toObject();
   QVERIFY(opamp.contains(QStringLiteral("value")));
@@ -1726,6 +1730,130 @@ void CoreAnalysisTest::dpdtSwitchSwitchesBothPoles()
            qPrintable(QString::number(voltageAt(second, pole1Throw1))));
   QVERIFY2(voltageAt(second, pole2Throw1) < 0.01,
            qPrintable(QString::number(voltageAt(second, pole2Throw1))));
+}
+
+void CoreAnalysisTest::switchResistanceIsConfigurable()
+{
+  // 开关的导通 / 断开电阻可以在属性面板里改，仿真必须真的按新值算
+  QCOMPARE(Component().effectiveSwitchOnResistance(), 1e-3);
+  QCOMPARE(Component().effectiveSwitchOffResistance(), 1e9);
+
+  // 坏值兜底：导通电阻 0 回退默认；断开电阻不大于导通电阻时也回退
+  Component bad;
+  bad.switchOnResistance = 0.0;
+  bad.switchOffResistance = 1e-6;
+  QCOMPARE(bad.effectiveSwitchOnResistance(), 1e-3);
+  QCOMPARE(bad.effectiveSwitchOffResistance(), 1e9);
+
+  // 10 V → 开关 → 1 kΩ → 地
+  Circuit c;
+  Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
+  v.function = SourceFunction::Constant;
+  v.dcValue = 10.0;
+  addComponent(c, v);
+  Component sw = makeComp(ComponentType::Switch, QPointF(250, 300), 0.0);
+  sw.closed = true;
+  sw.switchOnResistance = 1.0;
+  sw.switchOffResistance = 1e6;
+  addComponent(c, sw);
+  const int swId = c.components.last().id;
+  addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 300), 1000.0));
+  addComponent(c, makeComp(ComponentType::Ground, QPointF(100, 400), 0.0));
+  addComponent(c, makeComp(ComponentType::Ground, QPointF(380, 400), 0.0));
+  c.wires = {
+    Wire{{QPointF(100, 270), QPointF(100, 300), QPointF(220, 300)}},
+    Wire{{QPointF(280, 300), QPointF(320, 300)}},
+    Wire{{QPointF(380, 300), QPointF(380, 400)}},
+    Wire{{QPointF(100, 330), QPointF(100, 400)}},
+  };
+  const Netlist net = c.buildNetlist();
+  QVERIFY(net.valid);
+  const int out = net.nodeOf(swId, 1);
+  QVERIFY(out > 0);
+
+  auto voltageAt = [&](const Circuit & circuit) {
+    SimulationOptions opt;
+    opt.kind = AnalysisKind::Transient;
+    opt.tStop = 1e-4;
+    opt.tStep = 1e-5;
+    const SimulationResult r = Simulator::run(circuit, opt);
+    if(!r.ok)
+      return std::nan("");
+    const Signal * s = r.signal(QStringLiteral("V(%1)").arg(out));
+    return s ? s->y.first() : std::nan("");
+  };
+  auto expectVoltage = [&](double expected, const char * what) {
+    const double v = voltageAt(c);
+    QVERIFY2(std::abs(v - expected) < 1e-3,
+             qPrintable(QStringLiteral("%1：%2 V（应为 %3 V）")
+                        .arg(QString::fromUtf8(what)).arg(v).arg(expected)));
+  };
+
+  // 导通电阻 1 Ω：分压 10 V × 1 k / 1.001 k ≈ 9.99 V
+  c.find(swId)->closed = true;
+  c.find(swId)->switchOnResistance = 1.0;
+  expectVoltage(10.0 * 1000.0 / 1001.0, "导通电阻 1 Ω");
+
+  // 导通电阻改成 4 kΩ：分压 10 V × 1 k / 5 k = 2 V
+  c.find(swId)->switchOnResistance = 4000.0;
+  expectVoltage(2.0, "导通电阻 4 kΩ");
+
+  // 断开电阻 1 MΩ：几乎全压在开关上，输出 ≈ 10 mV
+  c.find(swId)->closed = false;
+  c.find(swId)->switchOnResistance = 1.0;
+  c.find(swId)->switchOffResistance = 1e6;
+  expectVoltage(10.0 * 1000.0 / 1001000.0, "断开电阻 1 MΩ");
+
+  // 断开电阻改成 4 kΩ：输出 2 V —— 证明断开电阻也参与仿真
+  c.find(swId)->switchOffResistance = 4000.0;
+  expectVoltage(2.0, "断开电阻 4 kΩ");
+}
+
+void CoreAnalysisTest::switchResistanceRoundTrip()
+{
+  // 开关 / 按钮 / 单刀双掷 / 双刀双掷的导通、断开电阻都要存进 .csm 再读回来
+  Circuit c;
+  Component sw = makeComp(ComponentType::Switch, QPointF(100, 100), 0.0);
+  sw.switchOnResistance = 0.05;
+  sw.switchOffResistance = 2e6;
+  addComponent(c, sw);
+  Component pb = makeComp(ComponentType::PushButton, QPointF(200, 100), 0.0);
+  pb.switchOnResistance = 10.0;
+  pb.switchOffResistance = 5e5;
+  addComponent(c, pb);
+  Component spdt = makeComp(ComponentType::SpdtSwitch, QPointF(300, 100), 0.0);
+  spdt.switchOnResistance = 2.5;
+  spdt.switchOffResistance = 4e6;
+  addComponent(c, spdt);
+  Component dpdt = makeComp(ComponentType::DpdtSwitch, QPointF(400, 100), 0.0);
+  dpdt.switchOnResistance = 0.2;
+  dpdt.switchOffResistance = 8e5;
+  addComponent(c, dpdt);
+
+  const Circuit back = Circuit::fromJson(c.toJson());
+  QCOMPARE(back.components.size(), 4);
+  QCOMPARE(back.components.at(0).switchOnResistance, 0.05);
+  QCOMPARE(back.components.at(0).switchOffResistance, 2e6);
+  QCOMPARE(back.components.at(1).switchOnResistance, 10.0);
+  QCOMPARE(back.components.at(1).switchOffResistance, 5e5);
+  QCOMPARE(back.components.at(2).switchOnResistance, 2.5);
+  QCOMPARE(back.components.at(2).switchOffResistance, 4e6);
+  QCOMPARE(back.components.at(3).switchOnResistance, 0.2);
+  QCOMPARE(back.components.at(3).switchOffResistance, 8e5);
+
+  // 老文件没有这两个字段：用默认值，不能读成 0
+  const Circuit legacy = Circuit::fromJson(QJsonObject{
+    {QStringLiteral("format"), QStringLiteral("circuit-master")},
+    {QStringLiteral("version"), 2},
+    {QStringLiteral("components"), QJsonArray{
+       QJsonObject{{QStringLiteral("id"), 1}, {QStringLiteral("type"), QStringLiteral("SW")},
+                   {QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}}
+     }},
+    {QStringLiteral("wires"), QJsonArray{}}
+  });
+  QCOMPARE(legacy.components.size(), 1);
+  QCOMPARE(legacy.components.first().switchOnResistance, Component::kDefaultSwitchOnResistance);
+  QCOMPARE(legacy.components.first().switchOffResistance, Component::kDefaultSwitchOffResistance);
 }
 
 int main(int argc, char ** argv)

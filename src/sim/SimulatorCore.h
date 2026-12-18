@@ -33,9 +33,6 @@ constexpr double kGateRout = 100.0;
 /// 逻辑门的输入回差（相对输出高电平）：高于 0.55·VOH 判 1，低于 0.45·VOH 判 0。
 /// 回差是必需的 —— 没有它，输入恰好压在阈值上时牛顿迭代会在两个状态之间来回跳
 constexpr double kGateHysteresis = 0.05;
-/// 开关导通 / 断开时的等效电阻：导通用 1 mΩ 兜住，断开用 1 GΩ 保持节点有定义
-constexpr double kSwitchOnResistance = 1e-3;
-constexpr double kSwitchOffResistance = 1e9;
 
 using Cx = std::complex<double>;
 

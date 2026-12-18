@@ -1299,8 +1299,20 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Porte OU</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Résistance à l'état ouvert (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>La résistance à l'état ouvert doit être supérieure à la résistance à l'état fermé</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Décalage</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>Résistance à l'état fermé (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
     <message>
         <source>Resistance</source>
         <translation>Résistance</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Résistance entre les bornes du commutateur lorsqu'il est fermé</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Résistance entre les bornes du commutateur lorsqu'il est ouvert</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>La résistance doit être supérieure à 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
         <translation>par ex. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>par ex. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>par ex. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>par ex. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>par ex. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

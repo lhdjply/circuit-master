@@ -1296,8 +1296,20 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>OR gate</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Off resistance (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>Off resistance must be greater than the on resistance</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Offset</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>On resistance (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1678,6 +1690,18 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
     <message>
         <source>Resistance</source>
         <translation>Resistance</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Resistance between the switch terminals when it is closed</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Resistance between the switch terminals when it is open</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>Resistance must be greater than 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2432,12 +2456,20 @@ Checked: normally closed, opens while held.</translation>
         <translation>e.g. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>e.g. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>e.g. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>e.g. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>e.g. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

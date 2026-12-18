@@ -5,6 +5,7 @@
 
 #include <QtMath>
 
+#include <algorithm>
 #include <cmath>
 
 namespace csm
@@ -440,6 +441,21 @@ bool isSwitch(ComponentType type)
 bool isMultiThrowSwitch(ComponentType type)
 {
   return type == ComponentType::SpdtSwitch || type == ComponentType::DpdtSwitch;
+}
+
+double Component::effectiveSwitchOnResistance() const
+{
+  return switchOnResistance > 0.0 ? switchOnResistance : kDefaultSwitchOnResistance;
+}
+
+double Component::effectiveSwitchOffResistance() const
+{
+  const double on = effectiveSwitchOnResistance();
+  if(switchOffResistance > on)
+    return switchOffResistance;
+  // 断开电阻必须明显大于导通电阻，否则「断开」就失去意义；
+  // 文件里填了 0 / 负数 / 小于导通电阻时，用默认值或导通电阻的 1000 倍兜底
+  return std::max(kDefaultSwitchOffResistance, on * 1e3);
 }
 
 bool supportsRotation(ComponentType type)

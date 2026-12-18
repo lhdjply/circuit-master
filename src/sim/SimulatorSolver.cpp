@@ -348,19 +348,22 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
         }
       case ComponentType::Switch:
       case ComponentType::PushButton:
-        current = v / (comp.closed ? kSwitchOnResistance : kSwitchOffResistance);
+        current = v / (comp.closed ? comp.effectiveSwitchOnResistance()
+                                   : comp.effectiveSwitchOffResistance());
         break;
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);
           const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
-          current = (p.voltage(x, common) - p.voltage(x, active)) / kSwitchOnResistance;
+          current = (p.voltage(x, common) - p.voltage(x, active))
+                    / comp.effectiveSwitchOnResistance();
           break;
         }
       case ComponentType::DpdtSwitch: {
           // 与单刀双掷一样只报第一刀的电流，第二刀走同一个状态
           const int common = p.nodeOf(comp.id, 0);
           const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
-          current = (p.voltage(x, common) - p.voltage(x, active)) / kSwitchOnResistance;
+          current = (p.voltage(x, common) - p.voltage(x, active))
+                    / comp.effectiveSwitchOnResistance();
           break;
         }
       case ComponentType::Potentiometer: {

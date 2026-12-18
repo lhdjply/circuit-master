@@ -1298,8 +1298,20 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>或门</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>断开电阻 (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>断开电阻必须大于导通电阻</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>偏置</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>导通电阻 (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1680,6 +1692,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Resistance</source>
         <translation>电阻档</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>开关闭合时两端之间的电阻</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>开关断开时两端之间的电阻</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>电阻必须大于 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2434,12 +2458,20 @@ Checked: normally closed, opens while held.</source>
         <translation>例如 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>例如 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>例如 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>例如 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>例如 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

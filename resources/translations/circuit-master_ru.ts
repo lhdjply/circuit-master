@@ -1299,8 +1299,20 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Элемент ИЛИ</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Сопротивление в разомкнутом состоянии (Ом)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>Сопротивление в разомкнутом состоянии должно быть больше сопротивления в замкнутом состоянии</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Смещение</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>Сопротивление в замкнутом состоянии (Ом)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Resistance</source>
         <translation>Сопротивление</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Сопротивление между выводами переключателя в замкнутом состоянии</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Сопротивление между выводами переключателя в разомкнутом состоянии</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>Сопротивление должно быть больше 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Checked: normally closed, opens while held.</source>
         <translation>напр. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>напр. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>напр. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>напр. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>напр. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

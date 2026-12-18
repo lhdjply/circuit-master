@@ -1299,8 +1299,20 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Porta OR</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Resistência no estado aberto (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>A resistência no estado aberto deve ser maior que a resistência no estado fechado</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Offset</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>Resistência no estado fechado (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
     <message>
         <source>Resistance</source>
         <translation>Resistência</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Resistência entre os terminais da chave quando está fechada</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Resistência entre os terminais da chave quando está aberta</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>A resistência deve ser maior que 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
         <translation>por ex. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>por ex. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>por ex. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>por ex. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>por ex. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

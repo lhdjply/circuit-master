@@ -98,6 +98,7 @@ class UiPanelTest : public QObject
     void editPropertiesAndRotate();
     void libraryFiltersByCategory();
     void multiThrowSwitchesHavePositionControl();
+    void switchResistanceFields();
     void groundAndNetLabelComeFromToolbar();
     void librarySelectionHasNoFocusOutline();
     void logicGateRowsInPanel();
@@ -1314,6 +1315,83 @@ void UiPanelTest::multiThrowSwitchesHavePositionControl()
   dpdtPosition->setChecked(false);
   settle();
   QVERIFY(!dpdt->component().closed);
+}
+
+void UiPanelTest::switchResistanceFields()
+{
+  // 开关 / 按钮 / 多掷开关的导通与断开电阻都能在属性面板里改
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  ComponentItem * sw = scene->placeComponent(ComponentType::Switch, QPointF(300, 300));
+  QVERIFY(sw);
+  scene->clearSelection();
+  sw->setSelected(true);
+  settle();
+
+  QLineEdit * on = window.findChild<QLineEdit *>(QStringLiteral("switchOnResistanceEdit"));
+  QLineEdit * off = window.findChild<QLineEdit *>(QStringLiteral("switchOffResistanceEdit"));
+  QVERIFY2(on, "开关应当有导通电阻输入框");
+  QVERIFY2(off, "开关应当有断开电阻输入框");
+  QVERIFY(on->isVisible());
+  QVERIFY(off->isVisible());
+  QCOMPARE(on->text(), QStringLiteral("1 mΩ"));
+  QCOMPARE(off->text(), QStringLiteral("1 GΩ"));
+
+  on->setText(QStringLiteral("100"));
+  emit on->editingFinished();
+  settle();
+  QCOMPARE(sw->component().switchOnResistance, 100.0);
+
+  off->setText(QStringLiteral("2meg"));
+  emit off->editingFinished();
+  settle();
+  QCOMPARE(sw->component().switchOffResistance, 2e6);
+
+  // 导通电阻不能大于等于断开电阻：原值不变
+  on->setText(QStringLiteral("5meg"));
+  emit on->editingFinished();
+  settle();
+  QCOMPARE(sw->component().switchOnResistance, 100.0);
+  // 断开电阻也不能小于等于导通电阻
+  off->setText(QStringLiteral("50"));
+  emit off->editingFinished();
+  settle();
+  QCOMPARE(sw->component().switchOffResistance, 2e6);
+
+  // 0 不是合法电阻
+  on->setText(QStringLiteral("0"));
+  emit on->editingFinished();
+  settle();
+  QCOMPARE(sw->component().switchOnResistance, 100.0);
+
+  // 按钮开关也有这两栏
+  ComponentItem * button = scene->placeComponent(ComponentType::PushButton,
+                                                QPointF(500, 300));
+  QVERIFY(button);
+  scene->clearSelection();
+  button->setSelected(true);
+  settle();
+  QVERIFY(on->isVisible());
+  QVERIFY(off->isVisible());
+  QCOMPARE(on->text(), QStringLiteral("1 mΩ"));
+  QVERIFY2(on->styleSheet().isEmpty(), "换选元件后不该保留上一次的红色校验框");
+  QVERIFY2(off->styleSheet().isEmpty(), "换选元件后不该保留上一次的红色校验框");
+
+  // 电阻没有这两栏
+  ComponentItem * resistor = scene->placeComponent(ComponentType::Resistor,
+                                                  QPointF(700, 300));
+  QVERIFY(resistor);
+  scene->clearSelection();
+  resistor->setSelected(true);
+  settle();
+  QVERIFY(!on->isVisible());
+  QVERIFY(!off->isVisible());
 }
 
 void UiPanelTest::logicGateRowsInPanel()

@@ -1299,8 +1299,20 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>OR 게이트</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>오프 저항 (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>오프 저항은 온 저항보다 커야 합니다</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>오프셋</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>온 저항 (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Resistance</source>
         <translation>저항값</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>스위치가 닫혀 있을 때 단자 간 저항</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>스위치가 열려 있을 때 단자 간 저항</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>저항은 0보다 커야 합니다</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Checked: normally closed, opens while held.</source>
         <translation>예: 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>예: 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>예: 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>예: 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>예: 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>

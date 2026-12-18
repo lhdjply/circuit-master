@@ -370,6 +370,18 @@ void PropertyPanel::buildUi()
   m_normallyClosed->setToolTip(
     CSM_TR("Unchecked: normally open, conducts while held during simulation.\n"
            "Checked: normally closed, opens while held."));
+
+  m_switchOnResistance = makeEdit(CSM_TR("e.g. 1m"));
+  m_switchOnResistance->setObjectName(QStringLiteral("switchOnResistanceEdit"));
+  m_switchOnResistance->setToolTip(
+    CSM_TR("Resistance between the switch terminals when it is closed"));
+  m_form->addRow(CSM_TR("On resistance (Ω)"), m_switchOnResistance);
+  m_switchOffResistance = makeEdit(CSM_TR("e.g. 1G"));
+  m_switchOffResistance->setObjectName(QStringLiteral("switchOffResistanceEdit"));
+  m_switchOffResistance->setToolTip(
+    CSM_TR("Resistance between the switch terminals when it is open"));
+  m_form->addRow(CSM_TR("Off resistance (Ω)"), m_switchOffResistance);
+  // 通断 / 掷位 / 常闭放在电阻后面：开关参数从上到下排完，再问「现在通不通」
   m_form->addRow(QString(), m_normallyClosed);
   m_form->addRow(QString(), m_closed);
 
@@ -554,6 +566,10 @@ void PropertyPanel::buildUi()
     applyValue();
   });
   connect(m_closed, &QCheckBox::toggled, this, &PropertyPanel::applyClosed);
+  connect(m_switchOnResistance, &QLineEdit::editingFinished, this,
+          &PropertyPanel::applySwitchOnResistance);
+  connect(m_switchOffResistance, &QLineEdit::editingFinished, this,
+          &PropertyPanel::applySwitchOffResistance);
   connect(m_normallyClosed, &QCheckBox::toggled, this, [this](bool on) {
     if(!m_item || m_updating || m_item->component().type != ComponentType::PushButton)
       return;
@@ -859,6 +875,15 @@ void PropertyPanel::refreshFromItem()
   m_period->setText(quantityText(c.pulsePeriod, UnitKind::Second));
 
   m_closed->setChecked(c.closed);
+  m_switchOnResistance->setText(quantityText(c.switchOnResistance, UnitKind::Ohm));
+  m_switchOffResistance->setText(quantityText(c.switchOffResistance, UnitKind::Ohm));
+  // 重新载入参数时清掉上一次输入留下的红框和错误提示
+  m_switchOnResistance->setStyleSheet(QString());
+  m_switchOnResistance->setToolTip(
+    CSM_TR("Resistance between the switch terminals when it is closed"));
+  m_switchOffResistance->setStyleSheet(QString());
+  m_switchOffResistance->setToolTip(
+    CSM_TR("Resistance between the switch terminals when it is open"));
   m_normallyClosed->setChecked(c.normallyClosed);
   m_ratedVoltage->setText(quantityText(c.ratedVoltage, UnitKind::Volt));
 
@@ -1009,6 +1034,9 @@ void PropertyPanel::updateVisibility()
                                               : CSM_TR("Switch closed"));
   m_form->setRowVisible(m_closed, isSwitch(c.type));
   m_form->setRowVisible(m_normallyClosed, c.type == ComponentType::PushButton);
+  const bool switchResistance = isSwitch(c.type) || c.type == ComponentType::PushButton;
+  m_form->setRowVisible(m_switchOnResistance, switchResistance);
+  m_form->setRowVisible(m_switchOffResistance, switchResistance);
 
   const bool sine = source && c.function == SourceFunction::Sine;
   for(QLineEdit * edit : {
@@ -1374,6 +1402,74 @@ void PropertyPanel::applyClosed()
   emit changed();
 }
 
+void PropertyPanel::applySwitchOnResistance()
+{
+  if(!m_item || m_updating)
+    return;
+  Component c = m_item->component();
+  if(!isSwitch(c.type) && c.type != ComponentType::PushButton)
+    return;
+  QString reason;
+  bool ok = false;
+  const double ohms = parseQuantity(m_switchOnResistance->text(), UnitKind::Ohm, &ok,
+                                    &reason);
+  if(!ok) {
+    markInvalid(m_switchOnResistance, reason, false);
+    return;
+  }
+  if(ohms <= 0.0) {
+    markInvalid(m_switchOnResistance, CSM_TR("Resistance must be greater than 0"), false);
+    return;
+  }
+  if(ohms >= c.switchOffResistance) {
+    markInvalid(m_switchOnResistance,
+                CSM_TR("Off resistance must be greater than the on resistance"), false);
+    return;
+  }
+  markValid(m_switchOnResistance);
+  m_switchOnResistance->setToolTip(
+    CSM_TR("Resistance between the switch terminals when it is closed"));
+  if(qFuzzyCompare(c.switchOnResistance + 1.0, ohms + 1.0))
+    return;
+  c.switchOnResistance = ohms;
+  m_item->setComponent(c);
+  emit changed();
+}
+
+void PropertyPanel::applySwitchOffResistance()
+{
+  if(!m_item || m_updating)
+    return;
+  Component c = m_item->component();
+  if(!isSwitch(c.type) && c.type != ComponentType::PushButton)
+    return;
+  QString reason;
+  bool ok = false;
+  const double ohms = parseQuantity(m_switchOffResistance->text(), UnitKind::Ohm, &ok,
+                                    &reason);
+  if(!ok) {
+    markInvalid(m_switchOffResistance, reason, false);
+    return;
+  }
+  if(ohms <= 0.0) {
+    markInvalid(m_switchOffResistance, CSM_TR("Resistance must be greater than 0"), false);
+    return;
+  }
+  if(ohms <= c.switchOnResistance) {
+    markInvalid(m_switchOffResistance,
+                CSM_TR("Off resistance must be greater than the on resistance"), false);
+    return;
+  }
+  markValid(m_switchOffResistance);
+  m_switchOffResistance->setToolTip(
+    CSM_TR("Resistance between the switch terminals when it is open"));
+  if(qFuzzyCompare(c.switchOffResistance + 1.0, ohms + 1.0))
+    return;
+  c.switchOffResistance = ohms;
+  m_item->setComponent(c);
+  emit changed();
+}
+
 void PropertyPanel::applyDc()
 {
   if(!m_item || m_updating)
@@ -1503,14 +1599,15 @@ void PropertyPanel::applyPulse()
   emit changed();
 }
 
-void PropertyPanel::markInvalid(QLineEdit * edit, const QString & reason)
+void PropertyPanel::markInvalid(QLineEdit * edit, const QString & reason, bool takeFocus)
 {
   edit->setStyleSheet(QStringLiteral("border:1px solid ") + Theme::danger().name() +
                       QStringLiteral("; border-radius:3px;"));
   edit->setToolTip(reason.isEmpty()
                    ? CSM_TR("Cannot read that value, e.g. 10kΩ, 4.7µF, 1meg")
                    : reason);
-  edit->setFocus();
+  if(takeFocus)
+    edit->setFocus();
 }
 
 void PropertyPanel::markValid(QLineEdit * edit)

@@ -270,6 +270,15 @@ struct Component {
   bool closed = true; // 开关 / 按钮（按钮：按住时与静止状态相反）
   /// 按钮开关的静止状态：false = 常开（按下才接通），true = 常闭（按下才断开）
   bool normallyClosed = false;
+  /// 开关 / 按钮的导通 / 断开电阻（Ω）。默认 1 mΩ / 1 GΩ
+  static constexpr double kDefaultSwitchOnResistance = 1e-3;
+  static constexpr double kDefaultSwitchOffResistance = 1e9;
+  double switchOnResistance = kDefaultSwitchOnResistance;
+  double switchOffResistance = kDefaultSwitchOffResistance;
+  /// 仿真实际使用的导通 / 断开电阻：非正数回退默认值；
+  /// 断开电阻不大于导通电阻时，按导通电阻的 1000 倍兜底
+  double effectiveSwitchOnResistance() const;
+  double effectiveSwitchOffResistance() const;
 
   QPointF toScene(const QPointF & local) const;
   QPointF pinPosition(int index) const;

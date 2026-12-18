@@ -18,6 +18,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   single-pole double-throw switch and a 6-pin double-pole double-throw switch with both
   poles ganged. Toggle them with the "Switch in position 1" checkbox in the property
   panel, or click them while the simulation is running.
+- **Configurable switch resistances**: the on and off resistance of switches, push
+  buttons, SPDT and DPDT switches can be set separately in the property panel (defaults
+  remain 1 mΩ / 1 GΩ) and are saved in the `.csm` file.
 
 ### Changed
 

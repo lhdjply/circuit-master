@@ -359,10 +359,14 @@ void writeComponentFields(QJsonObject & o, const Component & c)
     case ComponentType::SpdtSwitch:
     case ComponentType::DpdtSwitch:
       o.insert(QStringLiteral("closed"), c.closed);
+      put("switchOnResistance", c.switchOnResistance);
+      put("switchOffResistance", c.switchOffResistance);
       break;
     case ComponentType::PushButton:
       o.insert(QStringLiteral("closed"), c.closed);
       o.insert(QStringLiteral("normallyClosed"), c.normallyClosed);
+      put("switchOnResistance", c.switchOnResistance);
+      put("switchOffResistance", c.switchOffResistance);
       break;
 
     case ComponentType::VoltageSource:
@@ -612,6 +616,14 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.waveform = tagToWaveform(o.value(QStringLiteral("waveform")).toString());
     c.duty = num("duty", 0.5);
     c.closed = o.value(QStringLiteral("closed")).toBool(true);
+    // 开关 / 按钮的导通 / 断开电阻：坏数据回退到默认值，别让求解器除零
+    c.switchOnResistance = num("switchOnResistance", Component::kDefaultSwitchOnResistance);
+    if(!(c.switchOnResistance > 0.0))
+      c.switchOnResistance = Component::kDefaultSwitchOnResistance;
+    c.switchOffResistance = num("switchOffResistance", Component::kDefaultSwitchOffResistance);
+    if(!(c.switchOffResistance > c.switchOnResistance))
+      c.switchOffResistance = std::max(Component::kDefaultSwitchOffResistance,
+                                       c.switchOnResistance * 1e3);
     c.polarized = o.value(QStringLiteral("polarized")).toBool(false);
     c.ratedVoltage = num("ratedVoltage", 16.0);
     // 滑臂位置夹到 0..1，坏数据不至于把电阻算成负数

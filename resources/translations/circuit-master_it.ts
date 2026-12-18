@@ -1299,8 +1299,20 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
         <translation>Porta OR</translation>
     </message>
     <message>
+        <source>Off resistance (Ω)</source>
+        <translation>Resistenza di apertura (Ω)</translation>
+    </message>
+    <message>
+        <source>Off resistance must be greater than the on resistance</source>
+        <translation>La resistenza di apertura deve essere maggiore della resistenza di chiusura</translation>
+    </message>
+    <message>
         <source>Offset</source>
         <translation>Offset</translation>
+    </message>
+    <message>
+        <source>On resistance (Ω)</source>
+        <translation>Resistenza di chiusura (Ω)</translation>
     </message>
     <message>
         <source>On-state drop Vf</source>
@@ -1681,6 +1693,18 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
     <message>
         <source>Resistance</source>
         <translation>Resistenza</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is closed</source>
+        <translation>Resistenza tra i terminali dell'interruttore quando è chiuso</translation>
+    </message>
+    <message>
+        <source>Resistance between the switch terminals when it is open</source>
+        <translation>Resistenza tra i terminali dell'interruttore quando è aperto</translation>
+    </message>
+    <message>
+        <source>Resistance must be greater than 0</source>
+        <translation>La resistenza deve essere maggiore di 0</translation>
     </message>
     <message>
         <source>Resistor</source>
@@ -2435,12 +2459,20 @@ Selezionato: normalmente chiuso, si apre mentre è premuto.</translation>
         <translation>ad es. 16</translation>
     </message>
     <message>
+        <source>e.g. 1G</source>
+        <translation>ad es. 1G</translation>
+    </message>
+    <message>
         <source>e.g. 1M</source>
         <translation>ad es. 1M</translation>
     </message>
     <message>
         <source>e.g. 1kHz</source>
         <translation>ad es. 1kHz</translation>
+    </message>
+    <message>
+        <source>e.g. 1m</source>
+        <translation>ad es. 1m</translation>
     </message>
     <message>
         <source>e.g. 1ms</source>
