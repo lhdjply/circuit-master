@@ -326,6 +326,7 @@ class MainWindow : public QMainWindow
     QAction * m_actNextTab = nullptr;
     QAction * m_actPrevTab = nullptr;
     QAction * m_actQuit = nullptr;
+    QAction * m_actSettings = nullptr;
 
     QAction * m_actUndo = nullptr;
     QAction * m_actRedo = nullptr;

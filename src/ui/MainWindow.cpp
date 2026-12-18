@@ -749,15 +749,57 @@ QString MainWindow::keyLabel(const QAction * action) const
 void MainWindow::refreshKeyHints()
 {
   for(Document * document : m_documents) {
-    if(document && document->view)
+    if(document && document->view) {
       document->view->setKeyHints(keyLabel(m_actRotate), keyLabel(m_actRun));
+      document->view->setZoomKeyHints(keyLabel(m_actZoomIn), keyLabel(m_actZoomOut));
+    }
   }
-  if(m_actRun)
-    m_actRun->setToolTip(CSM_TR("Run Simulation (%1)").arg(keyLabel(m_actRun)));
-  if(m_actMonitor)
-    m_actMonitor->setToolTip(
-      CSM_TR("Waveform monitor (%1): Static Waveforms / Live Scope tabs (available while simulating)")
-      .arg(keyLabel(m_actMonitor)));
+  // 工具的 tooltip 里带快捷键，改键后要跟着变（原来写死了 V/W/G/N/T/R/L/C）
+  const auto setKeyTip = [this](QAction * action, const QString & format) {
+    if(action)
+      action->setToolTip(format.arg(keyLabel(action)));
+  };
+  setKeyTip(m_actRun, CSM_TR("Run Simulation (%1)"));
+  setKeyTip(m_actMonitor,
+            CSM_TR("Waveform monitor (%1): Static Waveforms / Live Scope tabs (available while simulating)"));
+  setKeyTip(m_actSelectTool, CSM_TR("Select/move parts (%1)"));
+  setKeyTip(m_actWireTool, CSM_TR("Draw wire (%1)"));
+  setKeyTip(m_actGroundTool, CSM_TR("Place a ground (%1)"));
+  setKeyTip(m_actNetLabelTool, CSM_TR("Place a net label (%1)"));
+  setKeyTip(m_actTextBox, CSM_TR("Insert a text box on the sheet (%1)"));
+  setKeyTip(m_actRectTool, CSM_TR("Draw a rectangle on the sheet (%1)"));
+  setKeyTip(m_actLineTool, CSM_TR("Draw a straight line on the sheet (%1)"));
+  setKeyTip(m_actCircleTool, CSM_TR("Draw a circle on the sheet (%1)"));
+  setKeyTip(m_actZoomIn, CSM_TR("Zoom In (%1)"));
+  setKeyTip(m_actZoomOut, CSM_TR("Zoom Out (%1)"));
+  setKeyTip(m_actZoomFit, CSM_TR("Fit to Window (%1)"));
+  setKeyTip(m_actZoomFitPage, CSM_TR("Fit to Sheet (%1)"));
+
+  // 文件 / 编辑这些动作没有单独的 tooltip：QToolButton 会退回动作文字，
+  // 于是工具栏上显示成「新建(N)」这种助记键，而不是快捷键。这里统一改成
+  // 「文字 (快捷键)」；工具和缩放已经有更完整的说明，不在这里覆盖。
+  const auto setActionKeyTip = [](QAction * action) {
+    if(!action)
+      return;
+    QString label = action->text();
+    if(label.endsWith(QStringLiteral("…")))
+      label.chop(1);
+    label.remove(QRegularExpression(QStringLiteral("\\(&?.{1,3}\\)$")));
+    label.remove(QLatin1Char('&'));
+    label = label.trimmed();
+    const QKeySequence sequence = action->shortcut();
+    action->setToolTip(sequence.isEmpty()
+                       ? label
+                       : QStringLiteral("%1 (%2)")
+                         .arg(label, sequence.toString(QKeySequence::NativeText)));
+  };
+  for(QAction * action : {
+    m_actNew, m_actOpen, m_actSave, m_actSaveAs, m_actPageSetup, m_actPrint,
+    m_actCloseTab, m_actNextTab, m_actPrevTab, m_actQuit,
+    m_actUndo, m_actRedo, m_actCut, m_actCopy, m_actPaste, m_actDelete,
+    m_actRotate, m_actSelectAll, m_actSettings, m_actCancel
+  })
+    setActionKeyTip(action);
 }
 
 void MainWindow::applyAutosaveSettings()
@@ -900,6 +942,7 @@ void MainWindow::registerShortcutBindings()
     {QStringLiteral("file.closeTab"), m_actCloseTab},
     {QStringLiteral("file.nextTab"), m_actNextTab},
     {QStringLiteral("file.prevTab"), m_actPrevTab},
+    {QStringLiteral("file.quit"), m_actQuit},
     {QStringLiteral("edit.undo"), m_actUndo},
     {QStringLiteral("edit.redo"), m_actRedo},
     {QStringLiteral("edit.cut"), m_actCut},
@@ -908,12 +951,19 @@ void MainWindow::registerShortcutBindings()
     {QStringLiteral("edit.delete"), m_actDelete},
     {QStringLiteral("edit.rotate"), m_actRotate},
     {QStringLiteral("edit.selectAll"), m_actSelectAll},
+    {QStringLiteral("edit.settings"), m_actSettings},
     {QStringLiteral("view.zoomIn"), m_actZoomIn},
     {QStringLiteral("view.zoomOut"), m_actZoomOut},
     {QStringLiteral("view.zoomFit"), m_actZoomFit},
     {QStringLiteral("view.zoomFitPage"), m_actZoomFitPage},
     {QStringLiteral("tool.select"), m_actSelectTool},
     {QStringLiteral("tool.wire"), m_actWireTool},
+    {QStringLiteral("tool.ground"), m_actGroundTool},
+    {QStringLiteral("tool.netLabel"), m_actNetLabelTool},
+    {QStringLiteral("tool.text"), m_actTextBox},
+    {QStringLiteral("tool.rect"), m_actRectTool},
+    {QStringLiteral("tool.line"), m_actLineTool},
+    {QStringLiteral("tool.circle"), m_actCircleTool},
     {QStringLiteral("tool.cancel"), m_actCancel},
     {QStringLiteral("sim.run"), m_actRun},
     {QStringLiteral("sim.monitor"), m_actMonitor},
@@ -952,7 +1002,8 @@ void MainWindow::attachCanvasActions(SchematicView * view)
   for(QAction * action : {
     m_actUndo, m_actRedo, m_actCut, m_actCopy, m_actPaste, m_actDelete,
     m_actRotate, m_actSelectAll, m_actSelectTool, m_actWireTool,
-    m_actCancel
+    m_actGroundTool, m_actNetLabelTool, m_actTextBox, m_actRectTool,
+    m_actLineTool, m_actCircleTool, m_actCancel
   }) {
     if(!action)
       continue;   // 构造期间可能还没建出来
@@ -1011,11 +1062,7 @@ void MainWindow::createMenus()
   editMenu->addAction(m_actSnapWires);
 
   editMenu->addSeparator();
-  QAction * settingsAction = editMenu->addAction(CSM_TR("Settings…"));
-  settingsAction->setIcon(actionIcon(QStringLiteral("settings"), QStringLiteral("preferences-system"),
-                                     QStyle::SP_FileDialogListView));
-  settingsAction->setShortcut(QKeySequence::Preferences);
-  connect(settingsAction, &QAction::triggered, this, &MainWindow::showSettings);
+  editMenu->addAction(m_actSettings);
 
   QMenu * viewMenu = menuBar()->addMenu(CSM_TR("&View"));
   viewMenu->addAction(m_actNextTab);

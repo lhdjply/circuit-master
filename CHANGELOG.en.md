@@ -30,6 +30,19 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   component symbols (still below the wire preview). A wire shorting a resistor's two
   pins used to be covered by the body so every click selected the resistor; it can now
   be clicked and deleted directly.
+- **Complete shortcut settings**: Settings → Shortcuts now also covers Ground, Net
+  label, Text Box, Rectangle, Line, Circle, Quit and Settings…, matching the default
+  keys on the toolbar and menus; when the platform provides no standard key, Settings
+  falls back to `Ctrl+,` and Quit to `Ctrl+Q`.
+- **Tool tooltips kept the old shortcut**: the tooltips for Select, Wire, Ground, Net
+  label, Text Box, Rectangle, Line and Circle hard-coded V/W/G/N/T/R/L/C; they now
+  show the current binding.
+- **Zoom In / Zoom Out tooltips had no shortcut**: the zoom HUD and the left-rail zoom
+  buttons now show the current Zoom In / Zoom Out bindings in their tooltips and update
+  when rebound; the Fit to Window / Fit to Sheet tooltips carry their shortcuts too.
+- **Toolbar buttons showed the mnemonic instead of the shortcut**: New, Open, Save,
+  Undo, Redo and the other file/edit buttons used to show "New(N)" (the menu mnemonic);
+  they now show "New (Ctrl+N)" and follow rebinding.
 
 ## [v0.10.0] - 2026-12-18
 

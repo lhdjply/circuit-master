@@ -34,6 +34,8 @@ class SchematicView : public QGraphicsView
     void setTool(Tool tool);
     /// 提示文字里的按键取自真实快捷键 —— 用户改过设置后要跟着变
     void setKeyHints(const QString & rotate, const QString & run);
+    /// 右下角缩放 HUD 的 tooltip 里也要带当前快捷键
+    void setZoomKeyHints(const QString & zoomIn, const QString & zoomOut);
     /// 由主窗口在实时仿真启停时同步：决定点击开关是「拨动」还是「选中」
     void setLiveRunning(bool running)
     {

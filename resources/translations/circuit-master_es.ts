@@ -745,20 +745,20 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Arrastre sobre el gráfico para ampliar, clic derecho para restablecer</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>Dibujar un círculo en la hoja (C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>Dibujar un círculo en la hoja (%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>Dibujar un rectángulo en la hoja (R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>Dibujar un rectángulo en la hoja (%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>Dibujar una línea recta en la hoja (L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>Dibujar una línea recta en la hoja (%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>Dibujar cable (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>Dibujar cable (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Ajustar a la hoja</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>Ajustar a la hoja (%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>Ajustar a la ventana</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>Ajustar a la ventana (%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Resistencia de entrada (Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>Insertar un cuadro de texto en la hoja (T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>Insertar un cuadro de texto en la hoja (%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Coloque un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecu
         <translation>El pin %2 de %1 está flotando, sin conectar a nada.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>Colocar una masa (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>Colocar una masa (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>Colocar una etiqueta de red (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>Colocar una etiqueta de red (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ para editar sus parámetros</translation>
         <translation>Modo selección: arrastrar para mover, doble clic para editar, clic en un pin para dibujar un cable, Espacio para girar</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>Seleccionar/mover componentes (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>Seleccionar/mover componentes (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
         <translation>Acercar</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>Acercar (%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>Alejar</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>Alejar (%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

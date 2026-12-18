@@ -108,6 +108,7 @@ class UiPanelTest : public QObject
     void libraryDragPixmapHasNoSelectionBackground();
     void signalGeneratorRowsFollowWaveform();
     void settingsDialogEditsShortcuts();
+    void shortcutSettingsIncludeAllTools();
     void savedShortcutsApplyAtStartup();
     void keyHintsFollowShortcuts();
     void holdingAKeyRecordsOneShortcut();
@@ -1736,6 +1737,69 @@ void UiPanelTest::settingsDialogEditsShortcuts()
   QCOMPARE(edit2->keySequence(), QKeySequence(QStringLiteral("Space")));
 }
 
+void UiPanelTest::shortcutSettingsIncludeAllTools()
+{
+  // 设置 → 快捷键 里应当能改所有带快捷键的命令，而不只是文件 / 编辑那几个；
+  // 地、网络标签、文本框、矩形、直线、圆形这些工具以前漏了
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QAction * settings = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text() == QStringLiteral("设置…"))
+      settings = action;
+  }
+  QVERIFY2(settings, "找不到「设置…」菜单项");
+
+  QStringList ids;
+  QString settingsDefault;
+  QString quitDefault;
+  bool inspected = false;
+  QTimer::singleShot(200, [&] {
+    QWidget * dialog = QApplication::activeModalWidget();
+    if(!dialog)
+      return;
+    auto * table = dialog->findChild<QTableWidget *>(QStringLiteral("shortcutTable"));
+    if(table) {
+      for(int row = 0; row < table->rowCount(); ++row) {
+        QTableWidgetItem * item = table->item(row, 0);
+        if(item) {
+          ids.append(item->data(Qt::UserRole).toString());
+          if(item->data(Qt::UserRole).toString() == QLatin1String("edit.settings")) {
+            auto * edit = qobject_cast<QKeySequenceEdit *>(table->cellWidget(row, 1));
+            if(edit)
+              settingsDefault = edit->property("defaultKey").toString();
+          }
+          if(item->data(Qt::UserRole).toString() == QLatin1String("file.quit")) {
+            auto * edit = qobject_cast<QKeySequenceEdit *>(table->cellWidget(row, 1));
+            if(edit)
+              quitDefault = edit->property("defaultKey").toString();
+          }
+        }
+      }
+      inspected = true;
+    }
+    dialog->close();
+  });
+
+  settings->trigger();
+  settle();
+  QVERIFY2(inspected, "设置对话框没有打开");
+  QVERIFY2(!settingsDefault.isEmpty(), "「设置…」也应当有默认按键");
+  QVERIFY2(!quitDefault.isEmpty(), "「退出」也应当有默认按键");
+  for(const QString & id : {
+    QStringLiteral("tool.ground"), QStringLiteral("tool.netLabel"),
+    QStringLiteral("tool.text"), QStringLiteral("tool.rect"),
+    QStringLiteral("tool.line"), QStringLiteral("tool.circle"),
+    QStringLiteral("file.quit"), QStringLiteral("edit.settings")
+  }) {
+    QVERIFY2(ids.contains(id),
+             qPrintable(QStringLiteral("快捷键设置里缺少 %1").arg(id)));
+  }
+}
+
 void UiPanelTest::savedShortcutsApplyAtStartup()
 {
   // 存过覆盖之后，新建的窗口应当直接按新键绑定 —— 这是「改完能生效」的关键一环
@@ -1784,6 +1848,12 @@ void UiPanelTest::keyHintsFollowShortcuts()
   Shortcuts::clearAll();
   Shortcuts::save(QStringLiteral("edit.rotate"), QStringLiteral("Ctrl+R"),
                   QStringLiteral("Space"));
+  Shortcuts::save(QStringLiteral("tool.line"), QStringLiteral("Ctrl+L"),
+                  QStringLiteral("L"));
+  Shortcuts::save(QStringLiteral("view.zoomIn"), QStringLiteral("Ctrl+="),
+                  QStringLiteral("Ctrl++"));
+  Shortcuts::save(QStringLiteral("view.zoomOut"), QStringLiteral("Ctrl+-"),
+                  QStringLiteral("Ctrl+-"));
 
   MainWindow window;
   window.resize(1200, 800);
@@ -1806,6 +1876,50 @@ void UiPanelTest::keyHintsFollowShortcuts()
     QVERIFY2(!label->text().contains(defaultKey), qPrintable(label->text()));
   }
   QVERIFY2(found, "没找到状态栏的选择模式提示");
+
+  // 工具按钮的 tooltip 也带快捷键：直线改成 Ctrl+L 后不能再显示旧的 (L)
+  QAction * line = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text() == QStringLiteral("直线"))
+      line = action;
+  }
+  QVERIFY2(line, "找不到直线工具动作");
+  const QString lineKey =
+    QKeySequence(QStringLiteral("Ctrl+L")).toString(QKeySequence::NativeText);
+  QVERIFY2(line->toolTip().contains(lineKey), qPrintable(line->toolTip()));
+  QVERIFY2(!line->toolTip().contains(QStringLiteral("（L）")),
+           qPrintable(line->toolTip()));
+
+  // 右下角缩放 HUD 的「放大 / 缩小」tooltip 也要带当前快捷键
+  QToolButton * hudIn = nullptr;
+  QToolButton * hudOut = nullptr;
+  for(QToolButton * button : window.findChildren<QToolButton * >()) {
+    if(button->objectName() != QLatin1String("hudButton"))
+      continue;
+    if(button->toolTip().contains(QStringLiteral("放大")))
+      hudIn = button;
+    else if(button->toolTip().contains(QStringLiteral("缩小")))
+      hudOut = button;
+  }
+  QVERIFY2(hudIn && hudOut, "找不到缩放 HUD 的放大 / 缩小按钮");
+  const QString zoomInKey =
+    QKeySequence(QStringLiteral("Ctrl+=")).toString(QKeySequence::NativeText);
+  const QString zoomOutKey =
+    QKeySequence(QStringLiteral("Ctrl+-")).toString(QKeySequence::NativeText);
+  QVERIFY2(hudIn->toolTip().contains(zoomInKey), qPrintable(hudIn->toolTip()));
+  QVERIFY2(hudOut->toolTip().contains(zoomOutKey), qPrintable(hudOut->toolTip()));
+
+  // 工具栏按钮不能把菜单助记键当成快捷键显示（「新建(N)」→「新建 (Ctrl+N)」）
+  QAction * newAction = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().startsWith(QStringLiteral("新建")))
+      newAction = action;
+  }
+  QVERIFY2(newAction, "找不到新建动作");
+  QVERIFY2(newAction->toolTip().contains(QStringLiteral("Ctrl+N")),
+           qPrintable(newAction->toolTip()));
+  QVERIFY2(!newAction->toolTip().contains(QStringLiteral("(N)")),
+           qPrintable(newAction->toolTip()));
 
   Shortcuts::clearAll();
   QFile::remove(QSettings().fileName());

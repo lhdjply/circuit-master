@@ -745,20 +745,20 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>在图上拖拽可框选放大，右键复位</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>在图纸上画一个圆（C）</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>在图纸上画一个圆（%1）</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>在图纸上画一个矩形框（R）</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>在图纸上画一个矩形框（%1）</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>在图纸上画一条直线（L）</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>在图纸上画一条直线（%1）</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>绘制导线 (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>绘制导线 (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>适应图纸</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>适应图纸（%1）</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>适应窗口</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>适应窗口（%1）</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1014,8 +1022,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>输入电阻 (Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>在图纸上插入一个文本框（T）</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>在图纸上插入一个文本框（%1）</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1474,12 +1482,12 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>%1 的引脚 %2 悬空，未与任何元件相连。</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>放置接地 (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>放置接地 (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>放置网络标签 (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>放置网络标签 (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1836,8 +1844,8 @@ to edit its parameters</source>
         <translation>选择模式：拖动元件移动，双击元件编辑参数，点引脚直接连线，空格键旋转</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>选择/移动元件 (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>选择/移动元件 (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2386,8 +2394,16 @@ Checked: normally closed, opens while held.</source>
         <translation>放大</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>放大（%1）</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>缩小（%1）</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

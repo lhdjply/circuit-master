@@ -742,20 +742,20 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Drag on the plot to zoom, right-click to reset</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>Draw a circle on the sheet (C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>Draw a circle on the sheet (%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>Draw a rectangle on the sheet (R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>Draw a rectangle on the sheet (%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>Draw a straight line on the sheet (L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>Draw a straight line on the sheet (%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>Draw wire (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>Draw wire (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -862,8 +862,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Fit to Sheet</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>Fit to Sheet (%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>Fit to Window</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>Fit to Window (%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1012,8 +1020,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Input resistance (Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>Insert a text box on the sheet (T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>Insert a text box on the sheet (%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1472,12 +1480,12 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Pin %2 of %1 is floating, not connected to anything.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>Place a ground (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>Place a ground (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>Place a net label (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>Place a net label (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1834,8 +1842,8 @@ to edit its parameters</translation>
         <translation>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>Select/move parts (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>Select/move parts (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2384,8 +2392,16 @@ Checked: normally closed, opens while held.</translation>
         <translation>Zoom In</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>Zoom In (%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>Zoom Out</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>Zoom Out (%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

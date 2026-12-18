@@ -78,7 +78,11 @@ void MainWindow::createActions()
   m_actQuit = new QAction(
     actionIcon(QStringLiteral("quit"), QStringLiteral("application-exit"), QStyle::SP_DialogCloseButton),
     CSM_TR("&Quit"), this);
-  m_actQuit->setShortcut(QKeySequence::Quit);
+  // 有些 Linux 桌面主题不提供「退出」的标准键，这里给个兜底
+  QKeySequence quitKey(QKeySequence::Quit);
+  if(quitKey.isEmpty())
+    quitKey = QKeySequence(QStringLiteral("Ctrl+Q"));
+  m_actQuit->setShortcut(quitKey);
 
   m_actUndo = new QAction(
     actionIcon(QStringLiteral("undo"), QStringLiteral("edit-undo"), QStyle::SP_ArrowBack),
@@ -243,28 +247,24 @@ void MainWindow::createActions()
   m_actSelectTool->setCheckable(true);
   m_actSelectTool->setChecked(true);
   m_actSelectTool->setShortcut(QKeySequence(Qt::Key_V));
-  m_actSelectTool->setToolTip(CSM_TR("Select/move parts (V)"));
 
   m_actWireTool = new QAction(
     actionIcon(QStringLiteral("wire"), QStringLiteral("draw-line"), QStyle::SP_ArrowRight),
     CSM_TR("Wire"), this);
   m_actWireTool->setCheckable(true);
   m_actWireTool->setShortcut(QKeySequence(Qt::Key_W));
-  m_actWireTool->setToolTip(CSM_TR("Draw wire (W)"));
 
   m_actGroundTool = new QAction(
     actionIcon(QStringLiteral("ground"), QStringLiteral(""), QStyle::SP_CustomBase),
     CSM_TR("Ground"), this);
   m_actGroundTool->setCheckable(true);
   m_actGroundTool->setShortcut(QKeySequence(Qt::Key_G));
-  m_actGroundTool->setToolTip(CSM_TR("Place a ground (G)"));
 
   m_actNetLabelTool = new QAction(
     actionIcon(QStringLiteral("net_label"), QStringLiteral(""), QStyle::SP_CustomBase),
     CSM_TR("Net label"), this);
   m_actNetLabelTool->setCheckable(true);
   m_actNetLabelTool->setShortcut(QKeySequence(Qt::Key_N));
-  m_actNetLabelTool->setToolTip(CSM_TR("Place a net label (N)"));
 
   // 文本框：不是元件，是画在图纸上的字 —— 点一下就插一个，直接开始打字
   m_actTextBox = new QAction(
@@ -272,7 +272,6 @@ void MainWindow::createActions()
                QStyle::SP_FileDialogDetailedView),
     CSM_TR("Text Box"), this);
   m_actTextBox->setShortcut(QKeySequence(Qt::Key_T));
-  m_actTextBox->setToolTip(CSM_TR("Insert a text box on the sheet (T)"));
 
   m_actRectTool = new QAction(
     actionIcon(QStringLiteral("rect"), QStringLiteral("draw-rectangle"),
@@ -280,7 +279,6 @@ void MainWindow::createActions()
     CSM_TR("Rectangle"), this);
   m_actRectTool->setCheckable(true);
   m_actRectTool->setShortcut(QKeySequence(Qt::Key_R));
-  m_actRectTool->setToolTip(CSM_TR("Draw a rectangle on the sheet (R)"));
 
   m_actLineTool = new QAction(
     actionIcon(QStringLiteral("line"), QStringLiteral("draw-line-2"),
@@ -288,7 +286,6 @@ void MainWindow::createActions()
     CSM_TR("Line"), this);
   m_actLineTool->setCheckable(true);
   m_actLineTool->setShortcut(QKeySequence(Qt::Key_L));
-  m_actLineTool->setToolTip(CSM_TR("Draw a straight line on the sheet (L)"));
 
   m_actCircleTool = new QAction(
     actionIcon(QStringLiteral("circle"), QStringLiteral("draw-circle"),
@@ -296,7 +293,6 @@ void MainWindow::createActions()
     CSM_TR("Circle"), this);
   m_actCircleTool->setCheckable(true);
   m_actCircleTool->setShortcut(QKeySequence(Qt::Key_C));
-  m_actCircleTool->setToolTip(CSM_TR("Draw a circle on the sheet (C)"));
 
   auto * toolGroup = new QActionGroup(this);
   toolGroup->addAction(m_actSelectTool);
@@ -418,6 +414,17 @@ void MainWindow::createActions()
     CSM_TR("Snap Wires to Grid"), this);
   m_actSnapWires->setToolTip(CSM_TR("Snap wire corners to the grid, fixing offsets left by older paste"));
   connect(m_actSnapWires, &QAction::triggered, this, [this] { m_scene->snapWiresToGrid(); });
+
+  m_actSettings = new QAction(CSM_TR("Settings…"), this);
+  m_actSettings->setIcon(actionIcon(QStringLiteral("settings"),
+                                    QStringLiteral("preferences-system"),
+                                    QStyle::SP_FileDialogListView));
+  // 同理：Linux 上 QKeySequence::Preferences 可能是空的，补一个常用键
+  QKeySequence preferencesKey(QKeySequence::Preferences);
+  if(preferencesKey.isEmpty())
+    preferencesKey = QKeySequence(QStringLiteral("Ctrl+,"));
+  m_actSettings->setShortcut(preferencesKey);
+  connect(m_actSettings, &QAction::triggered, this, &MainWindow::showSettings);
 
   // Esc：连线中取消连线并回到选择工具，否则取消选择。
   // 做成动作（而不是画布里写死按键）是为了让它在「设置 → 快捷键」里也能改。

@@ -745,20 +745,20 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Потяните по графику для масштабирования, правый щелчок — сброс</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>Нарисовать окружность на листе (C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>Нарисовать окружность на листе (%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>Нарисовать прямоугольник на листе (R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>Нарисовать прямоугольник на листе (%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>Нарисовать прямую линию на листе (L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>Нарисовать прямую линию на листе (%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>Нарисовать провод (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>Нарисовать провод (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>По размеру листа</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>По размеру листа (%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>По размеру окна</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>По размеру окна (%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Входное сопротивление (Ом)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>Вставить текстовое поле на лист (T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>Вставить текстовое поле на лист (%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Вывод %2 компонента %1 «висит» и ни к чему не подключён.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>Разместить землю (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>Разместить землю (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>Разместить метку цепи (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>Разместить метку цепи (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ to edit its parameters</source>
         <translation>Режим выбора: перетаскивание — перемещение, двойной щелчок — правка, щёлкните по выводу, чтобы провести провод, Пробел — поворот</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>Выбор и перемещение компонентов (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>Выбор и перемещение компонентов (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Checked: normally closed, opens while held.</source>
         <translation>Увеличить</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>Увеличить (%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>Уменьшить</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>Уменьшить (%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

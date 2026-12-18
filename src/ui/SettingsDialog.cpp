@@ -112,8 +112,7 @@ SettingsDialog::SettingsDialog(QWidget * parent, std::function<void()> applyThem
   setWindowTitle(CSM_TR("Settings"));
   setModal(true);
   setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-  // 快捷键表有 22 行，太小的默认尺寸会出现滚动条且显得挤。
-  // 尺寸固定（不能拉大拉小），所以这里按内容定死
+  // 快捷键表行数会随工具增减，用滚动容纳；尺寸固定（不能拉大拉小）
   Dialogs::applyStyle(*this);   // 和其它提示框同一套观感
 
   auto * outer = makeFramelessShell(*this, CSM_TR("Settings"), QMargins(20, 16, 20, 14), 14);

@@ -745,20 +745,20 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Ziehen Sie im Diagramm zum Zoomen, Rechtsklick setzt zurück</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>Kreis auf das Blatt zeichnen (C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>Kreis auf das Blatt zeichnen (%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>Rechteck auf das Blatt zeichnen (R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>Rechteck auf das Blatt zeichnen (%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>Gerade Linie auf das Blatt zeichnen (L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>Gerade Linie auf das Blatt zeichnen (%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>Leitung zeichnen (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>Leitung zeichnen (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>An Blatt anpassen</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>An Blatt anpassen (%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>An Fenster anpassen</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>An Fenster anpassen (%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Eingangswiderstand (Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>Textfeld auf das Blatt einfügen (T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>Textfeld auf das Blatt einfügen (%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Pin %2 von %1 ist offen und nirgends angeschlossen.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>Masse platzieren (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>Masse platzieren (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>Netzbezeichnung platzieren (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>Netzbezeichnung platzieren (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ um seine Parameter zu bearbeiten</translation>
         <translation>Auswahlmodus: ziehen zum Verschieben, Doppelklick zum Bearbeiten, auf einen Pin klicken, um eine Leitung zu ziehen, Leertaste zum Drehen</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>Bauteile auswählen/verschieben (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>Bauteile auswählen/verschieben (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
         <translation>Vergrößern</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>Vergrößern (%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>Verkleinern</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>Verkleinern (%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

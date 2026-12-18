@@ -745,20 +745,20 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>그래프에서 끌어 확대하고 오른쪽 클릭으로 초기화</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>용지에 원 그리기(C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>용지에 원 그리기(%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>용지에 사각형 그리기(R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>용지에 사각형 그리기(%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>용지에 직선 그리기(L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>용지에 직선 그리기(%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>배선 그리기(W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>배선 그리기(%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>용지에 맞추기</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>용지에 맞추기(%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>창에 맞추기</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>창에 맞추기(%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>입력 저항(Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>용지에 텍스트 상자 넣기(T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>용지에 텍스트 상자 넣기(%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>%1의 %2번 핀이 떠 있어 아무것도 연결되지 않았습니다.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>접지 배치 (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>접지 배치 (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>네트 라벨 배치 (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>네트 라벨 배치 (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ to edit its parameters</source>
         <translation>선택 모드: 끌어서 이동, 두 번 클릭해 편집, 핀을 클릭해 배선, Space로 회전</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>부품 선택/이동(V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>부품 선택/이동(%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Checked: normally closed, opens while held.</source>
         <translation>확대</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>확대(%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>축소</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>축소(%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

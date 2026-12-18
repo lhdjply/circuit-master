@@ -197,6 +197,14 @@ void SchematicView::setKeyHints(const QString & rotate, const QString & run)
   updateCursorAndHint();
 }
 
+void SchematicView::setZoomKeyHints(const QString & zoomIn, const QString & zoomOut)
+{
+  if(m_hudZoomIn)
+    m_hudZoomIn->setToolTip(CSM_TR("Zoom In (%1)").arg(zoomIn));
+  if(m_hudZoomOut)
+    m_hudZoomOut->setToolTip(CSM_TR("Zoom Out (%1)").arg(zoomOut));
+}
+
 QCursor SchematicView::toolCursor() const
 {
   switch(m_tool) {

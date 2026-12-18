@@ -745,20 +745,20 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Arraste no gráfico para ampliar, botão direito para redefinir</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>Desenhar um círculo na folha (C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>Desenhar um círculo na folha (%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>Desenhar um retângulo na folha (R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>Desenhar um retângulo na folha (%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>Desenhar uma linha reta na folha (L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>Desenhar uma linha reta na folha (%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>Desenhar fio (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>Desenhar fio (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Ajustar à folha</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>Ajustar à folha (%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>Ajustar à janela</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>Ajustar à janela (%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Resistência de entrada (Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>Inserir uma caixa de texto na folha (T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>Inserir uma caixa de texto na folha (%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>O pino %2 de %1 está flutuando, sem conexão com nada.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>Posicionar uma terra (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>Posicionar uma terra (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>Posicionar um rótulo de rede (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>Posicionar um rótulo de rede (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ para editar seus parâmetros</translation>
         <translation>Modo de seleção: arraste para mover, clique duplo para editar, clique em um pino para desenhar um fio, Espaço para girar</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>Selecionar/mover componentes (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>Selecionar/mover componentes (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
         <translation>Ampliar</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>Ampliar (%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>Reduzir</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>Reduzir (%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

@@ -745,20 +745,20 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Faites glisser sur le graphique pour zoomer, clic droit pour réinitialiser</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>Dessiner un cercle sur la feuille (C)</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>Dessiner un cercle sur la feuille (%1)</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>Dessiner un rectangle sur la feuille (R)</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>Dessiner un rectangle sur la feuille (%1)</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>Dessiner une ligne droite sur la feuille (L)</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>Dessiner une ligne droite sur la feuille (%1)</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>Dessiner un fil (W)</translation>
+        <source>Draw wire (%1)</source>
+        <translation>Dessiner un fil (%1)</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Ajuster à la feuille</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>Ajuster à la feuille (%1)</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>Ajuster à la fenêtre</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>Ajuster à la fenêtre (%1)</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Résistance d'entrée (Ω)</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>Insérer une zone de texte sur la feuille (T)</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>Insérer une zone de texte sur la feuille (%1)</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>La broche %2 de %1 est flottante, reliée à rien.</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>Placer une masse (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>Placer une masse (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>Placer une étiquette de net (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>Placer une étiquette de net (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ pour modifier ses paramètres</translation>
         <translation>Mode sélection : glisser pour déplacer, double-clic pour modifier, cliquer sur une broche pour tracer un fil, Espace pour pivoter</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>Sélectionner/déplacer des composants (V)</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>Sélectionner/déplacer des composants (%1)</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
         <translation>Zoom avant</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>Zoom avant (%1)</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>Zoom arrière</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>Zoom arrière (%1)</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>

@@ -745,20 +745,20 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>グラフ上をドラッグで拡大、右クリックでリセット</translation>
     </message>
     <message>
-        <source>Draw a circle on the sheet (C)</source>
-        <translation>用紙に円を描く（C）</translation>
+        <source>Draw a circle on the sheet (%1)</source>
+        <translation>用紙に円を描く（%1）</translation>
     </message>
     <message>
-        <source>Draw a rectangle on the sheet (R)</source>
-        <translation>用紙に矩形を描く（R）</translation>
+        <source>Draw a rectangle on the sheet (%1)</source>
+        <translation>用紙に矩形を描く（%1）</translation>
     </message>
     <message>
-        <source>Draw a straight line on the sheet (L)</source>
-        <translation>用紙に直線を描く（L）</translation>
+        <source>Draw a straight line on the sheet (%1)</source>
+        <translation>用紙に直線を描く（%1）</translation>
     </message>
     <message>
-        <source>Draw wire (W)</source>
-        <translation>配線を描く（W）</translation>
+        <source>Draw wire (%1)</source>
+        <translation>配線を描く（%1）</translation>
     </message>
     <message>
         <source>Drawing and view tools</source>
@@ -865,8 +865,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>用紙に合わせる</translation>
     </message>
     <message>
+        <source>Fit to Sheet (%1)</source>
+        <translation>用紙に合わせる（%1）</translation>
+    </message>
+    <message>
         <source>Fit to Window</source>
         <translation>ウィンドウに合わせる</translation>
+    </message>
+    <message>
+        <source>Fit to Window (%1)</source>
+        <translation>ウィンドウに合わせる（%1）</translation>
     </message>
     <message>
         <source>Fit to sheet</source>
@@ -1015,8 +1023,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>入力抵抗（Ω）</translation>
     </message>
     <message>
-        <source>Insert a text box on the sheet (T)</source>
-        <translation>用紙にテキストボックスを挿入（T）</translation>
+        <source>Insert a text box on the sheet (%1)</source>
+        <translation>用紙にテキストボックスを挿入（%1）</translation>
     </message>
     <message>
         <source>Install did not finish (exit code %1). Installer kept at: %2%3</source>
@@ -1475,12 +1483,12 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>%1 のピン %2 が浮いており、どこにも接続されていません。</translation>
     </message>
     <message>
-        <source>Place a ground (G)</source>
-        <translation>グランドを配置 (G)</translation>
+        <source>Place a ground (%1)</source>
+        <translation>グランドを配置 (%1)</translation>
     </message>
     <message>
-        <source>Place a net label (N)</source>
-        <translation>ネットラベルを配置 (N)</translation>
+        <source>Place a net label (%1)</source>
+        <translation>ネットラベルを配置 (%1)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1837,8 +1845,8 @@ to edit its parameters</source>
         <translation>選択モード: ドラッグで移動、ダブルクリックで編集、ピンをクリックして配線、Space で回転</translation>
     </message>
     <message>
-        <source>Select/move parts (V)</source>
-        <translation>部品の選択・移動（V）</translation>
+        <source>Select/move parts (%1)</source>
+        <translation>部品の選択・移動（%1）</translation>
     </message>
     <message>
         <source>Semiconductors</source>
@@ -2387,8 +2395,16 @@ Checked: normally closed, opens while held.</source>
         <translation>拡大</translation>
     </message>
     <message>
+        <source>Zoom In (%1)</source>
+        <translation>拡大（%1）</translation>
+    </message>
+    <message>
         <source>Zoom Out</source>
         <translation>縮小</translation>
+    </message>
+    <message>
+        <source>Zoom Out (%1)</source>
+        <translation>縮小（%1）</translation>
     </message>
     <message>
         <source>Zoom level (click to type a percentage)</source>
