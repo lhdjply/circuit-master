@@ -38,6 +38,31 @@ class AppStyle : public QProxyStyle
         return 0;
       return QProxyStyle::styleHint(hint, option, widget, returnData);
     }
+
+    QRect subElementRect(SubElement element, const QStyleOption * option,
+                         const QWidget * widget) const override
+    {
+      QRect rect = QProxyStyle::subElementRect(element, option, widget);
+      if(!widget || widget->objectName() != QLatin1String("documentTabBar"))
+        return rect;
+      const QRect bounds = option ? option->rect : widget->rect();
+      // Fusion 把两个滚动按钮都放在标签栏右侧；这里改成左按钮贴左、
+      // 右按钮贴右，和标签页两端对齐。
+      if(element == SE_TabBarScrollLeftButton)
+        rect.moveLeft(bounds.left());
+      else if(element == SE_TabBarScrollRightButton)
+        rect.moveRight(bounds.right());
+      return rect;
+    }
+
+    int pixelMetric(PixelMetric metric, const QStyleOption * option = nullptr,
+                    const QWidget * widget = nullptr) const override
+    {
+      if(metric == PM_TabBarScrollButtonWidth && widget
+         && widget->objectName() == QLatin1String("documentTabBar"))
+        return 24;
+      return QProxyStyle::pixelMetric(metric, option, widget);
+    }
 };
 
 Mode g_mode = Mode::System;
@@ -472,6 +497,14 @@ QTabBar::tab:selected {
     color: @text;
     border-top: 2px solid @accent;
     font-weight: 600;
+}
+/* QTabBar 内部的左右滚动按钮也是 QToolButton，通用按钮的左右内边距
+   会把 16px 宽的按钮内容区挤没，箭头就看不见了。 */
+QTabBar QToolButton#ScrollLeftButton,
+QTabBar QToolButton#ScrollRightButton {
+    background: transparent;
+    border: none;
+    padding: 0px;
 }
 QTabWidget#documentTabs {
     background: @canvas;

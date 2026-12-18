@@ -536,6 +536,48 @@ QIcon actionIcon(const QString & name, const QString & themeName, QStyle::Standa
   return buildActionIcon(IconSpec{name, themeName, fallback});
 }
 
+/// QTabBar 自带的滚动按钮默认画箭头，样式表又容易把它们挤没。
+/// 统一换成资源里的左右箭头图标，并清掉 arrowType 让图标生效。
+void styleTabScrollButtons(QTabBar * bar)
+{
+  if(!bar)
+    return;
+  auto * left = bar->findChild<QToolButton *>(QStringLiteral("ScrollLeftButton"));
+  if(left) {
+    left->setArrowType(Qt::NoArrow);
+    left->setIcon(actionIcon(QStringLiteral("tab_scroll_left"),
+                             QStringLiteral("go-previous"), QStyle::SP_ArrowLeft));
+    left->setIconSize(QSize(14, 14));
+  }
+  auto * right = bar->findChild<QToolButton *>(QStringLiteral("ScrollRightButton"));
+  if(right) {
+    right->setArrowType(Qt::NoArrow);
+    right->setIcon(actionIcon(QStringLiteral("tab_scroll_right"),
+                              QStringLiteral("go-next"), QStyle::SP_ArrowRight));
+    right->setIconSize(QSize(14, 14));
+  }
+}
+
+/// 文档标签栏：布局时 QTabBar 会重设滚动按钮的箭头类型，这里每次布局完
+/// 再换回资源图标，否则切标签、加标签后图标又变回系统箭头。
+class DocumentTabBar : public QTabBar
+{
+  public:
+    explicit DocumentTabBar(QWidget * parent = nullptr)
+      : QTabBar(parent)
+    {
+      setObjectName(QStringLiteral("documentTabBar"));
+      styleTabScrollButtons(this);
+    }
+
+  protected:
+    void tabLayoutChange() override
+    {
+      QTabBar::tabLayoutChange();
+      styleTabScrollButtons(this);
+    }
+};
+
 /// 标签栏最右边的「新建标签页」区域。固定在右上角，宽度只留出按钮本身，
 /// 高度与标签栏一致，这样按钮能垂直居中，标签多到需要滚动时也不会被挤到。
 class NewTabCorner : public QWidget
@@ -589,9 +631,7 @@ class DocumentTabWidget : public QTabWidget
     explicit DocumentTabWidget(QWidget * parent = nullptr)
       : QTabWidget(parent)
     {
-      auto * bar = new QTabBar(this);
-      bar->setObjectName(QStringLiteral("documentTabBar"));
-      setTabBar(bar);
+      setTabBar(new DocumentTabBar(this));
       setCornerWidget(new NewTabCorner(this), Qt::TopRightCorner);
     }
 };
@@ -2529,6 +2569,7 @@ void MainWindow::applyTheme()
   if(auto * newTab = findChild<QToolButton *>(QStringLiteral("newTabButton")))
     newTab->setIcon(actionIcon(QStringLiteral("new_tab"), QStringLiteral("tab-new"),
                                QStyle::SP_FileDialogNewFolder));
+  styleTabScrollButtons(m_tabs ? m_tabs->tabBar() : nullptr);
   // 元件库的图标同样是渲染出来的，重建一遍列表
   if(m_library) {
     m_library->clear();

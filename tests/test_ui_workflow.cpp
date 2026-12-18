@@ -190,6 +190,7 @@ class UiWorkflowTest : public QObject
 
 void UiWorkflowTest::initTestCase()
 {
+  QApplication::setStyle(csm::Theme::appStyle());
   csm::saveLanguage(csm::Language::SimplifiedChinese);   // 断言按中文写的
   // 和 main.cpp 一样装上 Qt 自带的中文翻译（输入框右键菜单等）
   // 崩溃时缓冲区里的输出会丢：Windows 上 stdout 重定向到管道是全缓冲的，
@@ -934,6 +935,7 @@ void UiWorkflowTest::closingLastTabThenDrawingStillRuns()
 
 void UiWorkflowTest::newTabButtonAtRightCreatesTab()
 {
+  Theme::apply(*qApp);
   MainWindow window;
   window.resize(1200, 800);
   window.show();
@@ -965,6 +967,22 @@ void UiWorkflowTest::newTabButtonAtRightCreatesTab()
     QTest::mouseClick(newTab, Qt::LeftButton);
     settle();
   }
+  QVERIFY(saveShot(&window, QStringLiteral("many_tabs.png")));
+  auto * scrollLeft = tabs->tabBar()->findChild<QToolButton *>(
+                        QStringLiteral("ScrollLeftButton"));
+  auto * scrollRight = tabs->tabBar()->findChild<QToolButton *>(
+                         QStringLiteral("ScrollRightButton"));
+  QVERIFY2(scrollLeft && scrollLeft->isVisible(), "标签多时应当显示左滚动按钮");
+  QVERIFY2(scrollRight && scrollRight->isVisible(), "标签多时应当显示右滚动按钮");
+  QVERIFY2(!scrollLeft->icon().isNull(), "左滚动按钮应当使用资源图标");
+  QVERIFY2(!scrollRight->icon().isNull(), "右滚动按钮应当使用资源图标");
+  QCOMPARE(scrollLeft->arrowType(), Qt::NoArrow);
+  QCOMPARE(scrollRight->arrowType(), Qt::NoArrow);
+  QVERIFY2(scrollLeft->geometry().left() <= 1, "左滚动按钮应当贴在标签栏左边");
+  QVERIFY2(scrollRight->geometry().right() >= tabs->tabBar()->width() - 2,
+           "右滚动按钮应当贴在标签栏右边");
+  QVERIFY2(scrollLeft->width() >= 22 && scrollRight->width() >= 22,
+           "左右滚动按钮应当稍微宽一点");
   QWidget * corner = tabs->cornerWidget(Qt::TopRightCorner);
   QVERIFY(corner);
   QVERIFY2(tabs->tabBar()->geometry().right() <= corner->geometry().left(),

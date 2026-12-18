@@ -57,6 +57,8 @@
     <file alias="stop.svg">icons/stop.svg</file>
     <file alias="tab_close.svg">icons/tab_close.svg</file>
     <file alias="tab_close_active.svg">icons/tab_close_active.svg</file>
+    <file alias="tab_scroll_left.svg">icons/tab_scroll_left.svg</file>
+    <file alias="tab_scroll_right.svg">icons/tab_scroll_right.svg</file>
     <file alias="undo.svg">icons/undo.svg</file>
     <file alias="update.svg">icons/update.svg</file>
     <file alias="wire.svg">icons/wire.svg</file>
