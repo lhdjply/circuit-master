@@ -2,6 +2,7 @@
 
 #include <QGraphicsObject>
 #include <QPainterPath>
+#include <QSet>
 
 namespace csm
 {
@@ -46,6 +47,15 @@ class WireItem : public QGraphicsObject
     }
     /// 点中时高亮的那一段（-1 表示整条高亮，例如框选）
     int activeSegment() const;
+    /// 当前选中的线段下标集合；空集合表示整条线都算选中（框选 / 整条选中）
+    QSet<int> selectedSegments() const
+    {
+      return m_selectedSegments;
+    }
+    /// 去掉选中的线段后剩下的折线（空集合表示整条线）
+    QVector<QVector<QPointF>> remainingRuns() const;
+    /// 选中的连续线段拼成的折线（空集合表示整条线）
+    QVector<QVector<QPointF>> selectedRuns() const;
 
   signals:
     void wireChanged();
@@ -73,6 +83,10 @@ class WireItem : public QGraphicsObject
     int m_hoverIndex = -1;   // 鼠标悬停的端点，用于画抓手
     QPointF m_pressLocal;      // 最近一次按下的位置（图元坐标），按需换算成线段下标
     bool m_hasPress = false;
+    QSet<int> m_selectedSegments;   // 选中的线段；空 = 整条线
+    bool m_ctrlClick = false;       // 这次按下是 Ctrl+点线段（只选不拖）
+    /// 把 segments 里连续的线段拼成折线（空集合返回整条线）
+    QVector<QVector<QPointF>> runsForSegments(const QSet<int> & segments) const;
     QPointF m_dragStartPos;  // 按下时的场景坐标，用来区分点击与拖拽
     bool m_bodyDrag = false;      // 正在整体拖动（只动没有连到引脚的顶点）
     QPointF m_bodyStart;          // 整体拖动起点（场景坐标）

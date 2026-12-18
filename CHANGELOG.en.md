@@ -16,6 +16,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   handle); after finishing a wire the tool stays in wire mode and the crosshair remains,
   so the next one can be drawn straight away. The Select-mode status hint and the Quick
   Start guide are updated to match.
+- **Ctrl+click to select multiple wire segments**: clicking a polyline segment highlights
+  only that segment; holding Ctrl and clicking other segments selects them too (click
+  again to toggle off). Delete / Cut / Copy act on the selected segments.
 
 ### Fixed
 

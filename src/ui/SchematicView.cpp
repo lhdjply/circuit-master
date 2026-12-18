@@ -497,7 +497,8 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
   // 选择模式下点元件的引脚：直接进入布线（连续画）。
   // 平时要按 W 才能布线，而点引脚是最自然的入口 —— 起笔点落在引脚上，
   // 接着点拐点 / 另一只引脚就画完一条线；工具留在布线状态，可以继续画下一条。
-  if(event->button() == Qt::LeftButton && m_tool == Tool::Select) {
+  if(event->button() == Qt::LeftButton && m_tool == Tool::Select
+     && !(event->modifiers() & Qt::ControlModifier)) {
     QPointF pin;
     if(pinNear(mapToScene(event->pos()), &pin)) {
       setTool(Tool::Wire);

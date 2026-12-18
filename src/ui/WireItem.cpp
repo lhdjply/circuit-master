@@ -37,6 +37,50 @@ int WireItem::activeSegment() const
   return m_hasPress ? segmentAt(m_pressLocal) : -1;
 }
 
+QVector<QVector<QPointF>> WireItem::runsForSegments(const QSet<int> & segments) const
+{
+  QVector<QVector<QPointF>> runs;
+  const QVector<QPointF> points = scenePoints();
+  if(points.size() < 2 || segments.isEmpty())
+    return runs;
+
+  QVector<QPointF> current;
+  for(int i = 0; i + 1 < points.size(); ++i) {
+    if(segments.contains(i)) {
+      if(current.isEmpty())
+        current.append(points.at(i));
+      current.append(points.at(i + 1));
+    }
+    else {
+      if(current.size() >= 2)
+        runs.append(current);
+      current.clear();
+    }
+  }
+  if(current.size() >= 2)
+    runs.append(current);
+  return runs;
+}
+
+QVector<QVector<QPointF>> WireItem::selectedRuns() const
+{
+  if(m_selectedSegments.isEmpty())
+    return {scenePoints()};
+  return runsForSegments(m_selectedSegments);
+}
+
+QVector<QVector<QPointF>> WireItem::remainingRuns() const
+{
+  if(m_selectedSegments.isEmpty())
+    return {scenePoints()};
+  QSet<int> remaining;
+  for(int i = 0; i + 1 < m_points.size(); ++i) {
+    if(!m_selectedSegments.contains(i))
+      remaining.insert(i);
+  }
+  return runsForSegments(remaining);
+}
+
 int WireItem::segmentAt(const QPointF & itemPos) const
 {
   int best = -1;
@@ -112,6 +156,7 @@ QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant & value)
     if(!value.toBool()) {
       m_hasPress = false;
       m_pressLocal = QPointF();
+      m_selectedSegments.clear();
     }
     update();
   }
@@ -211,23 +256,26 @@ void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option
 
   painter->setRenderHint(QPainter::Antialiasing, true);
   const bool selected = isSelected();
-  // 点选某一段时只把这一段画成高亮色：整条线太长，全红会让人以为选错了
-  const int activeSegment = segmentAt(m_pressLocal);
-  const bool segmentOnly = selected && m_hasPress && activeSegment >= 0
-                           && activeSegment + 1 < m_points.size();
-  QColor color = segmentOnly ? Theme::wire() : (selected ? Theme::selected() : Theme::wire());
-  QPen pen(color, selected && !segmentOnly ? 3.0 : (m_hover ? 3.0 : 2.2));
+  // 点选某一段（或多段）时只把这些段画成高亮色：整条线太长，全红会让人
+  // 以为选错了；空集合表示整条线都被选中（框选 / 整条选中）
+  const bool segmentSelection = selected && !m_selectedSegments.isEmpty();
+  QColor color = segmentSelection ? Theme::wire()
+                                  : (selected ? Theme::selected() : Theme::wire());
+  QPen pen(color, selected && !segmentSelection ? 3.0 : (m_hover ? 3.0 : 2.2));
   pen.setCapStyle(Qt::RoundCap);
   pen.setJoinStyle(Qt::RoundJoin);
   painter->setPen(pen);
   painter->setBrush(Qt::NoBrush);
   painter->drawPath(m_path);
 
-  if(segmentOnly) {
+  if(segmentSelection) {
     QPen hot(Theme::selected(), 3.2);
     hot.setCapStyle(Qt::RoundCap);
     painter->setPen(hot);
-    painter->drawLine(m_points.at(activeSegment), m_points.at(activeSegment + 1));
+    for(int segment : m_selectedSegments) {
+      if(segment >= 0 && segment + 1 < m_points.size())
+        painter->drawLine(m_points.at(segment), m_points.at(segment + 1));
+    }
     painter->setPen(pen);
   }
 
@@ -264,12 +312,55 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
     // 否则导线点了不选中，也就删不掉
     m_pressLocal = event->pos();
     m_hasPress = true;
-    if(!isSelected()) {
-      if(!(event->modifiers() & Qt::ControlModifier)) {
-        for(QGraphicsItem * other : scene()->selectedItems())
-          other->setSelected(false);
+    m_ctrlClick = false;
+    const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
+    const int segment = segmentAt(event->pos());
+
+    if(ctrl) {
+      m_ctrlClick = true;
+      // Ctrl+点：按线段切换选中（同一根折线的几段可以分别选 / 取消）
+      if(!isSelected()) {
+        setSelected(true);
+        m_selectedSegments.clear();
+        if(segment >= 0)
+          m_selectedSegments.insert(segment);
       }
+      else {
+        // 整条线都被选中（框选）时先展开成所有线段，再取消点中的这一段
+        if(m_selectedSegments.isEmpty()) {
+          for(int i = 0; i + 1 < m_points.size(); ++i)
+            m_selectedSegments.insert(i);
+        }
+        if(segment >= 0) {
+          if(m_selectedSegments.contains(segment))
+            m_selectedSegments.remove(segment);
+          else
+            m_selectedSegments.insert(segment);
+        }
+        if(m_selectedSegments.isEmpty()) {
+          setSelected(false);
+          event->accept();
+          return;
+        }
+      }
+      update();
+      event->accept();
+      return;
+    }
+
+    if(!isSelected()) {
+      for(QGraphicsItem * other : scene()->selectedItems())
+        other->setSelected(false);
       setSelected(true);
+      m_selectedSegments.clear();
+      if(segment >= 0)
+        m_selectedSegments.insert(segment);
+    }
+    else {
+      // 普通点击已选中的导线：只高亮点中的这一段
+      m_selectedSegments.clear();
+      if(segment >= 0)
+        m_selectedSegments.insert(segment);
     }
     const int index = endpointAt(event->pos());
     if(index >= 0) {
@@ -362,6 +453,13 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
 
 void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
 {
+  if(m_ctrlClick) {
+    // Ctrl+点只做选择：不要走基类的释放流程，否则它会按「Ctrl+点已选中的项」
+    // 把刚选中的导线整个取消掉
+    m_ctrlClick = false;
+    event->accept();
+    return;
+  }
   if(m_bodyDrag) {
     m_bodyDrag = false;
     m_spanRoute = false;

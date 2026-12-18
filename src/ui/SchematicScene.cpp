@@ -825,17 +825,14 @@ void SchematicScene::deleteSelection()
     // 视觉上选中的只有那一段（橙色），删除却把整条折线一起删掉会让人意外。
     if(item->type() == WireItem::Type) {
       auto * wire = static_cast<WireItem *>(item);
-      const QVector<QPointF> pts = wire->scenePoints();
-      const int segment = wire->activeSegment();
-      if(segment >= 0 && segment + 1 < pts.size() && pts.size() > 2) {
+      if(!wire->selectedSegments().isEmpty()) {
+        const QVector<QVector<QPointF>> remaining = wire->remainingRuns();
         removeItem(wire);
         delete wire;
-        const QVector<QPointF> left = pts.mid(0, segment + 1);
-        const QVector<QPointF> right = pts.mid(segment + 1);
-        if(left.size() >= 2)
-          addWireRaw(left);
-        if(right.size() >= 2)
-          addWireRaw(right);
+        for(const QVector<QPointF> & run : remaining) {
+          if(run.size() >= 2)
+            addWireRaw(run);
+        }
         continue;
       }
     }
@@ -873,16 +870,14 @@ void SchematicScene::copySelection()
     }
     else if(item->type() == WireItem::Type) {
       auto * wireItem = static_cast<WireItem *>(item);
-      const QVector<QPointF> pts = wireItem->scenePoints();
-      const int segment = wireItem->activeSegment();
-      Wire wire;
-      // 只点了某一段：复制 / 剪切也只针对那一段（与画面上的橙色一致）
-      if(segment >= 0 && segment + 1 < pts.size())
-        wire.points = {pts.at(segment), pts.at(segment + 1)};
-      else
-        wire.points = pts;
-      if(wire.points.size() >= 2)
+      // 只点了某几段：复制 / 剪切也只针对这些段（与画面上的橙色一致）
+      for(const QVector<QPointF> & run : wireItem->selectedRuns()) {
+        if(run.size() < 2)
+          continue;
+        Wire wire;
+        wire.points = run;
         m_clipboardWires.append(wire);
+      }
     }
   }
 }

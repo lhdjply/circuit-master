@@ -88,6 +88,8 @@ class UiWireTest : public QObject
     void pinWithAttachedWireStillShowsCrosshair();
     void wireOverComponentIsSelectable();
     void deletingWireSegmentKeepsRest();
+    void ctrlClickSelectsMultipleWireSegments();
+    void ctrlClickAddsAnotherWire();
 
   private:
 
@@ -1802,6 +1804,110 @@ void UiWireTest::deletingWireSegmentKeepsRest()
   }
   QVERIFY2(top, "上面的横段应当保留");
   QVERIFY2(bottom, "下面的横段应当保留");
+}
+
+void UiWireTest::ctrlClickSelectsMultipleWireSegments()
+{
+  // 同一根折线按住 Ctrl 点不同线段，可以多选；再点一次取消这一段
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(200, 200), QPointF(400, 200),
+                                    QPointF(400, 320), QPointF(200, 320)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 先点上面的横段
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  settle();
+  QVERIFY(wire->isSelected());
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0}));
+
+  // Ctrl+点右边的竖段 → 两段都选中
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                    view->mapFromScene(QPointF(400, 260)));
+  settle();
+  QVERIFY(wire->isSelected());
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0, 1}));
+
+  // 再 Ctrl+点竖段 → 取消这一段，只剩横段
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                    view->mapFromScene(QPointF(400, 260)));
+  settle();
+  QVERIFY(wire->isSelected());
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0}));
+
+  // Ctrl+点横段 → 最后一段也取消，整条线取消选中
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  settle();
+  QVERIFY(!wire->isSelected());
+  QVERIFY(wire->selectedSegments().isEmpty());
+
+  // 多选后删除：只删选中的两段，剩下的竖段保留
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                    view->mapFromScene(QPointF(300, 320)));
+  settle();
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0, 2}));
+  window.activateWindow();
+  view->setFocus();
+  settle();
+  QTest::keyClick(&window, Qt::Key_Delete);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 1);
+  QCOMPARE(scene->wireItems().first()->scenePoints(),
+           QVector<QPointF>({QPointF(400, 200), QPointF(400, 320)}));
+}
+
+void UiWireTest::ctrlClickAddsAnotherWire()
+{
+  // Ctrl+点另一根导线的线段：两根线一起选中；再点一次取消那一根
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * first = scene->addWire({QPointF(200, 200), QPointF(400, 200),
+                                     QPointF(400, 320)});
+  WireItem * second = scene->addWire({QPointF(500, 200), QPointF(600, 200)});
+  QVERIFY(first && second);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  settle();
+  QVERIFY(first->isSelected());
+  QCOMPARE(first->selectedSegments(), QSet<int>({0}));
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                    view->mapFromScene(QPointF(550, 200)));
+  settle();
+  QVERIFY2(first->isSelected(), "Ctrl+点另一根线不该把第一根取消");
+  QVERIFY2(second->isSelected(), "Ctrl+点应当选中第二根线");
+  QCOMPARE(second->selectedSegments(), QSet<int>({0}));
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier,
+                    view->mapFromScene(QPointF(550, 200)));
+  settle();
+  QVERIFY(first->isSelected());
+  QVERIFY(!second->isSelected());
 }
 
 int main(int argc, char * argv[])
