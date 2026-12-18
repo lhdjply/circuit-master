@@ -86,6 +86,7 @@ class UiWireTest : public QObject
     void clickingPinStartsContinuousWiring();
     void hoveringPinShowsCrosshair();
     void pinWithAttachedWireStillShowsCrosshair();
+    void wireOverComponentIsSelectable();
 
   private:
 
@@ -1715,6 +1716,43 @@ void UiWireTest::pinWithAttachedWireStillShowsCrosshair()
                     view->mapFromScene(QPointF(278, 300)));
   settle();
   QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+}
+
+void UiWireTest::wireOverComponentIsSelectable()
+{
+  // 导线从电阻的左引脚直接连到右引脚时，整条线都压在电阻本体上。
+  // 导线要画在元件上面、能点中（否则怎么点都只选中电阻，删不掉这条线）。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  ComponentItem * resistor =
+    scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  QVERIFY(resistor);
+  WireItem * wire = scene->addWire({QPointF(270, 300), QPointF(330, 300)});
+  QVERIFY(wire);
+  settle();
+
+  // 点在电阻正中（也是导线的中间）：选中的应当是导线
+  scene->clearSelection();
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 300)));
+  settle();
+  QVERIFY2(wire->isSelected(), "压在电阻上的导线应当能点中");
+  QVERIFY2(!resistor->isSelected(), "点在导线上不该选中电阻");
+
+  // 点在电阻本体上（避开导线）：仍然选中电阻
+  scene->clearSelection();
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 310)));
+  settle();
+  QVERIFY2(resistor->isSelected(), "避开导线的位置仍应选中电阻");
+  QVERIFY2(!wire->isSelected(), "点在电阻本体上不该选中导线");
 }
 
 int main(int argc, char * argv[])

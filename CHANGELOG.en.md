@@ -26,6 +26,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   tried first. Also fixed the recorded mirror when hedged requests race (it recorded the
   last request sent instead of the one that actually succeeded); and a mirror now gets
   dropped when it has received less than 300 KB after 8 seconds.
+- **Wires hidden under components could not be selected**: wires are now drawn above
+  component symbols (still below the wire preview). A wire shorting a resistor's two
+  pins used to be covered by the body so every click selected the resistor; it can now
+  be clicked and deleted directly.
 
 ## [v0.10.0] - 2026-12-18
 

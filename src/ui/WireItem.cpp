@@ -24,7 +24,11 @@ WireItem::WireItem(const QVector<QPointF> & points, QGraphicsItem * parent)
 {
   setFlags(ItemIsSelectable | ItemIsMovable | ItemSendsGeometryChanges);
   setAcceptHoverEvents(true);
-  setZValue(0.0);
+  // 导线压在元件上面：画在元件符号（z=1）之上，才看得见、点得中。
+  // 典型情况是导线从元件的一个引脚连到另一个引脚（短路 / 绕回），
+  // 以前导线在下层，被元件本体整个盖住，怎么点都只会选中元件。
+  // 仍低于画线时的临时图元（z=5）和文本框预览（z=10）。
+  setZValue(2.0);
   rebuild();
 }
 
