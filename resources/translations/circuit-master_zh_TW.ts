@@ -926,6 +926,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>接地種類</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>接地：左鍵按一下放置，右鍵按一下取消</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>十六進制</translation>
     </message>
@@ -1120,6 +1124,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Net label</source>
         <translation>網路標簽</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>網路標簽：左鍵按一下放置，右鍵按一下取消</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1412,6 +1420,14 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>%1 的引腳 %2 懸空，未與任何元件相連。</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>放置接地 (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>放置網路標簽 (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1892,8 +1908,8 @@ to edit its parameters</source>
         <translation>開關閉合</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>開關與接地</translation>
+        <source>Switches</source>
+        <translation>開關</translation>
     </message>
     <message>
         <source>TL431 reference</source>

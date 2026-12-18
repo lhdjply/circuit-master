@@ -927,6 +927,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Type de masse</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>Masse : clic gauche pour placer, clic droit pour annuler</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>Hex</translation>
     </message>
@@ -1121,6 +1125,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Net label</source>
         <translation>Étiquette de net</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>Étiquette de net : clic gauche pour placer, clic droit pour annuler</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1413,6 +1421,14 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>La broche %2 de %1 est flottante, reliée à rien.</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>Placer une masse (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>Placer une étiquette de net (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1893,8 +1909,8 @@ pour modifier ses paramètres</translation>
         <translation>Interrupteur fermé</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>Interrupteurs et masses</translation>
+        <source>Switches</source>
+        <translation>Interrupteurs</translation>
     </message>
     <message>
         <source>TL431 reference</source>

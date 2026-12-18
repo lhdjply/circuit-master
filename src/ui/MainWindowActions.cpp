@@ -252,6 +252,20 @@ void MainWindow::createActions()
   m_actWireTool->setShortcut(QKeySequence(Qt::Key_W));
   m_actWireTool->setToolTip(CSM_TR("Draw wire (W)"));
 
+  m_actGroundTool = new QAction(
+    actionIcon(QStringLiteral("ground"), QStringLiteral(""), QStyle::SP_CustomBase),
+    CSM_TR("Ground"), this);
+  m_actGroundTool->setCheckable(true);
+  m_actGroundTool->setShortcut(QKeySequence(Qt::Key_G));
+  m_actGroundTool->setToolTip(CSM_TR("Place a ground (G)"));
+
+  m_actNetLabelTool = new QAction(
+    actionIcon(QStringLiteral("net_label"), QStringLiteral(""), QStyle::SP_CustomBase),
+    CSM_TR("Net label"), this);
+  m_actNetLabelTool->setCheckable(true);
+  m_actNetLabelTool->setShortcut(QKeySequence(Qt::Key_N));
+  m_actNetLabelTool->setToolTip(CSM_TR("Place a net label (N)"));
+
   // 文本框：不是元件，是画在图纸上的字 —— 点一下就插一个，直接开始打字
   m_actTextBox = new QAction(
     actionIcon(QStringLiteral("text_box"), QStringLiteral("insert-text"),
@@ -290,6 +304,8 @@ void MainWindow::createActions()
   toolGroup->addAction(m_actRectTool);
   toolGroup->addAction(m_actLineTool);
   toolGroup->addAction(m_actCircleTool);
+  toolGroup->addAction(m_actGroundTool);
+  toolGroup->addAction(m_actNetLabelTool);
 
   m_actCheckUpdates = new QAction(
     actionIcon(QStringLiteral("update"), QStringLiteral("system-software-update"), QStyle::SP_BrowserReload),
@@ -381,6 +397,10 @@ void MainWindow::createActions()
           [this] { m_view->setTool(SchematicView::Tool::Select); });
   connect(m_actWireTool, &QAction::triggered, this,
           [this] { m_view->setTool(SchematicView::Tool::Wire); });
+  connect(m_actGroundTool, &QAction::triggered, this,
+          [this] { m_view->setTool(SchematicView::Tool::PlaceGround); });
+  connect(m_actNetLabelTool, &QAction::triggered, this,
+          [this] { m_view->setTool(SchematicView::Tool::PlaceNetLabel); });
   connect(m_actTextBox, &QAction::triggered, this, &MainWindow::insertTextBox);
   connect(m_actRectTool, &QAction::triggered, this,
           [this] { m_view->setTool(SchematicView::Tool::Rect); });
@@ -420,6 +440,12 @@ void MainWindow::createActions()
        || m_view->tool() == SchematicView::Tool::Circle)
     {
       m_view->cancelShape();
+      m_view->setTool(SchematicView::Tool::Select);
+      return;
+    }
+    if(m_view->tool() == SchematicView::Tool::PlaceGround
+       || m_view->tool() == SchematicView::Tool::PlaceNetLabel)
+    {
       m_view->setTool(SchematicView::Tool::Select);
       return;
     }

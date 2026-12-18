@@ -186,6 +186,7 @@ void SchematicView::setTool(Tool tool)
   setDragMode(tool == Tool::Select ? QGraphicsView::RubberBandDrag : QGraphicsView::NoDrag);
   updateCursorAndHint();
   emit toolChanged();
+  viewport()->update();
 }
 
 void SchematicView::setKeyHints(const QString & rotate, const QString & run)
@@ -200,6 +201,8 @@ QCursor SchematicView::toolCursor() const
 {
   switch(m_tool) {
     case Tool::Select:
+    case Tool::PlaceGround:
+    case Tool::PlaceNetLabel:
       return QCursor(Qt::ArrowCursor);
     case Tool::Text:
       return QCursor(Qt::IBeamCursor);
@@ -234,6 +237,12 @@ void SchematicView::updateCursorAndHint()
     case Tool::Circle:
       emit hintChanged(CSM_TR("Circle: click to set the first corner, click again to finish, "
                               "hold Shift for a perfect circle, right-click to cancel"));
+      break;
+    case Tool::PlaceGround:
+      emit hintChanged(CSM_TR("Ground: left-click to place, right-click to cancel"));
+      break;
+    case Tool::PlaceNetLabel:
+      emit hintChanged(CSM_TR("Net label: left-click to place, right-click to cancel"));
       break;
   }
 }
@@ -292,6 +301,26 @@ void SchematicView::resizeEvent(QResizeEvent * event)
   layoutHud();
 }
 
+void SchematicView::drawForeground(QPainter * painter, const QRectF & rect)
+{
+  QGraphicsView::drawForeground(painter, rect);
+  if(m_tool != Tool::PlaceGround && m_tool != Tool::PlaceNetLabel)
+    return;
+
+  // 放置前在光标处画一个半透明符号，跟着鼠标走；真正落点由左键点击创建。
+  // 这里只画，不往场景里加图元 —— 否则 toCircuit / 自动保存会把预览当成元件。
+  Component comp;
+  comp.type = m_tool == Tool::PlaceGround ? ComponentType::Ground
+                                          : ComponentType::NetLabel;
+  if(comp.type == ComponentType::NetLabel)
+    comp.netLabel = QStringLiteral("NET");
+  painter->save();
+  painter->setOpacity(0.55);
+  painter->translate(m_scene->snap(m_lastCursorScenePos));
+  paintSymbol(painter, comp, false, true);
+  painter->restore();
+}
+
 bool SchematicView::isShapeTool() const
 {
   return m_tool == Tool::Rect || m_tool == Tool::Line || m_tool == Tool::Circle;
@@ -311,6 +340,14 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
   m_scene->setCursorScenePos(mapToScene(event->pos()));
   // 中键、右键都能拖着走图纸
   if(event->button() == Qt::MiddleButton || event->button() == Qt::RightButton) {
+    // 放置接地 / 网络标签时右键就是取消这一笔
+    if(event->button() == Qt::RightButton
+       && (m_tool == Tool::PlaceGround || m_tool == Tool::PlaceNetLabel)) {
+      setTool(Tool::Select);
+      m_suppressContextMenu = true;
+      event->accept();
+      return;
+    }
     // 布线时右键不是平移，按「画到哪一步」分三种：
     //   已经落了至少两个点（有线段）→ 保留这条线并断开，留在布线状态，
     //                                  下一条线跟它不相连
@@ -453,6 +490,22 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
     return;
   }
 
+  if(event->button() == Qt::LeftButton
+     && (m_tool == Tool::PlaceGround || m_tool == Tool::PlaceNetLabel)) {
+    const ComponentType type = m_tool == Tool::PlaceGround
+                               ? ComponentType::Ground : ComponentType::NetLabel;
+    const QPointF pos = m_scene->snap(mapToScene(event->pos()));
+    if(ComponentItem * item = m_scene->placeComponent(type, pos)) {
+      m_scene->clearSelection();
+      item->setSelected(true);
+      setFocus();
+      emit componentPlaced(item);
+    }
+    setTool(Tool::Select);
+    event->accept();
+    return;
+  }
+
   QGraphicsView::mousePressEvent(event);
 }
 
@@ -476,6 +529,8 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
   emit scenePositionChanged(scenePos);
 
   m_lastCursorScenePos = scenePos;
+  if(m_tool == Tool::PlaceGround || m_tool == Tool::PlaceNetLabel)
+    viewport()->update();
   if(m_textPreview) {
     m_textPreview->setPos(m_scene->snap(scenePos));
     QGraphicsView::mouseMoveEvent(event);

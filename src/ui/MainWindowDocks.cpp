@@ -145,7 +145,7 @@ void MainWindow::createDocks()
   for(const QString& name : {
     CSM_TR("Basic"), CSM_TR("Semiconductors"),
     CSM_TR("Analog ICs"), CSM_TR("Digital logic"),
-    CSM_TR("Sources"), CSM_TR("Switches and Grounds"),
+    CSM_TR("Sources"), CSM_TR("Switches"),
     CSM_TR("Measurement")
   }) {
     m_libraryCategory->addItem(name);

@@ -927,6 +927,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>グランドの種類</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>グランド：左クリックで配置、右クリックでキャンセル</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>16 進</translation>
     </message>
@@ -1121,6 +1125,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Net label</source>
         <translation>ネットラベル</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>ネットラベル：左クリックで配置、右クリックでキャンセル</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1413,6 +1421,14 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>%1 のピン %2 が浮いており、どこにも接続されていません。</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>グランドを配置 (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>ネットラベルを配置 (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1893,8 +1909,8 @@ to edit its parameters</source>
         <translation>スイッチ閉</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>スイッチとグランド</translation>
+        <source>Switches</source>
+        <translation>スイッチ</translation>
     </message>
     <message>
         <source>TL431 reference</source>

@@ -927,6 +927,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Тип земли</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>Земля: левый клик — разместить, правый клик — отменить</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>Hex</translation>
     </message>
@@ -1121,6 +1125,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Net label</source>
         <translation>Метка цепи</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>Метка цепи: левый клик — разместить, правый клик — отменить</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1413,6 +1421,14 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>Вывод %2 компонента %1 «висит» и ни к чему не подключён.</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>Разместить землю (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>Разместить метку цепи (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1893,8 +1909,8 @@ to edit its parameters</source>
         <translation>Переключатель замкнут</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>Переключатели и земли</translation>
+        <source>Switches</source>
+        <translation>Переключатели</translation>
     </message>
     <message>
         <source>TL431 reference</source>

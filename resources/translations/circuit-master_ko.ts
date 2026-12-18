@@ -927,6 +927,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>접지 종류</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>접지: 왼쪽 클릭으로 배치, 오른쪽 클릭으로 취소</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>16진</translation>
     </message>
@@ -1121,6 +1125,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Net label</source>
         <translation>네트 라벨</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>네트 라벨: 왼쪽 클릭으로 배치, 오른쪽 클릭으로 취소</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1413,6 +1421,14 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>%1의 %2번 핀이 떠 있어 아무것도 연결되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>접지 배치 (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>네트 라벨 배치 (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1893,8 +1909,8 @@ to edit its parameters</source>
         <translation>스위치 닫힘</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>스위치와 접지</translation>
+        <source>Switches</source>
+        <translation>스위치</translation>
     </message>
     <message>
         <source>TL431 reference</source>

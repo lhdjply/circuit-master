@@ -44,7 +44,7 @@ class UiMeterTest : public QObject
     void sevenSegmentRoundsUpWithoutLosingADigit();
     void meterWindowFollowsMode();
     void monitorNeedsGroundButMeterDoesNot();
-    void netLabelFromPanelAndLibrary();
+    void netLabelFromPanel();
     void netLabelFollowsRotation();
 
   private:
@@ -478,9 +478,9 @@ void UiMeterTest::monitorNeedsGroundButMeterDoesNot()
            "没有 GND 时万用表读数窗口仍应能打开");
 }
 
-void UiMeterTest::netLabelFromPanelAndLibrary()
+void UiMeterTest::netLabelFromPanel()
 {
-  // 元件库有入口；新建时没有编号、只有网络名；属性面板能改名
+  // 新建时没有编号、只有网络名；属性面板能改名
   MainWindow window;
   window.resize(1200, 800);
   window.show();

@@ -319,6 +319,8 @@ class MainWindow : public QMainWindow
     QAction * m_actRectTool = nullptr;
     QAction * m_actLineTool = nullptr;
     QAction * m_actCircleTool = nullptr;
+    QAction * m_actGroundTool = nullptr;
+    QAction * m_actNetLabelTool = nullptr;
     QAction * m_actPrint = nullptr;
     QAction * m_actCloseTab = nullptr;
     QAction * m_actNextTab = nullptr;

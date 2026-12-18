@@ -33,6 +33,7 @@
 #include <QMenuBar>
 #include <QKeyEvent>
 #include <QToolButton>
+#include <QToolBar>
 #include <QTableWidget>
 #include <QKeySequenceEdit>
 #include <QDir>
@@ -96,6 +97,7 @@ class UiPanelTest : public QObject
     void transistorSymbolsRender();
     void editPropertiesAndRotate();
     void libraryFiltersByCategory();
+    void groundAndNetLabelComeFromToolbar();
     void librarySelectionHasNoFocusOutline();
     void logicGateRowsInPanel();
     void themeSwitchesLightAndDark();
@@ -1253,7 +1255,7 @@ void UiPanelTest::libraryFiltersByCategory()
   QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或
   // 电压源 / 电流源 / 信号发生器 / 四种受控源
   QCOMPARE(counts.value(QStringLiteral("电源")), 11);
-  QCOMPARE(counts.value(QStringLiteral("开关与接地")), 4);  // 开关 / 按钮开关 / 接地 / 网络标签
+  QCOMPARE(counts.value(QStringLiteral("开关")), 2);       // 开关 / 按钮开关
   QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
 
   int sum = 0;
@@ -2258,6 +2260,66 @@ void UiPanelTest::draggingTheTopRowMovesTheWindow()
   QVERIFY2(!window.isMaximized(), "再双击应当还原");
 
   window.close();
+}
+
+void UiPanelTest::groundAndNetLabelComeFromToolbar()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * view = qobject_cast<SchematicView *>(scene->views().value(0));
+  QVERIFY(view);
+
+  const auto findAction = [&window](const QString & text) -> QAction * {
+    for(QAction * action : window.findChildren<QAction *>()) {
+      if(QString(action->text()).remove(QLatin1Char('&')) == text)
+        return action;
+    }
+    return nullptr;
+  };
+  QAction * ground = findAction(QStringLiteral("接地"));
+  QAction * netLabel = findAction(QStringLiteral("网络标签"));
+  QVERIFY2(ground, "主工具栏应当有「接地」按钮");
+  QVERIFY2(netLabel, "主工具栏应当有「网络标签」按钮");
+
+  QToolBar * bar = window.findChild<QToolBar *>(QStringLiteral("mainToolBar"));
+  QVERIFY(bar);
+  QVERIFY2(bar->actions().contains(ground), "接地按钮应当在主工具栏上");
+  QVERIFY2(bar->actions().contains(netLabel), "网络标签按钮应当在主工具栏上");
+
+  // 点按钮进入放置模式，在画布上点一下才落下来，然后回到选择工具
+  const auto clickOnCanvas = [&] {
+    const QPoint at = view->viewport()->rect().center();
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+    settle();
+  };
+
+  ground->trigger();
+  QCOMPARE(view->tool(), SchematicView::Tool::PlaceGround);
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
+  clickOnCanvas();
+  QCOMPARE(view->tool(), SchematicView::Tool::Select);
+
+  netLabel->trigger();
+  QCOMPARE(view->tool(), SchematicView::Tool::PlaceNetLabel);
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
+  clickOnCanvas();
+  QCOMPARE(view->tool(), SchematicView::Tool::Select);
+
+  int grounds = 0;
+  int labels = 0;
+  for(ComponentItem * item : scene->componentItems()) {
+    if(item->component().type == ComponentType::Ground)
+      ++grounds;
+    else if(item->component().type == ComponentType::NetLabel)
+      ++labels;
+  }
+  QCOMPARE(grounds, 1);
+  QCOMPARE(labels, 1);
 }
 
 int main(int argc, char * argv[])

@@ -16,11 +16,13 @@
     <file alias="distribute_v.svg">icons/distribute_v.svg</file>
     <file alias="examples.svg">icons/examples.svg</file>
     <file alias="grid.svg">icons/grid.svg</file>
+    <file alias="ground.svg">icons/ground.svg</file>
     <file alias="guide.svg">icons/guide.svg</file>
     <file alias="icon.svg">icons/icon.svg</file>
     <file alias="library.svg">icons/library.svg</file>
     <file alias="messages.svg">icons/messages.svg</file>
     <file alias="monitor.svg">icons/monitor.svg</file>
+    <file alias="net_label.svg">icons/net_label.svg</file>
     <file alias="new.svg">icons/new.svg</file>
     <file alias="new_tab.svg">icons/new_tab.svg</file>
     <file alias="next_tab.svg">icons/next_tab.svg</file>

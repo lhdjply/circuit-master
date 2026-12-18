@@ -927,6 +927,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Tipo de terra</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>Terra: clique com o botão esquerdo para posicionar, clique com o botão direito para cancelar</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>Hex</translation>
     </message>
@@ -1121,6 +1125,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>Net label</source>
         <translation>Rótulo de rede</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>Rótulo de rede: clique com o botão esquerdo para posicionar, clique com o botão direito para cancelar</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1413,6 +1421,14 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>O pino %2 de %1 está flutuando, sem conexão com nada.</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>Posicionar uma terra (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>Posicionar um rótulo de rede (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1893,8 +1909,8 @@ para editar seus parâmetros</translation>
         <translation>Chave fechada</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>Chaves e terras</translation>
+        <source>Switches</source>
+        <translation>Interruptores</translation>
     </message>
     <message>
         <source>TL431 reference</source>

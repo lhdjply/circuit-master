@@ -27,7 +27,7 @@ class SchematicView : public QGraphicsView
 {
     Q_OBJECT
   public:
-    enum class Tool { Select, Wire, Rect, Line, Circle, Text };
+    enum class Tool { Select, Wire, Rect, Line, Circle, Text, PlaceGround, PlaceNetLabel };
 
     explicit SchematicView(SchematicScene * scene, QWidget * parent = nullptr);
 
@@ -106,6 +106,7 @@ class SchematicView : public QGraphicsView
     void dragMoveEvent(QDragMoveEvent * event) override;
     void dropEvent(QDropEvent * event) override;
     void resizeEvent(QResizeEvent * event) override;
+    void drawForeground(QPainter * painter, const QRectF & rect) override;
 
   private:
     void startWire(const QPointF & scenePos);

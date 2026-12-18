@@ -13,6 +13,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Canvas zoom control**: the Fit to Sheet button is gone; zoom-out and zoom-in now use
   the same coloured resource icons as the toolbar instead of "− / +" text characters,
   and the percentage can be clicked and typed in (press Enter to apply).
+- **Ground and Net Label**: moved from the component library to the main toolbar; after
+  clicking the button the symbol follows the mouse, and a click on the sheet places it.
+  The former "Switches and Grounds" category is now "Switches" and keeps only the
+  switch and push button.
 
 ## [v0.9.0] - 2026-12-18
 

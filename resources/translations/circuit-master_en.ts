@@ -924,6 +924,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Ground type</translation>
     </message>
     <message>
+        <source>Ground: left-click to place, right-click to cancel</source>
+        <translation>Ground: left-click to place, right-click to cancel</translation>
+    </message>
+    <message>
         <source>Hex</source>
         <translation>Hex</translation>
     </message>
@@ -1118,6 +1122,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Net label</source>
         <translation>Net label</translation>
+    </message>
+    <message>
+        <source>Net label: left-click to place, right-click to cancel</source>
+        <translation>Net label: left-click to place, right-click to cancel</translation>
     </message>
     <message>
         <source>Net labels with the same name are merged into one net, so no wire is needed.</source>
@@ -1410,6 +1418,14 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
     <message>
         <source>Pin %2 of %1 is floating, not connected to anything.</source>
         <translation>Pin %2 of %1 is floating, not connected to anything.</translation>
+    </message>
+    <message>
+        <source>Place a ground (G)</source>
+        <translation>Place a ground (G)</translation>
+    </message>
+    <message>
+        <source>Place a net label (N)</source>
+        <translation>Place a net label (N)</translation>
     </message>
     <message>
         <source>Place some parts and wire them up first.</source>
@@ -1890,8 +1906,8 @@ to edit its parameters</translation>
         <translation>Switch closed</translation>
     </message>
     <message>
-        <source>Switches and Grounds</source>
-        <translation>Switches and Grounds</translation>
+        <source>Switches</source>
+        <translation>Switches</translation>
     </message>
     <message>
         <source>TL431 reference</source>

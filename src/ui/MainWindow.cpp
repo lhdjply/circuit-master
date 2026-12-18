@@ -558,6 +558,10 @@ void MainWindow::wireDocument(Document* document)
       m_actCircleTool->setChecked(view->tool() == SchematicView::Tool::Circle);
     if(m_actTextBox)
       m_actTextBox->setChecked(view->tool() == SchematicView::Tool::Text);
+    if(m_actGroundTool)
+      m_actGroundTool->setChecked(view->tool() == SchematicView::Tool::PlaceGround);
+    if(m_actNetLabelTool)
+      m_actNetLabelTool->setChecked(view->tool() == SchematicView::Tool::PlaceNetLabel);
   });
   connect(view, &SchematicView::componentPlaced, this, [this, document](ComponentItem * item) {
     if(document != doc())
@@ -1253,6 +1257,9 @@ void MainWindow::createToolBar()
   bar->addAction(m_actSelectTool);
   bar->addAction(m_actWireTool);
   bar->addSeparator();
+  bar->addAction(m_actGroundTool);
+  bar->addAction(m_actNetLabelTool);
+  bar->addSeparator();
 
   bar->addAction(m_actRun);
   bar->addAction(m_actMonitor);
@@ -1278,6 +1285,8 @@ void MainWindow::createToolBar()
   };
   decorate(m_actSelectTool, "segment", true);
   decorate(m_actWireTool, "segment", true);
+  decorate(m_actGroundTool, "segment", true);
+  decorate(m_actNetLabelTool, "segment", true);
   decorate(m_actRun, "primary", true);
   decorate(m_actMonitor, "tonal", true);
   // QToolBar 在加完动作后会按 sizeHint 重新计算高度，最后再钉一次。
@@ -1416,13 +1425,8 @@ void MainWindow::buildLibrary()
     {ComponentType::Ccvs, CSM_TR("Current-controlled voltage source"), CSM_TR("Sources")},
     {ComponentType::Cccs, CSM_TR("Current-controlled current source"), CSM_TR("Sources")},
 
-    {ComponentType::Switch, CSM_TR("Switch"), CSM_TR("Switches and Grounds")},
-    {ComponentType::PushButton, CSM_TR("Push button"), CSM_TR("Switches and Grounds")},
-    {
-      ComponentType::Ground, CSM_TR("Ground"), CSM_TR("Switches and Grounds"),
-      GroundKind::Gnd
-    },
-    {ComponentType::NetLabel, CSM_TR("Net label"), CSM_TR("Switches and Grounds")},
+    {ComponentType::Switch, CSM_TR("Switch"), CSM_TR("Switches")},
+    {ComponentType::PushButton, CSM_TR("Push button"), CSM_TR("Switches")},
 
     {ComponentType::MeasureProbe, CSM_TR("Measurement probe"), CSM_TR("Measurement")},
     {ComponentType::Probe, CSM_TR("Voltage probe"), CSM_TR("Measurement")},
