@@ -656,6 +656,16 @@ void CoreModelTest::acDcSupplyExampleRuns()
   tr.tStep = 2e-6;
   const SimulationResult result = Simulator::run(circuit, tr);
   QVERIFY2(result.ok, qPrintable(result.error));
+  // 示例自带的电容应当都撑得住：额定电压没填时默认 16 V，一跑就击穿
+  for(const Component & comp : circuit.components) {
+    if(comp.type != ComponentType::Capacitor)
+      continue;
+    QVERIFY2(!result.overvoltedCapacitors.contains(comp.id),
+             qPrintable(QStringLiteral("%1 端电压超过额定 %2 V")
+                        .arg(comp.refdes).arg(comp.ratedVoltage)));
+    QVERIFY2(!result.blownCapacitors.contains(comp.id),
+             qPrintable(QStringLiteral("%1 反向击穿").arg(comp.refdes)));
+  }
 
   const Component * tp = nullptr;
   for(const Component & comp : circuit.components)

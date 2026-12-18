@@ -70,6 +70,7 @@
         },
         {
             "id": 7,
+            "ratedVoltage": 400,
             "refdes": "C1",
             "rotation": 270,
             "type": "C",
@@ -108,6 +109,7 @@
         },
         {
             "id": 12,
+            "ratedVoltage": 630,
             "refdes": "C2",
             "rotation": 270,
             "type": "C",
@@ -153,6 +155,7 @@
         },
         {
             "id": 17,
+            "ratedVoltage": 50,
             "refdes": "C3",
             "rotation": 270,
             "type": "C",
@@ -249,6 +252,7 @@
         },
         {
             "id": 30,
+            "ratedVoltage": 25,
             "refdes": "C5",
             "rotation": 270,
             "type": "C",

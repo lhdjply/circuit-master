@@ -18,6 +18,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   The former "Switches and Grounds" category is now "Switches" and keeps only the
   switch and push button.
 
+### Fixed
+
+- **220 V to 12 V example**: the capacitors now carry voltage ratings (C1 400 V,
+  C2 630 V, C3 50 V, C5 25 V), so running the example no longer blows them up.
+
 ## [v0.9.0] - 2026-12-18
 
 ### Added
