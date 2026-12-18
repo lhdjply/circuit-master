@@ -90,6 +90,13 @@ QVector<QPointF> pinOffsets(ComponentType type)
   // 差分电压测试点：两端元件，两个引脚之间不出电流
   if(type == ComponentType::DiffProbe)
     return {QPointF(-30.0, 0.0), QPointF(30.0, 0.0)};
+  // 单刀双掷：0 = 公共端（左），1 = 上掷，2 = 下掷（右）
+  if(type == ComponentType::SpdtSwitch)
+    return {QPointF(-30.0, 0.0), QPointF(30.0, -20.0), QPointF(30.0, 20.0)};
+  // 双刀双掷：两组单刀双掷上下叠放（0/1/2 为第一组，3/4/5 为第二组）
+  if(type == ComponentType::DpdtSwitch)
+    return {QPointF(-30.0, -20.0), QPointF(30.0, -30.0), QPointF(30.0, -10.0),
+            QPointF(-30.0, 20.0), QPointF(30.0, 10.0), QPointF(30.0, 30.0)};
   if(isControlledSource(type))
     return {QPointF(20.0, -20.0), QPointF(20.0, 20.0), QPointF(-20.0, -20.0),
             QPointF(-20.0, 20.0)};
@@ -150,6 +157,10 @@ int pinCount(ComponentType type)
       return 1;
     case ComponentType::NetLabel:
       return 1;
+    case ComponentType::SpdtSwitch:
+      return 3;
+    case ComponentType::DpdtSwitch:
+      return 6;
     case ComponentType::Multimeter:
       return 2;
     case ComponentType::OpAmp:
@@ -252,6 +263,10 @@ QString typeName(ComponentType type)
       return CSM_TR("Switch");
     case ComponentType::PushButton:
       return CSM_TR("Push button");
+    case ComponentType::SpdtSwitch:
+      return CSM_TR("SPDT switch");
+    case ComponentType::DpdtSwitch:
+      return CSM_TR("DPDT switch");
     case ComponentType::VoltageSource:
       return CSM_TR("Voltage source");
     case ComponentType::CurrentSource:
@@ -329,6 +344,9 @@ QString typeSymbol(ComponentType type)
       return QStringLiteral("S");
     case ComponentType::PushButton:
       return QStringLiteral("SB");
+    case ComponentType::SpdtSwitch:
+    case ComponentType::DpdtSwitch:
+      return QStringLiteral("S");
     case ComponentType::VoltageSource:
       return QStringLiteral("V");
     case ComponentType::CurrentSource:
@@ -411,6 +429,17 @@ bool isSource(ComponentType type)
 {
   return type == ComponentType::VoltageSource || type == ComponentType::CurrentSource
          || type == ComponentType::SignalGenerator;
+}
+
+bool isSwitch(ComponentType type)
+{
+  return type == ComponentType::Switch || type == ComponentType::SpdtSwitch
+         || type == ComponentType::DpdtSwitch;
+}
+
+bool isMultiThrowSwitch(ComponentType type)
+{
+  return type == ComponentType::SpdtSwitch || type == ComponentType::DpdtSwitch;
 }
 
 bool supportsRotation(ComponentType type)
@@ -605,6 +634,8 @@ QString Component::unitName() const
       return QStringLiteral("V");
     case ComponentType::Switch:
     case ComponentType::PushButton:
+    case ComponentType::SpdtSwitch:
+    case ComponentType::DpdtSwitch:
       return QStringLiteral("Ω");
     case ComponentType::Probe:
     case ComponentType::DiffProbe:
@@ -731,6 +762,11 @@ QString Component::displayValue() const
     case ComponentType::PushButton:
       // 按钮的静止状态才是它的「身份」，按下只是瞬时的
       return normallyClosed ? CSM_TR("Normally closed") : CSM_TR("Normally open");
+
+    case ComponentType::SpdtSwitch:
+    case ComponentType::DpdtSwitch:
+      // 画布上直接显示当前接到哪一掷
+      return closed ? QStringLiteral("1") : QStringLiteral("2");
 
     case ComponentType::Probe:
     case ComponentType::CurrentProbe:

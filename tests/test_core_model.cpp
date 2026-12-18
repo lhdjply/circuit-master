@@ -289,6 +289,7 @@ void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
     ComponentType::Pmos,          ComponentType::Igbt,          ComponentType::Optocoupler,
     ComponentType::Tl431,         ComponentType::Transformer,   ComponentType::Ob2362,
     ComponentType::OpAmp,         ComponentType::Switch,        ComponentType::PushButton,
+    ComponentType::SpdtSwitch,    ComponentType::DpdtSwitch,
     ComponentType::VoltageSource, ComponentType::CurrentSource, ComponentType::Probe,
     ComponentType::DiffProbe,     ComponentType::MeasureProbe,  ComponentType::CurrentProbe,
     ComponentType::Multimeter,    ComponentType::NetLabel,      ComponentType::LogicGate,

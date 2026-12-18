@@ -59,6 +59,10 @@ QString typeToTag(ComponentType type)
       return QStringLiteral("SW");
     case ComponentType::PushButton:
       return QStringLiteral("PB");
+    case ComponentType::SpdtSwitch:
+      return QStringLiteral("SPDT");
+    case ComponentType::DpdtSwitch:
+      return QStringLiteral("DPDT");
     case ComponentType::VoltageSource:
       return QStringLiteral("V");
     case ComponentType::CurrentSource:
@@ -118,6 +122,8 @@ ComponentType tagToType(const QString & tag, bool * known)
   if(tag == QLatin1String("Z")) return ComponentType::Igbt;
   if(tag == QLatin1String("SW")) return ComponentType::Switch;
   if(tag == QLatin1String("PB")) return ComponentType::PushButton;
+  if(tag == QLatin1String("SPDT")) return ComponentType::SpdtSwitch;
+  if(tag == QLatin1String("DPDT")) return ComponentType::DpdtSwitch;
   if(tag == QLatin1String("V")) return ComponentType::VoltageSource;
   if(tag == QLatin1String("I")) return ComponentType::CurrentSource;
   if(tag == QLatin1String("SG")) return ComponentType::SignalGenerator;
@@ -350,6 +356,8 @@ void writeComponentFields(QJsonObject & o, const Component & c)
       break;
 
     case ComponentType::Switch:
+    case ComponentType::SpdtSwitch:
+    case ComponentType::DpdtSwitch:
       o.insert(QStringLiteral("closed"), c.closed);
       break;
     case ComponentType::PushButton:

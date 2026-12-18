@@ -641,6 +641,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>DGND（デジタル）</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>双極双投スイッチ</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>ダーク</translation>
     </message>
@@ -1727,6 +1731,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>シミュレーション実行（F5）</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>単極双投スイッチ</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>飽和電圧 Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ to edit its parameters</source>
         <translation>スイッチ %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>スイッチ %1 位置 %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>スイッチ閉</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>スイッチ位置 1</translation>
     </message>
     <message>
         <source>Switches</source>

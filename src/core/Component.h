@@ -26,6 +26,8 @@ enum class ComponentType {
   OpAmp,
   Switch,
   PushButton,   ///< 按钮开关：仿真时按住才动作，松开回到静止状态
+  SpdtSwitch,   ///< 单刀双掷：0 = 公共端，1 / 2 = 两掷（closed=true 接 1）
+  DpdtSwitch,   ///< 双刀双掷：两组公共端与掷，联动（0/1/2 与 3/4/5）
   VoltageSource,
   CurrentSource,
   Probe,
@@ -133,6 +135,10 @@ QString typeSymbol(ComponentType type);    // R / C / L / D / S / V / I / GND
 QString refPrefix(ComponentType type);     // 参考编号前缀
 bool isTwoTerminal(ComponentType type);
 bool isSource(ComponentType type);
+/// 普通开关（单刀单掷 / 单刀双掷 / 双刀双掷）
+bool isSwitch(ComponentType type);
+/// 多掷开关（单刀双掷 / 双刀双掷）：closed 表示接到第 1 掷
+bool isMultiThrowSwitch(ComponentType type);
 bool supportsRotation(ComponentType type);
 
 /// P 型器件（PNP / PMOS）：电压与电流方向与 N 型相反

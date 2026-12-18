@@ -405,7 +405,7 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
         continue;
       auto * item = static_cast<ComponentItem *>(g);
       const ComponentType type = item->component().type;
-      if(type != ComponentType::Switch && type != ComponentType::PushButton)
+      if(type != ComponentType::PushButton && !isSwitch(type))
         continue;
       m_scene->clearSelection();
       item->setSelected(true);
@@ -613,7 +613,7 @@ void SchematicView::mouseDoubleClickEvent(QMouseEvent * event)
   if(event->button() == Qt::LeftButton && m_tool == Tool::Select && m_liveRunning) {
     for(QGraphicsItem * g : items(event->pos())) {
       if(g->type() == ComponentItem::Type
-         && (static_cast<ComponentItem * >(g)->component().type == ComponentType::Switch
+         && (isSwitch(static_cast<ComponentItem * >(g)->component().type)
              || static_cast<ComponentItem * >(g)->component().type
              == ComponentType::PushButton)) {
         event->accept();

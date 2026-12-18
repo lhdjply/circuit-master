@@ -641,6 +641,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>DGND (digital)</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>Interruptor DPDT</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Oscuro</translation>
     </message>
@@ -1727,6 +1731,10 @@ Coloque un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecu
         <translation>Ejecutar simulación (F5)</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>Interruptor SPDT</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>Saturación Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ para editar sus parámetros</translation>
         <translation>Interruptor %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>Interruptor %1 posición %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>Interruptor cerrado</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>Interruptor en posición 1</translation>
     </message>
     <message>
         <source>Switches</source>

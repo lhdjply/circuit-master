@@ -641,6 +641,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>DGND (numérique)</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>Commutateur DPDT</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Sombre</translation>
     </message>
@@ -1727,6 +1731,10 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Lancer la simulation (F5)</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>Commutateur SPDT</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>Saturation Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ pour modifier ses paramètres</translation>
         <translation>Interrupteur %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>Interrupteur %1 position %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>Interrupteur fermé</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>Interrupteur en position 1</translation>
     </message>
     <message>
         <source>Switches</source>

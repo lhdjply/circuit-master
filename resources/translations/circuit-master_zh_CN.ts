@@ -641,6 +641,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>DGND（数字地）</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>双刀双掷开关</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>深色</translation>
     </message>
@@ -1726,6 +1730,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>运行仿真（F5）</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>单刀双掷开关</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>饱和压降 Vce(sat)</translation>
     </message>
@@ -1948,8 +1956,16 @@ to edit its parameters</source>
         <translation>开关 %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>开关 %1 位置 %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>开关闭合</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>开关处于位置 1</translation>
     </message>
     <message>
         <source>Switches</source>

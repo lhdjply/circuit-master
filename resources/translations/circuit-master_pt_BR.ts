@@ -641,6 +641,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>DGND (digital)</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>Chave DPDT</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Escuro</translation>
     </message>
@@ -1727,6 +1731,10 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Executar simulação (F5)</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>Chave SPDT</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>Saturação Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ para editar seus parâmetros</translation>
         <translation>Chave %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>Chave %1 posição %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>Chave fechada</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>Chave na posição 1</translation>
     </message>
     <message>
         <source>Switches</source>

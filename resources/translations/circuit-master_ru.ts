@@ -641,6 +641,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>DGND (цифровая)</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>Переключатель DPDT</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
@@ -1727,6 +1731,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Запустить моделирование (F5)</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>Переключатель SPDT</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>Насыщение Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ to edit its parameters</source>
         <translation>Переключатель %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>Переключатель %1 положение %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>Переключатель замкнут</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>Переключатель в положении 1</translation>
     </message>
     <message>
         <source>Switches</source>

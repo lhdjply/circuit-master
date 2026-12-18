@@ -641,6 +641,10 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>DGND (digitale)</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>Interruttore DPDT</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Scuro</translation>
     </message>
@@ -1727,6 +1731,10 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
         <translation>Esegui simulazione (F5)</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>Interruttore SPDT</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>Saturazione Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ per modificarne i parametri</translation>
         <translation>Interruttore %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>Interruttore %1 posizione %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>Interruttore chiuso</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>Interruttore in posizione 1</translation>
     </message>
     <message>
         <source>Switches</source>

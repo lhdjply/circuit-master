@@ -129,6 +129,8 @@ class CoreAnalysisTest : public QObject
     void fourierSpectrumFindsHarmonics();
     void fourierWindowAndSegments();
     void fourierAnalysisFromCircuit();
+    void spdtSwitchSelectsThrow();
+    void dpdtSwitchSwitchesBothPoles();
 };
 
 void CoreAnalysisTest::suggestedStepUsesPulseWidthNotEdge()
@@ -1083,7 +1085,7 @@ void CoreAnalysisTest::allPinsLandOnGrid()
     ComponentType::Igbt,        ComponentType::Optocoupler,
     ComponentType::Tl431,       ComponentType::Transformer,
     ComponentType::Ob2362,      ComponentType::OpAmp,      ComponentType::Switch,
-    ComponentType::PushButton,
+    ComponentType::PushButton,  ComponentType::SpdtSwitch, ComponentType::DpdtSwitch,
     ComponentType::VoltageSource, ComponentType::CurrentSource,
     ComponentType::Probe,       ComponentType::CurrentProbe,
     ComponentType::Ground,
@@ -1607,6 +1609,123 @@ void CoreAnalysisTest::fourierWindowAndSegments()
 
   // 不分段时是整段 1024 点，频率间隔 1 Hz
   QCOMPARE(fourierSpectrum({time}, h, FftWindow::Rectangular, 1).at(0).x.first(), 1.0);
+}
+
+void CoreAnalysisTest::spdtSwitchSelectsThrow()
+{
+  QCOMPARE(pinCount(ComponentType::SpdtSwitch), 3);
+  QCOMPARE(pinCount(ComponentType::DpdtSwitch), 6);
+
+  // 10 V 源 → 单刀双掷 → 1 kΩ / 2 kΩ 两只电阻到地
+  Circuit c;
+  Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
+  v.function = SourceFunction::Constant;
+  v.dcValue = 10.0;
+  addComponent(c, v);
+  addComponent(c, makeComp(ComponentType::Ground, QPointF(100, 400), 0.0));
+  addComponent(c, makeComp(ComponentType::Ground, QPointF(380, 300), 0.0));
+  Component sw = makeComp(ComponentType::SpdtSwitch, QPointF(250, 300), 0.0);
+  sw.closed = true;
+  addComponent(c, sw);
+  const int swId = c.components.last().id;
+  addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 230), 1000.0));
+  addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 370), 2000.0));
+  c.wires = {
+    Wire{{QPointF(100, 270), QPointF(100, 300), QPointF(220, 300)}},
+    Wire{{QPointF(280, 280), QPointF(280, 230), QPointF(320, 230)}},
+    Wire{{QPointF(280, 320), QPointF(280, 370), QPointF(320, 370)}},
+    Wire{{QPointF(380, 230), QPointF(380, 300)}},
+    Wire{{QPointF(380, 370), QPointF(380, 300)}},
+    Wire{{QPointF(100, 330), QPointF(100, 400)}},
+  };
+  const Netlist net = c.buildNetlist();
+  QVERIFY(net.valid);
+  const int throw1 = net.nodeOf(swId, 1);
+  const int throw2 = net.nodeOf(swId, 2);
+  QVERIFY(throw1 > 0 && throw1 != throw2);
+
+  SimulationOptions opt;
+  opt.kind = AnalysisKind::Transient;
+  opt.tStop = 1e-4;
+  opt.tStep = 1e-5;
+  auto voltageAt = [&](const SimulationResult & result, int node) {
+    const Signal * s = result.signal(QStringLiteral("V(%1)").arg(node));
+    return s ? s->y.first() : std::nan("");
+  };
+
+  c.find(swId)->closed = true;
+  SimulationResult first = Simulator::run(c, opt);
+  QVERIFY2(first.ok, qPrintable(first.error));
+  QVERIFY2(voltageAt(first, throw1) > 9.9,
+           qPrintable(QString::number(voltageAt(first, throw1))));
+  QVERIFY2(voltageAt(first, throw2) < 0.01,
+           qPrintable(QString::number(voltageAt(first, throw2))));
+
+  c.find(swId)->closed = false;
+  SimulationResult second = Simulator::run(c, opt);
+  QVERIFY2(second.ok, qPrintable(second.error));
+  QVERIFY2(voltageAt(second, throw2) > 9.9,
+           qPrintable(QString::number(voltageAt(second, throw2))));
+  QVERIFY2(voltageAt(second, throw1) < 0.01,
+           qPrintable(QString::number(voltageAt(second, throw1))));
+}
+
+void CoreAnalysisTest::dpdtSwitchSwitchesBothPoles()
+{
+  Circuit c;
+  Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
+  v.function = SourceFunction::Constant;
+  v.dcValue = 10.0;
+  addComponent(c, v);
+  addComponent(c, makeComp(ComponentType::Ground, QPointF(100, 400), 0.0));
+  addComponent(c, makeComp(ComponentType::Ground, QPointF(380, 300), 0.0));
+  Component sw = makeComp(ComponentType::DpdtSwitch, QPointF(250, 300), 0.0);
+  sw.closed = true;
+  addComponent(c, sw);
+  const int swId = c.components.last().id;
+  addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 230), 1000.0));
+  addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 370), 2000.0));
+  c.wires = {
+    // 两个公共端都接 10 V
+    Wire{{QPointF(100, 270), QPointF(100, 280), QPointF(220, 280)}},
+    Wire{{QPointF(100, 280), QPointF(100, 320), QPointF(220, 320)}},
+    // 两组第 1 掷各接一只电阻到地
+    Wire{{QPointF(280, 270), QPointF(280, 230), QPointF(320, 230)}},
+    Wire{{QPointF(280, 310), QPointF(300, 310), QPointF(300, 370), QPointF(320, 370)}},
+    Wire{{QPointF(380, 230), QPointF(380, 300)}},
+    Wire{{QPointF(380, 370), QPointF(380, 300)}},
+    Wire{{QPointF(100, 330), QPointF(100, 400)}},
+  };
+  const Netlist net = c.buildNetlist();
+  QVERIFY(net.valid);
+  const int pole1Throw1 = net.nodeOf(swId, 1);
+  const int pole2Throw1 = net.nodeOf(swId, 4);
+  QVERIFY(pole1Throw1 > 0 && pole2Throw1 > 0 && pole1Throw1 != pole2Throw1);
+
+  SimulationOptions opt;
+  opt.kind = AnalysisKind::Transient;
+  opt.tStop = 1e-4;
+  opt.tStep = 1e-5;
+  auto voltageAt = [&](const SimulationResult & result, int node) {
+    const Signal * s = result.signal(QStringLiteral("V(%1)").arg(node));
+    return s ? s->y.first() : std::nan("");
+  };
+
+  c.find(swId)->closed = true;
+  SimulationResult first = Simulator::run(c, opt);
+  QVERIFY2(first.ok, qPrintable(first.error));
+  QVERIFY2(voltageAt(first, pole1Throw1) > 9.9,
+           qPrintable(QString::number(voltageAt(first, pole1Throw1))));
+  QVERIFY2(voltageAt(first, pole2Throw1) > 9.9,
+           qPrintable(QString::number(voltageAt(first, pole2Throw1))));
+
+  c.find(swId)->closed = false;
+  SimulationResult second = Simulator::run(c, opt);
+  QVERIFY2(second.ok, qPrintable(second.error));
+  QVERIFY2(voltageAt(second, pole1Throw1) < 0.01,
+           qPrintable(QString::number(voltageAt(second, pole1Throw1))));
+  QVERIFY2(voltageAt(second, pole2Throw1) < 0.01,
+           qPrintable(QString::number(voltageAt(second, pole2Throw1))));
 }
 
 int main(int argc, char ** argv)

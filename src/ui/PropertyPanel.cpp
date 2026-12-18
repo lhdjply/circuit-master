@@ -1004,7 +1004,10 @@ void PropertyPanel::updateVisibility()
   m_form->setRowVisible(m_groundKind, c.type == ComponentType::Ground
                         || c.type == ComponentType::Probe);
   m_form->setRowVisible(m_dc, source && c.function == SourceFunction::Constant);
-  m_form->setRowVisible(m_closed, c.type == ComponentType::Switch);
+  // 多掷开关没有「闭合 / 断开」：勾上表示公共端接到第 1 掷，不勾接第 2 掷
+  m_closed->setText(isMultiThrowSwitch(c.type) ? CSM_TR("Switch in position 1")
+                                              : CSM_TR("Switch closed"));
+  m_form->setRowVisible(m_closed, isSwitch(c.type));
   m_form->setRowVisible(m_normallyClosed, c.type == ComponentType::PushButton);
 
   const bool sine = source && c.function == SourceFunction::Sine;

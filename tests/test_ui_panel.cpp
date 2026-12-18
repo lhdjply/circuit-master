@@ -97,6 +97,7 @@ class UiPanelTest : public QObject
     void transistorSymbolsRender();
     void editPropertiesAndRotate();
     void libraryFiltersByCategory();
+    void multiThrowSwitchesHavePositionControl();
     void groundAndNetLabelComeFromToolbar();
     void librarySelectionHasNoFocusOutline();
     void logicGateRowsInPanel();
@@ -1255,7 +1256,7 @@ void UiPanelTest::libraryFiltersByCategory()
   QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或
   // 电压源 / 电流源 / 信号发生器 / 四种受控源
   QCOMPARE(counts.value(QStringLiteral("电源")), 11);
-  QCOMPARE(counts.value(QStringLiteral("开关")), 2);       // 开关 / 按钮开关
+  QCOMPARE(counts.value(QStringLiteral("开关")), 4);       // 开关 / 按钮开关 / 单刀双掷 / 双刀双掷
   QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
 
   int sum = 0;
@@ -1267,6 +1268,52 @@ void UiPanelTest::libraryFiltersByCategory()
   category->setCurrentIndex(0);
   settle();
   QCOMPARE(library->count(), allCount);
+}
+
+void UiPanelTest::multiThrowSwitchesHavePositionControl()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  ComponentItem * spdt = scene->placeComponent(ComponentType::SpdtSwitch, QPointF(300, 300));
+  QVERIFY(spdt);
+  QCOMPARE(spdt->pinScenePositions().size(), 3);
+  QVERIFY(spdt->component().closed);
+  spdt->setSelected(true);
+  settle();
+
+  QCheckBox * position = nullptr;
+  for(QCheckBox * box : window.findChildren<QCheckBox * >()) {
+    if(box->isVisible() && box->text() == QStringLiteral("开关处于位置 1"))
+      position = box;
+  }
+  QVERIFY2(position, "多掷开关的属性面板应当有「开关处于位置 1」勾选框");
+  QVERIFY(position->isChecked());
+  position->setChecked(false);
+  settle();
+  QVERIFY(!spdt->component().closed);
+  QCOMPARE(spdt->component().displayValue(), QStringLiteral("2"));
+
+  ComponentItem * dpdt = scene->placeComponent(ComponentType::DpdtSwitch, QPointF(500, 300));
+  QVERIFY(dpdt);
+  QCOMPARE(dpdt->pinScenePositions().size(), 6);
+  scene->clearSelection();
+  dpdt->setSelected(true);
+  settle();
+  QCheckBox * dpdtPosition = nullptr;
+  for(QCheckBox * box : window.findChildren<QCheckBox * >()) {
+    if(box->isVisible() && box->text() == QStringLiteral("开关处于位置 1"))
+      dpdtPosition = box;
+  }
+  QVERIFY(dpdtPosition);
+  dpdtPosition->setChecked(false);
+  settle();
+  QVERIFY(!dpdt->component().closed);
 }
 
 void UiPanelTest::logicGateRowsInPanel()

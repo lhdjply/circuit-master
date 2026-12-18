@@ -641,6 +641,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>DGND (digital)</translation>
     </message>
     <message>
+        <source>DPDT switch</source>
+        <translation>DPDT-Schalter</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Dunkel</translation>
     </message>
@@ -1727,6 +1731,10 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Simulation starten (F5)</translation>
     </message>
     <message>
+        <source>SPDT switch</source>
+        <translation>SPDT-Schalter</translation>
+    </message>
+    <message>
         <source>Saturation Vce(sat)</source>
         <translation>Sättigung Vce(sat)</translation>
     </message>
@@ -1949,8 +1957,16 @@ um seine Parameter zu bearbeiten</translation>
         <translation>Schalter %1 %2</translation>
     </message>
     <message>
+        <source>Switch %1 position %2</source>
+        <translation>Schalter %1 Position %2</translation>
+    </message>
+    <message>
         <source>Switch closed</source>
         <translation>Schalter geschlossen</translation>
+    </message>
+    <message>
+        <source>Switch in position 1</source>
+        <translation>Schalter in Position 1</translation>
     </message>
     <message>
         <source>Switches</source>

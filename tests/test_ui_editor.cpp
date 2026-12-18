@@ -1188,6 +1188,8 @@ void UiEditorTest::everyComponentTypeHasASymbol()
     {ComponentType::OpAmp, QStringLiteral("OpAmp")},
     {ComponentType::Switch, QStringLiteral("Switch")},
     {ComponentType::PushButton, QStringLiteral("PushButton")},
+    {ComponentType::SpdtSwitch, QStringLiteral("SpdtSwitch")},
+    {ComponentType::DpdtSwitch, QStringLiteral("DpdtSwitch")},
     {ComponentType::VoltageSource, QStringLiteral("VoltageSource")},
     {ComponentType::CurrentSource, QStringLiteral("CurrentSource")},
     {ComponentType::Probe, QStringLiteral("Probe")},

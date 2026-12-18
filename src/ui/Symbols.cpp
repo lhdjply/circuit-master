@@ -169,6 +169,8 @@ QRectF symbolBounds(const Component & comp)
   QRectF bounds(-42.0, -27.0, 84.0, 54.0);
   if(comp.type == ComponentType::MeasureProbe)
     bounds = bounds.united(probeReadoutBox());
+  else if(comp.type == ComponentType::DpdtSwitch)
+    bounds = QRectF(-35.0, -35.0, 70.0, 70.0);
   return bounds;
 }
 
@@ -278,6 +280,16 @@ QPainterPath symbolShape(ComponentType type)
   if(type == ComponentType::PushButton) {
     // 符号比两端元件高（按杆伸到 -24），命中区也跟着高一点
     path.addRoundedRect(QRectF(-30.0, -24.0, 60.0, 30.0), 4.0, 4.0);
+    return path;
+  }
+  if(type == ComponentType::SpdtSwitch || type == ComponentType::DpdtSwitch) {
+    // 两掷开关比两端元件高，命中区按整个符号的外框给；引脚处再加小圆
+    const QRectF box = type == ComponentType::SpdtSwitch
+                       ? QRectF(-30.0, -20.0, 60.0, 40.0)
+                       : QRectF(-30.0, -30.0, 60.0, 60.0);
+    path.addRoundedRect(box, 4.0, 4.0);
+    for(const QPointF & pin : pinOffsets(type))
+      path.addEllipse(pin, 5.0, 5.0);
     return path;
   }
   if(type == ComponentType::LogicGate) {
@@ -981,6 +993,56 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         p->drawLine(QPointF(0.0, barY), QPointF(0.0, -22.0));
         p->setPen(symbolPen(color, 2.4));
         p->drawLine(QPointF(-8.0, -22.0), QPointF(8.0, -22.0));
+        break;
+      }
+
+    case ComponentType::SpdtSwitch: {
+        // 公共端在左，两个掷在右；动臂指向当前接通的那一掷
+        const QPointF pivot(-10.0, 0.0);
+        const QPointF throw1(12.0, -20.0);
+        const QPointF throw2(12.0, 20.0);
+        p->drawLine(QPointF(-30.0, 0.0), pivot);
+        p->drawLine(throw1, QPointF(30.0, -20.0));
+        p->drawLine(throw2, QPointF(30.0, 20.0));
+        p->setBrush(color);
+        p->drawEllipse(pivot, 2.6, 2.6);
+        p->drawEllipse(throw1, 2.6, 2.6);
+        p->drawEllipse(throw2, 2.6, 2.6);
+        p->setBrush(Qt::NoBrush);
+        p->drawLine(pivot, comp.closed ? throw1 : throw2);
+        break;
+      }
+
+    case ComponentType::DpdtSwitch: {
+        // 两组单刀双掷上下叠放，两刀共用连通状态，虚线表示机械联动
+        const QPointF pivots[2] = {QPointF(-10.0, -20.0), QPointF(-10.0, 20.0)};
+        const QPointF throws[2][2] = {
+          {QPointF(12.0, -30.0), QPointF(12.0, -10.0)},
+          {QPointF(12.0, 10.0), QPointF(12.0, 30.0)},
+        };
+        const QPointF active[2] = {
+          throws[0][comp.closed ? 0 : 1],
+          throws[1][comp.closed ? 0 : 1],
+        };
+        for(int pole = 0; pole < 2; ++pole) {
+          p->drawLine(QPointF(-30.0, pivots[pole].y()), pivots[pole]);
+          for(int i = 0; i < 2; ++i)
+            p->drawLine(throws[pole][i], QPointF(30.0, throws[pole][i].y()));
+          p->setBrush(color);
+          p->drawEllipse(pivots[pole], 2.6, 2.6);
+          for(int i = 0; i < 2; ++i)
+            p->drawEllipse(throws[pole][i], 2.6, 2.6);
+          p->setBrush(Qt::NoBrush);
+          p->drawLine(pivots[pole], active[pole]);
+        }
+        const QPointF mid0((pivots[0].x() + active[0].x()) / 2.0,
+                           (pivots[0].y() + active[0].y()) / 2.0);
+        const QPointF mid1((pivots[1].x() + active[1].x()) / 2.0,
+                           (pivots[1].y() + active[1].y()) / 2.0);
+        p->save();
+        p->setPen(QPen(color, 1.2, Qt::DashLine));
+        p->drawLine(mid0, mid1);
+        p->restore();
         break;
       }
 

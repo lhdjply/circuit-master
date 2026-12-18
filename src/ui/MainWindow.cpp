@@ -1462,6 +1462,8 @@ void MainWindow::buildLibrary()
 
     {ComponentType::Switch, CSM_TR("Switch"), CSM_TR("Switches")},
     {ComponentType::PushButton, CSM_TR("Push button"), CSM_TR("Switches")},
+    {ComponentType::SpdtSwitch, CSM_TR("SPDT switch"), CSM_TR("Switches")},
+    {ComponentType::DpdtSwitch, CSM_TR("DPDT switch"), CSM_TR("Switches")},
 
     {ComponentType::MeasureProbe, CSM_TR("Measurement probe"), CSM_TR("Measurement")},
     {ComponentType::Probe, CSM_TR("Voltage probe"), CSM_TR("Measurement")},
@@ -1841,16 +1843,20 @@ void MainWindow::restorePushButtons()
 
 void MainWindow::toggleSwitch(ComponentItem * item)
 {
-  if(!item || item->component().type != ComponentType::Switch)
+  if(!item || !isSwitch(item->component().type))
     return;
 
   Component comp = item->component();
   comp.closed = !comp.closed;
   item->setClosed(comp.closed); // 符号与模型一起改，画布立刻看到通/断
   m_scene->commitEdit();        // 记进撤销历史；circuitChanged 会带着它推给实时引擎
-  appendLog(CSM_TR("Switch %1 %2")
-            .arg(comp.refdes, comp.closed ? CSM_TR("Closed")
-                 : CSM_TR("Open")));
+  if(isMultiThrowSwitch(comp.type))
+    appendLog(CSM_TR("Switch %1 position %2")
+              .arg(comp.refdes).arg(comp.closed ? 1 : 2));
+  else
+    appendLog(CSM_TR("Switch %1 %2")
+              .arg(comp.refdes, comp.closed ? CSM_TR("Closed")
+                   : CSM_TR("Open")));
 }
 
 void MainWindow::openMeterWindow(ComponentItem * item)

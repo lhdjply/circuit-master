@@ -14,6 +14,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   selected stop time and max step) and displays the DC-removed FFT spectrum on a linear
   frequency axis in dB; choose Rectangular / Hann / Hamming / Blackman windows and
   average across multiple segments.
+- **SPDT / DPDT switches**: two new switches under the "Switches" category — a 3-pin
+  single-pole double-throw switch and a 6-pin double-pole double-throw switch with both
+  poles ganged. Toggle them with the "Switch in position 1" checkbox in the property
+  panel, or click them while the simulation is running.
 
 ### Changed
 

@@ -521,6 +521,8 @@ ComponentItem * SchematicScene::placeComponent(ComponentType type, const QPointF
       comp.ctr = 3.0;
       break;
     case ComponentType::Switch:
+    case ComponentType::SpdtSwitch:
+    case ComponentType::DpdtSwitch:
       comp.closed = true;
       break;
     case ComponentType::NetLabel: {
