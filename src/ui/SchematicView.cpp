@@ -739,20 +739,20 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
   QAction * paste = menu->addAction(menuIcon(QStringLiteral("paste")), CSM_TR("Paste"), this,
                                     [this] { m_scene->pasteClipboard(); });
   paste->setEnabled(m_scene->hasClipboard());
+  // 删除紧跟在粘贴后面，和剪切 / 复制 / 粘贴组成一组编辑命令
+  if(component || hasSelection)
+    menu->addAction(menuIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
+                    [this] { m_scene->deleteSelection(); });
 
   if(component) {
     menu->addSeparator();
     menu->addAction(menuIcon(QStringLiteral("edit_params")), CSM_TR("Edit parameters…"), this,
                     [this, component] { emit componentEditRequested(component); });
-    menu->addAction(menuIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
-                    [this] { m_scene->deleteSelection(); });
   }
   else if(hasSelection) {
     // 图形标注 / 文本框也要能对齐与分布（以前只有元件有）
-    addArrangeMenu(menu, m_scene);
     menu->addSeparator();
-    menu->addAction(menuIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
-                    [this] { m_scene->deleteSelection(); });
+    addArrangeMenu(menu, m_scene);
   }
 
   // 右键落在导线上：不是交叉点时也显示「在此处打交点」，但置灰；

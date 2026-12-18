@@ -1468,6 +1468,8 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
   QVERIFY2(labels.contains(QStringLiteral("复制")), qPrintable(labels.join(QStringLiteral(" / "))));
   QVERIFY2(labels.contains(QStringLiteral("剪切")), qPrintable(labels.join(QStringLiteral(" / "))));
   QVERIFY2(labels.contains(QStringLiteral("删除")), qPrintable(labels.join(QStringLiteral(" / "))));
+  QVERIFY2(labels.indexOf(QStringLiteral("删除")) == labels.indexOf(QStringLiteral("粘贴")) + 1,
+           qPrintable(labels.join(QStringLiteral(" / "))));
 
   // ③ 右键点在文本框上：先选中它，菜单里同样有复制
   TextItem * text = scene->addText(QPointF(240, 300), QStringLiteral("注释"));
@@ -1520,6 +1522,8 @@ void UiEditorTest::contextMenuOffersCopyForAnySelection()
   })
     QVERIFY2(labels.contains(expected),
              qPrintable(QStringLiteral("缺 %1：%2").arg(expected, labels.join(QStringLiteral(" / ")))));
+  QVERIFY2(labels.indexOf(QStringLiteral("删除")) == labels.indexOf(QStringLiteral("粘贴")) + 1,
+           qPrintable(labels.join(QStringLiteral(" / "))));
 
   // 元件菜单与空白菜单的可用项都要有图标
   const QStringList missingOnComponent =

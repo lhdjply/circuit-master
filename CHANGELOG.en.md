@@ -56,6 +56,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Junction at crossing wires**: right-clicking a wire now shows "Add junction
   here" — enabled at a crossing, disabled on a plain segment — and the action is
   no longer shown on blank canvas.
+- **Context menu order**: Delete now follows Paste, grouping Cut / Copy / Paste /
+  Delete together.
 - **Simulation after closing a file**: after running and stopping a simulation, closing
   the last file tab, and drawing a resistor, source and ground, Run Simulation now starts
   normally. Closing the tab restores the document's live scope, and Run Simulation also
