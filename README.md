@@ -250,7 +250,7 @@ arm64 的原生构建与 CI 的 ctest 作业覆盖。
 dpkg-buildpackage -us -uc -b
 
 # 从 .deb 生成便携 tar.gz
-scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.8.4_amd64.deb
+scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.9.0_amd64.deb
 ```
 
 ### 发版
@@ -260,10 +260,10 @@ scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.8.4
 否则配置阶段直接报错。
 
 ```bash
-echo "v0.8.4" > VERSION
-dch -v 0.8.4                                  # 同步 debian/changelog
-# 在 CHANGELOG.md / CHANGELOG.en.md 写一节 "## [v0.8.4]"，Release 正文取这一节
-git tag v0.8.4 && git push origin v0.8.4      # 打 tag 触发发布
+echo "v0.9.0" > VERSION
+dch -v 0.9.0                                  # 同步 debian/changelog
+# 在 CHANGELOG.md / CHANGELOG.en.md 写一节 "## [v0.9.0]"，Release 正文取这一节
+git tag v0.9.0 && git push origin v0.9.0      # 打 tag 触发发布
 ```
 
 未打 tag 的推送会生成 `continuous_build` 预发布，方便随时下载最新构建。
@@ -284,7 +284,7 @@ git tag v0.8.4 && git push origin v0.8.4      # 打 tag 触发发布
 
 ## 已知限制与路线图
 
-当前版本 **0.8.4**。已知限制：
+当前版本 **0.9.0**。已知限制：
 
 - 导线中间拐点不能单独拖动（只能拖首尾端点，或拖动导线主体让它变形）
 - 二极管模型不含串联电阻与结电容；开关是理想电阻模型
