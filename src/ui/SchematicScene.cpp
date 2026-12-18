@@ -39,6 +39,32 @@ bool strictlyInsideSegment(const QLineF & line, const QPointF & p)
   return dot > 1e-6 && dot < len2 - 1e-6;
 }
 
+/// 点是否落在线段内部（容差 0.5 px，不含两端点）
+bool pointOnSegmentInterior(const QPointF & a, const QPointF & b, const QPointF & point)
+{
+  const QPointF ab = b - a;
+  const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
+  if(length2 < 1e-9)
+    return false;
+  const QPointF ap = point - a;
+  const double t = (ap.x() * ab.x() + ap.y() * ab.y()) / length2;
+  if(t <= 1e-6 || t >= 1.0 - 1e-6)
+    return false;
+  return QLineF(a + ab * t, point).length() <= 0.5;
+}
+
+/// 点是否落在折线上（端点、顶点或某段中间）
+bool pointOnPolyline(const QVector<QPointF> & pts, const QPointF & point)
+{
+  for(const QPointF & p : pts)
+    if(QLineF(p, point).length() <= 0.5)
+      return true;
+  for(int i = 1; i < pts.size(); ++i)
+    if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), point))
+      return true;
+  return false;
+}
+
 QPoint gridKey(const QPointF & p)
 {
   const double step = Grid::size();
@@ -981,20 +1007,10 @@ bool SchematicScene::hasCrossingAt(const QPointF & pos) const
       }
     }
     for(int i = 1; i < pts.size(); ++i) {
-      const QPointF a = pts.at(i - 1);
-      const QPointF b = pts.at(i);
-      const QPointF ab = b - a;
-      const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
-      if(length2 < 1e-9)
-        continue;
-      const QPointF ap = point - a;
-      const double t = (ap.x() * ab.x() + ap.y() * ab.y()) / length2;
-      if(t <= 1e-6 || t >= 1.0 - 1e-6)
-        continue;
-      if(QLineF(a + ab * t, point).length() > 0.5)
-        continue;
-      ++passing;
-      break;
+      if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), point)) {
+        ++passing;
+        break;
+      }
     }
   }
   // 两条线在这里碰上（一条穿过 + 另一条穿过或端点）才值得打交点；
@@ -1065,20 +1081,10 @@ bool SchematicScene::splitWireAt(WireItem * wire, const QPointF & point)
   }
   // 落在某段中间：插一个顶点再切
   for(int i = 1; i < pts.size() && index < 0; ++i) {
-    const QPointF a = pts.at(i - 1);
-    const QPointF b = pts.at(i);
-    const QPointF ab = b - a;
-    const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
-    if(length2 < 1e-9)
-      continue;
-    const QPointF ap = point - a;
-    const double t = (ap.x() * ab.x() + ap.y() * ab.y()) / length2;
-    if(t <= 1e-6 || t >= 1.0 - 1e-6)
-      continue;
-    if(QLineF(a + ab * t, point).length() > 0.5)
-      continue;
-    pts.insert(i, point);
-    index = i;
+    if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), point)) {
+      pts.insert(i, point);
+      index = i;
+    }
   }
   if(index <= 0 || index >= pts.size() - 1)
     return false; // 端点或不在线上
@@ -1106,28 +1112,6 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
       pinKeys.insert(keyOf(pin));
   }
 
-  // 点是否落在导线上（端点、顶点或某段中间）
-  const auto liesOn = [](const QVector<QPointF> & pts, const QPointF & point) {
-    for(int i = 0; i < pts.size(); ++i) {
-      if(QLineF(pts.at(i), point).length() <= 0.5)
-        return true;
-    }
-    for(int i = 1; i < pts.size(); ++i) {
-      const QPointF a = pts.at(i - 1);
-      const QPointF b = pts.at(i);
-      const QPointF ab = b - a;
-      const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
-      if(length2 < 1e-9)
-        continue;
-      const QPointF ap = point - a;
-      const double t = (ap.x() * ab.x() + ap.y() * ab.y()) / length2;
-      if(t <= 1e-6 || t >= 1.0 - 1e-6)
-        continue;
-      if(QLineF(a + ab * t, point).length() <= 0.5)
-        return true;
-    }
-    return false;
-  };
   // 点是否在这根导线的「内部」（不是它能当端点的位置）
   const auto passesThrough = [](const QVector<QPointF> & pts, const QPointF & point) {
     if(pts.size() < 2)
@@ -1150,7 +1134,7 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
     for(WireItem * other : wireItems()) {
       if(other == wire || !other->scene())
         continue;
-      if(liesOn(other->scenePoints(), joint)) {
+      if(pointOnPolyline(other->scenePoints(), joint)) {
         shared = true;
         break;
       }
@@ -1188,7 +1172,7 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
       if(interior) {
         interiorWires.append(other);
       }
-      else if(liesOn(pts, joint) && passesThrough(pts, joint)) {
+      else if(pointOnPolyline(pts, joint) && passesThrough(pts, joint)) {
         ++passingAtJoint; // 从这段中间直穿而过（连顶点都没有）
       }
     }

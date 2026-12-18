@@ -497,6 +497,44 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
   paintProbeReadout(painter, selected);
 }
 
+namespace
+{
+
+struct VerticalLabelGaps {
+  double left;
+  double right;
+};
+
+/// 竖放时标签离符号中心要多远。三绕组变压器、TL431、OB2362 的引脚/绕组
+/// 比命中区宽，电位器还要看滑臂条在左还是在右。
+VerticalLabelGaps verticalLabelGaps(const Component & comp, int rot, const QRectF & bounds)
+{
+  double right = std::max(std::abs(bounds.top()), std::abs(bounds.bottom()));
+  double left = right;
+  if(comp.type == ComponentType::Transformer) {
+    const bool tall = comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
+    // 三绕组竖起来横向到 ±60；普通双绕组只到 ±26（同名端编号）
+    right = left = tall ? 66.0 : 28.0;
+  }
+  else if(comp.type == ComponentType::Tl431) {
+    right = left = 36.0;   // 引脚端还有个小圆点
+  }
+  else if(comp.type == ComponentType::Ob2362) {
+    right = left = 34.0;   // 引脚伸到 ±30，标签要让开
+  }
+  else if(comp.type == ComponentType::Potentiometer) {
+    // 竖起来之后两边都有东西：一侧是滑臂引脚（带箭头，到 ±30），
+    // 另一侧是滑臂条（±32…±40）。转 90° 时滑臂条在左边、270° 在右边，
+    // 所以要让的距离跟着滑臂条走
+    const bool barRight = ((rot == 270) != comp.mirrorX);
+    right = barRight ? 46.0 : 36.0;   // 位号在右
+    left = barRight ? 36.0 : 46.0;    // 数值在左
+  }
+  return {left, right};
+}
+
+} // namespace
+
 void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * valueRect,
                                 int * valueAlign) const
 {
@@ -515,36 +553,10 @@ void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * value
   const bool vertical = (rot == 90 || rot == 270);
   if(vertical) {
     // 转 90° 之后，符号的横向宽度来自它原来的高度 —— 用 bounds.right() 的话
-    // 会按「躺着的」宽度（±30）去排，标签离竖起来的符号空出一大截
-    double halfW = std::max(std::abs(bounds.top()), std::abs(bounds.bottom()));
-    // 这两个符号画得比命中区大：TL431 的阴极 / 阳极引线伸到 ±30，
-    // 三绕组变压器的绕组到 ±40。按命中区算标签会压在符号上
-    const bool tallTransformer = m_comp.type == ComponentType::Transformer
-                                 && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-    double leftW = halfW;    // 数值那一侧要让开多远
-    if(m_comp.type == ComponentType::Transformer) {
-      // 三绕组竖起来横向到 ±60；普通双绕组只到 ±26（同名端编号）
-      halfW = tallTransformer ? 66.0 : 28.0;
-      leftW = halfW;
-    }
-    else if(m_comp.type == ComponentType::Tl431) {
-      halfW = 36.0;                            // 引脚端还有个小圆点
-      leftW = halfW;
-    }
-    else if(m_comp.type == ComponentType::Ob2362) {
-      halfW = 34.0;                            // 引脚伸到 ±30，标签要让开
-      leftW = halfW;
-    }
-    else if(m_comp.type == ComponentType::Potentiometer) {
-      // 竖起来之后两边都有东西：一侧是滑臂引脚（带箭头，到 ±30），
-      // 另一侧是滑臂条（±32…±40）。转 90° 时滑臂条在左边、270° 在右边，
-      // 所以要让的距离跟着滑臂条走
-      const bool barRight = ((rot == 270) != m_comp.mirrorX);
-      halfW = barRight ? 46.0 : 36.0;   // 位号在右
-      leftW = barRight ? 36.0 : 46.0;   // 数值在左
-    }
-    *refRect = QRectF(halfW + kGap, -9.0, 140.0, kHeight);
-    *valueRect = QRectF(-leftW - kGap - 140.0, -9.0, 140.0, kHeight);
+    // 会按「躺着的」宽度去排，标签离竖起来的符号空出一大截
+    const VerticalLabelGaps gaps = verticalLabelGaps(m_comp, rot, bounds);
+    *refRect = QRectF(gaps.right + kGap, -9.0, 140.0, kHeight);
+    *valueRect = QRectF(-gaps.left - kGap - 140.0, -9.0, 140.0, kHeight);
     *refAlign = Qt::AlignLeft | Qt::AlignVCenter;
     *valueAlign = Qt::AlignRight | Qt::AlignVCenter;
   }

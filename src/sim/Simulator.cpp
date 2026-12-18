@@ -365,6 +365,70 @@ void addBranch(Matrix<T> & a, std::vector<T> & b, const Problem & p, int compId,
   b[size_t(ib)] = v;
 }
 
+/// 四种受控源共用的装配逻辑，实数和复数矩阵都能用。
+/// 返回 false 表示这个元件不是受控源，调用方继续走自己的 switch。
+template <typename T>
+bool stampControlledSource(const Problem & p, const Component & comp, Matrix<T> & a,
+                           std::vector<T> & b)
+{
+  switch(comp.type) {
+    case ComponentType::Vcvs:
+    case ComponentType::Ccvs: {
+        // 输出电压 = 增益 × 控制量；支路方程里再加控制量那一项。
+        // VCVS 的控制量是另一对节点的电压差，CCVS 是控制元件的支路电流
+        addBranch(a, b, p, comp.id, T(0), T(0));
+        const int row = p.nNodes + p.branchOf.value(comp.id, -1);
+        if(row < p.nNodes)
+          return true;
+        if(comp.type == ComponentType::Vcvs) {
+          const int cp = p.nodeOf(comp.id, 2);
+          const int cn = p.nodeOf(comp.id, 3);
+          if(cp > 0)
+            a(row, cp - 1) -= T(comp.value);
+          if(cn > 0)
+            a(row, cn - 1) += T(comp.value);
+        }
+        else {
+          // 取样支路是控制端那对引脚上的 0 V 支路，先把它建出来
+          addBranch(a, b, p, senseKey(comp), T(0), T(0));
+          const int sense = p.senseBranch.value(comp.id, -1);
+          if(sense >= 0)
+            a(row, p.nNodes + sense) -= T(comp.value);
+        }
+        return true;
+      }
+
+    case ComponentType::Vccs: {
+        // 电流从输出 + 流向输出 −（与独立电流源、VCCS 辅助函数同一约定）
+        const int n1o = p.nodeOf(comp.id, 0);
+        const int n2o = p.nodeOf(comp.id, 1);
+        const int cp = p.nodeOf(comp.id, 2);
+        const int cn = p.nodeOf(comp.id, 3);
+        addVccs(a, n1o, n2o, cp, cn, T(comp.value));
+        return true;
+      }
+
+    case ComponentType::Cccs: {
+        // 取样支路（控制端 0 V 支路）的电流 × 增益，注入到输出端
+        addBranch(a, b, p, senseKey(comp), T(0), T(0));
+        const int n1o = p.nodeOf(comp.id, 0);
+        const int n2o = p.nodeOf(comp.id, 1);
+        const int sense = p.senseBranch.value(comp.id, -1);
+        if(sense >= 0) {
+          const int column = p.nNodes + sense;
+          if(n1o > 0)
+            a(n1o - 1, column) += T(comp.value);
+          if(n2o > 0)
+            a(n2o - 1, column) -= T(comp.value);
+        }
+        return true;
+      }
+
+    default:
+      return false;
+  }
+}
+
 constexpr double kBjtIs = 1e-14;   // 三极管饱和电流
 /// 极性电容的反向耐压：超过这个反向电压就当作击穿（界面放爆炸特效）
 constexpr double kCapReverseLimit = -1.0;
@@ -745,56 +809,11 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
         break;
 
       case ComponentType::Vcvs:
-      case ComponentType::Ccvs: {
-          // 输出电压 = 增益 × 控制量；支路方程里再加控制量那一项。
-          // VCVS 的控制量是另一对节点的电压差，CCVS 是控制元件的支路电流
-          addBranch(a, b, p, comp.id, 0.0, 0.0);
-          const int row = p.nNodes + p.branchOf.value(comp.id, -1);
-          if(row < p.nNodes)
-            break;
-          if(comp.type == ComponentType::Vcvs) {
-            const int cp = p.nodeOf(comp.id, 2);
-            const int cn = p.nodeOf(comp.id, 3);
-            if(cp > 0)
-              a(row, cp - 1) -= comp.value;
-            if(cn > 0)
-              a(row, cn - 1) += comp.value;
-          }
-          else {
-            // 取样支路是控制端那对引脚上的 0 V 支路，先把它建出来
-            addBranch(a, b, p, senseKey(comp), 0.0, 0.0);
-            const int sense = p.senseBranch.value(comp.id, -1);
-            if(sense >= 0)
-              a(row, p.nNodes + sense) -= comp.value;
-          }
-          break;
-        }
-
-      case ComponentType::Vccs: {
-          // 电流从输出 + 流向输出 −（与独立电流源、VCCS 辅助函数同一约定）
-          const int n1o = p.nodeOf(comp.id, 0);
-          const int n2o = p.nodeOf(comp.id, 1);
-          const int cp = p.nodeOf(comp.id, 2);
-          const int cn = p.nodeOf(comp.id, 3);
-          addVccs(a, n1o, n2o, cp, cn, comp.value);
-          break;
-        }
-
-      case ComponentType::Cccs: {
-          // 取样支路（控制端 0 V 支路）的电流 × 增益，注入到输出端
-          addBranch(a, b, p, senseKey(comp), 0.0, 0.0);
-          const int n1o = p.nodeOf(comp.id, 0);
-          const int n2o = p.nodeOf(comp.id, 1);
-          const int sense = p.senseBranch.value(comp.id, -1);
-          if(sense >= 0) {
-            const int column = p.nNodes + sense;
-            if(n1o > 0)
-              a(n1o - 1, column) += comp.value;
-            if(n2o > 0)
-              a(n2o - 1, column) -= comp.value;
-          }
-          break;
-        }
+      case ComponentType::Ccvs:
+      case ComponentType::Vccs:
+      case ComponentType::Cccs:
+        stampControlledSource(p, comp, a, b);
+        break;
 
       case ComponentType::SignalGenerator:
         // 和电压源一样是理想电压支路，只是波形由 waveform 决定
@@ -1895,53 +1914,11 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
         break;
 
       case ComponentType::Vcvs:
-      case ComponentType::Ccvs: {
-          // 和时域同一套方程，只是量都是复数
-          addBranch(a, b, p, comp.id, Cx(0.0, 0.0), Cx(0.0, 0.0));
-          const int row = p.nNodes + p.branchOf.value(comp.id, -1);
-          if(row < p.nNodes)
-            break;
-          if(comp.type == ComponentType::Vcvs) {
-            const int cp = p.nodeOf(comp.id, 2);
-            const int cn = p.nodeOf(comp.id, 3);
-            if(cp > 0)
-              a(row, cp - 1) -= comp.value;
-            if(cn > 0)
-              a(row, cn - 1) += comp.value;
-          }
-          else {
-            // 取样支路是控制端那对引脚上的 0 V 支路，先把它建出来
-            addBranch(a, b, p, senseKey(comp), Cx(0.0, 0.0), Cx(0.0, 0.0));
-            const int sense = p.senseBranch.value(comp.id, -1);
-            if(sense >= 0)
-              a(row, p.nNodes + sense) -= comp.value;
-          }
-          break;
-        }
-
-      case ComponentType::Vccs: {
-          const int n1o = p.nodeOf(comp.id, 0);
-          const int n2o = p.nodeOf(comp.id, 1);
-          const int cp = p.nodeOf(comp.id, 2);
-          const int cn = p.nodeOf(comp.id, 3);
-          addVccs(a, n1o, n2o, cp, cn, Cx(comp.value, 0.0));
-          break;
-        }
-
-      case ComponentType::Cccs: {
-          addBranch(a, b, p, senseKey(comp), Cx(0.0, 0.0), Cx(0.0, 0.0));
-          const int n1o = p.nodeOf(comp.id, 0);
-          const int n2o = p.nodeOf(comp.id, 1);
-          const int sense = p.senseBranch.value(comp.id, -1);
-          if(sense >= 0) {
-            const int column = p.nNodes + sense;
-            if(n1o > 0)
-              a(n1o - 1, column) += comp.value;
-            if(n2o > 0)
-              a(n2o - 1, column) -= comp.value;
-          }
-          break;
-        }
+      case ComponentType::Ccvs:
+      case ComponentType::Vccs:
+      case ComponentType::Cccs:
+        stampControlledSource(p, comp, a, b);
+        break;
       case ComponentType::Capacitor:
         addG(a, n1, n2, Cx(0.0, omega * std::max(comp.value, 1e-15)));
         break;

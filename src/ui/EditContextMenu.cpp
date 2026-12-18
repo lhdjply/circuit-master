@@ -12,6 +12,8 @@
 #include <QPlainTextEdit>
 #include <QTextEdit>
 
+#include <type_traits>
+
 namespace csm
 {
 
@@ -34,32 +36,20 @@ struct EditState {
   bool readOnly = false;
 };
 
-EditState stateOf(QLineEdit * edit)
+template <typename Editor>
+EditState stateOf(Editor * edit)
 {
   EditState state;
-  state.canUndo = edit->isUndoAvailable();
-  state.canRedo = edit->isRedoAvailable();
-  state.hasSelection = edit->hasSelectedText();
-  state.readOnly = edit->isReadOnly();
-  return state;
-}
-
-EditState stateOf(QPlainTextEdit * edit)
-{
-  EditState state;
-  state.canUndo = edit->document()->isUndoAvailable();
-  state.canRedo = edit->document()->isRedoAvailable();
-  state.hasSelection = edit->textCursor().hasSelection();
-  state.readOnly = edit->isReadOnly();
-  return state;
-}
-
-EditState stateOf(QTextEdit * edit)
-{
-  EditState state;
-  state.canUndo = edit->document()->isUndoAvailable();
-  state.canRedo = edit->document()->isRedoAvailable();
-  state.hasSelection = edit->textCursor().hasSelection();
+  if constexpr (std::is_same_v<Editor, QLineEdit>) {
+    state.canUndo = edit->isUndoAvailable();
+    state.canRedo = edit->isRedoAvailable();
+    state.hasSelection = edit->hasSelectedText();
+  }
+  else {
+    state.canUndo = edit->document()->isUndoAvailable();
+    state.canRedo = edit->document()->isRedoAvailable();
+    state.hasSelection = edit->textCursor().hasSelection();
+  }
   state.readOnly = edit->isReadOnly();
   return state;
 }
@@ -112,7 +102,8 @@ QMenu * buildMenu(QWidget * parent, const EditState & state,
   return menu;
 }
 
-void runEditCommand(QLineEdit * edit, const QString & command)
+template <typename Editor>
+void runEditCommand(Editor * edit, const QString & command)
 {
   if(command == QLatin1String("undo"))
     edit->undo();
@@ -124,46 +115,23 @@ void runEditCommand(QLineEdit * edit, const QString & command)
     edit->copy();
   else if(command == QLatin1String("paste"))
     edit->paste();
-  else if(command == QLatin1String("delete"))
-    edit->del();
+  else if(command == QLatin1String("delete")) {
+    if constexpr (std::is_same_v<Editor, QLineEdit>)
+      edit->del();
+    else
+      edit->textCursor().removeSelectedText();
+  }
   else if(command == QLatin1String("selectAll"))
     edit->selectAll();
 }
 
-void runEditCommand(QPlainTextEdit * edit, const QString & command)
+template <typename Editor>
+QMenu * buildEditorMenu(QWidget * parent, Editor * edit)
 {
-  if(command == QLatin1String("undo"))
-    edit->undo();
-  else if(command == QLatin1String("redo"))
-    edit->redo();
-  else if(command == QLatin1String("cut"))
-    edit->cut();
-  else if(command == QLatin1String("copy"))
-    edit->copy();
-  else if(command == QLatin1String("paste"))
-    edit->paste();
-  else if(command == QLatin1String("delete"))
-    edit->textCursor().removeSelectedText();
-  else if(command == QLatin1String("selectAll"))
-    edit->selectAll();
-}
-
-void runEditCommand(QTextEdit * edit, const QString & command)
-{
-  if(command == QLatin1String("undo"))
-    edit->undo();
-  else if(command == QLatin1String("redo"))
-    edit->redo();
-  else if(command == QLatin1String("cut"))
-    edit->cut();
-  else if(command == QLatin1String("copy"))
-    edit->copy();
-  else if(command == QLatin1String("paste"))
-    edit->paste();
-  else if(command == QLatin1String("delete"))
-    edit->textCursor().removeSelectedText();
-  else if(command == QLatin1String("selectAll"))
-    edit->selectAll();
+  return buildMenu(parent, stateOf(edit),
+                   [edit](const QString & command) {
+    runEditCommand(edit, command);
+  });
 }
 
 class EditContextMenuFilter : public QObject
@@ -196,24 +164,12 @@ class EditContextMenuFilter : public QObject
       }
 
       QMenu * menu = nullptr;
-      if(auto * edit = qobject_cast<QLineEdit * >(widget)) {
-        menu = buildMenu(widget, stateOf(edit),
-                         [edit](const QString & c) {
-          runEditCommand(edit, c);
-        });
-      }
-      else if(auto * edit = qobject_cast<QPlainTextEdit * >(widget)) {
-        menu = buildMenu(widget, stateOf(edit),
-                         [edit](const QString & c) {
-          runEditCommand(edit, c);
-        });
-      }
-      else if(auto * edit = qobject_cast<QTextEdit * >(widget)) {
-        menu = buildMenu(widget, stateOf(edit),
-                         [edit](const QString & c) {
-          runEditCommand(edit, c);
-        });
-      }
+      if(auto * edit = qobject_cast<QLineEdit * >(widget))
+        menu = buildEditorMenu(widget, edit);
+      else if(auto * edit = qobject_cast<QPlainTextEdit * >(widget))
+        menu = buildEditorMenu(widget, edit);
+      else if(auto * edit = qobject_cast<QTextEdit * >(widget))
+        menu = buildEditorMenu(widget, edit);
       else {
         return false;
       }

@@ -141,6 +141,9 @@ set(CSM_UI_SOURCES
     src/ui/SafeWrite.cpp
     src/ui/SingleInstance.cpp
     src/ui/Symbols.cpp
+    src/ui/ActionIcons.cpp
+    src/ui/DocumentTabs.cpp
+    src/ui/DockWidgets.cpp
     src/ui/AnnotationItem.cpp
     src/ui/ColorDialog.cpp
     src/ui/EditContextMenu.cpp
@@ -159,12 +162,18 @@ set(CSM_UI_SOURCES
     src/ui/MultimeterWindow.cpp
     src/ui/UpdateDialog.cpp
     src/ui/MainWindow.cpp
+    src/ui/MainWindowActions.cpp
+    src/ui/MainWindowDocks.cpp
+    src/ui/MainWindowSimulation.cpp
 )
 set(CSM_UI_HEADERS
     src/ui/I18n.h
     src/ui/Dialogs.h
     src/ui/SingleInstance.h
     src/ui/Symbols.h
+    src/ui/ActionIcons.h
+    src/ui/DocumentTabs.h
+    src/ui/DockWidgets.h
     src/ui/ComponentItem.h
     src/ui/WireItem.h
     src/ui/SchematicScene.h

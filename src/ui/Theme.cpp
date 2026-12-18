@@ -43,7 +43,7 @@ class AppStyle : public QProxyStyle
                          const QWidget * widget) const override
     {
       QRect rect = QProxyStyle::subElementRect(element, option, widget);
-      if(!widget || widget->objectName() != QLatin1String("documentTabBar"))
+      if(!widget || !widget->property("edgeScrollButtons").toBool())
         return rect;
       const QRect bounds = option ? option->rect : widget->rect();
       // Fusion 把两个滚动按钮都放在标签栏右侧；这里改成左按钮贴左、
@@ -59,7 +59,7 @@ class AppStyle : public QProxyStyle
                     const QWidget * widget = nullptr) const override
     {
       if(metric == PM_TabBarScrollButtonWidth && widget
-         && widget->objectName() == QLatin1String("documentTabBar"))
+         && widget->property("edgeScrollButtons").toBool())
         return 24;
       return QProxyStyle::pixelMetric(metric, option, widget);
     }
