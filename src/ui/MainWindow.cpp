@@ -913,6 +913,10 @@ bool MainWindow::closeDocument(int index)
     clearLedStates();
     clearBlast();
     resetHistory();
+    // 文档还在用，但上面把它的动态示波器销毁了。马上补一份：用户接下来直接
+    // 画电路点「运行仿真」时，不会经过 loadCircuitData() 的重新绑定，
+    // 否则 m_waveLive 为空，runSimulation() 里的启动条件会被静默跳过。
+    bindLiveScope(document);
     updateTabTitle(document);
     updateRunAction();
     if(m_actMonitor) {
@@ -3383,6 +3387,11 @@ bool MainWindow::openPath(const QString & path)
 
 void MainWindow::runSimulation()
 {
+  // 当前文档必须有一份自己的动态示波器；没有就补一份，别让下面的
+  // startLiveScope() 条件因为空指针直接跳过，看起来像点了没反应。
+  if(!m_waveLive)
+    bindLiveScope(doc());
+
   const Circuit circuit = m_scene->toCircuit();
   if(circuit.components.isEmpty()) {
     Dialogs::info(this, CSM_TR("Cannot simulate"),

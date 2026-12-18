@@ -65,6 +65,7 @@ class UiWorkflowTest : public QObject
     void tl431ExampleRunsWithOperatingPoint();
     void runningOperatingPointStillEntersRunState();
     void runStartsAndStopEndsSimulation();
+    void closingLastTabThenDrawingStillRuns();
     void runWithoutProbesStillRuns();
     void buildAndSimulate();
     void multipleDocumentsInTabs();
@@ -860,6 +861,71 @@ void UiWorkflowTest::runStartsAndStopEndsSimulation()
   QVERIFY2(!live->isLive(), "点击停止后应当结束");
   QCOMPARE(run->text(), QStringLiteral("运行仿真"));
   QVERIFY2(!monitor->isEnabled(), "停止后波形监控应不可点击");
+}
+
+void UiWorkflowTest::closingLastTabThenDrawingStillRuns()
+{
+  // 打开文件 → 运行 → 停止 → 关闭这个标签 → 直接画电路再运行。
+  // 关闭唯一标签会清空文档并销毁它的动态示波器；重新画图时没有文件载入流程，
+  // 若示波器不补回来，点「运行仿真」会被静默跳过，按钮一直停在「运行仿真」。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().contains(QStringLiteral("RC 充电"))) {
+      action->trigger();
+      break;
+    }
+  }
+  settle();
+
+  QAction * run = window.findChild<QAction *>(QStringLiteral("actRun"));
+  QVERIFY(run);
+  run->trigger();
+  settle();
+  QVERIFY2(livePanel(window) && livePanel(window)->isLive(), "示例应当能启动仿真");
+  run->trigger();
+  settle();
+  QVERIFY2(livePanel(window) && !livePanel(window)->isLive(), "应当能停止仿真");
+
+  // 关闭唯一标签页；文件没改过，不该弹确认框
+  QAction * closeAction = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().contains(QStringLiteral("关闭标签页")))
+      closeAction = action;
+  }
+  QVERIFY(closeAction);
+  closeAction->trigger();
+  settle();
+
+  // 在清空后的空白标签里重新画 R / V / GND 并接线
+  SchematicScene * scene = currentScene(window);
+  QVERIFY(scene);
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+  source->setRotationAngle(90);
+  Component src = source->component();
+  src.dcValue = 5.0;
+  source->setComponent(src);
+  scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
+  scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
+  scene->placeComponent(ComponentType::Ground, QPointF(300, 400));
+  scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
+  scene->addWire({QPointF(280, 200), QPointF(300, 200), QPointF(300, 400)});
+  scene->addWire({QPointF(100, 330), QPointF(100, 400)});
+  settle();
+
+  run->trigger();
+  settle();
+  auto * live = livePanel(window);
+  QVERIFY2(live, "重新画图后应当有动态示波器");
+  QVERIFY2(live->isLive(), "关闭唯一标签再画图后，点运行仿真应当能启动");
+  QCOMPARE(run->text(), QStringLiteral("停止仿真"));
+
+  run->trigger();
+  settle();
+  QVERIFY(!live->isLive());
 }
 
 void UiWorkflowTest::runWithoutProbesStillRuns()

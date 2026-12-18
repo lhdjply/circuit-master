@@ -44,6 +44,13 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Translations**: all new interface strings from this round were synced to every
   language.
 
+### Fixed
+
+- **Simulation after closing a file**: after running and stopping a simulation, closing
+  the last file tab, and drawing a resistor, source and ground, Run Simulation now starts
+  normally. Closing the tab restores the document's live scope, and Run Simulation also
+  checks for a missing scope as a fallback.
+
 ## [v0.8.4] - 2026-12-16
 
 ### Added
