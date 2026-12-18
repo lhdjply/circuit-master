@@ -87,6 +87,7 @@ class UiWireTest : public QObject
     void hoveringPinShowsCrosshair();
     void pinWithAttachedWireStillShowsCrosshair();
     void wireOverComponentIsSelectable();
+    void deletingWireSegmentKeepsRest();
 
   private:
 
@@ -1753,6 +1754,54 @@ void UiWireTest::wireOverComponentIsSelectable()
   settle();
   QVERIFY2(resistor->isSelected(), "避开导线的位置仍应选中电阻");
   QVERIFY2(!wire->isSelected(), "点在电阻本体上不该选中导线");
+}
+
+void UiWireTest::deletingWireSegmentKeepsRest()
+{
+  // 折线只高亮被点中的那一段：按 Delete 也应该只删这一段，剩下的段保留
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(200, 200), QPointF(400, 200),
+                                    QPointF(400, 320), QPointF(200, 320)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 点右边的竖段（第 1 段）
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(400, 260)));
+  settle();
+  QVERIFY2(wire->isSelected(), "点导线应当选中它");
+  QCOMPARE(wire->activeSegment(), 1);
+
+  // 走真正的 Delete 键
+  window.activateWindow();
+  view->setFocus();
+  settle();
+  QTest::keyClick(&window, Qt::Key_Delete);
+  settle();
+
+  // 原来的四段折线变成两段：上面的横段和下面的横段
+  QCOMPARE(scene->wireItems().size(), 2);
+  bool top = false;
+  bool bottom = false;
+  for(WireItem * remaining : scene->wireItems()) {
+    const QVector<QPointF> pts = remaining->scenePoints();
+    if(pts == QVector<QPointF>({QPointF(200, 200), QPointF(400, 200)}))
+      top = true;
+    if(pts == QVector<QPointF>({QPointF(400, 320), QPointF(200, 320)}))
+      bottom = true;
+  }
+  QVERIFY2(top, "上面的横段应当保留");
+  QVERIFY2(bottom, "下面的横段应当保留");
 }
 
 int main(int argc, char * argv[])

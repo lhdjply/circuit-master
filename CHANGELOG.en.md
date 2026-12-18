@@ -43,6 +43,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Toolbar buttons showed the mnemonic instead of the shortcut**: New, Open, Save,
   Undo, Redo and the other file/edit buttons used to show "New(N)" (the menu mnemonic);
   they now show "New (Ctrl+N)" and follow rebinding.
+- **Deleting a highlighted wire segment removed the whole polyline**: clicking a
+  polyline's segment highlights only that segment; Delete (and Cut / Copy) now acts on
+  that segment only, leaving the rest of the polyline in place.
 
 ## [v0.10.0] - 2026-12-18
 
