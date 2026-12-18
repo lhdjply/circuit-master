@@ -22,6 +22,7 @@
     <file alias="messages.svg">icons/messages.svg</file>
     <file alias="monitor.svg">icons/monitor.svg</file>
     <file alias="new.svg">icons/new.svg</file>
+    <file alias="new_tab.svg">icons/new_tab.svg</file>
     <file alias="next_tab.svg">icons/next_tab.svg</file>
     <file alias="open.svg">icons/open.svg</file>
     <file alias="paste.svg">icons/paste.svg</file>

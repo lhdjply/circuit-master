@@ -1131,6 +1131,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Имя цепи</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>Новая вкладка</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>Новая пустая схема (новая вкладка).</translation>
     </message>

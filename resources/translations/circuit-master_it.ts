@@ -1131,6 +1131,10 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Nome della rete</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>Nuova scheda</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>Nuovo circuito vuoto (nuova scheda).</translation>
     </message>

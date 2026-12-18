@@ -1128,6 +1128,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Net name</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>New Tab</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>New blank circuit (new tab).</translation>
     </message>

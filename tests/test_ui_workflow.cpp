@@ -13,6 +13,7 @@
 #include "ui/SchematicScene.h"
 #include "ui/SchematicView.h"
 #include "ui/Symbols.h"
+#include "ui/Theme.h"
 #include "ui/UpdateDialog.h"
 #include "ui/WaveformWindow.h"
 #include "ui/WireItem.h"
@@ -42,6 +43,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 #include <QWidget>
 #include <cmath>
 #include <cstdio>
@@ -66,6 +68,8 @@ class UiWorkflowTest : public QObject
     void runningOperatingPointStillEntersRunState();
     void runStartsAndStopEndsSimulation();
     void closingLastTabThenDrawingStillRuns();
+    void newTabButtonAtRightCreatesTab();
+    void newTabButtonDoesNotFlashBeforeFit();
     void runWithoutProbesStillRuns();
     void buildAndSimulate();
     void multipleDocumentsInTabs();
@@ -928,6 +932,66 @@ void UiWorkflowTest::closingLastTabThenDrawingStillRuns()
   QVERIFY(!live->isLive());
 }
 
+void UiWorkflowTest::newTabButtonAtRightCreatesTab()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QTabWidget * tabs = window.findChild<QTabWidget *>(QStringLiteral("documentTabs"));
+  QVERIFY(tabs);
+  auto * newTab = window.findChild<QToolButton *>(QStringLiteral("newTabButton"));
+  QVERIFY2(newTab, "标签栏最右边应当有新建标签页按钮");
+  QVERIFY(newTab->isVisible());
+  QVERIFY2(newTab->parentWidget() == tabs->cornerWidget(Qt::TopRightCorner),
+           "按钮应当挂在标签栏右上角的新建区域");
+  const int buttonRight = newTab->mapTo(tabs, QPoint(newTab->width(), 0)).x();
+  QVERIFY2(buttonRight >= tabs->width() - 12, "按钮应当位于标签栏最右边");
+  const int buttonCenterY = newTab->mapTo(tabs, QPoint(0, newTab->height() / 2)).y();
+  const int tabCenterY = tabs->tabBar()->mapTo(
+                           tabs, QPoint(0, tabs->tabBar()->height() / 2)).y();
+  QVERIFY2(qAbs(buttonCenterY - tabCenterY) <= 1, "按钮应当和标签栏垂直居中");
+  QVERIFY2(!tabs->tabBar()->drawBase(), "按钮上方不应再画 tab bar base 横线");
+
+  const int before = tabs->count();
+  QTest::mouseClick(newTab, Qt::LeftButton);
+  settle();
+  QCOMPARE(tabs->count(), before + 1);
+  QCOMPARE(currentScene(window)->componentItems().size(), 0);
+
+  // 标签多到快占满时，标签栏也要给右侧按钮留出位置
+  for(int i = 0; i < 10; ++i) {
+    QTest::mouseClick(newTab, Qt::LeftButton);
+    settle();
+  }
+  QWidget * corner = tabs->cornerWidget(Qt::TopRightCorner);
+  QVERIFY(corner);
+  QVERIFY2(tabs->tabBar()->geometry().right() <= corner->geometry().left(),
+           "标签多到滚动时新建标签页按钮也要给滚动按钮让出位置");
+  QVERIFY2(newTab->isVisible(), "标签多到滚动时新建标签页按钮仍应可见");
+}
+
+void UiWorkflowTest::newTabButtonDoesNotFlashBeforeFit()
+{
+  // 新标签第一次显示时必须已经适应图纸，不能先按默认缩放画一帧再缩放。
+  // 菜单新建时菜单挡住了这一帧，按钮新建时就会看到「闪一下」。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * newTab = window.findChild<QToolButton *>(QStringLiteral("newTabButton"));
+  QVERIFY(newTab);
+  newTab->click();   // click() 同步触发，下一轮事件循环才做适应图纸
+  auto * view = qobject_cast<SchematicView *>(currentView(window));
+  QVERIFY(view);
+  QVERIFY2(!view->updatesEnabled(), "新标签在适应图纸前不应当先绘制");
+
+  settle();
+  QVERIFY2(view->updatesEnabled(), "适应图纸完成后应当恢复刷新");
+}
+
 void UiWorkflowTest::runWithoutProbesStillRuns()
 {
   MainWindow window;
@@ -1519,6 +1583,9 @@ void UiWorkflowTest::overvoltedCapacitorExplodes()
 
 void UiWorkflowTest::captureMainWindow()
 {
+  // 截图要和真实程序一致：测试平时不装全局样式表，这里补上，
+  // 否则截出来的界面会和用户实际看到的差一层样式。
+  Theme::apply(*qApp);
   MainWindow window;
   window.resize(1400, 880);
   window.show();

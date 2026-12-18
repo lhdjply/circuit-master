@@ -1131,6 +1131,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Nom du net</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>Nouveau schéma vide (nouvel onglet).</translation>
     </message>

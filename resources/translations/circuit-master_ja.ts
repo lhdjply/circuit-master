@@ -1131,6 +1131,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>ネット名</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>新しいタブ</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>新しい空の回路（新しいタブ）。</translation>
     </message>

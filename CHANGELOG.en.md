@@ -10,6 +10,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Added
 
+- **New-tab button**: a "+" button at the far right of the document tab bar creates a new
+  blank tab, equivalent to File → New.
 - **Reworked workspace UI**: the top area is one title bar (brand wordmark, menus, a
   document-name chip and the window buttons); the main toolbar is a single row and the
   drawing / view tools live on a vertical rail on the left. Run Simulation and Waveform

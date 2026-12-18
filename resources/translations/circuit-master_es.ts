@@ -1131,6 +1131,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Nombre de red</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>Nueva pestaña</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>Circuito vacío nuevo (pestaña nueva).</translation>
     </message>

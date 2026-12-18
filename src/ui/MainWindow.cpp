@@ -78,6 +78,7 @@
 #include <QPainterPath>
 #include <QPixmap>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStatusBar>
@@ -535,6 +536,66 @@ QIcon actionIcon(const QString & name, const QString & themeName, QStyle::Standa
   return buildActionIcon(IconSpec{name, themeName, fallback});
 }
 
+/// 标签栏最右边的「新建标签页」区域。固定在右上角，宽度只留出按钮本身，
+/// 高度与标签栏一致，这样按钮能垂直居中，标签多到需要滚动时也不会被挤到。
+class NewTabCorner : public QWidget
+{
+  public:
+    explicit NewTabCorner(QWidget * parent = nullptr)
+      : QWidget(parent)
+    {
+      setAttribute(Qt::WA_StyledBackground, true);
+      Theme::styleWidget(this, [] {
+        return QStringLiteral("background:%1;").arg(Theme::chrome().name());
+      });
+      auto * layout = new QHBoxLayout(this);
+      layout->setContentsMargins(6, 0, 6, 0);
+      layout->setSpacing(0);
+      m_newTab = new QToolButton(this);
+      m_newTab->setObjectName(QStringLiteral("newTabButton"));
+      m_newTab->setIcon(actionIcon(QStringLiteral("new_tab"), QStringLiteral("tab-new"),
+                                   QStyle::SP_FileDialogNewFolder));
+      m_newTab->setIconSize(QSize(16, 16));
+      m_newTab->setFixedSize(28, 28);
+      m_newTab->setAutoRaise(true);
+      m_newTab->setFocusPolicy(Qt::NoFocus);
+      m_newTab->setCursor(Qt::PointingHandCursor);
+      m_newTab->setToolTip(CSM_TR("New Tab"));
+      m_newTab->setAccessibleName(CSM_TR("New Tab"));
+      layout->addWidget(m_newTab, 0, Qt::AlignVCenter);
+      layout->addStretch(1);
+    }
+
+    QSize sizeHint() const override
+    {
+      const int minimum = 6 + m_newTab->width() + 6;
+      const auto * tabs = qobject_cast<const QTabWidget *>(parentWidget());
+      // 角落控件要和标签栏一样高，QTabWidget 才会把它从标签栏顶部开始摆；
+      // 否则它会被贴到底部，按钮跟着偏下。
+      const int height = tabs && tabs->tabBar()
+                         ? qMax(m_newTab->height(), tabs->tabBar()->sizeHint().height())
+                         : m_newTab->height();
+      return QSize(minimum, height);
+    }
+
+  private:
+    QToolButton * m_newTab = nullptr;
+};
+
+/// QTabWidget 的 setTabBar() 是 protected 的，包一层换掉默认标签栏。
+class DocumentTabWidget : public QTabWidget
+{
+  public:
+    explicit DocumentTabWidget(QWidget * parent = nullptr)
+      : QTabWidget(parent)
+    {
+      auto * bar = new QTabBar(this);
+      bar->setObjectName(QStringLiteral("documentTabBar"));
+      setTabBar(bar);
+      setCornerWidget(new NewTabCorner(this), Qt::TopRightCorner);
+    }
+};
+
 } // namespace
 
 MainWindow::MainWindow(QWidget * parent)
@@ -553,11 +614,14 @@ MainWindow::MainWindow(QWidget * parent)
   setWindowIcon(appIcon);
 
   // 中央是标签页：一个标签一个文档。先建第一个空白文档，后面 addDocument() 也走它
-  m_tabs = new QTabWidget(this);
+  m_tabs = new DocumentTabWidget(this);
   m_tabs->setObjectName(QStringLiteral("documentTabs"));
   m_tabs->setTabsClosable(true);
   m_tabs->setMovable(true);
   m_tabs->setDocumentMode(true);
+  // 文档模式下 QTabWidget 会给角落控件画一条 tab bar base 线，
+  // 正好从「＋」按钮上方横穿过去；内容区描边由 TabOutlineOverlay 负责。
+  m_tabs->tabBar()->setDrawBase(false);
   // 标签栏不要拿焦点：QTabBar 会把空格当作「激活当前标签」吃掉，
   // 于是「空格旋转元件」的快捷键失效
   m_tabs->tabBar()->setFocusPolicy(Qt::NoFocus);
@@ -581,6 +645,8 @@ QTabBar::close-button:hover {
   addDocument();
 
   createActions();
+  if(auto * newTab = m_tabs->findChild<QToolButton *>(QStringLiteral("newTabButton")))
+    connect(newTab, &QToolButton::clicked, this, &MainWindow::newCircuit);
   scanExamples();
   // 无边框：系统那条标题栏由自绘的一行代替（菜单 + 标题 + 三个按钮）
   setWindowFlag(Qt::FramelessWindowHint);
@@ -700,6 +766,9 @@ Document * MainWindow::addDocument(const QString& name, const QString& path)
   document->recoveryId = QUuid::createUuid().toString(QUuid::WithoutBraces);
   document->scene = new SchematicScene(this);
   document->view = new SchematicView(document->scene, this);
+  // 新标签第一次显示时先不要按默认缩放画一帧：等下一轮事件循环里
+  // zoomFitPage() 把缩放算好后再恢复刷新，否则从按钮新建时会先闪一下图纸。
+  document->view->setUpdatesEnabled(false);
   wireDocument(document);
   // 新文档的视图也要挂上编辑快捷键（空格旋转、Delete…）。
   // 构造期间第一个文档走这条路径时这些动作还没建出来，函数里做了空指针兜底，
@@ -719,9 +788,13 @@ Document * MainWindow::addDocument(const QString& name, const QString& path)
 
   // 新标签同样按纸适配：窗口大小、纸张尺寸（A4 / A3 / 自定义）都定下来之后
   // 再算，否则缩放值是按还没显示出来的视口算的
-  QTimer::singleShot(0, this, [this, document] {
-    if(document == doc() && m_view == document->view)
-      m_view->zoomFitPage();
+  QPointer<SchematicView> view(document->view);
+  QTimer::singleShot(0, this, [this, document, view] {
+    if(!view)
+      return;
+    if(document == doc() && m_view == view)
+      view->zoomFitPage();
+    view->setUpdatesEnabled(true);
   });
   return document;
 }
@@ -2453,6 +2526,9 @@ void MainWindow::applyTheme()
       continue;
     action->setIcon(buildActionIcon(spec));
   }
+  if(auto * newTab = findChild<QToolButton *>(QStringLiteral("newTabButton")))
+    newTab->setIcon(actionIcon(QStringLiteral("new_tab"), QStringLiteral("tab-new"),
+                               QStyle::SP_FileDialogNewFolder));
   // 元件库的图标同样是渲染出来的，重建一遍列表
   if(m_library) {
     m_library->clear();

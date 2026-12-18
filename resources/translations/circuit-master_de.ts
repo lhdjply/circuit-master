@@ -1131,6 +1131,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Netzname</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>Neuer Tab</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>Neuer leerer Schaltplan (neuer Tab).</translation>
     </message>

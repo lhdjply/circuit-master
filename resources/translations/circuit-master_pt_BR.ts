@@ -1131,6 +1131,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Nome da rede</translation>
     </message>
     <message>
+        <source>New Tab</source>
+        <translation>Nova aba</translation>
+    </message>
+    <message>
         <source>New blank circuit (new tab).</source>
         <translation>Novo circuito vazio (nova aba).</translation>
     </message>
