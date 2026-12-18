@@ -17,6 +17,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Stop Simulation button**: the main-toolbar button turns red while a simulation is
+  running and returns to the blue Run style when it stops.
 - **Canvas zoom control**: the Fit to Sheet button is gone; zoom-out and zoom-in now use
   the same coloured resource icons as the toolbar instead of "− / +" text characters,
   and the percentage can be clicked and typed in (press Enter to apply).

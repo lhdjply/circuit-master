@@ -289,6 +289,27 @@ QToolBar#mainToolBar QToolButton[role="primary"]:disabled {
     border-color: @border;
     color: @disabled;
 }
+QToolBar#mainToolBar QToolButton[role="danger"] {
+    background: @danger;
+    color: @onAccent;
+    border: 1px solid @danger;
+    padding: 7px 14px;
+    font-weight: 600;
+}
+QToolBar#mainToolBar QToolButton[role="danger"]:hover {
+    background: @dangerHover;
+    border-color: @dangerHover;
+    color: @onAccent;
+}
+QToolBar#mainToolBar QToolButton[role="danger"]:pressed {
+    background: @dangerHover;
+    border-color: @dangerHover;
+}
+QToolBar#mainToolBar QToolButton[role="danger"]:disabled {
+    background: @surfaceAlt;
+    border-color: @border;
+    color: @disabled;
+}
 QToolBar#mainToolBar QToolButton[role="tonal"] {
     background: @surfaceAlt;
     border: 1px solid @border;
@@ -708,6 +729,8 @@ QGroupBox::title {
   css.replace(QLatin1String("@accentRgb"), rgb(accent()));
   css.replace(QLatin1String("@accent"), accent().name());
   css.replace(QLatin1String("@onAccent"), onAccent().name());
+  css.replace(QLatin1String("@dangerHover"), danger().darker(115).name());
+  css.replace(QLatin1String("@danger"), danger().name());
   css.replace(QLatin1String("@base"), base.name());
   css.replace(QLatin1String("@disabled"), disabledInk.name());
   return css;

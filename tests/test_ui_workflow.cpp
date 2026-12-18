@@ -807,6 +807,9 @@ void UiWorkflowTest::runStartsAndStopEndsSimulation()
   QAction * run = window.findChild<QAction *>(QStringLiteral("actRun"));
   QVERIFY(monitor);
   QVERIFY(run);
+  QToolButton * runButton = window.findChild<QToolButton *>(QStringLiteral("runButton"));
+  QVERIFY(runButton);
+  QCOMPARE(runButton->property("role").toString(), QStringLiteral("primary"));
 
   QVERIFY(!monitor->isEnabled());
   QCOMPARE(run->text(), QStringLiteral("运行仿真"));
@@ -828,6 +831,7 @@ void UiWorkflowTest::runStartsAndStopEndsSimulation()
   QVERIFY2(live->isLive(), "运行仿真后应当连续运行");
   QVERIFY2(!live->isVisible(), "运行仿真不应自动打开波形监控");
   QCOMPARE(run->text(), QStringLiteral("停止仿真"));
+  QCOMPARE(runButton->property("role").toString(), QStringLiteral("danger"));
   QVERIFY2(monitor->isEnabled(), "运行时波形监控应可用");
 
   // F6 是「波形监控」的默认快捷键
@@ -865,6 +869,7 @@ void UiWorkflowTest::runStartsAndStopEndsSimulation()
   settle();
   QVERIFY2(!live->isLive(), "点击停止后应当结束");
   QCOMPARE(run->text(), QStringLiteral("运行仿真"));
+  QCOMPARE(runButton->property("role").toString(), QStringLiteral("primary"));
   QVERIFY2(!monitor->isEnabled(), "停止后波形监控应不可点击");
 }
 

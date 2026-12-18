@@ -2742,8 +2742,14 @@ void MainWindow::updateRunAction()
   }
   // 顶栏上的运行按钮是实心强调色，图标单独刷成「压在强调色上的颜色」，
   // 菜单里的运行项仍保留绿色播放语义。
-  if(auto * runButton = findChild<QToolButton *>(QStringLiteral("runButton")))
+  if(auto * runButton = findChild<QToolButton *>(QStringLiteral("runButton"))) {
+    // 运行中变成红底的「停止仿真」，停在运行 / 停止两种主按钮语义上
+    runButton->setProperty("role", running ? "danger" : "primary");
+    runButton->style()->unpolish(runButton);
+    runButton->style()->polish(runButton);
+    runButton->update();
     runButton->setIcon(tintIcon(m_actRun->icon(), Theme::onAccent(), 48));
+  }
 }
 
 void MainWindow::createMonitorWindow()
