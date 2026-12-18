@@ -1995,6 +1995,40 @@ void UiEditorTest::rotatedLabelsSitCloseToTheSymbol()
   QVERIFY2(tlX - tlValue.right() >= 35.0,
            qPrintable(QStringLiteral("TL431 数值离中心只有 %1 px").arg(tlX - tlValue.right())));
 
+  // OB2362 竖起来后引脚伸到 ±30，标签不能让引脚盖住
+  auto * ob = scene->placeComponent(ComponentType::Ob2362, QPointF(750, 300));
+  QVERIFY(ob);
+  for(int rot : {
+    90, 270
+  }) {
+    ob->setRotationAngle(rot);
+    settle();
+    const QRectF obRef = ob->mapToScene(ob->refLabelRect()).boundingRect();
+    const QRectF obValue = ob->mapToScene(ob->valueLabelRect()).boundingRect();
+    const double obX = ob->pos().x();
+    QVERIFY2(obRef.left() - obX >= 33.0,
+             qPrintable(QStringLiteral("OB2362 %1° 位号离中心只有 %2 px")
+                        .arg(rot).arg(obRef.left() - obX)));
+    QVERIFY2(obX - obValue.right() >= 33.0,
+             qPrintable(QStringLiteral("OB2362 %1° 数值离中心只有 %2 px")
+                        .arg(rot).arg(obX - obValue.right())));
+  }
+  // 普通双绕组变压器竖放后横向只到 ±26，标签不能按三绕组的 ±60 去让
+  auto * transformer = scene->placeComponent(ComponentType::Transformer, QPointF(1050, 300));
+  QVERIFY(transformer);
+  transformer->setRotationAngle(90);
+  settle();
+  const QRectF trRef = transformer->mapToScene(transformer->refLabelRect()).boundingRect();
+  const QRectF trValue = transformer->mapToScene(transformer->valueLabelRect()).boundingRect();
+  const double trX = transformer->pos().x();
+  QVERIFY2(trRef.left() - trX >= 27.0,
+           qPrintable(QStringLiteral("变压器位号压到符号（%1 px）").arg(trRef.left() - trX)));
+  QVERIFY2(trRef.left() - trX <= 34.0,
+           qPrintable(QStringLiteral("变压器位号离得太远（%1 px）").arg(trRef.left() - trX)));
+  QVERIFY2(trX - trValue.right() >= 27.0,
+           qPrintable(QStringLiteral("变压器数值压到符号（%1 px）").arg(trX - trValue.right())));
+  QVERIFY2(trX - trValue.right() <= 34.0,
+           qPrintable(QStringLiteral("变压器数值离得太远（%1 px）").arg(trX - trValue.right())));
   // 电位器竖起来后两边都有东西（右边滑臂箭头、左边滑臂条），标签要各让各的
   auto * pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(900, 300));
   QVERIFY(pot);

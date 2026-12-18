@@ -60,6 +60,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   Delete together.
 - **Disabled context-menu items**: both the icon and the text of a disabled item are
   now grey.
+- **Rotated OB2362 labels**: when vertical, the refdes and value now clear the ±30
+  pins instead of being covered by the symbol or pins.
+- **Rotated transformer labels**: a normal two-winding transformer now keeps its
+  refdes and value close to the symbol when vertical; the three-winding version
+  still leaves room for the ±60 windings.
 - **Simulation after closing a file**: after running and stopping a simulation, closing
   the last file tab, and drawing a resistor, source and ground, Run Simulation now starts
   normally. Closing the tab restores the document's live scope, and Run Simulation also

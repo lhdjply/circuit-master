@@ -523,11 +523,16 @@ void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * value
                                  && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
     double leftW = halfW;    // 数值那一侧要让开多远
     if(m_comp.type == ComponentType::Transformer) {
-      halfW = tallTransformer ? 66.0 : 40.0;   // 绕组竖着排到 ±60 / ±30
+      // 三绕组竖起来横向到 ±60；普通双绕组只到 ±26（同名端编号）
+      halfW = tallTransformer ? 66.0 : 28.0;
       leftW = halfW;
     }
     else if(m_comp.type == ComponentType::Tl431) {
       halfW = 36.0;                            // 引脚端还有个小圆点
+      leftW = halfW;
+    }
+    else if(m_comp.type == ComponentType::Ob2362) {
+      halfW = 34.0;                            // 引脚伸到 ±30，标签要让开
       leftW = halfW;
     }
     else if(m_comp.type == ComponentType::Potentiometer) {
