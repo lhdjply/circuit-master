@@ -93,6 +93,7 @@ class UiWireTest : public QObject
     void rubberBandSelectsWireSegments();
     void clickingAnotherWireUpdatesHighlightImmediately();
     void clickingAnotherSegmentUpdatesHighlightImmediately();
+    void doubleClickWireSelectsWholeWire();
 
   private:
 
@@ -2102,6 +2103,46 @@ void UiWireTest::clickingAnotherSegmentUpdatesHighlightImmediately()
   QVERIFY2(distance(right, selected) < distance(right, wireColour),
            qPrintable(QStringLiteral("右段颜色 %1 应当变成选中色 %2")
                       .arg(right.name(), selected.name())));
+}
+
+void UiWireTest::doubleClickWireSelectsWholeWire()
+{
+  // 双击折线的任意一段：整条折线都选中（再按 Delete 删整条）
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(200, 200), QPointF(400, 200),
+                                    QPointF(400, 320), QPointF(200, 320)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 先单击选中其中一段
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  settle();
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0}));
+
+  // 双击另一段 → 整条线选中
+  QTest::mouseDClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                     view->mapFromScene(QPointF(400, 260)));
+  settle();
+  QVERIFY2(wire->isSelected(), "双击后导线应当保持选中");
+  QVERIFY2(wire->selectedSegments().isEmpty(), "双击应当选中整条折线，而不是某一段");
+
+  window.activateWindow();
+  view->setFocus();
+  settle();
+  QTest::keyClick(&window, Qt::Key_Delete);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 0);
 }
 
 int main(int argc, char * argv[])

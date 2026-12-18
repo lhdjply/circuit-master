@@ -445,6 +445,24 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
   QGraphicsObject::mousePressEvent(event);
 }
 
+void WireItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+{
+  if(event->button() == Qt::LeftButton) {
+    // 双击一根导线：整条折线都选中（不再只亮被点中的那一段）
+    m_selectedSegments.clear();
+    m_hasPress = false;
+    m_bodyDrag = false;
+    m_dragIndex = -1;
+    m_freeIndices.clear();
+    m_spanRoute = false;
+    setSelected(true);
+    update();
+    event->accept();
+    return;
+  }
+  QGraphicsObject::mouseDoubleClickEvent(event);
+}
+
 void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
 {
   if(m_bodyDrag) {

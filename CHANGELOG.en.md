@@ -23,6 +23,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   touches only some segments of a polyline, only those segments are highlighted (and
   deleted / copied), not the whole polyline; the highlight narrows to the current
   rubber band while dragging, not only after release.
+- **Double-click a wire to select the whole polyline**: double-clicking any segment
+  selects the entire wire (not just that segment), and Delete removes the whole wire;
+  a single click still selects only the clicked segment.
 
 ### Fixed
 
