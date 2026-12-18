@@ -1101,10 +1101,12 @@ void UiEditorTest::multiSelectionDrag()
   QCOMPARE(r1->pos(), r1Mid + QPointF(40, 0));
   QCOMPARE(c1->pos(), c1Mid + QPointF(40, 0));
 
-  // 也可以直接抓导线拖动整组
+  // 也可以直接抓导线拖动整组。抓线身（拐点）而不是端点 —— 端点压在引脚上，
+  // 现在点引脚会直接起笔布线（见 UiWireTest::clickingPinStartsContinuousWiring）
   const QPointF wireBefore = wire->scenePoints().first();
-  const QPoint wirePress = view->mapFromScene(wire->scenePoints().first());
-  const QPoint wireTo = view->mapFromScene(wire->scenePoints().first() + QPointF(0, 30));
+  const QPointF wireGrab = wire->scenePoints().at(1);
+  const QPoint wirePress = view->mapFromScene(wireGrab);
+  const QPoint wireTo = view->mapFromScene(wireGrab + QPointF(0, 30));
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, wirePress);
   QTest::mouseMove(view->viewport(), wireTo, 20);
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, wireTo);

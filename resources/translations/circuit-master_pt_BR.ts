@@ -157,8 +157,8 @@ A forma de onda excede a faixa (escala travada), clique em Escala automática pa
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;Três passos para simular&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Arraste componentes da &lt;b&gt;biblioteca&lt;/b&gt; à esquerda para a tela; selecione um e pressione &lt;b&gt;%1&lt;/b&gt; para girar.&lt;/li&gt;&lt;li&gt;Clique em &lt;b&gt;Fio&lt;/b&gt; (%2) na barra de ferramentas, clique em um pino e arraste a polilinha; clique duplo para terminar.&lt;br&gt;As extremidades se encaixam nos pinos e um ponto de conexão aparece automaticamente.&lt;/li&gt;&lt;li&gt;Dê um clique duplo em um componente para mudar seu valor (pode digitar 10kΩ, 4,7µF ou 1mH; sem unidade vale a padrão) e pressione &lt;b&gt;%3&lt;/b&gt; para executar e ver as formas de onda.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Observação&lt;/b&gt;: o circuito precisa ter um símbolo GND, senão o potencial de referência fica indefinido.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Dica: em Simulação → Circuitos de exemplo há vários exemplos executáveis.&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;Três passos para simular&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Arraste componentes da &lt;b&gt;biblioteca&lt;/b&gt; à esquerda para a tela; selecione um e pressione &lt;b&gt;%1&lt;/b&gt; para girar.&lt;/li&gt;&lt;li&gt;Clique em um &lt;b&gt;pino&lt;/b&gt; para começar um fio (ou em &lt;b&gt;Fio&lt;/b&gt;, %2); clique para adicionar cantos e clique duplo para terminar.&lt;br&gt;As extremidades se encaixam nos pinos e um ponto de conexão aparece automaticamente.&lt;/li&gt;&lt;li&gt;Dê um clique duplo em um componente para mudar seu valor (pode digitar 10kΩ, 4,7µF ou 1mH; sem unidade vale a padrão) e pressione &lt;b&gt;%3&lt;/b&gt; para executar e ver as formas de onda.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Observação&lt;/b&gt;: o circuito precisa ter um símbolo GND, senão o potencial de referência fica indefinido.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Dica: em Simulação → Circuitos de exemplo há vários exemplos executáveis.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 para editar seus parâmetros</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>Modo de seleção: arraste para mover, clique duplo para editar, %1 para girar</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>Modo de seleção: arraste para mover, clique duplo para editar, clique em um pino para desenhar um fio, %1 para girar</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>Modo de seleção: arraste para mover, clique duplo para editar, Espaço para girar</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>Modo de seleção: arraste para mover, clique duplo para editar, clique em um pino para desenhar um fio, Espaço para girar</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

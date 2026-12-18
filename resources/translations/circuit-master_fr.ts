@@ -157,8 +157,8 @@ La forme d'onde dépasse la plage (échelle verrouillée), cliquez sur Échelle 
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;Trois étapes pour simuler&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Faites glisser des composants depuis la &lt;b&gt;bibliothèque&lt;/b&gt; à gauche vers le canevas ; sélectionnez-en un et appuyez sur &lt;b&gt;%1&lt;/b&gt; pour le faire pivoter.&lt;/li&gt;&lt;li&gt;Cliquez sur &lt;b&gt;Fil&lt;/b&gt; (%2) dans la barre d'outils, cliquez sur une broche et tracez la ligne brisée, double-cliquez pour terminer.&lt;br&gt;Les extrémités s'aimantent aux broches et un point de connexion apparaît automatiquement.&lt;/li&gt;&lt;li&gt;Double-cliquez sur un composant pour changer sa valeur (10kΩ, 4,7µF ou 1mH sont acceptés ; sans unité, l'unité par défaut s'applique), puis appuyez sur &lt;b&gt;%3&lt;/b&gt; pour lancer et voir les formes d'onde.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Remarque&lt;/b&gt; : le schéma doit contenir un symbole GND, sinon le potentiel de référence n'est pas défini.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Astuce : Simulation → Circuits d'exemple contient plusieurs exemples exécutables.&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;Trois étapes pour simuler&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Faites glisser des composants depuis la &lt;b&gt;bibliothèque&lt;/b&gt; à gauche vers le canevas ; sélectionnez-en un et appuyez sur &lt;b&gt;%1&lt;/b&gt; pour le faire pivoter.&lt;/li&gt;&lt;li&gt;Cliquez sur une &lt;b&gt;broche&lt;/b&gt; pour commencer un fil (ou sur &lt;b&gt;Fil&lt;/b&gt;, %2) ; cliquez pour ajouter des angles, double-cliquez pour terminer.&lt;br&gt;Les extrémités s'aimantent aux broches et un point de connexion apparaît automatiquement.&lt;/li&gt;&lt;li&gt;Double-cliquez sur un composant pour changer sa valeur (10kΩ, 4,7µF ou 1mH sont acceptés ; sans unité, l'unité par défaut s'applique), puis appuyez sur &lt;b&gt;%3&lt;/b&gt; pour lancer et voir les formes d'onde.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Remarque&lt;/b&gt; : le schéma doit contenir un symbole GND, sinon le potentiel de référence n'est pas défini.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Astuce : Simulation → Circuits d'exemple contient plusieurs exemples exécutables.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 pour modifier ses paramètres</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>Mode sélection : glisser pour déplacer, double-clic pour modifier, %1 pour pivoter</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>Mode sélection : glisser pour déplacer, double-clic pour modifier, cliquer sur une broche pour tracer un fil, %1 pour pivoter</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>Mode sélection : glisser pour déplacer, double-clic pour modifier, Espace pour pivoter</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>Mode sélection : glisser pour déplacer, double-clic pour modifier, cliquer sur une broche pour tracer un fil, Espace pour pivoter</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

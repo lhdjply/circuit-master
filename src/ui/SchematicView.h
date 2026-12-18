@@ -76,6 +76,8 @@ class SchematicView : public QGraphicsView
     void cancelTextPlacement();
     /// pos（控件坐标）下面有没有元件
     ComponentItem * componentAt(const QPoint & pos) const;
+    /// scenePos 是不是落在元件引脚上；是的话把引脚位置写进 out
+    bool pinNear(const QPointF & scenePos, QPointF * out = nullptr) const;
 
   signals:
     void scenePositionChanged(const QPointF & pos);

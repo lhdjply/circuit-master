@@ -157,8 +157,8 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0〜100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;シミュレーションまでの 3 ステップ&lt;/b&gt;&lt;ol&gt;&lt;li&gt;左の&lt;b&gt;ライブラリ&lt;/b&gt;から部品をキャンバスへドラッグします。選択して &lt;b&gt;%1&lt;/b&gt; を押すと回転します。&lt;/li&gt;&lt;li&gt;ツールバーの &lt;b&gt;配線&lt;/b&gt;（%2）をクリックし、ピンをクリックして折れ線を引き、ダブルクリックで確定します。&lt;br&gt;配線の端はピンに吸着し、接続点の点が自動で付きます。&lt;/li&gt;&lt;li&gt;部品をダブルクリックして値を変更し（10kΩ、4.7µF、1mH のように単位付きで入力できます。省略すると既定の単位）、&lt;b&gt;%3&lt;/b&gt; を押すと波形が表示されます。&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;注意&lt;/b&gt;: 回路に GND 記号がないと基準電位が定まりません。&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;ヒント: 「シミュレーション → サンプル回路」に実行できる例があります。&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;シミュレーションまでの 3 ステップ&lt;/b&gt;&lt;ol&gt;&lt;li&gt;左の&lt;b&gt;ライブラリ&lt;/b&gt;から部品をキャンバスへドラッグします。選択して &lt;b&gt;%1&lt;/b&gt; を押すと回転します。&lt;/li&gt;&lt;li&gt;部品の&lt;b&gt;ピン&lt;/b&gt;をクリックすると配線を開始します（または &lt;b&gt;配線&lt;/b&gt; %2）。クリックで折れ点を追加し、ダブルクリックで確定します。&lt;br&gt;配線の端はピンに吸着し、接続点の点が自動で付きます。&lt;/li&gt;&lt;li&gt;部品をダブルクリックして値を変更し（10kΩ、4.7µF、1mH のように単位付きで入力できます。省略すると既定の単位）、&lt;b&gt;%3&lt;/b&gt; を押すと波形が表示されます。&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;注意&lt;/b&gt;: 回路に GND 記号がないと基準電位が定まりません。&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;ヒント: 「シミュレーション → サンプル回路」に実行できる例があります。&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 パラメータを編集できます</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>選択モード: ドラッグで移動、ダブルクリックで編集、%1 で回転</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>選択モード: ドラッグで移動、ダブルクリックで編集、ピンをクリックして配線、%1 で回転</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>選択モード: ドラッグで移動、ダブルクリックで編集、Space で回転</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>選択モード: ドラッグで移動、ダブルクリックで編集、ピンをクリックして配線、Space で回転</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

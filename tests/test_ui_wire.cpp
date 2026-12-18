@@ -83,6 +83,9 @@ class UiWireTest : public QObject
     void escCancelsWireThroughTheAction();
     void draggingAComponentDoesNotPullUnrelatedWires();
     void wireEndsAtPinClick();
+    void clickingPinStartsContinuousWiring();
+    void hoveringPinShowsCrosshair();
+    void pinWithAttachedWireStillShowsCrosshair();
 
   private:
 
@@ -1551,6 +1554,167 @@ void UiWireTest::wireEndsAtPinClick()
   QVERIFY2(!right.isEmpty(), "找不到 (330,420) 起的那条线");
   QCOMPARE(left.last(), QPointF(270, 420));
   QCOMPARE(right.last(), QPointF(330, 300));
+}
+
+void UiWireTest::clickingPinStartsContinuousWiring()
+{
+  // 选择模式下直接点元件的引脚就进入布线（不用先按 W），
+  // 而且画完一条线还留在布线状态 —— 可以接着连续画下一条。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 420));
+  settle();
+
+  QCOMPARE(view->tool(), SchematicView::Tool::Select);
+
+  // 点上面电阻的左引脚：直接切到布线，并在引脚上起笔
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(270, 300)));
+  settle();
+  QVERIFY2(view->tool() == SchematicView::Tool::Wire,
+           "点引脚应当直接进入布线模式");
+  QCOMPARE(scene->wireItems().size(), 0);   // 还没收笔
+
+  // 再点下面电阻的左引脚：这一笔接完，工具仍在布线状态
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(270, 420)));
+  settle();
+  QCOMPARE(scene->wireItems().size(), 1);
+  QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+  // 画完这条线仍留在连线模式，光标也保持十字（不是箭头 / 手形）
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+  QCOMPARE(scene->wireItems().first()->scenePoints().first(), QPointF(270, 300));
+  QCOMPARE(scene->wireItems().first()->scenePoints().last(), QPointF(270, 420));
+
+  // 连续画：再点两个引脚就是第二条线（不用重新按 W）
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(330, 420)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(330, 300)));
+  settle();
+  QCOMPARE(scene->wireItems().size(), 2);
+  QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+
+  // 点元件本体（不是引脚）仍然只是选中，不会误进布线
+  view->setTool(SchematicView::Tool::Select);
+  scene->clearSelection();
+  settle();
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 300)));
+  settle();
+  QCOMPARE(view->tool(), SchematicView::Tool::Select);
+  QCOMPARE(scene->wireItems().size(), 2);
+}
+
+void UiWireTest::hoveringPinShowsCrosshair()
+{
+  // 选择模式下鼠标停在引脚上时应当是十字光标 —— 和「点引脚直接连线」对得上；
+  // 停在元件本体是手形，停在空白处是箭头
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  // 从元件库拖进来的元件是选中的：选中态下引脚也要显示十字
+  scene->componentItems().first()->setSelected(true);
+  settle();
+  QCOMPARE(view->tool(), SchematicView::Tool::Select);
+
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(270, 300)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 元件本体（不是引脚）→ 手形（原有的「可点 / 可拖」提示）
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 300)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::PointingHandCursor);
+
+  // 从本体移到引脚（同一元件内）→ 也要变回十字
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(270, 300)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 空白处 → 箭头
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(500, 500)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
+
+  // 换到布线工具：哪里都是十字
+  view->setTool(SchematicView::Tool::Wire);
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+  view->setTool(SchematicView::Tool::Select);
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::ArrowCursor);
+
+  // 转 90° 后引脚在上下两端：悬停仍应是十字
+  scene->componentItems().first()->setRotationAngle(90);
+  settle();
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 270)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+}
+
+void UiWireTest::pinWithAttachedWireStillShowsCrosshair()
+{
+  // 引脚本身上已经接了导线时，鼠标停在上面仍应是十字、点下去仍能起笔；
+  // 别让导线把引脚「抢走」（端点压在引脚上，导线在下层、元件在上层）
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  settle();
+
+  // 先用布线工具把电阻的左右引脚连起来
+  view->setTool(SchematicView::Tool::Wire);
+  settle();
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(270, 300)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(330, 300)));
+  settle();
+  QCOMPARE(scene->wireItems().size(), 1);
+
+  // 回到选择工具，停在已经接了线的左引脚上
+  view->setTool(SchematicView::Tool::Select);
+  settle();
+  // 导线被选中时也一样
+  scene->clearSelection();
+  scene->wireItems().first()->setSelected(true);
+  settle();
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(270, 300)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 导线端点抓手范围（离引脚 8 个单位）内也应该是十字
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(278, 300)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 点下去（稍微偏开引脚一点也算）仍应直接进入布线，而不是去选中 / 拖动元件
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(278, 300)));
+  settle();
+  QCOMPARE(view->tool(), SchematicView::Tool::Wire);
 }
 
 int main(int argc, char * argv[])

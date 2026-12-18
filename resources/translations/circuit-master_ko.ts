@@ -157,8 +157,8 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;시뮬레이션까지 세 단계&lt;/b&gt;&lt;ol&gt;&lt;li&gt;왼쪽 &lt;b&gt;라이브러리&lt;/b&gt;에서 부품을 캔버스로 끌어다 놓고, 하나를 선택해 &lt;b&gt;%1&lt;/b&gt;을 눌러 회전합니다.&lt;/li&gt;&lt;li&gt;도구 모음의 &lt;b&gt;배선&lt;/b&gt;(%2)을 누르고 핀을 클릭해 꺾은선을 그린 뒤 두 번 클릭해 마칩니다.&lt;br&gt;배선 끝은 핀에 붙고 접속점이 자동으로 생깁니다.&lt;/li&gt;&lt;li&gt;부품을 두 번 클릭해 값을 바꾸고(10kΩ, 4.7µF, 1mH처럼 단위와 함께 입력할 수 있으며 생략하면 기본 단위) &lt;b&gt;%3&lt;/b&gt;을 눌러 실행하면 파형이 보입니다.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;참고&lt;/b&gt;: 회로에 GND 기호가 없으면 기준 전위가 정해지지 않습니다.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;팁: 시뮬레이션 → 예제 회로에 바로 실행할 수 있는 예제가 있습니다.&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;시뮬레이션까지 세 단계&lt;/b&gt;&lt;ol&gt;&lt;li&gt;왼쪽 &lt;b&gt;라이브러리&lt;/b&gt;에서 부품을 캔버스로 끌어다 놓고, 하나를 선택해 &lt;b&gt;%1&lt;/b&gt;을 눌러 회전합니다.&lt;/li&gt;&lt;li&gt;부품의 &lt;b&gt;핀&lt;/b&gt;을 클릭하면 배선이 시작됩니다(또는 &lt;b&gt;배선&lt;/b&gt; %2). 클릭해 꺾는 점을 추가하고 두 번 클릭해 마칩니다.&lt;br&gt;배선 끝은 핀에 붙고 접속점이 자동으로 생깁니다.&lt;/li&gt;&lt;li&gt;부품을 두 번 클릭해 값을 바꾸고(10kΩ, 4.7µF, 1mH처럼 단위와 함께 입력할 수 있으며 생략하면 기본 단위) &lt;b&gt;%3&lt;/b&gt;을 눌러 실행하면 파형이 보입니다.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;참고&lt;/b&gt;: 회로에 GND 기호가 없으면 기준 전위가 정해지지 않습니다.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;팁: 시뮬레이션 → 예제 회로에 바로 실행할 수 있는 예제가 있습니다.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 매개변수를 편집할 수 있습니다</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>선택 모드: 끌어서 이동, 두 번 클릭해 편집, %1로 회전</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>선택 모드: 끌어서 이동, 두 번 클릭해 편집, 핀을 클릭해 배선, %1로 회전</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>선택 모드: 끌어서 이동, 두 번 클릭해 편집, Space로 회전</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>선택 모드: 끌어서 이동, 두 번 클릭해 편집, 핀을 클릭해 배선, Space로 회전</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

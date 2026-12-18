@@ -157,8 +157,8 @@ La forma d'onda supera l'intervallo (scala bloccata), fai clic su Scala automati
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;Tre passi per simulare&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Trascina i componenti dalla &lt;b&gt;libreria&lt;/b&gt; a sinistra sulla tela; selezionane uno e premi &lt;b&gt;%1&lt;/b&gt; per ruotarlo.&lt;/li&gt;&lt;li&gt;Fai clic su &lt;b&gt;Filo&lt;/b&gt; (%2) nella barra degli strumenti, fai clic su un pin e traccia la polilinea, doppio clic per terminare.&lt;br&gt;Le estremità si agganciano ai pin e appare automaticamente un punto di connessione.&lt;/li&gt;&lt;li&gt;Fai doppio clic su un componente per cambiarne il valore (puoi digitare 10kΩ, 4,7µF o 1mH; se ometti l'unità vale quella predefinita), poi premi &lt;b&gt;%3&lt;/b&gt; per avviare e vedere le forme d'onda.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Nota&lt;/b&gt;: il circuito deve contenere un simbolo GND, altrimenti il potenziale di riferimento non è definito.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Suggerimento: in Simulazione → Circuiti di esempio ci sono diversi esempi eseguibili.&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;Tre passi per simulare&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Trascina i componenti dalla &lt;b&gt;libreria&lt;/b&gt; a sinistra sulla tela; selezionane uno e premi &lt;b&gt;%1&lt;/b&gt; per ruotarlo.&lt;/li&gt;&lt;li&gt;Fai clic su un &lt;b&gt;pin&lt;/b&gt; per iniziare un filo (o su &lt;b&gt;Filo&lt;/b&gt;, %2); fai clic per aggiungere angoli, doppio clic per terminare.&lt;br&gt;Le estremità si agganciano ai pin e appare automaticamente un punto di connessione.&lt;/li&gt;&lt;li&gt;Fai doppio clic su un componente per cambiarne il valore (puoi digitare 10kΩ, 4,7µF o 1mH; se ometti l'unità vale quella predefinita), poi premi &lt;b&gt;%3&lt;/b&gt; per avviare e vedere le forme d'onda.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Nota&lt;/b&gt;: il circuito deve contenere un simbolo GND, altrimenti il potenziale di riferimento non è definito.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Suggerimento: in Simulazione → Circuiti di esempio ci sono diversi esempi eseguibili.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 per modificarne i parametri</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>Modalità selezione: trascina per spostare, doppio clic per modificare, %1 per ruotare</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>Modalità selezione: trascina per spostare, doppio clic per modificare, fai clic su un pin per tracciare un filo, %1 per ruotare</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>Modalità selezione: trascina per spostare, doppio clic per modificare, Spazio per ruotare</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>Modalità selezione: trascina per spostare, doppio clic per modificare, fai clic su un pin per tracciare un filo, Spazio per ruotare</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

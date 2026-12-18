@@ -216,7 +216,8 @@ void SchematicView::updateCursorAndHint()
   viewport()->setCursor(toolCursor());
   switch(m_tool) {
     case Tool::Select:
-      emit hintChanged(CSM_TR("Select mode: drag to move, double-click to edit, %1 to rotate")
+      emit hintChanged(CSM_TR("Select mode: drag to move, double-click to edit, "
+                              "click a pin to draw a wire, %1 to rotate")
                        .arg(m_rotateKey));
       break;
     case Tool::Wire:
@@ -333,6 +334,21 @@ ComponentItem * SchematicView::componentAt(const QPoint & pos) const
       return static_cast<ComponentItem * >(item);
   }
   return nullptr;
+}
+
+bool SchematicView::pinNear(const QPointF & scenePos, QPointF * out) const
+{
+  // 和点引脚起笔布线用同一个抓取半径：光标变十字的地方就是点下去能连线的
+  // 地方，不能出现「看着是十字、点下去却没反应」。
+  // 取 9 —— 和导线端点的抓手半径一致：引脚上接了线时，导线端点周围一圈
+  // 也能起笔；引脚本身很小，只认 5~6 个单位在默认缩放下很难点中
+  constexpr double kPinGrab = 9.0;
+  const QPointF pin = m_scene->snapToPin(scenePos, kPinGrab);
+  if(!m_scene->isPinPoint(pin))
+    return false;
+  if(out)
+    *out = pin;
+  return true;
 }
 
 void SchematicView::mousePressEvent(QMouseEvent * event)
@@ -470,6 +486,20 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
     return;
   }
 
+  // 选择模式下点元件的引脚：直接进入布线（连续画）。
+  // 平时要按 W 才能布线，而点引脚是最自然的入口 —— 起笔点落在引脚上，
+  // 接着点拐点 / 另一只引脚就画完一条线；工具留在布线状态，可以继续画下一条。
+  if(event->button() == Qt::LeftButton && m_tool == Tool::Select) {
+    QPointF pin;
+    if(pinNear(mapToScene(event->pos()), &pin)) {
+      setTool(Tool::Wire);
+      startWire(pin);
+      updatePreview(pin);
+      event->accept();
+      return;
+    }
+  }
+
   if(event->button() == Qt::LeftButton && m_tool == Tool::Wire) {
     const QPointF pos = m_scene->snapToPin(mapToScene(event->pos()));
     if(m_wirePoints.isEmpty()) {
@@ -550,6 +580,17 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
   }
 
   QGraphicsView::mouseMoveEvent(event);
+
+  // 选择模式下把鼠标停在引脚上：换成十字光标，提示「点这里可以直接连线」。
+  // 放在基类处理之后：QGraphicsView 离开元件时会恢复进入前的旧光标，
+  // 不随后覆盖的话，引脚上的十字会留在空白处。元件本体上的手形光标由
+  // ComponentItem 自己设，这里只在引脚 / 空白处兜底。拖动中不改，免得拖元件时闪成十字
+  if(m_tool == Tool::Select && event->buttons() == Qt::NoButton) {
+    if(pinNear(scenePos))
+      viewport()->setCursor(Qt::CrossCursor);
+    else if(!componentAt(event->pos()))
+      viewport()->setCursor(Qt::ArrowCursor);
+  }
 }
 
 void SchematicView::mouseReleaseEvent(QMouseEvent * event)

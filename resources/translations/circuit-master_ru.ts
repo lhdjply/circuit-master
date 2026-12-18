@@ -157,8 +157,8 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;Три шага до моделирования&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Перетащите компоненты из &lt;b&gt;библиотеки&lt;/b&gt; слева на холст; выберите один и нажмите &lt;b&gt;%1&lt;/b&gt;, чтобы повернуть.&lt;/li&gt;&lt;li&gt;Нажмите &lt;b&gt;Провод&lt;/b&gt; (%2) на панели инструментов, щёлкните по выводу и протяните ломаную, двойной щелчок завершает.&lt;br&gt;Концы провода притягиваются к выводам, точка соединения появляется автоматически.&lt;/li&gt;&lt;li&gt;Дважды щёлкните по компоненту, чтобы изменить значение (можно вводить 10kΩ, 4,7µF или 1mH; без единицы применяется единица по умолчанию), затем нажмите &lt;b&gt;%3&lt;/b&gt;, чтобы запустить расчёт и увидеть сигналы.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Примечание&lt;/b&gt;: в схеме должен быть символ GND, иначе опорный потенциал не определён.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Совет: в разделе «Моделирование → Примеры схем» есть несколько готовых примеров.&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;Три шага до моделирования&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Перетащите компоненты из &lt;b&gt;библиотеки&lt;/b&gt; слева на холст; выберите один и нажмите &lt;b&gt;%1&lt;/b&gt;, чтобы повернуть.&lt;/li&gt;&lt;li&gt;Щёлкните по &lt;b&gt;выводу&lt;/b&gt;, чтобы начать провод (или нажмите &lt;b&gt;Провод&lt;/b&gt;, %2); щелчки добавляют изломы, двойной щелчок завершает.&lt;br&gt;Концы провода притягиваются к выводам, точка соединения появляется автоматически.&lt;/li&gt;&lt;li&gt;Дважды щёлкните по компоненту, чтобы изменить значение (можно вводить 10kΩ, 4,7µF или 1mH; без единицы применяется единица по умолчанию), затем нажмите &lt;b&gt;%3&lt;/b&gt;, чтобы запустить расчёт и увидеть сигналы.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Примечание&lt;/b&gt;: в схеме должен быть символ GND, иначе опорный потенциал не определён.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Совет: в разделе «Моделирование → Примеры схем» есть несколько готовых примеров.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 чтобы изменить его параметры</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>Режим выбора: перетаскивание — перемещение, двойной щелчок — правка, %1 — поворот</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>Режим выбора: перетаскивание — перемещение, двойной щелчок — правка, щёлкните по выводу, чтобы провести провод, %1 — поворот</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>Режим выбора: перетаскивание — перемещение, двойной щелчок — правка, Пробел — поворот</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>Режим выбора: перетаскивание — перемещение, двойной щелчок — правка, щёлкните по выводу, чтобы провести провод, Пробел — поворот</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

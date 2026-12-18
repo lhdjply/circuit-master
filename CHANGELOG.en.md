@@ -6,6 +6,17 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- **Click a pin to start wiring**: in Select mode the cursor turns into a crosshair over
+  a component pin, and clicking it enters wire mode with the wire starting at that pin
+  (also when a wire is already attached — the grab area matches the wire endpoint
+  handle); after finishing a wire the tool stays in wire mode and the crosshair remains,
+  so the next one can be drawn straight away. The Select-mode status hint and the Quick
+  Start guide are updated to match.
+
 ## [v0.10.0] - 2026-12-18
 
 ### Added

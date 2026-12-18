@@ -1568,7 +1568,8 @@ void MainWindow::applyTheme()
 void MainWindow::createStatusBar()
 {
   m_hintLabel = new QLabel(
-    CSM_TR("Select mode: drag to move, double-click to edit, Space to rotate"), this);
+    CSM_TR("Select mode: drag to move, double-click to edit, "
+           "click a pin to draw a wire, Space to rotate"), this);
   m_hintLabel->setObjectName(QStringLiteral("statusHint"));
   Theme::styleWidget(m_hintLabel, [] {
     return QStringLiteral("color:%1; font-size:11px; padding-left:6px;")
@@ -3217,8 +3218,8 @@ void MainWindow::showQuickGuide()
                    "<ol>"
                    "<li>Drag parts from the <b>library</b> on the left onto the canvas; "
                    "select one and press <b>%1</b> to rotate.</li>"
-                   "<li>Click <b>Wire</b> (%2) in the toolbar, click on a pin and drag out the polyline, "
-                   "double-click to finish.<br>"
+                   "<li>Click a <b>pin</b> to start wiring (or press <b>Wire</b>, %2), click to add "
+                   "corners and double-click to finish.<br>"
                    "Wire ends snap to pins and a junction dot appears automatically.</li>"
                    "<li>Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; "
                    "the default unit applies if omitted), then press <b>%3</b> to run and see the waveforms.</li>"

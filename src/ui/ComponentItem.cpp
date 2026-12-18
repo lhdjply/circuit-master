@@ -936,14 +936,36 @@ void ComponentItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
 void ComponentItem::hoverEnterEvent(QGraphicsSceneHoverEvent * event)
 {
   m_hover = true;
-  // 画图工具下保持十字，别被元件的手形光标抢走
-  auto * schematic = scene() ? qobject_cast<SchematicScene *>(scene()) : nullptr;
-  if(schematic && schematic->drawingToolActive())
-    setCursor(schematic->drawingToolCursor());
-  else
-    setCursor(QCursor(Qt::PointingHandCursor));
+  updateHoverCursor(event->pos());
   update();
   QGraphicsObject::hoverEnterEvent(event);
+}
+
+void ComponentItem::hoverMoveEvent(QGraphicsSceneHoverEvent * event)
+{
+  updateHoverCursor(event->pos());
+  QGraphicsObject::hoverMoveEvent(event);
+}
+
+void ComponentItem::updateHoverCursor(const QPointF & itemPos)
+{
+  // 画图工具下保持工具的十字，别被元件的手形光标抢走
+  auto * schematic = scene() ? qobject_cast<SchematicScene *>(scene()) : nullptr;
+  if(schematic && schematic->drawingToolActive()) {
+    setCursor(schematic->drawingToolCursor());
+    return;
+  }
+  // 选择模式下把光标停在引脚上：十字光标，提示「点这里可以直接连线」。
+  // 抓取半径与 SchematicView::pinNear 一致，免得看着是十字、点下去却没反应。
+  // 取 9，和导线端点的抓手半径一致 —— 引脚很小，默认缩放下太难点中
+  constexpr double kPinGrab = 9.0;
+  for(const QPointF & pin : pinOffsets(m_comp)) {
+    if(QLineF(pin, itemPos).length() <= kPinGrab) {
+      setCursor(QCursor(Qt::CrossCursor));
+      return;
+    }
+  }
+  setCursor(QCursor(Qt::PointingHandCursor));
 }
 
 void ComponentItem::hoverLeaveEvent(QGraphicsSceneHoverEvent * event)

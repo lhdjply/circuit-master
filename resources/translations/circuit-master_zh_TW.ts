@@ -157,8 +157,8 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;三步完成一次模擬&lt;/b&gt;&lt;ol&gt;&lt;li&gt;從左側&lt;b&gt;元件庫&lt;/b&gt;把元件拖到畫布上；選中後按 &lt;b&gt;%1&lt;/b&gt; 旋轉。&lt;/li&gt;&lt;li&gt;點擊工具欄&lt;b&gt;連線&lt;/b&gt;（%2），在引腳處單擊並拖出折線，雙擊結束。&lt;br&gt;導線端點吸附到引腳後會自動出現連接點。&lt;/li&gt;&lt;li&gt;雙擊元件修改數值（可直接寫 10kΩ、4.7µF、1mH，不寫單位按預設單位），按 &lt;b&gt;%3&lt;/b&gt; 運行模擬，波形顯示在查看器中。&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;注意&lt;/b&gt;：電路必須包含接地符號（GND），否則無法確定參考電位。&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;提示：菜單「模擬 → 示例電路」內置多個可直接運行的例子。&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;三步完成一次模擬&lt;/b&gt;&lt;ol&gt;&lt;li&gt;從左側&lt;b&gt;元件庫&lt;/b&gt;把元件拖到畫布上；選中後按 &lt;b&gt;%1&lt;/b&gt; 旋轉。&lt;/li&gt;&lt;li&gt;點擊元件的&lt;b&gt;引腳&lt;/b&gt;即可開始連線（或按&lt;b&gt;連線&lt;/b&gt; %2），單擊加拐點，雙擊結束。&lt;br&gt;導線端點吸附到引腳後會自動出現連接點。&lt;/li&gt;&lt;li&gt;雙擊元件修改數值（可直接寫 10kΩ、4.7µF、1mH，不寫單位按預設單位），按 &lt;b&gt;%3&lt;/b&gt; 運行模擬，波形顯示在查看器中。&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;注意&lt;/b&gt;：電路必須包含接地符號（GND），否則無法確定參考電位。&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;提示：菜單「模擬 → 示例電路」內置多個可直接運行的例子。&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1828,12 +1828,12 @@ to edit its parameters</source>
 以編輯其參數</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>選擇模式：拖動元件移動，雙擊元件編輯參數，%1 旋轉</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>選擇模式：拖動元件移動，雙擊元件編輯參數，點引腳直接連線，%1 旋轉</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>選擇模式：拖動元件移動，雙擊元件編輯參數，空格鍵旋轉</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>選擇模式：拖動元件移動，雙擊元件編輯參數，點引腳直接連線，空格鍵旋轉</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

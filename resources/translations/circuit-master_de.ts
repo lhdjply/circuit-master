@@ -157,8 +157,8 @@ Die Wellenform überschreitet den Bereich (Skalierung fixiert); klicken Sie auf 
         <translation>0–100 %</translation>
     </message>
     <message>
-        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click &lt;b&gt;Wire&lt;/b&gt; (%2) in the toolbar, click on a pin and drag out the polyline, double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
-        <translation>&lt;b&gt;In drei Schritten zur Simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Ziehen Sie Bauteile aus der &lt;b&gt;Bibliothek&lt;/b&gt; links auf die Zeichenfläche; wählen Sie eines aus und drücken Sie &lt;b&gt;%1&lt;/b&gt; zum Drehen.&lt;/li&gt;&lt;li&gt;Klicken Sie in der Werkzeugleiste auf &lt;b&gt;Leitung&lt;/b&gt; (%2), klicken Sie auf einen Pin und ziehen Sie den Linienzug; Doppelklick beendet ihn.&lt;br&gt;Leitungsenden rasten an Pins ein, ein Verbindungspunkt erscheint automatisch.&lt;/li&gt;&lt;li&gt;Doppelklicken Sie ein Bauteil, um den Wert zu ändern (10kΩ, 4,7µF oder 1mH sind möglich; ohne Einheit gilt die Standardeinheit), und drücken Sie &lt;b&gt;%3&lt;/b&gt;, um zu starten und die Wellenformen zu sehen.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Hinweis&lt;/b&gt;: Der Schaltplan braucht ein GND-Symbol, sonst ist das Bezugspotenzial undefiniert.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tipp: Unter Simulation → Beispielschaltungen finden Sie lauffähige Beispiele.&lt;/span&gt;</translation>
+        <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
+        <translation>&lt;b&gt;In drei Schritten zur Simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Ziehen Sie Bauteile aus der &lt;b&gt;Bibliothek&lt;/b&gt; links auf die Zeichenfläche; wählen Sie eines aus und drücken Sie &lt;b&gt;%1&lt;/b&gt; zum Drehen.&lt;/li&gt;&lt;li&gt;Klicken Sie auf einen &lt;b&gt;Pin&lt;/b&gt;, um eine Leitung zu beginnen (oder auf &lt;b&gt;Leitung&lt;/b&gt;, %2); Klicks fügen Knickpunkte hinzu, Doppelklick beendet sie.&lt;br&gt;Leitungsenden rasten an Pins ein, ein Verbindungspunkt erscheint automatisch.&lt;/li&gt;&lt;li&gt;Doppelklicken Sie ein Bauteil, um den Wert zu ändern (10kΩ, 4,7µF oder 1mH sind möglich; ohne Einheit gilt die Standardeinheit), und drücken Sie &lt;b&gt;%3&lt;/b&gt;, um zu starten und die Wellenformen zu sehen.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Hinweis&lt;/b&gt;: Der Schaltplan braucht ein GND-Symbol, sonst ist das Bezugspotenzial undefiniert.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tipp: Unter Simulation → Beispielschaltungen finden Sie lauffähige Beispiele.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>&lt;p style='color:%1'&gt;This build has no bundled changelog.&lt;/p&gt;</source>
@@ -1829,12 +1829,12 @@ to edit its parameters</source>
 um seine Parameter zu bearbeiten</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, %1 to rotate</source>
-        <translation>Auswahlmodus: ziehen zum Verschieben, Doppelklick zum Bearbeiten, %1 zum Drehen</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, %1 to rotate</source>
+        <translation>Auswahlmodus: ziehen zum Verschieben, Doppelklick zum Bearbeiten, auf einen Pin klicken, um eine Leitung zu ziehen, %1 zum Drehen</translation>
     </message>
     <message>
-        <source>Select mode: drag to move, double-click to edit, Space to rotate</source>
-        <translation>Auswahlmodus: ziehen zum Verschieben, Doppelklick zum Bearbeiten, Leertaste zum Drehen</translation>
+        <source>Select mode: drag to move, double-click to edit, click a pin to draw a wire, Space to rotate</source>
+        <translation>Auswahlmodus: ziehen zum Verschieben, Doppelklick zum Bearbeiten, auf einen Pin klicken, um eine Leitung zu ziehen, Leertaste zum Drehen</translation>
     </message>
     <message>
         <source>Select/move parts (V)</source>

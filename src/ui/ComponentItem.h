@@ -143,9 +143,13 @@ class ComponentItem : public QGraphicsObject
     /// 按滑臂条的横坐标改滑臂位置
     void setWiperFromSlider(const QPointF & itemPos);
     void hoverEnterEvent(QGraphicsSceneHoverEvent * event) override;
+    void hoverMoveEvent(QGraphicsSceneHoverEvent * event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent * event) override;
 
   private:
+    /// 悬停光标：画图工具下用工具光标；选择模式下停在引脚上给十字（点引脚能连线），
+    /// 其它地方给手形
+    void updateHoverCursor(const QPointF & itemPos);
     /// 标签的默认摆放位置（已叠加用户拖动出来的偏移）
     void labelLayout(QRectF * refRect, int * refAlign, QRectF * valueRect, int * valueAlign) const;
     /// 测试点标号的锚点（随旋转方向摆，再叠加用户拖动出来的偏移）
