@@ -6,7 +6,7 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v0.10.0] - 2026-12-18
 
 ### Added
 
@@ -31,8 +31,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   and the percentage can be clicked and typed in (press Enter to apply).
 - **Ground and Net Label**: moved from the component library to the main toolbar; after
   clicking the button the symbol follows the mouse, and a click on the sheet places it.
-  The former "Switches and Grounds" category is now "Switches" and keeps only the
-  switch and push button.
+  The former "Switches and Grounds" category is now "Switches" and keeps only switch
+  devices.
 
 ### Fixed
 
