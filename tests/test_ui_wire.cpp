@@ -37,6 +37,7 @@
 #include <QToolBar>
 #include <QMouseEvent>
 #include <QScrollBar>
+#include <QScopedPointer>
 #include <QMimeData>
 #include <QSet>
 #include <QTabWidget>
@@ -61,6 +62,7 @@ class UiWireTest : public QObject
     void selectedWireColoursItsJunction();
     void splitDrawnWiresKeepJunction();
     void crossingCanBecomeJunction();
+    void junctionContextMenuStates();
     void pasteKeepsWiresStraight();
     void snapWiresRepairsSkewedGeometry();
     void pastedWiresSnapToPins();
@@ -313,6 +315,68 @@ void UiWireTest::crossingCanBecomeJunction()
         ++count;
   Q_UNUSED(nodeAtCrossing);
   QVERIFY2(count >= 4, qPrintable(QStringLiteral("交点处只有 %1 个线端").arg(count)));
+}
+
+void UiWireTest::junctionContextMenuStates()
+{
+  // 空白处不显示「在此处打交点」；导线上显示但只有交叉点才可用。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = currentView(window);
+  QVERIFY(scene);
+  QVERIFY(view);
+
+  scene->addWire({QPointF(100, 200), QPointF(400, 200)});
+  settle();
+
+  const auto findJunction = [view](const QPoint & pos, bool * enabled) {
+    QScopedPointer<QMenu> menu(view->buildContextMenu(pos));
+    for(QAction * action : menu->actions()) {
+      QString text = action->text();
+      text.remove(QLatin1Char('&'));
+      if(text == QStringLiteral("在此处打交点")) {
+        if(enabled)
+          *enabled = action->isEnabled();
+        return true;
+      }
+    }
+    return false;
+  };
+
+  bool enabled = false;
+  QVERIFY2(!findJunction(view->mapFromScene(QPointF(600, 500)), &enabled),
+           "空白处不应当出现「在此处打交点」");
+  QVERIFY2(findJunction(view->mapFromScene(QPointF(300, 200)), &enabled),
+           "导线上应当出现「在此处打交点」");
+  QVERIFY2(!enabled, "导线非交叉点上的「在此处打交点」应当置灰");
+
+  scene->addWire({QPointF(250, 100), QPointF(250, 300)});
+  settle();
+  QVERIFY(scene->hasCrossingAt(QPointF(250, 200)));
+
+  const QPoint pos = view->mapFromScene(QPointF(250, 200));
+  QScopedPointer<QMenu> menu(view->buildContextMenu(pos));
+  QAction * junction = nullptr;
+  for(QAction * action : menu->actions()) {
+    QString text = action->text();
+    text.remove(QLatin1Char('&'));
+    if(text == QStringLiteral("在此处打交点"))
+      junction = action;
+  }
+  QVERIFY2(junction, "交叉处右键菜单应当有「在此处打交点」");
+  QVERIFY2(junction->isEnabled(), "交叉处的「在此处打交点」应当可用");
+
+  junction->trigger();
+  settle();
+  bool hasJunction = false;
+  for(const QPointF & point : scene->junctions())
+    if(QLineF(point, QPointF(250, 200)).length() < 0.01)
+      hasJunction = true;
+  QVERIFY2(hasJunction, "点菜单项后交叉处应当出现交点");
 }
 
 void UiWireTest::pasteKeepsWiresStraight()

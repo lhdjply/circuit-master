@@ -685,11 +685,14 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
   // 右键点到的东西：元件 / 导线 / 文字 / 图形，或者空白
   ComponentItem * component = nullptr;
   QGraphicsItem * hitOther = nullptr;
+  bool wireHit = false;
   for(QGraphicsItem * item : items(pos)) {
     if(item->type() == ComponentItem::Type) {
       component = static_cast<ComponentItem *>(item);
       break;
     }
+    if(item->type() == WireItem::Type)
+      wireHit = true;
     if(!hitOther
        && (item->type() == WireItem::Type || item->type() == TextItem::Type
            || item->type() == ShapeItem::Type))
@@ -752,15 +755,20 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
                     [this] { m_scene->deleteSelection(); });
   }
 
-  // 「在这里加连接点」「页面设置」只对空白画布有意义 —— 点在元件、导线、文字
-  // 或图形上时，这两项和上下文无关，摆在那里只会让人以为点错了
-  if(!component && !hitOther) {
+  // 右键落在导线上：不是交叉点时也显示「在此处打交点」，但置灰；
+  // 交叉点才可用。空白处不显示这一项，只保留页面设置。
+  const bool blank = !component && !hitOther;
+  const QPointF scenePos = m_scene->snap(mapToScene(pos));
+  const bool crossing = !component && m_scene->hasCrossingAt(scenePos);
+  if(!component && (wireHit || crossing)) {
     menu->addSeparator();
-    const QPointF scenePos = m_scene->snap(mapToScene(pos));
     QAction * junction = menu->addAction(menuIcon(QStringLiteral("junction")),
                                          CSM_TR("Add junction here"), this,
                                          [this, scenePos] { m_scene->connectWiresAt(scenePos); });
-    junction->setEnabled(m_scene->hasCrossingAt(scenePos));
+    junction->setEnabled(crossing);
+  }
+  else if(blank) {
+    menu->addSeparator();
     menu->addAction(menuIcon(QStringLiteral("page_setup")), CSM_TR("Page Setup…"), this,
                     [this] { emit pageSetupRequested(); });
   }
