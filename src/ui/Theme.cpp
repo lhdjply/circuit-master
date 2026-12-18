@@ -201,6 +201,9 @@ QMenuBar::item:pressed {
     background: rgba(@accentRgb,0.14);
     color: @accentStrong;
 }
+QMenu::item:disabled {
+    color: @disabled;
+}
 /* ── 工具栏 ───────────────────────────────────────────────── */
 QToolBar {
     background: @surface;

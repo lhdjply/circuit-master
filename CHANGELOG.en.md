@@ -58,6 +58,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   no longer shown on blank canvas.
 - **Context menu order**: Delete now follows Paste, grouping Cut / Copy / Paste /
   Delete together.
+- **Disabled context-menu items**: both the icon and the text of a disabled item are
+  now grey.
 - **Simulation after closing a file**: after running and stopping a simulation, closing
   the last file tab, and drawing a resistor, source and ground, Run Simulation now starts
   normally. Closing the tab restores the document's live scope, and Run Simulation also
