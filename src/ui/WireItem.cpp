@@ -402,6 +402,9 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
       if(segment >= 0)
         m_selectedSegments.insert(segment);
     }
+    // setSelected(true) 触发的重绘发生在 m_selectedSegments 赋值之前，
+    // 这里补一次，换选另一根导线时高亮能立刻跟上（不用等鼠标移走）
+    update();
     const int index = endpointAt(event->pos());
     if(index >= 0) {
       // 抓住端点：这一下不整体移动，改为拖这个顶点（可以主动拖开与引脚的连接）

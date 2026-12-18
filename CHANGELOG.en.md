@@ -37,6 +37,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   component symbols (still below the wire preview). A wire shorting a resistor's two
   pins used to be covered by the body so every click selected the resistor; it can now
   be clicked and deleted directly.
+- **Highlight did not update immediately when selecting another segment/wire**:
+  switching from one segment to another (or to another wire) left the old highlight
+  until the mouse moved; the new selection now repaints immediately.
 - **Complete shortcut settings**: Settings → Shortcuts now also covers Ground, Net
   label, Text Box, Rectangle, Line, Circle, Quit and Settings…, matching the default
   keys on the toolbar and menus; when the platform provides no standard key, Settings

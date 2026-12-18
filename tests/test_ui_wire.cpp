@@ -91,6 +91,8 @@ class UiWireTest : public QObject
     void ctrlClickSelectsMultipleWireSegments();
     void ctrlClickAddsAnotherWire();
     void rubberBandSelectsWireSegments();
+    void clickingAnotherWireUpdatesHighlightImmediately();
+    void clickingAnotherSegmentUpdatesHighlightImmediately();
 
   private:
 
@@ -1955,6 +1957,151 @@ void UiWireTest::rubberBandSelectsWireSegments()
   QCOMPARE(scene->wireItems().first()->scenePoints(),
            QVector<QPointF>({QPointF(400, 200), QPointF(400, 320),
                              QPointF(200, 320)}));
+}
+
+void UiWireTest::clickingAnotherWireUpdatesHighlightImmediately()
+{
+  // 选中 A 后再点 B（不按 Ctrl、也不移动鼠标）：B 被点的那一段应当立刻变橙，
+  // A 立刻恢复普通导线颜色，不能等鼠标移走才刷新
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * first = scene->addWire({QPointF(200, 200), QPointF(400, 200)});
+  WireItem * second = scene->addWire({QPointF(200, 300), QPointF(400, 300)});
+  QVERIFY(first && second);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  settle();
+  QVERIFY(first->isSelected());
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 300)));
+  settle();
+  QVERIFY2(second->isSelected(), "点另一根导线应当切换选中");
+  QVERIFY2(!first->isSelected(), "原来那根导线应当取消选中");
+  QCOMPARE(second->selectedSegments(), QSet<int>({0}));
+
+  // 立刻渲染（不再移动鼠标）：B 的段是选中色，A 是普通导线色
+  const QRectF source(150, 150, 300, 200);
+  QImage image(300, 200, QImage::Format_ARGB32);
+  image.fill(Qt::white);
+  {
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+  }
+  const auto sample = [&](const QPointF & scenePoint) {
+    const int x = int(scenePoint.x() - source.left());
+    const int y = int(scenePoint.y() - source.top());
+    QColor best(Qt::white);
+    double bestDist = -1.0;
+    for(int dy = -4; dy <= 4; ++dy) {
+      for(int dx = -4; dx <= 4; ++dx) {
+        const QColor c = image.pixelColor(x + dx, y + dy);
+        const double dist = 765.0 - (c.red() + c.green() + c.blue());
+        if(dist > bestDist) {
+          bestDist = dist;
+          best = c;
+        }
+      }
+    }
+    return best;
+  };
+  const auto distance = [](const QColor & a, const QColor & b) {
+    return std::abs(a.red() - b.red()) + std::abs(a.green() - b.green())
+           + std::abs(a.blue() - b.blue());
+  };
+  const QColor selected = Theme::selected();
+  const QColor wire = Theme::wire();
+  const QColor secondColour = sample(QPointF(300, 300));
+  const QColor firstColour = sample(QPointF(300, 200));
+  QVERIFY2(distance(secondColour, selected) < distance(secondColour, wire),
+           qPrintable(QStringLiteral("B 段颜色 %1 应当更接近选中色 %2")
+                      .arg(secondColour.name(), selected.name())));
+  QVERIFY2(distance(firstColour, wire) < distance(firstColour, selected),
+           qPrintable(QStringLiteral("A 段颜色 %1 应当更接近导线色 %2")
+                      .arg(firstColour.name(), wire.name())));
+}
+
+void UiWireTest::clickingAnotherSegmentUpdatesHighlightImmediately()
+{
+  // 同一根折线：点了上面一段，再点右边一段（不按 Ctrl），高亮应当立刻换到
+  // 右边那一段，不能等鼠标移走才刷新
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(200, 200), QPointF(400, 200),
+                                    QPointF(400, 320), QPointF(200, 320)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 200)));
+  settle();
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0}));
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(400, 260)));
+  settle();
+  QCOMPARE(wire->selectedSegments(), QSet<int>({1}));
+
+  const QRectF source(150, 150, 300, 200);
+  QImage image(300, 200, QImage::Format_ARGB32);
+  image.fill(Qt::white);
+  {
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+  }
+  const auto sample = [&](const QPointF & scenePoint) {
+    const int x = int(scenePoint.x() - source.left());
+    const int y = int(scenePoint.y() - source.top());
+    QColor best(Qt::white);
+    double bestDist = -1.0;
+    for(int dy = -4; dy <= 4; ++dy) {
+      for(int dx = -4; dx <= 4; ++dx) {
+        const QColor c = image.pixelColor(x + dx, y + dy);
+        const double dist = 765.0 - (c.red() + c.green() + c.blue());
+        if(dist > bestDist) {
+          bestDist = dist;
+          best = c;
+        }
+      }
+    }
+    return best;
+  };
+  const auto distance = [](const QColor & a, const QColor & b) {
+    return std::abs(a.red() - b.red()) + std::abs(a.green() - b.green())
+           + std::abs(a.blue() - b.blue());
+  };
+  const QColor selected = Theme::selected();
+  const QColor wireColour = Theme::wire();
+  const QColor top = sample(QPointF(300, 200));
+  const QColor right = sample(QPointF(400, 260));
+  QVERIFY2(distance(top, wireColour) < distance(top, selected),
+           qPrintable(QStringLiteral("上段颜色 %1 应当恢复普通导线色 %2")
+                      .arg(top.name(), wireColour.name())));
+  QVERIFY2(distance(right, selected) < distance(right, wireColour),
+           qPrintable(QStringLiteral("右段颜色 %1 应当变成选中色 %2")
+                      .arg(right.name(), selected.name())));
 }
 
 int main(int argc, char * argv[])
