@@ -51,6 +51,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Tab scroll buttons**: when tabs overflow, the left / right buttons now sit at the
   two ends of the tab bar with wider blue resource icons, no longer clipped by the
   shared button style.
+- **Tab separators**: unselected tabs now have a short vertical separator between
+  them; the selected tab keeps its own outline.
 - **Simulation after closing a file**: after running and stopping a simulation, closing
   the last file tab, and drawing a resistor, source and ground, Run Simulation now starts
   normally. Closing the tab restores the document's live scope, and Run Simulation also

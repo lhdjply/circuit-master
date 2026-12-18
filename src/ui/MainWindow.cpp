@@ -576,6 +576,31 @@ class DocumentTabBar : public QTabBar
       QTabBar::tabLayoutChange();
       styleTabScrollButtons(this);
     }
+
+    void paintEvent(QPaintEvent * event) override
+    {
+      QTabBar::paintEvent(event);
+      // 只给两个都未选中的标签之间画分隔线：选中标签有自己的外框，
+      // 旁边再画线会和外框叠在一起。
+      const int current = currentIndex();
+      const QRect bounds = rect();
+      const int lineHeight = qMin(20, height() - 12);
+      const int top = (height() - lineHeight) / 2;
+      QPainter painter(this);
+      painter.setPen(QPen(Theme::border(), 1));
+      for(int i = 0; i + 1 < count(); ++i) {
+        if(i == current || i + 1 == current)
+          continue;
+        const QRect left = tabRect(i);
+        const QRect right = tabRect(i + 1);
+        if(!left.isValid() || !right.isValid())
+          continue;
+        const int x = (left.right() + right.left()) / 2;
+        if(x <= bounds.left() || x >= bounds.right())
+          continue;
+        painter.drawLine(x, top, x, top + lineHeight);
+      }
+    }
 };
 
 /// 标签栏最右边的「新建标签页」区域。固定在右上角，宽度只留出按钮本身，
