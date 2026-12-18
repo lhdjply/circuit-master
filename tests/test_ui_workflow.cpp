@@ -66,6 +66,7 @@ class UiWorkflowTest : public QObject
     void opensFileFromCommandLinePath();
     void tl431ExampleRunsWithOperatingPoint();
     void runningOperatingPointStillEntersRunState();
+    void operatingPointExampleWithoutProbesEntersRunState();
     void runStartsAndStopEndsSimulation();
     void closingLastTabThenDrawingStillRuns();
     void newTabButtonAtRightCreatesTab();
@@ -871,6 +872,40 @@ void UiWorkflowTest::runStartsAndStopEndsSimulation()
   QCOMPARE(run->text(), QStringLiteral("运行仿真"));
   QCOMPARE(runButton->property("role").toString(), QStringLiteral("primary"));
   QVERIFY2(!monitor->isEnabled(), "停止后波形监控应不可点击");
+}
+
+void UiWorkflowTest::operatingPointExampleWithoutProbesEntersRunState()
+{
+  // 电阻分压示例是工作点分析且没有测试点：运行后同样应当进入
+  // 「停止仿真」状态，否则点了运行看起来像没反应
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QAction * example = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().contains(QStringLiteral("电阻分压")))
+      example = action;
+  }
+  QVERIFY2(example, "示例菜单里应当有「电阻分压」");
+  example->trigger();
+  settle();
+
+  QAction * run = window.findChild<QAction *>(QStringLiteral("actRun"));
+  QVERIFY(run);
+  run->trigger();
+  settle();
+
+  auto * live = livePanel(window);
+  QVERIFY(live);
+  QVERIFY2(live->isLive(), "工作点示例没有测试点也应当进入运行状态");
+  QCOMPARE(run->text(), QStringLiteral("停止仿真"));
+
+  run->trigger();
+  settle();
+  QVERIFY(!live->isLive());
+  QCOMPARE(run->text(), QStringLiteral("运行仿真"));
 }
 
 void UiWorkflowTest::closingLastTabThenDrawingStillRuns()

@@ -2541,10 +2541,10 @@ void MainWindow::runSimulation()
     m_wavePlot->setResult(doc()->lastResult);
   refreshMeterWindows();
 
-  // 有测试点就进入「运行中」状态（连续仿真），与「运行仿真 / 停止仿真」按钮语义一致。
-  // 放在工作点分支之前：否则算完直流工作点就 return，按钮会停在「运行仿真」上，
-  // 看起来像「点了就停」。
-  if((hasProbes || hasMeter) && m_waveLive && !m_waveLive->isLive())
+  // 不管分析类型和有没有测试点，运行成功后就进入「运行中」状态（连续仿真），
+  // 与「运行仿真 / 停止仿真」按钮语义一致。放在工作点分支之前：否则算完
+  // 直流工作点就 return，按钮会停在「运行仿真」上，看起来像「点了就停」。
+  if(m_waveLive && !m_waveLive->isLive())
     startLiveScope();
 
   if(result.kind == AnalysisKind::OperatingPoint) {
@@ -2559,10 +2559,7 @@ void MainWindow::runSimulation()
     return;
   }
 
-  // 开始连续仿真，但不自动弹窗口：要看就点「波形监控」。
-  // 有没有测试点都照跑，只是没测试点时波形是空的。
-  if(m_waveLive && !m_waveLive->isLive())
-    startLiveScope();
+  // 波形由「波形监控」显式打开，不自动弹窗口；有没有测试点都照跑。
   if(hasProbes) {
     appendLog(CSM_TR("Simulation running: click Waveform Monitor to see the traces, Stop Simulation to end."));
   }

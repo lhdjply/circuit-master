@@ -29,6 +29,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Voltage divider example run state**: a circuit with an operating-point analysis and
+  no probes now enters the running state after Run Simulation, so the button shows
+  Stop Simulation instead of appearing to do nothing.
 - **220 V to 12 V example**: the capacitors now carry voltage ratings (C1 400 V,
   C2 630 V, C3 50 V, C5 25 V), so running the example no longer blows them up.
 
