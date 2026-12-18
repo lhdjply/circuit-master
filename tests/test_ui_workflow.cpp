@@ -58,6 +58,7 @@ class UiWorkflowTest : public QObject
     void initTestCase();
     void updateDialogDownloadsPackage();
     void updateDownloadSkipsStalledMirror();
+    void updateDownloadSkipsSlowMirror();
     void updateDialogDownloadsToTempAndInstalls();
     void updateDialogRenders();
     void versionComesFromVersionFile();
@@ -418,6 +419,99 @@ void UiWorkflowTest::updateDownloadSkipsStalledMirror()
   QSignalSpy spy(&dialog, &UpdateDialog::downloadFinished);
   QVERIFY(dialog.downloadTo(target));
   QVERIFY2(spy.wait(15000), "卡住的地址应当被跳过，换到下一个地址后下载完成");
+  QCOMPARE(spy.count(), 1);
+  QCOMPARE(dialog.savedPath(), target);
+
+  QFile saved(target);
+  QVERIFY(saved.open(QIODevice::ReadOnly));
+  QCOMPARE(saved.readAll(), payload);
+  saved.close();
+  QFile::remove(target);
+  qDeleteAll(slowSockets);
+}
+
+void UiWorkflowTest::updateDownloadSkipsSlowMirror()
+{
+  // 慢镜像：一直有数据（所以不算「没数据」），但 8 秒后累计不到 300 KB。
+  // 这里把宽限期压到 300ms、阈值仍用默认的 300 KB，验证「太慢」那条会换地址。
+  const QStringList savedMirrors = UpdateChecker::builtinMirrors();
+  auto restore = qScopeGuard([savedMirrors] {
+    UpdateChecker::setBuiltinMirrors(savedMirrors);
+  });
+
+  const QByteArray payload(300 * 1024, 'x'); // 300 KB
+  const QByteArray header =
+    "HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(payload.size())
+    + "\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n";
+
+  QTcpServer slow;
+  QVERIFY(slow.listen(QHostAddress::LocalHost));
+  QList<QTcpSocket *> slowSockets;
+  QObject::connect(&slow, &QTcpServer::newConnection, [&] {
+    while(QTcpSocket * sock = slow.nextPendingConnection())
+    {
+      slowSockets.append(sock);
+      sock->write(header + QByteArray(1024, 'y'));
+      sock->flush();
+    }
+  });
+
+  QTcpServer fast;
+  QVERIFY(fast.listen(QHostAddress::LocalHost));
+  QObject::connect(&fast, &QTcpServer::newConnection, [&] {
+    while(QTcpSocket * sock = fast.nextPendingConnection())
+    {
+      QObject::connect(sock, &QTcpSocket::disconnected, sock,
+                       &QTcpSocket::deleteLater);
+      sock->write(header + payload);
+      sock->flush();
+    }
+  });
+
+  const QUrl fastUrl(QStringLiteral("http://127.0.0.1:%1/pkg.bin").arg(fast.serverPort()));
+  UpdateChecker::setBuiltinMirrors(
+  {QStringLiteral("http://127.0.0.1:%1").arg(slow.serverPort())});
+
+  qputenv("CSM_STALL_CHECK_MS", "100");
+  qputenv("CSM_STALL_LIMIT_MS", "5000"); // 「没数据」那条留得足够长
+  qputenv("CSM_SLOW_GRACE_MS", "300");
+  auto restoreEnv = qScopeGuard([] {
+    qunsetenv("CSM_STALL_CHECK_MS");
+    qunsetenv("CSM_STALL_LIMIT_MS");
+    qunsetenv("CSM_SLOW_GRACE_MS");
+  });
+
+  ReleaseInfo release;
+  release.version = QStringLiteral("0.9.9");
+  release.tagName = QStringLiteral("v0.9.9");
+  for(const QString & name : {
+    QStringLiteral("circuit-master_0.9.9_amd64.deb"),
+    QStringLiteral("circuit-master_0.9.9_arm64.deb"),
+    QStringLiteral("circuit-master-0.9.9-linux-amd64.tar.gz"),
+    QStringLiteral("circuit-master-0.9.9-linux-arm64.tar.gz"),
+    QStringLiteral("circuit-master-0.9.9-windows-x64-setup.exe"),
+    QStringLiteral("circuit-master-0.9.9-windows-arm64-setup.exe"),
+    QStringLiteral("circuit-master-0.9.9-windows-x64.zip"),
+    QStringLiteral("circuit-master-0.9.9-macos-arm64.dmg"),
+    QStringLiteral("circuit-master-0.9.9-macos-x64.dmg")
+  }) {
+    ReleaseAsset asset;
+    asset.name = name;
+    asset.url = fastUrl.toString();
+    asset.size = payload.size();
+    release.assets.append(asset);
+  }
+
+  UpdateDialog dialog(release);
+  QVERIFY2(!dialog.asset().name.isEmpty(), "应当挑到当前平台对应的包");
+  const QString target = QDir(QCoreApplication::applicationDirPath())
+                         .filePath(QStringLiteral("shots/slow-target.bin"));
+  QDir().mkpath(QFileInfo(target).absolutePath());
+  QFile::remove(target);
+
+  QSignalSpy spy(&dialog, &UpdateDialog::downloadFinished);
+  QVERIFY(dialog.downloadTo(target));
+  QVERIFY2(spy.wait(15000), "太慢的地址应当被跳过，换到下一个地址后下载完成");
   QCOMPARE(spy.count(), 1);
   QCOMPARE(dialog.savedPath(), target);
 

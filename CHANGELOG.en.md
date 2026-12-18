@@ -17,6 +17,16 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   so the next one can be drawn straight away. The Select-mode status hint and the Quick
   Start guide are updated to match.
 
+### Fixed
+
+- **Update download mirror order**: the installer download no longer prefers whichever
+  mirror fetched the manifest — that could be `cdn.gh-proxy.org`, which is fast for the
+  small manifest but only tens of KB/s for large files; downloads now follow the built-in
+  download-speed order starting at `v4.gh-proxy.org`, while custom mirrors are still
+  tried first. Also fixed the recorded mirror when hedged requests race (it recorded the
+  last request sent instead of the one that actually succeeded); and a mirror now gets
+  dropped when it has received less than 300 KB after 8 seconds.
+
 ## [v0.10.0] - 2026-12-18
 
 ### Added

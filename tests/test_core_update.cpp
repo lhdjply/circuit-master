@@ -9,8 +9,10 @@
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QCryptographicHash>
+#include <QAbstractSocket>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 #include <QTest>
 #include <cmath>
 
@@ -23,8 +25,9 @@ class CoreUpdateTest : public QObject
   private slots:
     void updateCheckerReadsManifest();
     void updatePickerChoosesPlatformAsset();
-    void downloadUrlsPreferWorkingMirror();
+    void downloadUrlsUseSpeedOrder();
     void manifestRecordsMirrorForDownloads();
+    void manifestRecordsWinningMirror();
     void manifestCarriesPackageChecksum();
     void versionComparison();
     void changelogSectionsAreUnique();
@@ -313,17 +316,18 @@ void CoreUpdateTest::updatePickerChoosesPlatformAsset()
            qPrintable(QStringLiteral("平台 %1 没挑到包")
                       .arg(int(csm::kHostPlatform))));
 }
-void CoreUpdateTest::downloadUrlsPreferWorkingMirror()
+void CoreUpdateTest::downloadUrlsUseSpeedOrder()
 {
   const QString asset = QStringLiteral(
                           "https://github.com/lhdjply/circuit-master/releases/download/v0.2.0/a.deb");
 
-  // 取清单时用的是 ghfast.top：下载也应当先走它
+  // 取清单时走的是 ghfast.top（内置镜像）：下载仍按内置的下载速度顺序，
+  // 从 v4.gh-proxy.org 开始；ghfast 只出现一次，直链在最后
   const QVector<QUrl> preferred =
     UpdateChecker::downloadUrls(asset, QStringLiteral("https://ghfast.top"));
   QVERIFY(preferred.size() >= 2);
   QCOMPARE(preferred.first().toString(),
-           QStringLiteral("https://ghfast.top/") + asset);
+           QStringLiteral("https://v4.gh-proxy.org/") + asset);
   // 直链放在最后
   QCOMPARE(preferred.last().toString(), asset);
   // 同样的镜像不会重复出现
@@ -333,6 +337,20 @@ void CoreUpdateTest::downloadUrlsPreferWorkingMirror()
       ++ghfast;
   }
   QCOMPARE(ghfast, 1);
+
+  // 最坑的一种：清单是 cdn.gh-proxy.org 取到的（它取小文件快），但下大文件慢。
+  // 不能因此把 cdn 提到下载第一位 —— 仍然从 v4 开始。
+  const QVector<QUrl> cdn =
+    UpdateChecker::downloadUrls(asset, QStringLiteral("https://cdn.gh-proxy.org"));
+  QCOMPARE(cdn.first().toString(), QStringLiteral("https://v4.gh-proxy.org/") + asset);
+  QCOMPARE(cdn.last().toString(), asset);
+
+  // 自定义镜像（不在内置表里）：优先它，再按内置顺序，最后直链
+  const QVector<QUrl> custom =
+    UpdateChecker::downloadUrls(asset, QStringLiteral("https://mirror.example"));
+  QCOMPARE(custom.first().toString(), QStringLiteral("https://mirror.example/") + asset);
+  QCOMPARE(custom.at(1).toString(), QStringLiteral("https://v4.gh-proxy.org/") + asset);
+  QCOMPARE(custom.last().toString(), asset);
 
   // 没记录通路时：按内置镜像的顺序试，第一个是 v4.gh-proxy.org，直链在最后
   const QVector<QUrl> plain = UpdateChecker::downloadUrls(asset, QString());
@@ -420,6 +438,64 @@ void CoreUpdateTest::manifestRecordsMirrorForDownloads()
   QCOMPARE(release.assets.size(), 1);
   QVERIFY2(!release.mirror.isEmpty(), "应当记录取到清单所用的镜像");
   QVERIFY(release.mirror.startsWith(mirror));
+}
+
+void CoreUpdateTest::manifestRecordsWinningMirror()
+{
+  // 对冲会同时发几条：第一条慢但先成功、第二条后发出去。记录的应当是
+  // 真正拿到清单的第一条，而不是最后发出去的那条（否则会把慢镜像当成
+  // 「取清单成功的那条路」）。
+  QJsonObject object;
+  object.insert(QStringLiteral("version"), QStringLiteral("99.0.0"));
+  object.insert(QStringLiteral("tag"), QStringLiteral("v99.0.0"));
+  const QByteArray manifest = QJsonDocument(object).toJson(QJsonDocument::Compact);
+
+  const auto serve = [&manifest](QTcpServer & server, int delayMs) {
+    if(!server.listen(QHostAddress::LocalHost))
+      return false;
+    QObject::connect(&server, &QTcpServer::newConnection, &server,
+                     [&server, manifest, delayMs] {
+      QTcpSocket * socket = server.nextPendingConnection();
+      QObject::connect(socket, &QTcpSocket::readyRead, socket,
+                       [socket, manifest, delayMs] {
+        socket->readAll();
+        QTimer::singleShot(delayMs, socket, [socket, manifest] {
+          if(socket->state() != QAbstractSocket::ConnectedState)
+            return;
+          socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                        "Content-Length: "
+                        + QByteArray::number(manifest.size())
+                        + "\r\nConnection: close\r\n\r\n" + manifest);
+          socket->disconnectFromHost();
+        });
+      });
+    });
+    return true;
+  };
+
+  QTcpServer winner;
+  QTcpServer loser;
+  QVERIFY(serve(winner, 1000));
+  QVERIFY(serve(loser, 3000));
+
+  const QString winnerMirror =
+    QStringLiteral("http://127.0.0.1:%1").arg(winner.serverPort());
+  const QString loserMirror =
+    QStringLiteral("http://127.0.0.1:%1").arg(loser.serverPort());
+
+  UpdateChecker checker;
+  checker.setMirrorPrefixes({winnerMirror, loserMirror});
+  checker.setManifestUrl(QUrl(QStringLiteral(
+    "https://github.com/lhdjply/circuit-master/releases/latest/download/latest.json")));
+  QSignalSpy spy(&checker, &UpdateChecker::updateAvailable);
+  QVERIFY(checker.check());
+  QVERIFY(spy.wait(5000));
+  QCOMPARE(spy.count(), 1);
+
+  const auto release = spy.first().at(0).value<ReleaseInfo>();
+  QVERIFY2(release.mirror.startsWith(winnerMirror),
+           qPrintable(QStringLiteral("记录的是 %1，应当是 %2")
+                      .arg(release.mirror, winnerMirror)));
 }
 
 void CoreUpdateTest::manifestCarriesPackageChecksum()

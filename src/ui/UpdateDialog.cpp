@@ -71,7 +71,8 @@ qint64 slowFloorBytes()
 {
   bool ok = false;
   const qlonglong v = qEnvironmentVariableIntValue("CSM_SLOW_FLOOR_BYTES", &ok);
-  return ok && v > 0 ? v : 200 * 1024;
+  // 8 秒内累计不到 300 KB（平均约 37 KB/s）就换下一个镜像
+  return ok && v > 0 ? v : 300 * 1024;
 }
 
 
@@ -201,7 +202,7 @@ UpdateDialog::~UpdateDialog()
 
 QVector<QUrl> UpdateDialog::downloadCandidates() const
 {
-  // 优先走「刚才取清单成功的那条通路」，再试其它镜像，最后才直连 GitHub
+  // 按内置镜像的下载速度顺序走；自定义镜像才优先，最后直连 GitHub
   return UpdateChecker::downloadUrls(m_asset.url, m_release.mirror);
 }
 

@@ -77,8 +77,8 @@ struct ReleaseInfo {
   QUrl pageUrl;        // 发布页：浏览器打开后可看到安装包
   QString publishedAt; // ISO 8601 时间
   QVector<ReleaseAsset> assets; // 清单里列出的安装包
-  /// 这次是从哪个镜像取到清单的（空字符串表示直连 GitHub）。
-  /// 下载安装包时优先走同一条通路 —— 能取到清单的地址，下大文件通常也通。
+  /// 这次是从哪个镜像取到清单的（空字符串表示直连 GitHub）。用于展示 / 诊断；
+  /// 下载安装包按内置镜像的下载速度顺序走，不把它直接提到第一位。
   QString mirror;
 };
 
@@ -124,8 +124,10 @@ class UpdateChecker : public QObject
     /// 环境变量 CSM_INSTALL_KIND=system|portable 可以覆盖（测试与特殊部署用）。
     static InstallKind detectInstallKind();
 
-    /// 下载安装包时尝试的地址顺序：优先本次取清单成功的那条通路，
-    /// 再逐个试其它镜像，最后才直连 GitHub。assetUrl 是清单里的直链。
+    /// 下载安装包时尝试的地址顺序：按内置镜像的「下载速度」顺序逐个试
+    /// （v4 → ghfast → gh-proxy → cdn），最后才直连 GitHub。取清单用过的
+    /// 那条通路只有在内置表之外（自定义镜像）时才排最前 —— 取清单快不代表
+    /// 下大文件也快（cdn.gh-proxy.org 就是反例）。assetUrl 是清单里的直链。
     static QVector<QUrl> downloadUrls(const QString & assetUrl, const QString & preferredMirror);
     /// 用当前构建目标挑包（首选形态）
     static ReleaseAsset pickAssetForHost(const ReleaseInfo & release);

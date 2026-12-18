@@ -321,19 +321,34 @@ QVector<QUrl> UpdateChecker::downloadUrls(const QString & assetUrl, const QStrin
   if(assetUrl.isEmpty())
     return urls;
 
-  const auto withPrefix = [&assetUrl](QString prefix) {
+  const auto normalised = [](QString prefix) {
+    prefix = prefix.trimmed();
     while(prefix.endsWith(QLatin1Char('/')))
       prefix.chop(1);
-    return QUrl(prefix + QLatin1Char('/') + assetUrl);
+    return prefix;
+  };
+  const auto withPrefix = [&assetUrl, &normalised](const QString & prefix) {
+    return QUrl(normalised(prefix) + QLatin1Char('/') + assetUrl);
   };
 
-  // 先把「取清单时成功过的那条路」放最前
-  const QString preferred = preferredMirror.trimmed();
-  if(!preferred.isEmpty())
+  // 内置镜像表是按「下载安装包」的实测速度排的（v4 → ghfast → gh-proxy → cdn），
+  // 下载就照这个顺序走。清单只有几十 KB，cdn.gh-proxy.org 取清单快，但下大文件
+  // 只有几十 KB/s —— 不能因为「清单是它取到的」就把它提到下载第一位。
+  // 只有不在内置表里的自定义镜像（内网 / 测试）才优先：它可能就是唯一能用的。
+  const QString preferred = normalised(preferredMirror);
+  const QStringList mirrors = builtinMirrors();
+  bool preferredIsBuiltin = false;
+  for(const QString & prefix : mirrors) {
+    if(!preferred.isEmpty() && normalised(prefix) == preferred) {
+      preferredIsBuiltin = true;
+      break;
+    }
+  }
+  if(!preferred.isEmpty() && !preferredIsBuiltin)
     urls.append(withPrefix(preferred));
 
-  for(const QString & prefix : builtinMirrors()) {
-    if(prefix.trimmed() == preferred)
+  for(const QString & prefix : mirrors) {
+    if(normalised(prefix).isEmpty())
       continue;
     urls.append(withPrefix(prefix));
   }
@@ -505,6 +520,10 @@ void UpdateChecker::finish(QNetworkReply * reply)
     // 结果已到手，对冲的那条不再需要
     cancelInflight();
 
+    // 对冲会同时发几条，m_activeUrl 只记「最后发出去的那条」，不一定是
+    // 真正成功的那条。以实际拿到正文的请求地址为准，否则可能记成另一个
+    // 镜像（比如把慢的 cdn 记成取到清单的通路）
+    m_activeUrl = reply->request().url();
     if(parseManifest(payload))
       return;
 
