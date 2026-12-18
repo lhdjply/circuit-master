@@ -320,6 +320,12 @@ void MainWindow::refreshLiveProbes()
 
 void MainWindow::applyLedStates(const SimulationResult & result)
 {
+  // 频域结果（交流 / 傅里叶）的 y 轴是 dB，不是瞬时电流，不能拿来点亮 LED
+  if(result.kind == AnalysisKind::AC || result.kind == AnalysisKind::Fourier) {
+    clearLedStates();
+    return;
+  }
+
   // 正向电流越大越亮：0.1 mA 起亮，10 mA 到最亮
   const auto brightnessFor = [](double amps) {
     const double i = std::abs(amps);

@@ -125,7 +125,35 @@ AnalysisKind kindFromTag(const QString & tag)
     return AnalysisKind::OperatingPoint;
   if(tag == QLatin1String("ac"))
     return AnalysisKind::AC;
+  if(tag == QLatin1String("fourier"))
+    return AnalysisKind::Fourier;
   return AnalysisKind::Transient;
+}
+
+QString fftWindowTag(FftWindow window)
+{
+  switch(window) {
+    case FftWindow::Rectangular:
+      return QStringLiteral("rectangular");
+    case FftWindow::Hann:
+      return QStringLiteral("hann");
+    case FftWindow::Hamming:
+      return QStringLiteral("hamming");
+    case FftWindow::Blackman:
+      return QStringLiteral("blackman");
+  }
+  return QStringLiteral("hann");
+}
+
+FftWindow fftWindowFromTag(const QString & tag)
+{
+  if(tag == QLatin1String("rectangular"))
+    return FftWindow::Rectangular;
+  if(tag == QLatin1String("hamming"))
+    return FftWindow::Hamming;
+  if(tag == QLatin1String("blackman"))
+    return FftWindow::Blackman;
+  return FftWindow::Hann;
 }
 
 QJsonObject analysisToJson(const SimulationOptions & options)
@@ -141,12 +169,17 @@ QJsonObject analysisToJson(const SimulationOptions & options)
     case AnalysisKind::AC:
       object.insert(QStringLiteral("kind"), QStringLiteral("ac"));
       break;
+    case AnalysisKind::Fourier:
+      object.insert(QStringLiteral("kind"), QStringLiteral("fourier"));
+      break;
   }
   object.insert(QStringLiteral("tStop"), options.tStop);
   object.insert(QStringLiteral("tStep"), options.tStep);
   object.insert(QStringLiteral("fStart"), options.fStart);
   object.insert(QStringLiteral("fStop"), options.fStop);
   object.insert(QStringLiteral("acPoints"), options.acPoints);
+  object.insert(QStringLiteral("fftWindow"), fftWindowTag(options.fftWindow));
+  object.insert(QStringLiteral("fftSegments"), options.fftSegments);
   object.insert(QStringLiteral("scopeTimeDiv"), options.scopeTimeDiv);
   object.insert(QStringLiteral("scopeVoltDiv"), options.scopeVoltDiv);
   object.insert(QStringLiteral("scopeAmpDiv"), options.scopeAmpDiv);
@@ -162,6 +195,8 @@ SimulationOptions optionsFromJson(const QJsonObject & analysis)
   options.fStart = analysis.value(QStringLiteral("fStart")).toDouble(options.fStart);
   options.fStop = analysis.value(QStringLiteral("fStop")).toDouble(options.fStop);
   options.acPoints = analysis.value(QStringLiteral("acPoints")).toInt(options.acPoints);
+  options.fftWindow = fftWindowFromTag(analysis.value(QStringLiteral("fftWindow")).toString());
+  options.fftSegments = std::max(1, analysis.value(QStringLiteral("fftSegments")).toInt(1));
   options.scopeTimeDiv = analysis.value(QStringLiteral("scopeTimeDiv")).toDouble(options.scopeTimeDiv);
   options.scopeVoltDiv = analysis.value(QStringLiteral("scopeVoltDiv")).toDouble(options.scopeVoltDiv);
   options.scopeAmpDiv = analysis.value(QStringLiteral("scopeAmpDiv")).toDouble(options.scopeAmpDiv);
@@ -1581,6 +1616,11 @@ void MainWindow::updateAnalysisLabel()
       text = CSM_TR("Analysis: AC %1 ~ %2")
              .arg(formatEng(doc()->options.fStart, QStringLiteral("Hz"), 3),
                   formatEng(doc()->options.fStop, QStringLiteral("Hz"), 3));
+      break;
+    case AnalysisKind::Fourier:
+      text = CSM_TR("Analysis: Fourier %1 / step %2")
+             .arg(formatEng(doc()->options.tStop, QStringLiteral("s"), 3),
+                  formatEng(doc()->options.tStep, QStringLiteral("s"), 3));
       break;
   }
   m_analysisLabel->setText(text);

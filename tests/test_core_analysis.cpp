@@ -4,6 +4,7 @@
 #include "core/Units.h"
 #include "core/UpdateChecker.h"
 #include "csm_version.h"
+#include "sim/Fourier.h"
 #include "sim/Simulator.h"
 
 #include <QJsonArray>
@@ -125,6 +126,9 @@ class CoreAnalysisTest : public QObject
     void anyGroundKindCanServeAsReference();
     void logicGatesFollowTruthTable();
     void logicGateChainSettles();
+    void fourierSpectrumFindsHarmonics();
+    void fourierWindowAndSegments();
+    void fourierAnalysisFromCircuit();
 };
 
 void CoreAnalysisTest::suggestedStepUsesPulseWidthNotEdge()
@@ -1472,6 +1476,137 @@ void CoreAnalysisTest::logicGateChainSettles()
   // 与门两个输入都是 5 V → 输出 5 V；非门再反相 → 0 V
   QVERIFY2(andSignal->y.last() > 4.9, qPrintable(QString::number(andSignal->y.last())));
   QVERIFY2(notSignal->y.last() < 0.01, qPrintable(QString::number(notSignal->y.last())));
+}
+
+void CoreAnalysisTest::fourierSpectrumFindsHarmonics()
+{
+  // 合成波形：1 V 峰值、50 Hz 基波 + 0.1 V 峰值、150 Hz 三次谐波 + 2 V 直流
+  constexpr int N = 1024;
+  const double h = 1.0 / 1024.0;
+  Signal time;
+  time.name = QStringLiteral("V(test)");
+  time.unit = QStringLiteral("V");
+  for(int i = 0; i < N; ++i) {
+    const double t = i * h;
+    time.x.append(t);
+    time.y.append(2.0 + std::sin(2.0 * M_PI * 50.0 * t)
+                  + 0.1 * std::sin(2.0 * M_PI * 150.0 * t));
+  }
+
+  const QVector<Signal> spectra = fourierSpectrum({time}, h);
+  QCOMPARE(spectra.size(), 1);
+  const Signal & s = spectra.at(0);
+  QCOMPARE(s.unit, QStringLiteral("dB"));
+  QVERIFY(s.x.first() > 0.0);
+  QCOMPARE(s.x.size(), s.y.size());
+
+  const auto levelAt = [&s](double hz) {
+    int best = 0;
+    double bestDiff = 1e300;
+    for(int i = 0; i < s.x.size(); ++i) {
+      const double diff = std::abs(s.x.at(i) - hz);
+      if(diff < bestDiff) {
+        bestDiff = diff;
+        best = i;
+      }
+    }
+    return s.y.at(best);
+  };
+
+  // 幅值是峰值：1 V 应为 0 dB，0.1 V 应为 -20 dB；直流已扣除
+  QVERIFY2(std::abs(levelAt(50.0)) < 0.5,
+           qPrintable(QStringLiteral("50 Hz 读 %1 dB").arg(levelAt(50.0))));
+  QVERIFY2(std::abs(levelAt(150.0) + 20.0) < 0.5,
+           qPrintable(QStringLiteral("150 Hz 读 %1 dB").arg(levelAt(150.0))));
+  QVERIFY2(levelAt(1.0) < -80.0,
+           qPrintable(QStringLiteral("直流泄漏到 1 Hz：%1 dB").arg(levelAt(1.0))));
+}
+
+void CoreAnalysisTest::fourierAnalysisFromCircuit()
+{
+  // 半波整流：正弦源 + 二极管 + 电阻，频谱里应有 1 kHz 基波
+  Circuit c = loopCircuit(ComponentType::Diode, 0.0, ComponentType::Resistor, 1000.0, 0.0);
+  Component & v = c.components[0];
+  v.function = SourceFunction::Sine;
+  v.amplitude = 1.0;      // 有效值 1 V -> 峰值 1.414 V
+  v.frequency = 1000.0;
+
+  SimulationOptions opt;
+  opt.kind = AnalysisKind::Fourier;
+  opt.tStop = 0.01;
+  opt.tStep = 1e-5;
+  const SimulationResult result = Simulator::run(c, opt);
+  QVERIFY2(result.ok, qPrintable(result.error));
+  QCOMPARE(result.kind, AnalysisKind::Fourier);
+
+  const Netlist net = c.buildNetlist();
+  QVERIFY(net.valid);
+  const Signal * out = result.signal(QStringLiteral("V(%1)").arg(net.nodeOf(v.id, 0)));
+  QVERIFY2(out, "整流输出的频谱应当存在");
+  QCOMPARE(out->unit, QStringLiteral("dB"));
+  QVERIFY(out->x.size() >= 100);
+  QVERIFY(out->x.first() > 0.0);
+  QVERIFY(out->x.last() > 1e4);   // 最高到 Nyquist（50 kHz）
+
+  double fundamental = -1e300;
+  for(int i = 0; i < out->x.size(); ++i) {
+    if(out->x.at(i) >= 700.0 && out->x.at(i) <= 1300.0)
+      fundamental = std::max(fundamental, out->y.at(i));
+  }
+  QVERIFY2(fundamental > -20.0,
+           qPrintable(QStringLiteral("1 kHz 基波幅度只有 %1 dB").arg(fundamental)));
+}
+
+void CoreAnalysisTest::fourierWindowAndSegments()
+{
+  QCOMPARE(fourierSegmentCount(1024, 4), 4);
+  QCOMPARE(fourierSegmentCount(1024, 999), 512);   // 每段至少留 2 个点
+  QCOMPARE(fourierSegmentCount(3, 8), 1);
+
+  // 4 段 × 256 点，步长 1/1024 s → 每段频率间隔 4 Hz；
+  // 64 Hz 与 192 Hz 正好落在 4 Hz 的整数倍上，各窗都应还原峰值。
+  constexpr int N = 1024;
+  const double h = 1.0 / 1024.0;
+  Signal time;
+  time.name = QStringLiteral("V(seg)");
+  time.unit = QStringLiteral("V");
+  for(int i = 0; i < N; ++i) {
+    const double t = i * h;
+    time.x.append(t);
+    time.y.append(std::sin(2.0 * M_PI * 64.0 * t)
+                  + 0.1 * std::sin(2.0 * M_PI * 192.0 * t));
+  }
+
+  for(FftWindow window : {
+    FftWindow::Rectangular, FftWindow::Hann,
+    FftWindow::Hamming, FftWindow::Blackman
+  }) {
+    const QVector<Signal> spectra = fourierSpectrum({time}, h, window, 4);
+    QCOMPARE(spectra.size(), 1);
+    const Signal & s = spectra.at(0);
+    QCOMPARE(s.x.first(), 4.0);
+    const auto levelAt = [&s](double hz) {
+      int best = 0;
+      double bestDiff = 1e300;
+      for(int i = 0; i < s.x.size(); ++i) {
+        const double diff = std::abs(s.x.at(i) - hz);
+        if(diff < bestDiff) {
+          bestDiff = diff;
+          best = i;
+        }
+      }
+      return s.y.at(best);
+    };
+    QVERIFY2(std::abs(levelAt(64.0)) < 0.5,
+             qPrintable(QStringLiteral("窗 %1：64 Hz 读 %2 dB")
+                        .arg(int(window)).arg(levelAt(64.0))));
+    QVERIFY2(std::abs(levelAt(192.0) + 20.0) < 0.5,
+             qPrintable(QStringLiteral("窗 %1：192 Hz 读 %2 dB")
+                        .arg(int(window)).arg(levelAt(192.0))));
+  }
+
+  // 不分段时是整段 1024 点，频率间隔 1 Hz
+  QCOMPARE(fourierSpectrum({time}, h, FftWindow::Rectangular, 1).at(0).x.first(), 1.0);
 }
 
 int main(int argc, char ** argv)

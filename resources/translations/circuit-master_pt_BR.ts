@@ -291,6 +291,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Análise: ponto de operação CC</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>Análise: Fourier %1 / passo %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>Análise: transitório %1 / passo %2</translation>
     </message>
@@ -329,6 +333,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>Black and white</source>
         <translation>Preto e branco</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>Janela de Blackman</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Queda direta Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>Análise de Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>Análise de Fourier concluída: %1 amostras, %2 segmento(s), passo %3, resolução %4 (janela %5, componente contínua removida)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>A análise de Fourier não produziu espectro; verifique o tempo de parada e o passo.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>Frequência</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>Frequência (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>Terra: clique com o botão esquerdo para posicionar, clique com o botão direito para cancelar</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>Janela de Hamming</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>Janela de Hann</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Retângulo: clique para o primeiro canto, clique de novo para terminar, Shift para um quadrado, botão direito para cancelar</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>Janela retangular</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Refazer</translation>
     </message>
@@ -1737,6 +1777,10 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Ponto embaixo no secundário (invertido)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segmentos</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
     <message>
         <source>Windings</source>
         <translation>Enrolamentos</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Janela</translation>
     </message>
     <message>
         <source>Wiper</source>

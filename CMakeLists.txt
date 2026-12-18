@@ -132,6 +132,7 @@ add_library(csm_core OBJECT
     src/sim/SimulatorAssemble.cpp
     src/sim/SimulatorSolver.cpp
     src/sim/LiveTransient.cpp
+    src/sim/Fourier.cpp
     src/sim/Simulator.cpp
 )
 target_include_directories(csm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

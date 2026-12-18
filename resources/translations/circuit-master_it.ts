@@ -291,6 +291,10 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Analisi: punto di lavoro DC</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>Analisi: Fourier %1 / passo %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>Analisi: transitorio %1 / passo %2</translation>
     </message>
@@ -329,6 +333,10 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
     <message>
         <source>Black and white</source>
         <translation>Bianco e nero</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>Finestra di Blackman</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Caduta diretta Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>Analisi di Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>Analisi di Fourier completata: %1 campioni, %2 segmento/i, passo %3, risoluzione %4 (finestra %5, componente continua rimossa)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>L'analisi di Fourier non ha prodotto uno spettro; controlla il tempo di arresto e il passo.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>Frequenza</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>Frequenza (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>Massa: clic sinistro per posizionare, clic destro per annullare</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>Finestra di Hamming</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>Finestra di Hann</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
         <translation>Rettangolo: fai clic per il primo angolo, ancora per terminare, Shift per un quadrato, clic destro per annullare</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>Finestra rettangolare</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Ripristina</translation>
     </message>
@@ -1737,6 +1777,10 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Punto in basso sul secondario (invertito)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segmenti</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Selezionato: normalmente chiuso, si apre mentre è premuto.</translation>
     <message>
         <source>Windings</source>
         <translation>Avvolgimenti</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Finestra</translation>
     </message>
     <message>
         <source>Wiper</source>

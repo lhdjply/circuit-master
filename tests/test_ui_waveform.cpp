@@ -63,6 +63,7 @@ class UiWaveformTest : public QObject
     void captureAcSweep();
     void captureDiodeRectifier();
     void captureOpAmp();
+    void fourierAnalysisPlotsFrequencySpectrum();
 
   private:
 
@@ -962,11 +963,12 @@ void UiWaveformTest::analysisFieldsFollowFile()
   // 分析类型也应当是文件里的瞬态
   QComboBox * kind = nullptr;
   for(QComboBox * box : plot->findChildren<QComboBox * >()) {
-    if(box->count() == 3 && box->itemText(0) == QStringLiteral("瞬态"))
+    if(box->count() == 4 && box->itemText(0) == QStringLiteral("瞬态"))
       kind = box;
   }
   QVERIFY(kind);
   QCOMPARE(kind->currentText(), QStringLiteral("瞬态"));
+  QVERIFY2(kind->findText(QStringLiteral("傅里叶")) >= 0, "分析类型里应当有傅里叶分析");
 }
 
 void UiWaveformTest::liveScopePicksUsableRange()
@@ -1175,6 +1177,69 @@ void UiWaveformTest::captureOpAmp()
   }
 
   QVERIFY(saveShot(wave, QStringLiteral("waveform_opamp.png")));
+}
+
+void UiWaveformTest::fourierAnalysisPlotsFrequencySpectrum()
+{
+  MainWindow window;
+  window.resize(1400, 880);
+  window.show();
+  waitShown(window);
+
+  QAction * diodeExample = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().contains(QStringLiteral("整流")))
+      diodeExample = action;
+  }
+  QVERIFY(diodeExample);
+  diodeExample->trigger();
+  settle();
+
+  openStaticWave(window);
+  WaveformWindow * wave = waitWaveWindow(window);
+  QVERIFY(wave);
+  QComboBox * kind = nullptr;
+  for(QComboBox * box : wave->findChildren<QComboBox *>()) {
+    if(box->count() == 4 && box->itemText(0) == QStringLiteral("瞬态"))
+      kind = box;
+  }
+  QVERIFY(kind);
+  kind->setCurrentIndex(kind->findText(QStringLiteral("傅里叶")));
+  QCOMPARE(kind->currentText(), QStringLiteral("傅里叶"));
+  settle();
+  auto * windowBox = wave->findChild<QComboBox *>(QStringLiteral("fftWindowBox"));
+  auto * segmentsEdit = wave->findChild<QLineEdit *>(QStringLiteral("fftSegmentsEdit"));
+  QVERIFY2(windowBox, "傅里叶分析应当有窗函数下拉框");
+  QVERIFY2(segmentsEdit, "傅里叶分析应当有分段平均输入框");
+  QVERIFY2(windowBox->isVisible(), "选傅里叶时窗函数下拉框应当可见");
+  QVERIFY2(segmentsEdit->isVisible(), "选傅里叶时分段数应当可见");
+  QVERIFY(windowBox->findText(QStringLiteral("矩形窗")) >= 0);
+  QVERIFY(windowBox->findText(QStringLiteral("汉宁窗")) >= 0);
+  QVERIFY(windowBox->findText(QStringLiteral("汉明窗")) >= 0);
+  QVERIFY(windowBox->findText(QStringLiteral("布莱克曼窗")) >= 0);
+  windowBox->setCurrentIndex(windowBox->findText(QStringLiteral("矩形窗")));
+  segmentsEdit->setText(QStringLiteral("4"));
+  QPushButton * run = nullptr;
+  for(QPushButton * button : wave->findChildren<QPushButton *>()) {
+    if(button->text() == QStringLiteral("重新仿真"))
+      run = button;
+  }
+  QVERIFY(run);
+  run->click();
+  settle();
+  QCOMPARE(wave->options().fftWindow, FftWindow::Rectangular);
+  QCOMPARE(wave->options().fftSegments, 4);
+
+  auto * chartView = wave->findChild<QChartView *>();
+  QVERIFY(chartView && chartView->chart());
+  QChart * chart = chartView->chart();
+  QTRY_VERIFY_WITH_TIMEOUT(chart->series().size() >= 1, 5000);
+  bool frequencyAxis = false;
+  for(QAbstractAxis * axis : chart->axes()) {
+    if(axis->titleText().contains(QStringLiteral("频率")))
+      frequencyAxis = true;
+  }
+  QVERIFY2(frequencyAxis, "傅里叶分析的横轴应当是频率");
 }
 
 int main(int argc, char * argv[])

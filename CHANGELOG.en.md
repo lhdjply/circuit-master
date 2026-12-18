@@ -8,6 +8,13 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
+### Added
+
+- **Fourier analysis**: a new "Fourier" analysis type samples a transient run (using the
+  selected stop time and max step) and displays the DC-removed FFT spectrum on a linear
+  frequency axis in dB; choose Rectangular / Hann / Hamming / Blackman windows and
+  average across multiple segments.
+
 ### Changed
 
 - **Canvas zoom control**: the Fit to Sheet button is gone; zoom-out and zoom-in now use

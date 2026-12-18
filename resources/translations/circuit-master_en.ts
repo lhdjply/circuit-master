@@ -288,6 +288,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Analysis: DC operating point</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>Analysis: Fourier %1 / step %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>Analysis: transient %1 / step %2</translation>
     </message>
@@ -326,6 +330,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Black and white</source>
         <translation>Black and white</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>Blackman</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -878,8 +886,28 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Forward drop Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>Fourier analysis</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>Fourier analysis produced no spectrum; check the stop time and step.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>Frequency</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>Frequency (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -926,6 +954,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>Ground: left-click to place, right-click to cancel</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>Hamming</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>Hann</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1612,6 +1648,10 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Rectangle: click to set the first corner, click again to finish, hold Shift for a square, right-click to cancel</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>Rectangular</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Redo</translation>
     </message>
@@ -1734,6 +1774,10 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Secondary dot at bottom (inverted)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segments</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2258,6 +2302,10 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>Windings</source>
         <translation>Windings</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Window</translation>
     </message>
     <message>
         <source>Wiper</source>

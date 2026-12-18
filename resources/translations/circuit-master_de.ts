@@ -291,6 +291,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Analyse: DC-Arbeitspunkt</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>Analyse: Fourier %1 / Schritt %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>Analyse: Transient %1 / Schritt %2</translation>
     </message>
@@ -329,6 +333,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Black and white</source>
         <translation>Schwarzweiß</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>Blackman-Fenster</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Durchlassspannung Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>Fourier-Analyse</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>Fourier-Analyse abgeschlossen: %1 Abtastpunkte, %2 Segmente, Schritt %3, Auflösung %4 (%5-Fenster, DC entfernt)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>Die Fourier-Analyse lieferte kein Spektrum; prüfe Stoppzeit und Schritt.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>Frequenz</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>Frequenz (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>Masse: Linksklick zum Platzieren, Rechtsklick zum Abbrechen</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>Hamming-Fenster</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>Hann-Fenster</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Rechteck: Klicken setzt die erste Ecke, erneutes Klicken schließt ab, Shift für ein Quadrat, Rechtsklick zum Abbrechen</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>Rechteckfenster</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Wiederholen</translation>
     </message>
@@ -1737,6 +1777,10 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Punkt unten an der Sekundärwicklung (invertiert)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segmente</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
     <message>
         <source>Windings</source>
         <translation>Wicklungen</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Fenster</translation>
     </message>
     <message>
         <source>Wiper</source>

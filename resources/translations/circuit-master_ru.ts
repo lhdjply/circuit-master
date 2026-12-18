@@ -291,6 +291,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Анализ: рабочая точка по постоянному току</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>Анализ: Фурье %1 / шаг %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>Анализ: переходный процесс %1 / шаг %2</translation>
     </message>
@@ -329,6 +333,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Black and white</source>
         <translation>Чёрно-белый</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>Окно Блэкмана</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Прямое падение Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>Фурье</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>Анализ Фурье</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>Анализ Фурье завершён: %1 отсчетов, %2 сегмент(ов), шаг %3, разрешение %4 (окно %5, постоянная составляющая удалена)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>Анализ Фурье не дал спектра; проверьте время остановки и шаг.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>Частота</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>Частота (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>Земля: левый клик — разместить, правый клик — отменить</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>Окно Хэмминга</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>Окно Ханна</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Прямоугольник: щёлкните, чтобы задать первый угол, ещё раз — чтобы завершить, Shift — квадрат, правый щелчок — отмена</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>Прямоугольное окно</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Повторить</translation>
     </message>
@@ -1737,6 +1777,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Точка внизу вторичной обмотки (инвертировано)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Сегменты</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Windings</source>
         <translation>Обмотки</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Окно</translation>
     </message>
     <message>
         <source>Wiper</source>

@@ -291,6 +291,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>해석: DC 동작점</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>해석: 푸리에 %1 / 스텝 %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>해석: 과도 %1 / 스텝 %2</translation>
     </message>
@@ -329,6 +333,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Black and white</source>
         <translation>흑백</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>블랙먼 창</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>순방향 전압 Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>푸리에</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>푸리에 해석</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>푸리에 해석 완료: 샘플 %1개, 세그먼트 %2개, 스텝 %3, 분해능 %4 (%5 창, DC 제거)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>푸리에 해석에서 스펙트럼을 얻지 못했습니다. 정지 시간과 스텝을 확인하세요.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>주파수</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>주파수 (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>접지: 왼쪽 클릭으로 배치, 오른쪽 클릭으로 취소</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>해밍 창</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>한 창</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>사각형: 클릭해 첫 모서리를 정하고 다시 클릭해 마칩니다. Shift로 정사각형, 오른쪽 클릭으로 취소</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>사각창</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>다시 실행</translation>
     </message>
@@ -1737,6 +1777,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>2차 권선 점이 아래(반전)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>세그먼트 수</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Windings</source>
         <translation>권선</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>창 함수</translation>
     </message>
     <message>
         <source>Wiper</source>

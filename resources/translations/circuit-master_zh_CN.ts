@@ -291,6 +291,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>分析：直流工作点</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>分析：傅里叶 %1 / 步长 %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>分析：瞬态 %1 / 步长 %2</translation>
     </message>
@@ -329,6 +333,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Black and white</source>
         <translation>黑白</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>布莱克曼窗</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>正向压降 Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>傅里叶</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>傅里叶分析</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>傅里叶分析完成：%1 个采样点，%2 段，步长 %3，分辨率 %4（%5 窗，已去直流）</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>傅里叶分析没有得到频谱，请检查停止时间和步长。</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>频率</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>频率 (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -928,6 +956,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>接地：左键单击放置，右键单击取消</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>汉明窗</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>汉宁窗</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1614,6 +1650,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>矩形框：点一下定第一个角，再点一下完成，按住 Shift 画正方形，右键取消</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>矩形窗</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>重做</translation>
     </message>
@@ -1736,6 +1776,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>次级同名端在下（反相）</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>段数</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2260,6 +2304,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Windings</source>
         <translation>绕组形式</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>窗函数</translation>
     </message>
     <message>
         <source>Wiper</source>

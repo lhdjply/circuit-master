@@ -16,7 +16,18 @@ enum class AnalysisKind {
   OperatingPoint,
   Transient,
   AC,
+  Fourier,
 };
+
+enum class FftWindow {
+  Rectangular,
+  Hann,
+  Hamming,
+  Blackman,
+};
+
+/// 窗函数在界面与日志里显示的名字
+QString fftWindowName(FftWindow window);
 
 struct SimulationOptions {
   AnalysisKind kind = AnalysisKind::Transient;
@@ -25,6 +36,8 @@ struct SimulationOptions {
   double fStart = 10.0;
   double fStop = 1e6;
   int acPoints = 150;
+  FftWindow fftWindow = FftWindow::Hann;
+  int fftSegments = 1;   // 分段平均的段数；1 = 整段不分段
   // 实时示波器的刻度（随工程保存，下次打开照旧）
   double scopeTimeDiv = 5e-4;  // 时间/格，默认 500 µs/div
   double scopeVoltDiv = 5.0;   // 电压/格，默认 5 V

@@ -130,6 +130,8 @@ class WaveformWindow : public QWidget
     QLineEdit * m_fStartEdit = nullptr;
     QLineEdit * m_fStopEdit = nullptr;
     QLineEdit * m_pointsEdit = nullptr;
+    QComboBox * m_fftWindowBox = nullptr;
+    QLineEdit * m_fftSegmentsEdit = nullptr;
     SimulationOptions m_options;
     QLabel * m_tipLabel = nullptr;
     bool m_building = false;

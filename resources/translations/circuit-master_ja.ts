@@ -291,6 +291,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>解析: 直流動作点</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>解析: フーリエ %1 / ステップ %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>解析: 過渡 %1 / ステップ %2</translation>
     </message>
@@ -329,6 +333,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Black and white</source>
         <translation>白黒</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>ブラックマン窓</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>順方向電圧 Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>フーリエ</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>フーリエ解析</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>フーリエ解析完了: %1 サンプル、%2 セグメント、ステップ %3、分解能 %4（%5 窓、直流除去）</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>フーリエ解析でスペクトルが得られません。停止時間とステップを確認してください。</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>周波数</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>周波数 (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>グランド：左クリックで配置、右クリックでキャンセル</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>ハミング窓</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>ハン窓</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>矩形: クリックで 1 点目を決め、もう一度クリックで確定します。Shift で正方形、右クリックでキャンセル</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>矩形窓</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>やり直し</translation>
     </message>
@@ -1737,6 +1777,10 @@ Place a voltage (TP) or current (IP) test point and run again</source>
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>ドットが下（逆相）</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>セグメント数</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Windings</source>
         <translation>巻線</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>窓関数</translation>
     </message>
     <message>
         <source>Wiper</source>

@@ -127,6 +127,8 @@ QString kindName(AnalysisKind kind)
       return CSM_TR("Transient analysis");
     case AnalysisKind::AC:
       return CSM_TR("AC Sweep");
+    case AnalysisKind::Fourier:
+      return CSM_TR("Fourier analysis");
   }
   return QString();
 }
@@ -304,6 +306,7 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   m_kindBox = new QComboBox(m_analysisBar);
   m_kindBox->addItem(CSM_TR("Transient"), int(AnalysisKind::Transient));
   m_kindBox->addItem(CSM_TR("AC Sweep"), int(AnalysisKind::AC));
+  m_kindBox->addItem(CSM_TR("Fourier"), int(AnalysisKind::Fourier));
   m_kindBox->addItem(CSM_TR("Operating point"), int(AnalysisKind::OperatingPoint));
 
   const auto makeField = [this](const QString & placeholder, int width) {
@@ -317,6 +320,15 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   m_fStartEdit = makeField(QStringLiteral("10"), 74);
   m_fStopEdit = makeField(QStringLiteral("1M"), 74);
   m_pointsEdit = makeField(QStringLiteral("100"), 60);
+  m_fftWindowBox = new QComboBox(m_analysisBar);
+  m_fftWindowBox->setObjectName(QStringLiteral("fftWindowBox"));
+  for(FftWindow window : {
+    FftWindow::Rectangular, FftWindow::Hann, FftWindow::Hamming, FftWindow::Blackman
+  }) {
+    m_fftWindowBox->addItem(fftWindowName(window), int(window));
+  }
+  m_fftSegmentsEdit = makeField(QStringLiteral("1"), 52);
+  m_fftSegmentsEdit->setObjectName(QStringLiteral("fftSegmentsEdit"));
 
   auto * runButton = new QPushButton(CSM_TR("Run Again"), m_analysisBar);
 
@@ -326,6 +338,10 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   analysisLayout->addWidget(m_tStopEdit);
   analysisLayout->addWidget(new QLabel(CSM_TR("Max Step"), m_analysisBar));
   analysisLayout->addWidget(m_tStepEdit);
+  analysisLayout->addWidget(new QLabel(CSM_TR("Window"), m_analysisBar));
+  analysisLayout->addWidget(m_fftWindowBox);
+  analysisLayout->addWidget(new QLabel(CSM_TR("Segments"), m_analysisBar));
+  analysisLayout->addWidget(m_fftSegmentsEdit);
   analysisLayout->addWidget(new QLabel(CSM_TR("Start"), m_analysisBar));
   analysisLayout->addWidget(m_fStartEdit);
   analysisLayout->addWidget(new QLabel(CSM_TR("Stop"), m_analysisBar));
@@ -340,7 +356,7 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   connect(m_kindBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this] { updateAnalysisRows(); });
   for(QLineEdit * edit : {
-    m_tStopEdit, m_tStepEdit, m_fStartEdit, m_fStopEdit, m_pointsEdit
+    m_tStopEdit, m_tStepEdit, m_fStartEdit, m_fStopEdit, m_pointsEdit, m_fftSegmentsEdit
   })
     connect(edit, &QLineEdit::editingFinished, this, &WaveformWindow::applyAnalysisFields);
   connect(runButton, &QPushButton::clicked, this, [this] {
@@ -421,6 +437,7 @@ WaveformWindow::WaveformWindow(QWidget * parent)
     else
       rebuild();
   });
+  updateAnalysisRows();
 }
 
 void WaveformWindow::applyTheme()
@@ -464,6 +481,13 @@ void WaveformWindow::setOptions(const SimulationOptions & options)
       m_kindBox->setCurrentIndex(index);
     }
   }
+  if(m_fftWindowBox) {
+    const int index = m_fftWindowBox->findData(int(options.fftWindow));
+    if(index >= 0) {
+      QSignalBlocker blocker(m_fftWindowBox);
+      m_fftWindowBox->setCurrentIndex(index);
+    }
+  }
   const auto setText = [](QLineEdit * edit, const QString & text) {
     if(edit)
       edit->setText(text);
@@ -473,6 +497,7 @@ void WaveformWindow::setOptions(const SimulationOptions & options)
   setText(m_fStartEdit, formatEng(m_options.fStart, QStringLiteral("Hz"), 4));
   setText(m_fStopEdit, formatEng(m_options.fStop, QStringLiteral("Hz"), 4));
   setText(m_pointsEdit, QString::number(m_options.acPoints));
+  setText(m_fftSegmentsEdit, QString::number(std::max(1, m_options.fftSegments)));
   updateAnalysisRows();
 }
 
@@ -481,14 +506,18 @@ void WaveformWindow::updateAnalysisRows()
   if(!m_kindBox)
     return;
   const auto kind = AnalysisKind(m_kindBox->currentData().toInt());
-  const bool transient = kind == AnalysisKind::Transient;
+  // 傅里叶分析内部跑的是瞬态，采样参数（停止时间 / 最大步长）与瞬态共用
+  const bool transient = kind == AnalysisKind::Transient || kind == AnalysisKind::Fourier;
   const bool ac = kind == AnalysisKind::AC;
+  const bool fourier = kind == AnalysisKind::Fourier;
 
   m_tStopEdit->setVisible(transient);
   m_tStepEdit->setVisible(transient);
   m_fStartEdit->setVisible(ac);
   m_fStopEdit->setVisible(ac);
   m_pointsEdit->setVisible(ac);
+  m_fftWindowBox->setVisible(fourier);
+  m_fftSegmentsEdit->setVisible(fourier);
 
   // 标签跟着字段一起显隐：遍历分析条里的 QLabel，按顺序配对
   const QList<QLabel *> labels = m_analysisBar->findChildren<QLabel *>();
@@ -496,6 +525,8 @@ void WaveformWindow::updateAnalysisRows()
     const QString text = label->text();
     if(text == CSM_TR("Stop Time") || text == CSM_TR("Max Step"))
       label->setVisible(transient);
+    else if(text == CSM_TR("Window") || text == CSM_TR("Segments"))
+      label->setVisible(fourier);
     else if(text == CSM_TR("Start") || text == CSM_TR("Stop")
             || text == CSM_TR("Points"))
       label->setVisible(ac);
@@ -525,7 +556,7 @@ void WaveformWindow::applyAnalysisFields()
   };
 
   bool ok = true;
-  if(m_options.kind == AnalysisKind::Transient) {
+  if(m_options.kind == AnalysisKind::Transient || m_options.kind == AnalysisKind::Fourier) {
     ok = parse(m_tStopEdit, UnitKind::Second, &m_options.tStop) && ok;
     ok = parse(m_tStepEdit, UnitKind::Second, &m_options.tStep) && ok;
   }
@@ -537,6 +568,21 @@ void WaveformWindow::applyAnalysisFields()
       const int points = m_pointsEdit->text().toInt(&pointsOk);
       if(pointsOk && points >= 2)
         m_options.acPoints = points;
+    }
+  }
+  if(m_options.kind == AnalysisKind::Fourier && m_fftWindowBox)
+    m_options.fftWindow = FftWindow(m_fftWindowBox->currentData().toInt());
+  if(m_options.kind == AnalysisKind::Fourier && m_fftSegmentsEdit
+     && !m_fftSegmentsEdit->text().trimmed().isEmpty()) {
+    bool segmentsOk = false;
+    const int segments = m_fftSegmentsEdit->text().trimmed().toInt(&segmentsOk);
+    if(segmentsOk && segments >= 1) {
+      m_fftSegmentsEdit->setStyleSheet(QString());
+      m_options.fftSegments = segments;
+    }
+    else {
+      m_fftSegmentsEdit->setStyleSheet(QStringLiteral("border:1px solid ")
+                                       + Theme::danger().name() + QStringLiteral(";"));
     }
   }
   Q_UNUSED(ok);
@@ -717,11 +763,27 @@ void WaveformWindow::rebuild()
     xmax = xmin + 1.0;
 
   const bool ac = m_result.kind == AnalysisKind::AC;
+  const bool fourier = m_result.kind == AnalysisKind::Fourier;
+  const bool frequencyDomain = ac || fourier;
 
-  // 时间轴自动选择 ms / µs，避免出现 0.00125 这样的刻度
+  // 时间轴 / 频率轴自动选择单位，避免出现 0.00125 这样的刻度
   double xFactor = 1.0;
   QString xUnit = QStringLiteral("s");
-  if(!ac) {
+  if(fourier) {
+    const double magnitude = std::max(std::abs(xmin), std::abs(xmax));
+    if(magnitude >= 1e6) {
+      xFactor = 1e-6;
+      xUnit = QStringLiteral("MHz");
+    }
+    else if(magnitude >= 1e3) {
+      xFactor = 1e-3;
+      xUnit = QStringLiteral("kHz");
+    }
+    else {
+      xUnit = QStringLiteral("Hz");
+    }
+  }
+  else if(!ac) {
     const double magnitude = std::max(std::abs(xmin), std::abs(xmax));
     if(magnitude < 1e-6) {
       xFactor = 1e9;
@@ -755,6 +817,15 @@ void WaveformWindow::rebuild()
     axisX = categoryAxis;
     logX = true;
   }
+  else if(fourier) {
+    // 傅里叶谱的频点是等间隔的，用线性频率轴
+    auto * valueAxis = new QValueAxis();
+    valueAxis->setRange(xmin * xFactor, xmax * xFactor);
+    valueAxis->setTickCount(11);
+    valueAxis->setLabelFormat(QStringLiteral("%.4g"));
+    valueAxis->setTitleText(CSM_TR("Frequency (%1)").arg(xUnit));
+    axisX = valueAxis;
+  }
   else {
     auto * valueAxis = new QValueAxis();
     // 时间轴严格止于仿真结束时间，按 10 格等分
@@ -766,7 +837,7 @@ void WaveformWindow::rebuild()
   }
 
   // 电压与电流同时存在时使用左右双 Y 轴，避免 mA 级电流被 V 级电压压平
-  const bool dualAxis = !ac && volts.valid() && amps.valid();
+  const bool dualAxis = !frequencyDomain && volts.valid() && amps.valid();
 
   auto scaleFor = [](const Range & range, QString * prefix) {
     const double magnitude = std::max(std::abs(range.min), std::abs(range.max));
@@ -789,7 +860,7 @@ void WaveformWindow::rebuild()
 
   auto * axisY = new QValueAxis();
   QString yTitle;
-  if(ac) {
+  if(frequencyDomain) {
     applyFixedTicks(axisY, others.min, others.max, 6);
     yTitle = CSM_TR("Magnitude (dB)");
   }

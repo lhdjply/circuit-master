@@ -1,4 +1,5 @@
 #include "sim/Simulator.h"
+#include "sim/Fourier.h"
 #include "sim/SimulatorCore.h"
 
 #include "core/Language.h"
@@ -16,6 +17,21 @@
 
 namespace csm
 {
+
+QString fftWindowName(FftWindow window)
+{
+  switch(window) {
+    case FftWindow::Rectangular:
+      return CSM_TR("Rectangular");
+    case FftWindow::Hann:
+      return CSM_TR("Hann");
+    case FftWindow::Hamming:
+      return CSM_TR("Hamming");
+    case FftWindow::Blackman:
+      return CSM_TR("Blackman");
+  }
+  return QString();
+}
 
 SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions & options)
 {
@@ -89,7 +105,8 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
   // 用工作点初始化动态元件状态（电容电压、电感电流）
   updateState(p, st, x);
 
-  if(options.kind == AnalysisKind::Transient) {
+  const bool fourier = options.kind == AnalysisKind::Fourier;
+  if(options.kind == AnalysisKind::Transient || fourier) {
     double tStop = options.tStop > 0.0 ? options.tStop : 0.01;
     double h = options.tStep > 0.0 ? options.tStep : tStop / 1000.0;
     // 只提示、不擅自改步长：改步长会改变结果（老工程与测试都按给定步长算）
@@ -185,10 +202,30 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
       }
     }
 
-    result.log << CSM_TR("Transient analysis done: %1 steps, step %2, ended at %3")
-               .arg(stepCount)
-               .arg(formatEng(h, QStringLiteral("s"), 3),
-                    formatEng(tStop, QStringLiteral("s"), 3));
+    if(fourier) {
+      const int sampleCount = stepCount + 1;
+      const int segments = fourierSegmentCount(sampleCount, options.fftSegments);
+      const int segmentLength = sampleCount / segments;
+      result.waves = fourierSpectrum(result.waves, h, options.fftWindow, segments);
+      if(result.waves.isEmpty()) {
+        result.ok = false;
+        result.error = CSM_TR("Fourier analysis produced no spectrum; check the stop time and step.");
+        return result;
+      }
+      const double resolution = 1.0 / (double(segmentLength) * h);
+      result.log << CSM_TR("Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)")
+                   .arg(sampleCount)
+                   .arg(segments)
+                   .arg(formatEng(h, QStringLiteral("s"), 3))
+                   .arg(formatEng(resolution, QStringLiteral("Hz"), 3))
+                   .arg(fftWindowName(options.fftWindow));
+    }
+    else {
+      result.log << CSM_TR("Transient analysis done: %1 steps, step %2, ended at %3")
+                 .arg(stepCount)
+                 .arg(formatEng(h, QStringLiteral("s"), 3),
+                      formatEng(tStop, QStringLiteral("s"), 3));
+    }
     result.elapsedMs = double(timer.nsecsElapsed()) / 1e6;
     return result;
   }

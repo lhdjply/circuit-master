@@ -291,6 +291,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Analyse : point de fonctionnement DC</translation>
     </message>
     <message>
+        <source>Analysis: Fourier %1 / step %2</source>
+        <translation>Analyse : Fourier %1 / pas %2</translation>
+    </message>
+    <message>
         <source>Analysis: transient %1 / step %2</source>
         <translation>Analyse : transitoire %1 / pas %2</translation>
     </message>
@@ -329,6 +333,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Black and white</source>
         <translation>Noir et blanc</translation>
+    </message>
+    <message>
+        <source>Blackman</source>
+        <translation>Fenêtre de Blackman</translation>
     </message>
     <message>
         <source>Both pins of %1 are shorted together.</source>
@@ -881,8 +889,28 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Chute directe Vf</translation>
     </message>
     <message>
+        <source>Fourier</source>
+        <translation>Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis</source>
+        <translation>Analyse de Fourier</translation>
+    </message>
+    <message>
+        <source>Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)</source>
+        <translation>Analyse de Fourier terminée : %1 échantillons, %2 segment(s), pas %3, résolution %4 (fenêtre %5, composante continue retirée)</translation>
+    </message>
+    <message>
+        <source>Fourier analysis produced no spectrum; check the stop time and step.</source>
+        <translation>L'analyse de Fourier n'a produit aucun spectre ; vérifiez le temps d'arrêt et le pas.</translation>
+    </message>
+    <message>
         <source>Frequency</source>
         <translation>Fréquence</translation>
+    </message>
+    <message>
+        <source>Frequency (%1)</source>
+        <translation>Fréquence (%1)</translation>
     </message>
     <message>
         <source>Frequency (Hz)</source>
@@ -929,6 +957,14 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Ground: left-click to place, right-click to cancel</source>
         <translation>Masse : clic gauche pour placer, clic droit pour annuler</translation>
+    </message>
+    <message>
+        <source>Hamming</source>
+        <translation>Fenêtre de Hamming</translation>
+    </message>
+    <message>
+        <source>Hann</source>
+        <translation>Fenêtre de Hann</translation>
     </message>
     <message>
         <source>Hex</source>
@@ -1615,6 +1651,10 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Rectangle : cliquez pour le premier coin, cliquez à nouveau pour terminer, Shift pour un carré, clic droit pour annuler</translation>
     </message>
     <message>
+        <source>Rectangular</source>
+        <translation>Fenêtre rectangulaire</translation>
+    </message>
+    <message>
         <source>Redo</source>
         <translation>Rétablir</translation>
     </message>
@@ -1737,6 +1777,10 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
     <message>
         <source>Secondary dot at bottom (inverted)</source>
         <translation>Point en bas du secondaire (inversé)</translation>
+    </message>
+    <message>
+        <source>Segments</source>
+        <translation>Segments</translation>
     </message>
     <message>
         <source>Select</source>
@@ -2261,6 +2305,10 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
     <message>
         <source>Windings</source>
         <translation>Enroulements</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Fenêtre</translation>
     </message>
     <message>
         <source>Wiper</source>
