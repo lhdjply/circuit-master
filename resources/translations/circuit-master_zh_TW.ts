@@ -2286,6 +2286,10 @@ Checked: normally closed, opens while held.</source>
         <translation>縮小</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>縮放比例（點擊輸入百分比）</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>例如 -15</translation>
     </message>

@@ -2287,6 +2287,10 @@ Checked: normally closed, opens while held.</source>
         <translation>축소</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>확대/축소 비율 (클릭하여 백분율 입력)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>예: -15</translation>
     </message>

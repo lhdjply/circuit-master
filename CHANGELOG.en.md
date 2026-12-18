@@ -6,6 +6,14 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- **Canvas zoom control**: the Fit to Sheet button is gone; zoom-out and zoom-in now use
+  the same coloured resource icons as the toolbar instead of "− / +" text characters,
+  and the percentage can be clicked and typed in (press Enter to apply).
+
 ## [v0.9.0] - 2026-12-18
 
 ### Added

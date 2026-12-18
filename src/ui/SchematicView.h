@@ -10,8 +10,9 @@ class QMenu;
 
 class QGraphicsPathItem;
 class QGraphicsTextItem;
-class QLabel;
+class QLineEdit;
 class QResizeEvent;
+class QToolButton;
 class QWidget;
 
 namespace csm
@@ -54,6 +55,8 @@ class SchematicView : public QGraphicsView
     void zoomFit();
     /// 适应图纸：把整张纸（页面设置里的纸张）铺满视图
     void zoomFitPage();
+    /// 切主题后重新给画布右下角的悬浮按钮上色（图标按主题渲染）
+    void refreshHudIcons();
     /// 拼出右键菜单（不弹出）。抽出来是为了能测：菜单里该有哪些项，
     /// 靠模态 exec 是测不到的
     QMenu * buildContextMenu(const QPoint & pos);
@@ -115,6 +118,8 @@ class SchematicView : public QGraphicsView
     /// 画布右下角的悬浮缩放控件
     void layoutHud();
     void updateZoomHud();
+    /// 把悬浮条里输入的百分比应用到视图
+    void applyHudZoom();
 
     SchematicScene * m_scene = nullptr;
     Tool m_tool = Tool::Select;
@@ -136,7 +141,9 @@ class SchematicView : public QGraphicsView
     /// 预览不该出现在 toCircuit() / 存盘 / 选中计数里。
     QGraphicsTextItem * m_textPreview = nullptr;
     QWidget * m_hudZoom = nullptr;
-    QLabel * m_hudZoomLabel = nullptr;
+    QLineEdit * m_hudZoomEdit = nullptr;
+    QToolButton * m_hudZoomOut = nullptr;
+    QToolButton * m_hudZoomIn = nullptr;
     QPointF m_lastCursorScenePos;
     QVector<QPointF> m_wirePoints;
     /// 已经落下的那几段：实线（点了左键就该看到确定的线）

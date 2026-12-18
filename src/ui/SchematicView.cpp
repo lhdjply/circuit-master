@@ -16,7 +16,8 @@
 #include <QHBoxLayout>
 #include <QDragEnterEvent>
 #include <QDropEvent>
-#include <QLabel>
+#include <QFocusEvent>
+#include <QLineEdit>
 #include <QMimeData>
 #include <QKeyEvent>
 #include <QMenu>
@@ -48,6 +49,29 @@ QPointF wireElbow(const QPointF & a, const QPointF & b, bool horizontalFirst)
 {
   return horizontalFirst ? QPointF(b.x(), a.y()) : QPointF(a.x(), b.y());
 }
+
+/// 右键菜单与画布悬浮控件共用的资源图标：恢复原有彩色 SVG，深色主题下提亮
+QIcon themedIcon(const QString & name)
+{
+  QIcon icon = svgIcon(QStringLiteral(":/icons/%1.svg").arg(name));
+  if(!icon.isNull() && Theme::isDark())
+    icon = iconForDarkSurface(icon);
+  return icon;
+}
+
+/// 缩放比例输入框：点进去时自动全选，直接敲数字就能替换当前百分比
+class ZoomPercentEdit : public QLineEdit
+{
+  public:
+    using QLineEdit::QLineEdit;
+
+  protected:
+    void focusInEvent(QFocusEvent * event) override
+    {
+      QLineEdit::focusInEvent(event);
+      selectAll();
+    }
+};
 
 /// 这一段该先横还是先竖。规则是「**保持上一次的选择**」，只在光标和落点
 /// 对齐（某条腿长度归零）时才重新认方向：
@@ -100,37 +124,45 @@ SchematicView::SchematicView(SchematicScene * scene, QWidget * parent)
   auto * zoomRow = new QHBoxLayout(m_hudZoom);
   zoomRow->setContentsMargins(5, 3, 5, 3);
   zoomRow->setSpacing(1);
-  const auto makeZoomButton = [this, zoomRow](const QString & text, const QString & tip,
+  const auto makeZoomButton = [this, zoomRow](const QString & iconName, const QString & tip,
+                                              QToolButton ** buttonOut,
                                               const std::function<void()> & action) {
     auto * button = new QToolButton(m_hudZoom);
     button->setObjectName(QStringLiteral("hudButton"));
-    button->setText(text);
+    button->setIcon(themedIcon(iconName));
+    button->setIconSize(QSize(16, 16));
     button->setToolTip(tip);
     button->setCursor(Qt::PointingHandCursor);
     button->setFocusPolicy(Qt::NoFocus);
     button->setFixedSize(24, 24);
     zoomRow->addWidget(button);
     connect(button, &QToolButton::clicked, this, [action] { action(); });
+    if(buttonOut)
+      *buttonOut = button;
   };
-  makeZoomButton(QStringLiteral("−"), CSM_TR("Zoom Out"), [this] { zoomBy(1.0 / 1.2); });
-  m_hudZoomLabel = new QLabel(QStringLiteral("100%"), m_hudZoom);
-  m_hudZoomLabel->setObjectName(QStringLiteral("hudZoomLabel"));
-  m_hudZoomLabel->setAlignment(Qt::AlignCenter);
-  m_hudZoomLabel->setMinimumWidth(42);
-  zoomRow->addWidget(m_hudZoomLabel);
-  makeZoomButton(QStringLiteral("+"), CSM_TR("Zoom In"), [this] { zoomBy(1.2); });
-  makeZoomButton(QStringLiteral("⤢"), CSM_TR("Fit to Sheet"), [this] { zoomFitPage(); });
+  makeZoomButton(QStringLiteral("zoom_out"), CSM_TR("Zoom Out"), &m_hudZoomOut,
+                 [this] { zoomBy(1.0 / 1.2); });
+  m_hudZoomEdit = new ZoomPercentEdit(QStringLiteral("100%"), m_hudZoom);
+  m_hudZoomEdit->setObjectName(QStringLiteral("hudZoomEdit"));
+  m_hudZoomEdit->setAlignment(Qt::AlignCenter);
+  m_hudZoomEdit->setFixedWidth(48);
+  m_hudZoomEdit->setFrame(false);
+  m_hudZoomEdit->setToolTip(CSM_TR("Zoom level (click to type a percentage)"));
+  zoomRow->addWidget(m_hudZoomEdit);
+  connect(m_hudZoomEdit, &QLineEdit::editingFinished, this, [this] { applyHudZoom(); });
+  makeZoomButton(QStringLiteral("zoom_in"), CSM_TR("Zoom In"), &m_hudZoomIn,
+                 [this] { zoomBy(1.2); });
   Theme::styleWidget(m_hudZoom, [] {
     return QStringLiteral(
              "QWidget#canvasZoomHud { background:%1; border:1px solid %2; border-radius:12px; }"
-             "QToolButton#hudButton { background:transparent; color:%3; border:none;"
-             " border-radius:7px; padding:0px; font-size:15px; font-weight:600; }"
-             "QToolButton#hudButton:hover { background:%4; color:%5; }"
-             "QLabel#hudZoomLabel { color:%3; font-size:11px; font-weight:600;"
-             " background:transparent; }")
+             "QToolButton#hudButton { background:transparent; border:none;"
+             " border-radius:7px; padding:0px; }"
+             "QToolButton#hudButton:hover { background:%4; }"
+             "QLineEdit#hudZoomEdit { color:%3; font-size:11px; font-weight:600;"
+             " background:transparent; border:none; padding:0px; }"
+             "QLineEdit#hudZoomEdit:focus { background:%4; border-radius:6px; }")
            .arg(Theme::surface().name(), Theme::border().name(),
-                Theme::textSecondary().name(), Theme::surfaceAlt().name(),
-                Theme::textPrimary().name());
+                Theme::textSecondary().name(), Theme::surfaceAlt().name());
   });
   connect(this, &SchematicView::scaleChanged, this, [this](double) { updateZoomHud(); });
   updateZoomHud();
@@ -208,10 +240,40 @@ void SchematicView::updateCursorAndHint()
 
 void SchematicView::updateZoomHud()
 {
-  if(!m_hudZoomLabel)
+  if(!m_hudZoomEdit)
     return;
-  m_hudZoomLabel->setText(QStringLiteral("%1%").arg(qRound(transform().m11() * 100.0)));
+  m_hudZoomEdit->setText(QStringLiteral("%1%").arg(qRound(transform().m11() * 100.0)));
   layoutHud();
+}
+
+void SchematicView::applyHudZoom()
+{
+  if(!m_hudZoomEdit)
+    return;
+  QString text = m_hudZoomEdit->text().trimmed();
+  if(text.endsWith(QLatin1Char('%')))
+    text.chop(1);
+  bool ok = false;
+  const double percent = text.trimmed().toDouble(&ok);
+  if(ok && percent > 0.0) {
+    const double target = std::clamp(percent / 100.0, 0.15, 4.0);
+    const double current = transform().m11();
+    if(current > 0.0 && std::abs(target - current) > 1e-6) {
+      const double factor = target / current;
+      scale(factor, factor);
+      emit scaleChanged(transform().m11());
+    }
+  }
+  m_hudZoomEdit->clearFocus();
+  updateZoomHud();
+}
+
+void SchematicView::refreshHudIcons()
+{
+  if(m_hudZoomOut)
+    m_hudZoomOut->setIcon(themedIcon(QStringLiteral("zoom_out")));
+  if(m_hudZoomIn)
+    m_hudZoomIn->setIcon(themedIcon(QStringLiteral("zoom_in")));
 }
 
 void SchematicView::layoutHud()
@@ -595,21 +657,12 @@ namespace
 
 /// 往菜单里挂「对齐与分布」子菜单。动作直接连到场景，不靠 exec 的返回值分发，
 /// 所以放在右键菜单里也不用改后面的 if 链
-/// 右键菜单里的图标：恢复原有彩色 SVG，深色主题下提亮
-QIcon menuIcon(const QString & name)
-{
-  QIcon icon = svgIcon(QStringLiteral(":/icons/%1.svg").arg(name));
-  if(!icon.isNull() && Theme::isDark())
-    icon = iconForDarkSurface(icon);
-  return icon;
-}
-
 void addArrangeMenu(QMenu * menu, SchematicScene * scene)
 {
   if(!scene)
     return;
   const int count = scene->arrangeableSelectionCount();
-  QMenu * arrange = menu->addMenu(menuIcon(QStringLiteral("arrange")),
+  QMenu * arrange = menu->addMenu(themedIcon(QStringLiteral("arrange")),
                                   CSM_TR("Align and Distribute"));
   arrange->setEnabled(count >= 2);
 
@@ -627,7 +680,7 @@ void addArrangeMenu(QMenu * menu, SchematicScene * scene)
     CSM_TR("Align top"), CSM_TR("Center vertically"), CSM_TR("Align bottom"),
   };
   for(int i = 0; i < aligns.size(); ++i) {
-    QAction * action = arrange->addAction(menuIcon(aligns.at(i).first), alignLabels.at(i));
+    QAction * action = arrange->addAction(themedIcon(aligns.at(i).first), alignLabels.at(i));
     action->setEnabled(count >= 2);
     const SchematicScene::AlignMode mode = aligns.at(i).second;
     QObject::connect(action, &QAction::triggered, scene,
@@ -642,7 +695,7 @@ void addArrangeMenu(QMenu * menu, SchematicScene * scene)
                                        QStringLiteral("distribute_v")
                                       };
   for(int i = 0; i < distributes.size(); ++i) {
-    QAction * action = arrange->addAction(menuIcon(distributeIcons.at(i)),
+    QAction * action = arrange->addAction(themedIcon(distributeIcons.at(i)),
                                           distributeLabels.at(i));
     action->setEnabled(count >= 3);
     const Qt::Orientation orientation = distributes.at(i);
@@ -709,18 +762,18 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
   auto * menu = new QMenu(this);
 
   if(component) {
-    menu->addAction(menuIcon(QStringLiteral("rotate")), CSM_TR("Rotate 90°"), this, [component] {
+    menu->addAction(themedIcon(QStringLiteral("rotate")), CSM_TR("Rotate 90°"), this, [component] {
       component->setRotationAngle(component->rotationAngle() - 90); // 逆时针
     });
-    menu->addAction(menuIcon(QStringLiteral("flip_h")), CSM_TR("Flip horizontally"), this,
+    menu->addAction(themedIcon(QStringLiteral("flip_h")), CSM_TR("Flip horizontally"), this,
                     [component] {
       component->setMirrored(!component->mirroredX(), component->mirroredY());
     });
-    menu->addAction(menuIcon(QStringLiteral("flip_v")), CSM_TR("Flip vertically"), this,
+    menu->addAction(themedIcon(QStringLiteral("flip_v")), CSM_TR("Flip vertically"), this,
                     [component] {
       component->setMirrored(component->mirroredX(), !component->mirroredY());
     });
-    menu->addAction(menuIcon(QStringLiteral("reset_labels")),
+    menu->addAction(themedIcon(QStringLiteral("reset_labels")),
                     CSM_TR("Reset label positions"), this,
                     [component] { component->resetLabelOffsets(); });
     addArrangeMenu(menu, m_scene);
@@ -731,22 +784,22 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
   // 以前只有右键点在元件上才有这几项，点在导线或空白处就没有「复制」
   const bool hasSelection = !m_scene->selectedItems().isEmpty();
   if(hasSelection) {
-    menu->addAction(menuIcon(QStringLiteral("cut")), CSM_TR("Cut"), this,
+    menu->addAction(themedIcon(QStringLiteral("cut")), CSM_TR("Cut"), this,
                     [this] { m_scene->cutSelection(); });
-    menu->addAction(menuIcon(QStringLiteral("copy")), CSM_TR("Copy"), this,
+    menu->addAction(themedIcon(QStringLiteral("copy")), CSM_TR("Copy"), this,
                     [this] { m_scene->copySelection(); });
   }
-  QAction * paste = menu->addAction(menuIcon(QStringLiteral("paste")), CSM_TR("Paste"), this,
+  QAction * paste = menu->addAction(themedIcon(QStringLiteral("paste")), CSM_TR("Paste"), this,
                                     [this] { m_scene->pasteClipboard(); });
   paste->setEnabled(m_scene->hasClipboard());
   // 删除紧跟在粘贴后面，和剪切 / 复制 / 粘贴组成一组编辑命令
   if(component || hasSelection)
-    menu->addAction(menuIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
+    menu->addAction(themedIcon(QStringLiteral("delete")), CSM_TR("Delete"), this,
                     [this] { m_scene->deleteSelection(); });
 
   if(component) {
     menu->addSeparator();
-    menu->addAction(menuIcon(QStringLiteral("edit_params")), CSM_TR("Edit parameters…"), this,
+    menu->addAction(themedIcon(QStringLiteral("edit_params")), CSM_TR("Edit parameters…"), this,
                     [this, component] { emit componentEditRequested(component); });
   }
   else if(hasSelection) {
@@ -762,14 +815,14 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
   const bool crossing = !component && m_scene->hasCrossingAt(scenePos);
   if(!component && (wireHit || crossing)) {
     menu->addSeparator();
-    QAction * junction = menu->addAction(menuIcon(QStringLiteral("junction")),
+    QAction * junction = menu->addAction(themedIcon(QStringLiteral("junction")),
                                          CSM_TR("Add junction here"), this,
                                          [this, scenePos] { m_scene->connectWiresAt(scenePos); });
     junction->setEnabled(crossing);
   }
   else if(blank) {
     menu->addSeparator();
-    menu->addAction(menuIcon(QStringLiteral("page_setup")), CSM_TR("Page Setup…"), this,
+    menu->addAction(themedIcon(QStringLiteral("page_setup")), CSM_TR("Page Setup…"), this,
                     [this] { emit pageSetupRequested(); });
   }
   return menu;

@@ -2284,6 +2284,10 @@ Checked: normally closed, opens while held.</translation>
         <translation>Zoom Out</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>Zoom level (click to type a percentage)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>e.g. -15</translation>
     </message>

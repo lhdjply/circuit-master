@@ -2287,6 +2287,10 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
         <translation>Alejar</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>Nivel de zoom (haga clic para escribir un porcentaje)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>p. ej. -15</translation>
     </message>

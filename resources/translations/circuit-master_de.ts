@@ -2287,6 +2287,10 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
         <translation>Verkleinern</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>Zoomstufe (klicken, um einen Prozentsatz einzugeben)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>z. B. -15</translation>
     </message>

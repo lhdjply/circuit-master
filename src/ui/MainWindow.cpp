@@ -1474,6 +1474,9 @@ void MainWindow::applyTheme()
       document->scene->invalidate(document->scene->sceneRect(), QGraphicsScene::BackgroundLayer);
     if(document->scene)
       document->scene->update();
+    // 画布悬浮缩放按钮的图标是按主题渲染的，切主题时重建
+    if(document->view)
+      document->view->refreshHudIcons();
   }
   if(m_wavePlot)
     m_wavePlot->applyTheme();

@@ -2287,6 +2287,10 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
         <translation>Reduzir</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>Nível de zoom (clique para digitar uma porcentagem)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>por ex. -15</translation>
     </message>

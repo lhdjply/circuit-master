@@ -2287,6 +2287,10 @@ Checked: normally closed, opens while held.</source>
         <translation>Уменьшить</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>Масштаб (нажмите, чтобы ввести процент)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>напр. -15</translation>
     </message>

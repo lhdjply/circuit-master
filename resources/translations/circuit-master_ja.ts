@@ -2287,6 +2287,10 @@ Checked: normally closed, opens while held.</source>
         <translation>縮小</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>ズーム率（クリックしてパーセントを入力）</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>例: -15</translation>
     </message>

@@ -35,6 +35,7 @@
 #include <QLayout>
 #include <QMenu>
 #include <QToolBar>
+#include <QToolButton>
 #include <QMouseEvent>
 #include <QScrollBar>
 #include <QMimeData>
@@ -87,6 +88,7 @@ class UiEditorTest : public QObject
     void shortcutsWorkOnANewTab();
     void rightButtonDragPansTheCanvas();
     void rotatedLabelsSitCloseToTheSymbol();
+    void zoomHudUsesResourceIcons();
 
   private:
 
@@ -2052,6 +2054,42 @@ void UiEditorTest::rotatedLabelsSitCloseToTheSymbol()
            qPrintable(QStringLiteral("270° 时位号压住滑臂条（%1 px）").arg(potRef270.left() - potX)));
   QVERIFY2(potX - potValue270.right() >= 35.0,
            qPrintable(QStringLiteral("270° 时数值压住滑臂箭头（%1 px）").arg(potX - potValue270.right())));
+}
+
+void UiEditorTest::zoomHudUsesResourceIcons()
+{
+  // 画布右下角的悬浮缩放按钮用资源里的 SVG 图标，不再用「− / + / ⤢」字符
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  SchematicView * view = currentView(window);
+  QVERIFY(view);
+  QWidget * hud = view->findChild<QWidget *>(QStringLiteral("canvasZoomHud"));
+  QVERIFY(hud);
+
+  const QList<QToolButton *> buttons =
+    hud->findChildren<QToolButton *>(QStringLiteral("hudButton"));
+  QCOMPARE(buttons.size(), 2);
+  QSet<qint64> keys;
+  for(QToolButton * button : buttons) {
+    QVERIFY2(button->text().isEmpty(), "缩放按钮不该再用字符当图标");
+    QVERIFY2(!button->icon().isNull(), "缩放按钮应当有资源图标");
+    keys.insert(button->icon().cacheKey());
+  }
+  // 缩小 / 放大各用一个图标
+  QCOMPARE(keys.size(), 2);
+
+  // 百分比可以直接输入：全选后敲 150 回车，视图就缩放到 150%
+  QLineEdit * zoomEdit = hud->findChild<QLineEdit *>(QStringLiteral("hudZoomEdit"));
+  QVERIFY(zoomEdit);
+  zoomEdit->setFocus();
+  zoomEdit->selectAll();
+  QTest::keyClicks(zoomEdit, QStringLiteral("150"));
+  QTest::keyClick(zoomEdit, Qt::Key_Return);
+  QVERIFY2(std::abs(view->transform().m11() - 1.5) < 1e-6,
+           qPrintable(QStringLiteral("输入 150%% 后缩放是 %1").arg(view->transform().m11())));
 }
 
 int main(int argc, char * argv[])

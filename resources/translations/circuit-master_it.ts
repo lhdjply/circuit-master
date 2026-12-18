@@ -2287,6 +2287,10 @@ Selezionato: normalmente chiuso, si apre mentre è premuto.</translation>
         <translation>Riduci</translation>
     </message>
     <message>
+        <source>Zoom level (click to type a percentage)</source>
+        <translation>Livello di zoom (fai clic per inserire una percentuale)</translation>
+    </message>
+    <message>
         <source>e.g. -15</source>
         <translation>ad es. -15</translation>
     </message>
