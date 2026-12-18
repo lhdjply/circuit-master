@@ -1,6 +1,10 @@
 # 仿真器实现说明
 
-本文说明 `src/sim/Simulator.cpp` 中的数学模型与装配细节，便于后续扩展元件与算法。
+本文说明 `src/sim/` 求解器的数学模型与装配细节，便于后续扩展元件与算法。
+代码按职责分在：`DeviceModels.cpp`（器件方程）、`SimulatorCore.cpp`（网的建立与
+装配工具）、`SimulatorAssemble.cpp`（直流 / 交流装配）、`SimulatorSolver.cpp`
+（牛顿迭代、采样与报告）、`LiveTransient.cpp`（增量瞬态）和 `Simulator.cpp`
+（`Simulator::run` 的三种分析流程）。
 
 ## 1. 网表与未知量
 

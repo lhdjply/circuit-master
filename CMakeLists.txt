@@ -127,6 +127,11 @@ add_library(csm_core OBJECT
     src/core/SafeWrite.cpp
     src/core/Autosave.cpp
     src/core/UpdateChecker.cpp
+    src/sim/DeviceModels.cpp
+    src/sim/SimulatorCore.cpp
+    src/sim/SimulatorAssemble.cpp
+    src/sim/SimulatorSolver.cpp
+    src/sim/LiveTransient.cpp
     src/sim/Simulator.cpp
 )
 target_include_directories(csm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)

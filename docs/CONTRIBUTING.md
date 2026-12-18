@@ -113,4 +113,4 @@ cmake --build build --target update_docs_screenshots        # 等价于全部重
 - C++17，4 空格缩进，类型使用 `PascalCase`，成员使用 `m_` 前缀
 - 头文件使用 `#pragma once`
 - 界面文本使用中文，注释解释“为什么”而非“是什么”
-- 新增元件需同时补充：符号绘制（`Symbols.cpp`）、求解器装配（`Simulator.cpp`）、属性面板与测试
+- 新增元件需同时补充：符号绘制（`Symbols.cpp`）、求解器装配（`SimulatorAssemble.cpp`）、属性面板与测试
