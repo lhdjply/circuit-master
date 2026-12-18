@@ -90,6 +90,7 @@ class UiWireTest : public QObject
     void deletingWireSegmentKeepsRest();
     void ctrlClickSelectsMultipleWireSegments();
     void ctrlClickAddsAnotherWire();
+    void rubberBandSelectsWireSegments();
 
   private:
 
@@ -1908,6 +1909,52 @@ void UiWireTest::ctrlClickAddsAnotherWire()
   settle();
   QVERIFY(first->isSelected());
   QVERIFY(!second->isSelected());
+}
+
+void UiWireTest::rubberBandSelectsWireSegments()
+{
+  // 框选只框住折线的一段时，只高亮（并只删除）框住的那一段
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(200, 200), QPointF(400, 200),
+                                    QPointF(400, 320), QPointF(200, 320)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 框住上面的横段（不碰到左右竖段）
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(220, 180)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(380, 220)));
+  settle();
+  // 拖动过程中就只亮框住的段（不能等松手才收窄）
+  QVERIFY2(wire->isSelected(), "框选拖动过程中就应当选中这根导线");
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0}));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(380, 220)));
+  settle();
+
+  QVERIFY2(wire->isSelected(), "框选应当选中这根导线");
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0}));
+
+  window.activateWindow();
+  view->setFocus();
+  settle();
+  QTest::keyClick(&window, Qt::Key_Delete);
+  settle();
+
+  QCOMPARE(scene->wireItems().size(), 1);
+  QCOMPARE(scene->wireItems().first()->scenePoints(),
+           QVector<QPointF>({QPointF(400, 200), QPointF(400, 320),
+                             QPointF(200, 320)}));
 }
 
 int main(int argc, char * argv[])

@@ -139,6 +139,9 @@ class SchematicView : public QGraphicsView
     /// 这一次右键已经被工具消费掉了（取消画标注 / 结束连线），
     /// 随后到达的 contextMenuEvent 不要再弹菜单
     bool m_suppressContextMenu = false;
+    /// 框选：按下 / 松开时的场景坐标，用来判断哪些导线线段被框住
+    QPointF m_rubberStart;
+    bool m_rubberActive = false;
     QPointF m_shapeStart;
     ShapeItem * m_shapePreview = nullptr;
     /// 跟着光标走的文本框预览（左键落下才真正创建）。

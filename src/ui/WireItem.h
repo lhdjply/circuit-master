@@ -56,6 +56,8 @@ class WireItem : public QGraphicsObject
     QVector<QVector<QPointF>> remainingRuns() const;
     /// 选中的连续线段拼成的折线（空集合表示整条线）
     QVector<QVector<QPointF>> selectedRuns() const;
+    /// 框选：把与 rect 相交的线段设为选中（用于只高亮框住的那几段）
+    void selectSegmentsInRect(const QRectF & rect);
 
   signals:
     void wireChanged();

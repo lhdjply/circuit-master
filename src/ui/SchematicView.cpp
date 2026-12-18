@@ -362,6 +362,7 @@ bool SchematicView::pinNear(const QPointF & scenePos, QPointF * out) const
 void SchematicView::mousePressEvent(QMouseEvent * event)
 {
   m_scene->setCursorScenePos(mapToScene(event->pos()));
+  m_rubberActive = false;
   // 中键、右键都能拖着走图纸
   if(event->button() == Qt::MiddleButton || event->button() == Qt::RightButton) {
     // 放置接地 / 网络标签时右键就是取消这一笔
@@ -545,6 +546,12 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
     return;
   }
 
+  // 左键按在空白处会开始框选：记下起点，松开时按框住的线段细分选中
+  if(event->button() == Qt::LeftButton && m_tool == Tool::Select
+     && !itemAt(event->pos())) {
+    m_rubberStart = mapToScene(event->pos());
+    m_rubberActive = true;
+  }
   QGraphicsView::mousePressEvent(event);
 }
 
@@ -589,6 +596,16 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
   }
 
   QGraphicsView::mouseMoveEvent(event);
+
+  // 框选过程中 QGraphicsView 会先把整根导线选中；这里马上按当前选框把它
+  // 收窄到框住的线段，免得拖动时整根线先亮、松手后才变成只亮一段
+  if(m_rubberActive) {
+    const QRectF rect = QRectF(m_rubberStart, scenePos).normalized();
+    for(WireItem * wire : m_scene->wireItems()) {
+      if(wire->isSelected())
+        wire->selectSegmentsInRect(rect);
+    }
+  }
 
   // 选择模式下把鼠标停在引脚上：换成十字光标，提示「点这里可以直接连线」。
   // 放在基类处理之后：QGraphicsView 离开元件时会恢复进入前的旧光标，
@@ -646,6 +663,15 @@ void SchematicView::mouseReleaseEvent(QMouseEvent * event)
   }
 
   QGraphicsView::mouseReleaseEvent(event);
+
+  if(m_rubberActive && event->button() == Qt::LeftButton) {
+    m_rubberActive = false;
+    const QRectF rect = QRectF(m_rubberStart, mapToScene(event->pos())).normalized();
+    for(WireItem * wire : m_scene->wireItems()) {
+      if(wire->isSelected())
+        wire->selectSegmentsInRect(rect);
+    }
+  }
 
   // 拖动或框选结束后记录一次历史（内容无变化时会被忽略）
   if(event->button() == Qt::LeftButton && m_tool == Tool::Select)

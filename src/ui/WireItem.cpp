@@ -81,6 +81,46 @@ QVector<QVector<QPointF>> WireItem::remainingRuns() const
   return runsForSegments(remaining);
 }
 
+namespace
+{
+
+/// 线段是否与矩形相交（含端点落在矩形内）
+bool segmentIntersectsRect(const QPointF & a, const QPointF & b, const QRectF & rect)
+{
+  if(rect.contains(a) || rect.contains(b))
+    return true;
+  const QLineF segment(a, b);
+  const QLineF edges[4] = {
+    QLineF(rect.topLeft(), rect.topRight()),
+    QLineF(rect.topRight(), rect.bottomRight()),
+    QLineF(rect.bottomRight(), rect.bottomLeft()),
+    QLineF(rect.bottomLeft(), rect.topLeft())
+  };
+  for(const QLineF & edge : edges) {
+    QPointF intersection;
+    if(segment.intersects(edge, &intersection) == QLineF::BoundedIntersection)
+      return true;
+  }
+  return false;
+}
+
+} // namespace
+
+void WireItem::selectSegmentsInRect(const QRectF & rect)
+{
+  const QVector<QPointF> points = scenePoints();
+  QSet<int> selected;
+  for(int i = 0; i + 1 < points.size(); ++i) {
+    if(segmentIntersectsRect(points.at(i), points.at(i + 1), rect))
+      selected.insert(i);
+  }
+  // 框选没碰到这根线的任何一段时不动它（可能是之前用 Ctrl 选中的）
+  if(selected.isEmpty())
+    return;
+  m_selectedSegments = selected;
+  update();
+}
+
 int WireItem::segmentAt(const QPointF & itemPos) const
 {
   int best = -1;
