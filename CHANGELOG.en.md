@@ -62,6 +62,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   box-selecting several segments of a polyline, pressing one of them narrowed the
   selection to that segment; clicking an already-selected segment now keeps the whole
   selection so the group moves together.
+- **A wire attached to another wire detached when dragged**: when a wire's endpoint
+  sits on another wire (T-junction), dragging the wire moved the connected endpoint
+  too; endpoints on other wires are now treated as anchored, so dragging the body
+  keeps the connection and extends or shortens the wire.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool

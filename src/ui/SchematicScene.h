@@ -149,7 +149,8 @@ class SchematicScene : public QGraphicsScene
     /// 这个点是否正好落在某个元件的引脚上（画线点到引脚就算接完这一笔）
     bool isPinPoint(const QPointF & point, double tolerance = 0.5) const;
     /// 这个点是否落在已有导线上（顶点或某段中间）——画线点到它也算接完这一笔
-    bool isWirePoint(const QPointF & point, double tolerance = 0.5) const;
+    bool isWirePoint(const QPointF & point, double tolerance = 0.5,
+                     const WireItem * exclude = nullptr) const;
     /// 元件移动后，把连在它引脚上的导线顶点一起带过去
     void followComponent(ComponentItem * item, const QPointF & delta);
 

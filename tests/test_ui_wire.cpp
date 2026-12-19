@@ -102,6 +102,7 @@ class UiWireTest : public QObject
     void wireEndsOnExistingWire();
     void draggingSingleSegmentWireMovesFreely();
     void rubberBandMultiSegmentMovesTogether();
+    void draggingWireAttachedToWireExtends();
 
   private:
 
@@ -2474,6 +2475,42 @@ void UiWireTest::rubberBandMultiSegmentMovesTogether()
     QPointF(370, 500), QPointF(370, 300), QPointF(550, 300)
   };
   QCOMPARE(wire->scenePoints(), expected);
+}
+
+void UiWireTest::draggingWireAttachedToWireExtends()
+{
+  // 11.csm：左边横线 (290,480) → (470,480) 的右端接在竖线 (470,560)→(470,400)
+  // 上。拖这根横线应当让左端延长，右端保持接在竖线上，而不是整根被拖走 / 脱离
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->addWire({QPointF(470, 560), QPointF(470, 400), QPointF(650, 400)});
+  WireItem * left = scene->addWire({QPointF(290, 480), QPointF(470, 480)});
+  QVERIFY(left);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 抓住横线中间往左拖 100
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(380, 480)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(280, 480)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(280, 480)));
+  settle();
+
+  const QVector<QPointF> expected = {
+    QPointF(190, 480), QPointF(470, 480)
+  };
+  QCOMPARE(left->scenePoints(), expected);
+  QVERIFY2(scene->junctions().contains(QPointF(470, 480)),
+           "右端应当仍然接在竖线上（T 形交点还在）");
 }
 
 int main(int argc, char * argv[])

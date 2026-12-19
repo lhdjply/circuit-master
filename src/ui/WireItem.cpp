@@ -277,8 +277,8 @@ static QVector<QPointF> routedSpan(const QPointF & a, const QPointF & b, const Q
   return withRightAngles({a, mid, b});
 }
 
-/// 某个场景点是否落在元件引脚上（判定为「已连接」，整体拖动时不能跟着走）
-static bool onAnyPin(SchematicScene * scene, const QPointF & scenePoint)
+/// 某个场景点是否已连接到别的东西（元件引脚或其它导线）——整体拖动时不能跟着走
+static bool isAnchored(SchematicScene * scene, WireItem * self, const QPointF & scenePoint)
 {
   if(!scene)
     return false;
@@ -288,7 +288,9 @@ static bool onAnyPin(SchematicScene * scene, const QPointF & scenePoint)
         return true;
     }
   }
-  return false;
+  // 接在别的导线上（T 形 / 拐角）也算锚住：拖这根线的身体应当延长 / 缩短，
+  // 而不是把连接点一起拖走
+  return scene->isWirePoint(scenePoint, 0.5, self);
 }
 
 void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
@@ -457,12 +459,12 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
       if(m_selectedSegments.size() == 1) {
         const int seg = *m_selectedSegments.constBegin();
         if(seg >= 0 && seg + 1 < scenePts.size()) {
-          const bool pinA = onAnyPin(sc, scenePts.at(seg));
-          const bool pinB = onAnyPin(sc, scenePts.at(seg + 1));
-          if(pinA != pinB) {
+          const bool anchorA = isAnchored(sc, this, scenePts.at(seg));
+          const bool anchorB = isAnchored(sc, this, scenePts.at(seg + 1));
+          if(anchorA != anchorB) {
             m_stepDrag = true;
             m_stepSegment = seg;
-            m_stepPinned = pinA ? seg : seg + 1;
+            m_stepPinned = anchorA ? seg : seg + 1;
           }
         }
       }
@@ -482,7 +484,7 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
         }
       }
       for(int i : wanted) {
-        if(i >= 0 && i < scenePts.size() && !onAnyPin(sc, scenePts.at(i)))
+        if(i >= 0 && i < scenePts.size() && !isAnchored(sc, this, scenePts.at(i)))
           m_freeIndices.append(i);
       }
       std::sort(m_freeIndices.begin(), m_freeIndices.end());

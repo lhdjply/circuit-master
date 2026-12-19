@@ -1533,9 +1533,12 @@ bool SchematicScene::isPinPoint(const QPointF & point, double tolerance) const
   return false;
 }
 
-bool SchematicScene::isWirePoint(const QPointF & point, double tolerance) const
+bool SchematicScene::isWirePoint(const QPointF & point, double tolerance,
+                                 const WireItem * exclude) const
 {
   for(WireItem * wire : wireItems()) {
+    if(wire == exclude)
+      continue;
     const QVector<QPointF> pts = wire->scenePoints();
     for(const QPointF & p : pts)
       if(QLineF(p, point).length() <= tolerance)
