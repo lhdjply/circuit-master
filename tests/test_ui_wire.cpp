@@ -100,6 +100,7 @@ class UiWireTest : public QObject
     void wireToolKeepsCrosshairAfterFinishing();
     void wireToolKeepsCrosshairOffComponents();
     void wireEndsOnExistingWire();
+    void draggingSingleSegmentWireMovesFreely();
 
   private:
 
@@ -2397,6 +2398,38 @@ void UiWireTest::wireEndsOnExistingWire()
   QVERIFY2(found, "应当得到 (200,300) → (400,300) 这条线");
   QVERIFY2(scene->junctions().contains(QPointF(400, 300)),
            "终点落在已有导线上应当出现交点");
+}
+
+void UiWireTest::draggingSingleSegmentWireMovesFreely()
+{
+  // 只有一段的导线（两个顶点）没有相邻段可歪，拖它应当能自由平移，
+  // 包括沿着线段方向移动（竖线向上 / 向下）
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(710, 600), QPointF(710, 500)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  const QPoint from = view->mapFromScene(QPointF(710, 550));
+  const QPoint to = view->mapFromScene(QPointF(710, 450));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  QTest::mouseMove(view->viewport(), to);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+
+  const QVector<QPointF> expected = {
+    QPointF(710, 500), QPointF(710, 400)
+  };
+  QCOMPARE(wire->scenePoints(), expected);
 }
 
 int main(int argc, char * argv[])

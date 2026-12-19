@@ -54,6 +54,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Highlight did not update immediately when selecting another segment/wire**:
   switching from one segment to another (or to another wire) left the old highlight
   until the mouse moved; the new selection now repaints immediately.
+- **Single-segment wires could not move along their length**: a 2-point wire was also
+  subject to the segment-direction constraint, so a vertical wire could not be dragged
+  up or down. A single-segment wire now translates freely; multi-segment polylines
+  keep the directional constraint.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool

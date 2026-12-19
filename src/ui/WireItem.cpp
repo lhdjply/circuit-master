@@ -527,7 +527,9 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
     // 只选中某几段时按段的方向约束：横段只能上下拖，竖段只能左右拖。
     // 这样拖回形导线的底边不会把左右两条竖边带歪（否则中途会出现斜段 / 拐点，
     // 松手整理后才恢复）。
-    if(!m_selectedSegments.isEmpty()) {
+    // 单段导线（两个顶点）没有相邻段可歪，整条线可以自由平移；
+    // 多段折线才需要按段的方向约束
+    if(!m_selectedSegments.isEmpty() && m_bodyOrigin.size() > 2) {
       QVector<QPointF> originScene;
       originScene.reserve(m_bodyOrigin.size());
       for(const QPointF & p : m_bodyOrigin)
