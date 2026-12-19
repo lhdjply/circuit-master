@@ -87,6 +87,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   middle of a wire segment, moving the component left the wire behind; a new branch
   wire is now pulled out from the original connection point to the pin, and the
   original wire stays put.
+- **Branch wires created by dragging were not merged**: a branch wire pulled out
+  during a component drag could overlap an existing collinear wire (e.g. dragging a
+  pin along the wire direction), leaving two overlapping wires after release; created
+  wires now go through the same merge logic on release, trimming or merging the
+  overlap.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool

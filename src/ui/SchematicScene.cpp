@@ -1706,9 +1706,20 @@ void SchematicScene::updatePinLinks()
 void SchematicScene::finishPinLinks()
 {
   bool created = false;
-  for(const PinLink & link : m_dragPinLinks)
-    created = created || link.wire != nullptr;
+  QVector<WireItem *> wires;
+  for(const PinLink & link : m_dragPinLinks) {
+    if(link.wire) {
+      created = true;
+      wires.append(link.wire);
+    }
+  }
   m_dragPinLinks.clear();
+  // 补出来的线可能和已有导线共线重叠（例如元件沿导线方向拖走）：
+  // 松手后按普通导线一样合并 / 剪掉重复段
+  for(WireItem * wire : wires) {
+    if(wire && wire->scene() == this)
+      mergeWireWithNeighbors(wire);
+  }
   if(created)
     commitEdit();   // 整次拖动只记一次历史
 }
