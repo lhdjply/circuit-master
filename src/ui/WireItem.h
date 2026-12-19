@@ -80,6 +80,10 @@ class WireItem : public QGraphicsObject
     int segmentAt(const QPointF & itemPos) const;
     /// 事件位置落在哪个端点附近（0 = 首点，size-1 = 末点，-1 = 都不是）
     int endpointAt(const QPointF & itemPos) const;
+    /// 收集接在这根线上、拖动时要跟着走的其它导线顶点（T 形接头）
+    void collectFollowers();
+    void applyFollowers(const QPointF & delta);
+    void releaseFollowers();
 
     QVector<QPointF> m_points;
     QPainterPath m_path;
@@ -103,6 +107,14 @@ class WireItem : public QGraphicsObject
     QVector<QPointF> m_dragOrigin;  // 端点拖动开始时的顶点快照
     QVector<int> m_freeIndices;    // 整体拖动时允许移动的顶点下标
     bool m_spanRoute = false;      // 两端都钉在引脚上：按直角走线在中间撑开一段
+    /// 接在这根线上的其它导线：整体平移时让它们的连接点跟着走
+    struct FollowWire {
+      WireItem * wire = nullptr;
+      QVector<QPointF> originalPoints;
+      QVector<QPair<int, QPointF>> followed;
+    };
+    QVector<FollowWire> m_followers;
+    bool m_followersApplied = false;
 };
 
 } // namespace csm

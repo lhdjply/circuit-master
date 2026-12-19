@@ -103,6 +103,9 @@ class UiWireTest : public QObject
     void draggingSingleSegmentWireMovesFreely();
     void rubberBandMultiSegmentMovesTogether();
     void draggingWireAttachedToWireExtends();
+    void draggingWireOntoWireMerges();
+    void trimmingPartialOverlapKeepsRemainingWire();
+    void draggingWireKeepsAttachedBranches();
 
   private:
 
@@ -2520,6 +2523,121 @@ void UiWireTest::draggingWireAttachedToWireExtends()
   QCOMPARE(left->scenePoints(), expected);
   QVERIFY2(scene->junctions().contains(QPointF(470, 480)),
            "右端应当仍然接在竖线上（T 形交点还在）");
+}
+
+void UiWireTest::draggingWireOntoWireMerges()
+{
+  // 111.csm：右边独立的竖线 (730,440)→(730,490) 往左拖到 x=680，
+  // 会完全压到回形导线右边的竖段 (680,340)→(680,530) 上。
+  // 这时重复的那根线应当被并掉，而不是留下两根重叠的导线
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(510, 340));
+  const QVector<QPointF> loop = {
+    QPointF(480, 340), QPointF(380, 340), QPointF(380, 530),
+    QPointF(680, 530), QPointF(680, 340), QPointF(540, 340)
+  };
+  WireItem * loopWire = scene->addWire(loop);
+  WireItem * right = scene->addWire({QPointF(730, 440), QPointF(730, 490)});
+  QVERIFY(loopWire && right);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 抓住右边竖线中间往左拖 50，正好叠到回形导线的右边上
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(730, 465)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(680, 465)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(680, 465)));
+  settle();
+
+  QCOMPARE(scene->wireItems().size(), 1);
+  QCOMPARE(scene->wireItems().first()->scenePoints(), loop);
+}
+
+void UiWireTest::trimmingPartialOverlapKeepsRemainingWire()
+{
+  // 1111.csm：小 L 形线 (490,550)→(490,480)→(550,480) 的横段完全落在
+  // 大 U 形线的横段 (420,480)→(740,480) 上，竖段没被盖住。
+  // 合并时只剪掉被盖住的横段，竖段应当保留并接在大横线上
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  QVERIFY(scene);
+
+  const QVector<QPointF> big = {
+    QPointF(420, 300), QPointF(420, 480),
+    QPointF(740, 480), QPointF(740, 310)
+  };
+  WireItem * bigWire = scene->addWire(big);
+  WireItem * small = scene->addWire({QPointF(490, 550), QPointF(490, 480),
+                                     QPointF(550, 480)});
+  QVERIFY(bigWire && small);
+  settle();
+
+  scene->mergeWireWithNeighbors(small);
+  settle();
+
+  QCOMPARE(scene->wireItems().size(), 2);
+  bool foundVertical = false;
+  bool foundBig = false;
+  for(WireItem * wire : scene->wireItems()) {
+    if(wire->scenePoints() == QVector<QPointF>({QPointF(490, 550), QPointF(490, 480)}))
+      foundVertical = true;
+    if(wire->scenePoints() == big)
+      foundBig = true;
+  }
+  QVERIFY2(foundVertical, "被盖住的横段剪掉后，竖段应当保留");
+  QVERIFY2(foundBig, "大 U 形线应当保持不变");
+  QVERIFY2(scene->junctions().contains(QPointF(490, 480)),
+           "竖段接在大横线上应当出现交点");
+}
+
+void UiWireTest::draggingWireKeepsAttachedBranches()
+{
+  // 111.csm：左边竖线 (310,270)→(310,590) 中间接着一条横线
+  // (310,510)→(420,510)。拖动竖线时，横线接在竖线上的那个端点要跟着走，
+  // 不能留在原地导致脱离
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * vertical = scene->addWire({QPointF(310, 270), QPointF(310, 590)});
+  WireItem * branch = scene->addWire({QPointF(310, 510), QPointF(420, 510)});
+  QVERIFY(vertical && branch);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 抓竖线中间往右拖 50
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(310, 400)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(360, 400)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(360, 400)));
+  settle();
+
+  QCOMPARE(scene->wireItems().size(), 2);
+  QCOMPARE(vertical->scenePoints(), QVector<QPointF>({QPointF(360, 270), QPointF(360, 590)}));
+  QCOMPARE(branch->scenePoints(), QVector<QPointF>({QPointF(360, 510), QPointF(420, 510)}));
+  QVERIFY2(scene->junctions().contains(QPointF(360, 510)),
+           "横线接在竖线上的端点应当跟着走，交点还在");
 }
 
 int main(int argc, char * argv[])

@@ -1118,9 +1118,197 @@ bool SchematicScene::splitWireAt(WireItem * wire, const QPointF & point)
   return true;
 }
 
+QVector<QPair<double, double>> SchematicScene::collinearCoverage(
+  const QPointF & a, const QPointF & b, const WireItem * self) const
+{
+  QVector<QPair<double, double>> intervals;
+  const bool horizontal = std::abs(a.y() - b.y()) < 0.5;
+  const bool vertical = std::abs(a.x() - b.x()) < 0.5;
+  if(!horizontal && !vertical)
+    return intervals;
+  const double length = horizontal ? std::abs(b.x() - a.x()) : std::abs(b.y() - a.y());
+  if(length < 0.5)
+    return intervals;
+
+  for(WireItem * other : wireItems()) {
+    if(other == self)
+      continue;
+    const QVector<QPointF> opts = other->scenePoints();
+    for(int j = 1; j < opts.size(); ++j) {
+      const QPointF c = opts.at(j - 1);
+      const QPointF d = opts.at(j);
+      double from = 0.0;
+      double to = 0.0;
+      if(horizontal) {
+        if(std::abs(c.y() - a.y()) > 0.5 || std::abs(d.y() - a.y()) > 0.5)
+          continue;
+        from = std::max(std::min(a.x(), b.x()), std::min(c.x(), d.x()));
+        to = std::min(std::max(a.x(), b.x()), std::max(c.x(), d.x()));
+      }
+      else {
+        if(std::abs(c.x() - a.x()) > 0.5 || std::abs(d.x() - a.x()) > 0.5)
+          continue;
+        from = std::max(std::min(a.y(), b.y()), std::min(c.y(), d.y()));
+        to = std::min(std::max(a.y(), b.y()), std::max(c.y(), d.y()));
+      }
+      if(to - from <= 0.5)
+        continue;
+      const double t0 = horizontal ? (from - a.x()) / (b.x() - a.x())
+                                   : (from - a.y()) / (b.y() - a.y());
+      const double t1 = horizontal ? (to - a.x()) / (b.x() - a.x())
+                                   : (to - a.y()) / (b.y() - a.y());
+      intervals.append({std::clamp(std::min(t0, t1), 0.0, 1.0),
+                        std::clamp(std::max(t0, t1), 0.0, 1.0)});
+    }
+  }
+  return intervals;
+}
+
+bool SchematicScene::isWireFullyCovered(const WireItem * wire) const
+{
+  if(!wire)
+    return false;
+  const QVector<QPointF> pts = wire->scenePoints();
+  if(pts.size() < 2)
+    return false;
+
+  for(int i = 1; i < pts.size(); ++i) {
+    const QPointF a = pts.at(i - 1);
+    const QPointF b = pts.at(i);
+    const bool horizontal = std::abs(a.y() - b.y()) < 0.5;
+    const bool vertical = std::abs(a.x() - b.x()) < 0.5;
+    if(!horizontal && !vertical)
+      return false; // 斜线不参与这种合并
+    if(horizontal ? std::abs(b.x() - a.x()) < 0.5 : std::abs(b.y() - a.y()) < 0.5)
+      continue;
+
+    QVector<QPair<double, double>> intervals = collinearCoverage(a, b, wire);
+    std::sort(intervals.begin(), intervals.end());
+    double covered = 0.0;
+    for(const auto & interval : intervals) {
+      if(interval.first > covered + 1e-6)
+        break;
+      covered = std::max(covered, interval.second);
+    }
+    if(covered < 1.0 - 1e-6)
+      return false;
+  }
+  return true;
+}
+
+bool SchematicScene::trimWireOverlaps(WireItem * wire)
+{
+  if(!wire)
+    return false;
+  const QVector<QPointF> pts = wire->scenePoints();
+  if(pts.size() < 2)
+    return false;
+
+  bool coveredAny = false;
+  QVector<QVector<QPointF>> pieces;
+  QVector<QPointF> current;
+
+  for(int i = 1; i < pts.size(); ++i) {
+    const QPointF a = pts.at(i - 1);
+    const QPointF b = pts.at(i);
+    QVector<QPair<double, double>> intervals = collinearCoverage(a, b, wire);
+    if(intervals.isEmpty()) {
+      if(current.isEmpty())
+        current = {a, b};
+      else if(QLineF(current.last(), a).length() <= 0.5)
+        current.append(b);
+      else {
+        pieces.append(current);
+        current = {a, b};
+      }
+      continue;
+    }
+
+    coveredAny = true;
+    std::sort(intervals.begin(), intervals.end());
+    QVector<QPair<double, double>> merged;
+    for(const auto & interval : intervals) {
+      if(merged.isEmpty() || interval.first > merged.last().second + 1e-6)
+        merged.append(interval);
+      else
+        merged.last().second = std::max(merged.last().second, interval.second);
+    }
+
+    // [0,1] 去掉被覆盖的区间，剩下的就是这根线还要保留的部分
+    QVector<QPair<double, double>> uncovered;
+    double cursor = 0.0;
+    for(const auto & interval : merged) {
+      if(interval.first > cursor + 1e-6)
+        uncovered.append({cursor, interval.first});
+      cursor = std::max(cursor, interval.second);
+    }
+    if(cursor < 1.0 - 1e-6)
+      uncovered.append({cursor, 1.0});
+
+    for(const auto & interval : uncovered) {
+      const QPointF p0 = a + (b - a) * interval.first;
+      const QPointF p1 = a + (b - a) * interval.second;
+      if(QLineF(p0, p1).length() <= 0.5)
+        continue;
+      if(current.isEmpty())
+        current = {p0, p1};
+      else if(QLineF(current.last(), p0).length() <= 0.5)
+        current.append(p1);
+      else {
+        pieces.append(current);
+        current = {p0, p1};
+      }
+    }
+  }
+  if(!current.isEmpty())
+    pieces.append(current);
+
+  if(!coveredAny)
+    return false;
+
+  QVector<WireItem *> added;
+  for(const QVector<QPointF> & piece : pieces) {
+    const QVector<QPointF> normalized = Circuit::normalizeWire(piece);
+    if(normalized.size() < 2)
+      continue;
+    WireItem * item = addWireRaw(normalized);
+    if(item)
+      added.append(item);
+  }
+
+  removeItem(wire);
+  wire->deleteLater();
+  refresh();
+  emit circuitChanged();
+
+  // 剪剩下的线继续做端点合并（比如和别的线首尾相接）
+  for(WireItem * item : added) {
+    QPointer<WireItem> guard(item);
+    QTimer::singleShot(0, this, [this, guard] {
+      if(guard && guard->scene() == this)
+        mergeWireWithNeighbors(guard.data());
+    });
+  }
+  return true;
+}
+
 void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
 {
   if(!wire)
+    return;
+
+  // 整根线都已经被别的导线共线覆盖（例如把一根线拖到另一根线上）：
+  // 它就是重复的线，直接并掉，不留下两根重叠的导线
+  if(isWireFullyCovered(wire)) {
+    removeItem(wire);
+    wire->deleteLater();
+    refresh();
+    emit circuitChanged();
+    return;
+  }
+
+  // 只有一部分被别的导线盖住：把被盖住的那几段剪掉，剩下的保留
+  if(trimWireOverlaps(wire))
     return;
 
   const auto keyOf = [](const QPointF & p) {

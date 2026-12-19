@@ -199,6 +199,8 @@ QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant & value)
       m_pressLocal = QPointF();
       m_selectedSegments.clear();
       m_stepDrag = false;
+      m_followers.clear();
+      m_followersApplied = false;
     }
     update();
   }
@@ -293,6 +295,83 @@ static bool isAnchored(SchematicScene * scene, WireItem * self, const QPointF & 
   return scene->isWirePoint(scenePoint, 0.5, self);
 }
 
+/// 点是否落在折线上（端点、顶点或某段中间）
+static bool pointOnPolyline(const QVector<QPointF> & pts, const QPointF & point)
+{
+  for(const QPointF & p : pts)
+    if(QLineF(p, point).length() <= 0.5)
+      return true;
+  for(int i = 1; i < pts.size(); ++i) {
+    const QPointF ab = pts.at(i) - pts.at(i - 1);
+    const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
+    if(length2 < 1e-9)
+      continue;
+    const QPointF ap = point - pts.at(i - 1);
+    double t = (ap.x() * ab.x() + ap.y() * ab.y()) / length2;
+    t = std::clamp(t, 0.0, 1.0);
+    if(QLineF(pts.at(i - 1) + ab * t, point).length() <= 0.5)
+      return true;
+  }
+  return false;
+}
+
+void WireItem::collectFollowers()
+{
+  m_followers.clear();
+  m_followersApplied = false;
+  auto * sc = qobject_cast<SchematicScene *>(scene());
+  if(!sc)
+    return;
+
+  const QVector<QPointF> own = scenePoints();
+  for(WireItem * other : sc->wireItems()) {
+    if(other == this)
+      continue;
+    const QVector<QPointF> pts = other->scenePoints();
+    QVector<QPair<int, QPointF>> followed;
+    for(int i = 0; i < pts.size(); ++i) {
+      if(!pointOnPolyline(own, pts.at(i)))
+        continue;
+      if(sc->isPinPoint(pts.at(i)))
+        continue; // 接在引脚上的点不能跟着线走
+      followed.append({i, pts.at(i)});
+    }
+    if(!followed.isEmpty())
+      m_followers.append({other, pts, followed});
+  }
+}
+
+void WireItem::applyFollowers(const QPointF & delta)
+{
+  for(const FollowWire & follower : m_followers) {
+    if(!follower.wire || !follower.wire->scene())
+      continue;
+    QVector<QPointF> pts = follower.originalPoints;
+    for(const auto & item : follower.followed) {
+      if(item.first >= 0 && item.first < pts.size())
+        pts[item.first] = item.second + delta;
+    }
+    follower.wire->setScenePoints(withRightAngles(pts));
+  }
+  m_followersApplied = true;
+}
+
+void WireItem::releaseFollowers()
+{
+  if(!m_followersApplied) {
+    m_followers.clear();
+    return;
+  }
+  for(const FollowWire & follower : m_followers) {
+    if(!follower.wire || !follower.wire->scene())
+      continue;
+    follower.wire->orthogonalize();
+    emit follower.wire->wireChanged();
+  }
+  m_followers.clear();
+  m_followersApplied = false;
+}
+
 void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
 {
   Q_UNUSED(option);
@@ -375,6 +454,8 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
     m_hasPress = true;
     m_ctrlClick = false;
     m_stepDrag = false;
+    m_followers.clear();
+    m_followersApplied = false;
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
     const int segment = segmentAt(event->pos());
 
@@ -495,6 +576,7 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
           m_bodyDrag = false; // 多边形且全连着：没有可动的顶点
       }
       if(m_bodyDrag) {
+        collectFollowers();
         event->accept();
         return;
       }
@@ -509,6 +591,8 @@ void WireItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
     // 双击一根导线：整条折线都选中（不再只亮被点中的那一段）
     m_selectedSegments.clear();
     m_stepDrag = false;
+    m_followers.clear();
+    m_followersApplied = false;
     m_hasPress = false;
     m_bodyDrag = false;
     m_dragIndex = -1;
@@ -599,6 +683,9 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
         points[index] += delta;
     }
     setPoints(withRightAngles(points));
+    // 整根线整体平移时，接在它上面的其它导线连接点跟着走，保持 T 形连接
+    if(m_freeIndices.size() == m_bodyOrigin.size())
+      applyFollowers(delta);
     event->accept();
     return;
   }
@@ -649,6 +736,8 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
     for(int i = 0; i < m_points.size() && !moved; ++i)
       moved = QLineF(m_points.at(i), m_bodyOrigin.at(i)).length() > 0.5;
     if(!moved) {
+      m_followers.clear();
+      m_followersApplied = false;
       event->accept();
       return;
     }
@@ -657,6 +746,7 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
     for(const QPointF & p : Circuit::normalizeWire(withRightAngles(scenePoints())))
       local.append(mapFromScene(p));
     setPoints(local);
+    releaseFollowers();
     emit wireChanged();
     event->accept();
     return;

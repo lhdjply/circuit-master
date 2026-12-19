@@ -69,6 +69,18 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Dragging a wire endpoint produced a diagonal segment**: endpoint drags moved the
   endpoint without inserting right-angle elbows; endpoint drags now use the same
   orthogonal routing, so no diagonal segments appear.
+- **A wire dragged onto another wire left a duplicate**: dragging a wire so it lies
+  entirely on an existing collinear wire left two overlapping wires; a wire fully
+  covered by other wires is now removed and merged into them.
+- **Partially overlapping wires were not merged**: when only one segment of a wire
+  was covered by another wire, the duplicate segment remained; covered segments are
+  now trimmed while the uncovered parts remain, connected to the other wire (e.g. a
+  small L's horizontal segment lying on a large U's horizontal is absorbed, leaving
+  its vertical segment).
+- **Dragging a wire with attached branches detached them**: when another wire's
+  endpoint sits on the dragged wire (T-junction), dragging the wire left the
+  connection behind; during a whole-wire translation, endpoints of other wires
+  attached to it now follow, keeping the connection.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool
