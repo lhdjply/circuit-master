@@ -1523,8 +1523,8 @@ void UiPanelTest::libraryDragPixmapHasNoSelectionBackground()
 
 void UiPanelTest::signalGeneratorRowsFollowWaveform()
 {
-  // 占空比只对方波有意义。从正弦切到方波时要立刻出现，
-  // 不能等重新选中元件才发现 —— 之前就是切完还得点一下元件才看得到。
+  // 占空比只对方波有意义，载波频率 / 调制指数只对 SPWM 有意义。
+  // 切换波形时这些行要立刻显示 / 隐藏，不能等重新选中元件才发现。
   MainWindow window;
   window.resize(1200, 800);
   window.show();
@@ -1539,24 +1539,49 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
 
   auto * waveform = window.findChild<QComboBox *>(QStringLiteral("waveformCombo"));
   auto * duty = window.findChild<QLineEdit *>(QStringLiteral("dutyEdit"));
+  auto * carrier = window.findChild<QLineEdit *>(QStringLiteral("carrierFrequencyEdit"));
+  auto * modulation = window.findChild<QLineEdit *>(QStringLiteral("modulationIndexEdit"));
   QVERIFY(waveform);
   QVERIFY(duty);
+  QVERIFY(carrier);
+  QVERIFY(modulation);
 
-  // 默认正弦：占空比那行不显示
+  // 默认正弦：占空比和 SPWM 参数都不显示
   QCOMPARE(item->component().waveform, Waveform::Sine);
   QVERIFY2(!duty->isVisible(), "正弦时不该显示占空比");
+  QVERIFY2(!carrier->isVisible(), "正弦时不该显示载波频率");
+  QVERIFY2(!modulation->isVisible(), "正弦时不该显示调制指数");
 
   // 切到方波：占空比立刻出现
   waveform->setCurrentIndex(waveform->findData(int(Waveform::Square)));
   settle();
   QCOMPARE(item->component().waveform, Waveform::Square);
   QVERIFY2(duty->isVisible(), "切到方波后应当立刻显示占空比");
+  QVERIFY2(!carrier->isVisible(), "方波时不该显示载波频率");
+  QVERIFY2(!modulation->isVisible(), "方波时不该显示调制指数");
 
   // 再切回三角波：又收起来
   waveform->setCurrentIndex(waveform->findData(int(Waveform::Triangle)));
   settle();
   QCOMPARE(item->component().waveform, Waveform::Triangle);
   QVERIFY2(!duty->isVisible(), "三角波时不该显示占空比");
+
+  // 切到 SPWM：占空比收起，载波频率 / 调制指数出现
+  waveform->setCurrentIndex(waveform->findData(int(Waveform::Spwm)));
+  settle();
+  QCOMPARE(item->component().waveform, Waveform::Spwm);
+  QVERIFY2(!duty->isVisible(), "SPWM 时不该显示占空比");
+  QVERIFY2(carrier->isVisible(), "SPWM 时应当显示载波频率");
+  QVERIFY2(modulation->isVisible(), "SPWM 时应当显示调制指数");
+
+  carrier->setText(QStringLiteral("20k"));
+  emit carrier->editingFinished();
+  settle();
+  modulation->setText(QStringLiteral("0.6"));
+  emit modulation->editingFinished();
+  settle();
+  QCOMPARE(item->component().carrierFrequency, 20000.0);
+  QCOMPARE(item->component().modulationIndex, 0.6);
 }
 
 void UiPanelTest::mosfetShowsOnResistance()

@@ -425,6 +425,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Condensateur</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Fréquence porteuse</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Centrer horizontalement</translation>
     </message>
@@ -1141,6 +1145,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Mirror %1</source>
         <translation>Miroir de %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Indice de modulation</translation>
     </message>
     <message>
         <source>Multimeter</source>

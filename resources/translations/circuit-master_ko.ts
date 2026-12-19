@@ -425,6 +425,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>커패시터</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>반송파 주파수</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>가로 가운데 맞춤</translation>
     </message>
@@ -1141,6 +1145,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Mirror %1</source>
         <translation>%1 뒤집기</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>변조 지수</translation>
     </message>
     <message>
         <source>Multimeter</source>

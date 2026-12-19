@@ -425,6 +425,10 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Condensatore</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Frequenza portante</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Centra orizzontalmente</translation>
     </message>
@@ -1141,6 +1145,10 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
     <message>
         <source>Mirror %1</source>
         <translation>Rifletti %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Indice di modulazione</translation>
     </message>
     <message>
         <source>Multimeter</source>

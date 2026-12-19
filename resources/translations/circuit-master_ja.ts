@@ -425,6 +425,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>コンデンサ</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>搬送波周波数</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>水平方向に中央揃え</translation>
     </message>
@@ -1141,6 +1145,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Mirror %1</source>
         <translation>%1 を反転</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>変調指数</translation>
     </message>
     <message>
         <source>Multimeter</source>

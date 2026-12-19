@@ -139,6 +139,21 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
           wave.lineTo(3.0, 3.0);
           wave.lineTo(7.0, -1.0);
           break;
+        case Waveform::Spwm:
+          // 宽窄不同的脉冲，读起来像 SPWM
+          wave.moveTo(-7.0, 3.0);
+          wave.lineTo(-6.0, 3.0);
+          wave.lineTo(-6.0, -3.0);
+          wave.lineTo(-5.0, -3.0);
+          wave.lineTo(-5.0, 3.0);
+          wave.lineTo(-2.0, 3.0);
+          wave.lineTo(-2.0, -3.0);
+          wave.lineTo(0.0, -3.0);
+          wave.lineTo(0.0, 3.0);
+          wave.lineTo(3.0, 3.0);
+          wave.lineTo(3.0, -3.0);
+          wave.lineTo(7.0, -3.0);
+          break;
       }
       p->drawPath(wave);
     }

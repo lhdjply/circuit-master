@@ -1137,6 +1137,38 @@ void CoreMeasureTest::signalGenerator()
   QCOMPARE(at(0.10), 3.5);
   QCOMPARE(at(0.50), -0.5);
 
+  // SPWM：频率是调制频率，载波频率和调制指数控制脉冲宽度
+  sg.waveform = Waveform::Spwm;
+  sg.offset = 0.0;
+  sg.phaseDeg = 0.0;
+  sg.frequency = 50.0;
+  sg.carrierFrequency = 1000.0;
+  sg.modulationIndex = 1.0;
+  QCOMPARE(sg.signalValueAt(0.0), 2.0);
+  QCOMPARE(sg.signalValueAt(0.0005), -2.0);
+  QCOMPARE(sg.signalValueAt(0.001), 2.0);
+  // 正半周峰值附近占空比大、负半周峰值附近占空比小
+  QCOMPARE(sg.signalValueAt(0.00525), 2.0);
+  QCOMPARE(sg.signalValueAt(0.01525), -2.0);
+  // 载波频率变化后，同一时刻的脉冲状态跟着变
+  sg.carrierFrequency = 2000.0;
+  QCOMPARE(sg.signalValueAt(0.0005), 2.0);
+  // 调制指数 0：退化成载波频率上的 50% 方波
+  sg.carrierFrequency = 1000.0;
+  sg.modulationIndex = 0.0;
+  QCOMPARE(sg.signalValueAt(0.0), 2.0);
+  QCOMPARE(sg.signalValueAt(0.0005), -2.0);
+  QCOMPARE(sg.signalValueAt(0.001), 2.0);
+
+  Circuit stepCircuit;
+  Component spwmGen;
+  spwmGen.type = ComponentType::SignalGenerator;
+  spwmGen.waveform = Waveform::Spwm;
+  spwmGen.frequency = 50.0;
+  spwmGen.carrierFrequency = 10000.0;
+  stepCircuit.components.append(spwmGen);
+  QVERIFY(stepCircuit.suggestedMaxStep() <= 1.0 / (10000.0 * 50.0) + 1e-12);
+
   // FG1 串一个 1 kΩ 到地：节点电压应当跟着波形走，且幅度等于设定峰值
   Circuit circuit;
   Component sg2;
@@ -1200,6 +1232,19 @@ void CoreMeasureTest::signalGenerator()
   QCOMPARE(reloaded->waveform, Waveform::Sine);
   QVERIFY(std::abs(reloaded->amplitude - 2.0) < 1e-12);
   QVERIFY(std::abs(reloaded->duty - 0.5) < 1e-12);
+
+  Circuit spwm;
+  Component generator;
+  generator.type = ComponentType::SignalGenerator;
+  generator.waveform = Waveform::Spwm;
+  generator.frequency = 50.0;
+  generator.carrierFrequency = 2000.0;
+  generator.modulationIndex = 0.6;
+  spwm.components.append(generator);
+  const Circuit spwmBack = Circuit::fromJson(spwm.toJson());
+  QCOMPARE(spwmBack.components.first().waveform, Waveform::Spwm);
+  QCOMPARE(spwmBack.components.first().carrierFrequency, 2000.0);
+  QCOMPARE(spwmBack.components.first().modulationIndex, 0.6);
 }
 
 int main(int argc, char ** argv)

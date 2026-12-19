@@ -92,9 +92,10 @@ enum class Waveform {
   Square,
   Triangle,
   Sawtooth,
+  Spwm,
 };
 
-/// 波形的显示名（正弦 / 方波 / 三角波 / 锯齿波）
+/// 波形的显示名（正弦 / 方波 / 三角波 / 锯齿波 / SPWM）
 QString waveformName(Waveform waveform);
 
 /// 元件在“局部坐标”下的引脚位置（未旋转、未平移）。
@@ -264,6 +265,9 @@ struct Component {
   // offset 是直流偏置，duty 是方波的占空比（0..1）。
   Waveform waveform = Waveform::Sine;
   double duty = 0.5;
+  /// SPWM 的载波频率（Hz）与调制指数（0..1）；频率字段是调制频率
+  double carrierFrequency = 10000.0;
+  double modulationIndex = 0.8;
 
   /// 电位器的滑臂位置（0 = 滑到左端，1 = 滑到右端）
   double wiper = 0.5;

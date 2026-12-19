@@ -529,6 +529,8 @@ QString waveformName(Waveform waveform)
       return CSM_TR("Triangle");
     case Waveform::Sawtooth:
       return CSM_TR("Sawtooth");
+    case Waveform::Spwm:
+      return QStringLiteral("SPWM");
   }
   return {};
 }
@@ -608,6 +610,20 @@ double Component::signalValueAt(double t) const
     case Waveform::Sawtooth:
       // −peak 线性升到 +peak，然后跳回
       return offset + peak * (2.0 * frac - 1.0);
+    case Waveform::Spwm: {
+        // 正弦参考与三角载波比较：参考高于载波时输出 +peak，否则 −peak。
+        // 频率字段是调制频率，载波频率单独设置；相位只作用于正弦参考。
+        const double carrier = carrierFrequency > 0.0 ? carrierFrequency : 10000.0;
+        const double modIndex = std::clamp(modulationIndex, 0.0, 1.0);
+        const double reference = modIndex * std::sin(2.0 * kPi * frac);
+        double carrierLocal = std::fmod(std::max(t - delayTime, 0.0), 1.0 / carrier);
+        if(carrierLocal < 0.0)
+          carrierLocal += 1.0 / carrier;
+        const double carrierFrac = carrierLocal * carrier;
+        const double triangle =
+          2.0 * std::abs(2.0 * (carrierFrac - std::floor(carrierFrac + 0.5))) - 1.0;
+        return offset + (reference > triangle ? peak : -peak);
+      }
   }
   return offset;
 }

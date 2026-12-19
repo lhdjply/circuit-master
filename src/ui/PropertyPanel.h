@@ -129,6 +129,8 @@ class PropertyPanel : public QWidget
     QComboBox * m_waveform = nullptr;   // 信号发生器的波形
     QLineEdit * m_peak = nullptr;       // 信号发生器的峰值幅值
     QLineEdit * m_duty = nullptr;       // 方波的占空比
+    QLineEdit * m_carrierFrequency = nullptr; // SPWM 载波频率
+    QLineEdit * m_modulationIndex = nullptr;  // SPWM 调制指数
     QLineEdit * m_dc = nullptr;
     QLineEdit * m_amplitude = nullptr;
     QLineEdit * m_frequency = nullptr;

@@ -425,6 +425,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Kondensator</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Trägerfrequenz</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Horizontal zentrieren</translation>
     </message>
@@ -1141,6 +1145,10 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
     <message>
         <source>Mirror %1</source>
         <translation>%1 spiegeln</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Modulationsindex</translation>
     </message>
     <message>
         <source>Multimeter</source>

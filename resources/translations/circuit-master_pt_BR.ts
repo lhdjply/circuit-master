@@ -425,6 +425,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Capacitor</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Frequência da portadora</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Centralizar horizontalmente</translation>
     </message>
@@ -1141,6 +1145,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>Mirror %1</source>
         <translation>Espelhar %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Índice de modulação</translation>
     </message>
     <message>
         <source>Multimeter</source>

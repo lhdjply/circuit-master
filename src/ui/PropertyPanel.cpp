@@ -308,6 +308,7 @@ void PropertyPanel::buildUi()
   m_waveform->addItem(CSM_TR("Square"), int(Waveform::Square));
   m_waveform->addItem(CSM_TR("Triangle"), int(Waveform::Triangle));
   m_waveform->addItem(CSM_TR("Sawtooth"), int(Waveform::Sawtooth));
+  m_waveform->addItem(QStringLiteral("SPWM"), int(Waveform::Spwm));
   m_form->addRow(CSM_TR("Waveform"), m_waveform);
 
   // 面板宽度只有 290 上下：所有下拉框都按「最短内容长度」定宽，
@@ -340,6 +341,12 @@ void PropertyPanel::buildUi()
   m_form->addRow(CSM_TR("RMS"), m_amplitude);
   m_frequency = makeEdit();
   m_form->addRow(CSM_TR("Frequency"), m_frequency);
+  m_carrierFrequency = makeEdit();
+  m_carrierFrequency->setObjectName(QStringLiteral("carrierFrequencyEdit"));
+  m_form->addRow(CSM_TR("Carrier frequency"), m_carrierFrequency);
+  m_modulationIndex = makeEdit();
+  m_modulationIndex->setObjectName(QStringLiteral("modulationIndexEdit"));
+  m_form->addRow(CSM_TR("Modulation index"), m_modulationIndex);
   m_phase = makeEdit();
   m_form->addRow(CSM_TR("Phase °"), m_phase);
   m_offset = makeEdit();
@@ -592,7 +599,7 @@ void PropertyPanel::buildUi()
   })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applySine);
   for(QLineEdit * edit : {
-    m_peak, m_duty
+    m_peak, m_duty, m_carrierFrequency, m_modulationIndex
   })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applyGenerator);
   connect(m_waveform, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -869,6 +876,8 @@ void PropertyPanel::refreshFromItem()
   m_dc->setText(quantityText(c.dcValue, unit));
   m_amplitude->setText(quantityText(c.amplitude, unit));
   m_frequency->setText(quantityText(c.frequency, UnitKind::Hertz));
+  m_carrierFrequency->setText(quantityText(c.carrierFrequency, UnitKind::Hertz));
+  m_modulationIndex->setText(QString::number(c.modulationIndex, 'g', 4));
   m_phase->setText(formatEng(c.phaseDeg, QStringLiteral("°"), 6));
   m_offset->setText(quantityText(c.offset, unit));
   m_delay->setText(quantityText(c.delayTime, UnitKind::Second));
@@ -1061,6 +1070,9 @@ void PropertyPanel::updateVisibility()
   m_form->setRowVisible(m_waveform, generator);
   m_form->setRowVisible(m_peak, generator);
   m_form->setRowVisible(m_duty, generator && c.waveform == Waveform::Square);
+  const bool spwm = generator && c.waveform == Waveform::Spwm;
+  m_form->setRowVisible(m_carrierFrequency, spwm);
+  m_form->setRowVisible(m_modulationIndex, spwm);
   for(QLineEdit * edit : {
     m_frequency, m_offset, m_phase
   })
@@ -1551,6 +1563,7 @@ void PropertyPanel::applyGenerator()
   if(m_item->component().type != ComponentType::SignalGenerator)
     return;
 
+  const Waveform selected = Waveform(m_waveform->currentData().toInt());
   double peak = 0.0;
   double duty = 0.0;
   double phase = 0.0;
@@ -1574,11 +1587,35 @@ void PropertyPanel::applyGenerator()
   }
   markValid(m_phase);
 
+  double carrier = 0.0;
+  double modIndex = 0.0;
+  if(selected == Waveform::Spwm) {
+    if(!parseField(m_carrierFrequency, UnitKind::Hertz, &carrier, &reason)) {
+      markInvalid(m_carrierFrequency, reason);
+      return;
+    }
+    if(!(carrier > 0.0))
+      carrier = 10000.0;
+    markValid(m_carrierFrequency);
+    if(!parseField(m_modulationIndex, UnitKind::None, &modIndex, &reason)) {
+      markInvalid(m_modulationIndex, reason);
+      return;
+    }
+    markValid(m_modulationIndex);
+    modIndex = std::clamp(modIndex, 0.0, 1.0);
+    m_carrierFrequency->setText(quantityText(carrier, UnitKind::Hertz));
+    m_modulationIndex->setText(QString::number(modIndex, 'g', 4));
+  }
+
   Component c = m_item->component();
-  c.waveform = Waveform(m_waveform->currentData().toInt());
+  c.waveform = selected;
   c.amplitude = std::max(0.0, peak);
   c.duty = std::clamp(duty / 100.0, 0.0, 1.0);
   c.phaseDeg = phase;
+  if(selected == Waveform::Spwm) {
+    c.carrierFrequency = carrier;
+    c.modulationIndex = modIndex;
+  }
   m_item->setComponent(c);
   // 占空比只在方波时显示：换了波形要立刻反映出来，
   // 否则得重新选中元件（重走 refreshFromItem）才出现

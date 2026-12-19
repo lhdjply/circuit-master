@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Signal generator supports SPWM**: added an SPWM waveform; the existing frequency
+  is the modulation frequency, with carrier frequency and modulation index fields.
+  The live simulation's suggested step also follows the SPWM carrier frequency.
 - **MOSFETs use on-resistance**: NMOS / PMOS no longer use K (A/V²); they use
   Rds(on) (Ω), and the simulation computes on-state current from that resistance.
   K is no longer read for MOSFETs; IGBTs keep Vth and K.

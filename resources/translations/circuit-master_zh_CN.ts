@@ -425,6 +425,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>电容</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>载波频率</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>水平居中</translation>
     </message>
@@ -1140,6 +1144,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Mirror %1</source>
         <translation>地址 %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>调制指数</translation>
     </message>
     <message>
         <source>Multimeter</source>

@@ -425,6 +425,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Конденсатор</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Несущая частота</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Выровнять по центру по горизонтали</translation>
     </message>
@@ -1141,6 +1145,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Mirror %1</source>
         <translation>Отразить %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Индекс модуляции</translation>
     </message>
     <message>
         <source>Multimeter</source>

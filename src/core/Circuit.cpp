@@ -171,6 +171,8 @@ QString waveformToTag(Waveform waveform)
       return QStringLiteral("triangle");
     case Waveform::Sawtooth:
       return QStringLiteral("sawtooth");
+    case Waveform::Spwm:
+      return QStringLiteral("spwm");
   }
   return QStringLiteral("sine");
 }
@@ -180,6 +182,7 @@ Waveform tagToWaveform(const QString & tag)
   if(tag == QLatin1String("square"))   return Waveform::Square;
   if(tag == QLatin1String("triangle")) return Waveform::Triangle;
   if(tag == QLatin1String("sawtooth")) return Waveform::Sawtooth;
+  if(tag == QLatin1String("spwm"))     return Waveform::Spwm;
   return Waveform::Sine;
 }
 
@@ -404,6 +407,10 @@ void writeComponentFields(QJsonObject & o, const Component & c)
       put("phaseDeg", c.phaseDeg);
       if(c.waveform == Waveform::Square || c.waveform == Waveform::Triangle)
         put("duty", c.duty);
+      if(c.waveform == Waveform::Spwm) {
+        put("carrierFrequency", c.carrierFrequency);
+        put("modulationIndex", c.modulationIndex);
+      }
       break;
 
     case ComponentType::LogicGate:
@@ -615,6 +622,10 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.pulsePeriod = num("pulsePeriod", 1e-3);
     c.waveform = tagToWaveform(o.value(QStringLiteral("waveform")).toString());
     c.duty = num("duty", 0.5);
+    c.carrierFrequency = num("carrierFrequency", 10000.0);
+    if(!(c.carrierFrequency > 0.0))
+      c.carrierFrequency = 10000.0;
+    c.modulationIndex = std::clamp(num("modulationIndex", 0.8), 0.0, 1.0);
     c.closed = o.value(QStringLiteral("closed")).toBool(true);
     // 开关 / 按钮的导通 / 断开电阻：坏数据回退到默认值，别让求解器除零
     c.switchOnResistance = num("switchOnResistance", Component::kDefaultSwitchOnResistance);
@@ -739,6 +750,7 @@ double Circuit::suggestedMaxStep() const
 {
   double fmax = 0.0;
   double widthStep = 0.0; // 由脉宽决定的上限：窄脉冲不能被整个跨过去
+  double fineStep = 0.0;  // SPWM 的载波边沿需要更细的步长
   for(const Component & comp : components) {
     // 开关控制器内部有几十 kHz 的振荡器：步长必须比它的周期细得多，
     // 否则每个开关周期都被跨过去，波形直接算成直流
@@ -749,6 +761,18 @@ double Circuit::suggestedMaxStep() const
     }
     if(!isSource(comp.type))
       continue;
+    if(comp.type == ComponentType::SignalGenerator) {
+      if(comp.waveform == Waveform::Spwm) {
+        const double carrier = comp.carrierFrequency > 0.0 ? comp.carrierFrequency : 10000.0;
+        fmax = std::max(fmax, carrier);
+        const double s = 1.0 / (carrier * 50.0);
+        fineStep = fineStep > 0.0 ? std::min(fineStep, s) : s;
+      }
+      else if(comp.frequency > 0.0) {
+        fmax = std::max(fmax, comp.frequency);
+      }
+      continue;
+    }
     if(comp.function == SourceFunction::Sine && comp.frequency > 0.0) {
       fmax = std::max(fmax, comp.frequency);
     }
@@ -775,6 +799,8 @@ double Circuit::suggestedMaxStep() const
     step = 1.0 / (fmax * 20.0); // 每个周期至少 20 个采样点
   if(widthStep > 0.0)
     step = step > 0.0 ? std::min(step, widthStep) : widthStep;
+  if(fineStep > 0.0)
+    step = step > 0.0 ? std::min(step, fineStep) : fineStep;
 
   // 运放：压摆率给出另一个上限。一步最多走输出量程的 1/20 ——
   // 压摆限速和饱和是「继电器型」非线性，步子太粗时牛顿会在两个轨之间

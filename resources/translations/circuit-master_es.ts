@@ -425,6 +425,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Condensador</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Frecuencia de portadora</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Centrar horizontalmente</translation>
     </message>
@@ -1141,6 +1145,10 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
     <message>
         <source>Mirror %1</source>
         <translation>Reflejar %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Índice de modulación</translation>
     </message>
     <message>
         <source>Multimeter</source>

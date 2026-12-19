@@ -422,6 +422,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Capacitor</translation>
     </message>
     <message>
+        <source>Carrier frequency</source>
+        <translation>Carrier frequency</translation>
+    </message>
+    <message>
         <source>Center horizontally</source>
         <translation>Center horizontally</translation>
     </message>
@@ -1138,6 +1142,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Mirror %1</source>
         <translation>Mirror %1</translation>
+    </message>
+    <message>
+        <source>Modulation index</source>
+        <translation>Modulation index</translation>
     </message>
     <message>
         <source>Multimeter</source>
