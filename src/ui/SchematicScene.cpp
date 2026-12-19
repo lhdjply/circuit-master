@@ -1301,7 +1301,7 @@ bool SchematicScene::isWireFullyCovered(const WireItem * wire) const
   return true;
 }
 
-bool SchematicScene::trimWireOverlaps(WireItem * wire)
+bool SchematicScene::trimWireOverlaps(WireItem * wire, QVector<WireItem *> * followUpOut)
 {
   if(!wire)
     return false;
@@ -1371,14 +1371,14 @@ bool SchematicScene::trimWireOverlaps(WireItem * wire)
   if(!coveredAny)
     return false;
 
-  QVector<WireItem *> added;
+  QVector<WireItem *> addedPieces;
   for(const QVector<QPointF> & piece : pieces) {
     const QVector<QPointF> normalized = Circuit::normalizeWire(piece);
     if(normalized.size() < 2)
       continue;
     WireItem * item = addWireRaw(normalized);
     if(item)
-      added.append(item);
+      addedPieces.append(item);
   }
 
   removeItem(wire);
@@ -1387,17 +1387,26 @@ bool SchematicScene::trimWireOverlaps(WireItem * wire)
   emit circuitChanged();
 
   // 剪剩下的线继续做端点合并（比如和别的线首尾相接）
-  for(WireItem * item : added) {
-    QPointer<WireItem> guard(item);
-    QTimer::singleShot(0, this, [this, guard] {
-      if(guard && guard->scene() == this)
-        mergeWireWithNeighbors(guard.data());
-    });
+  if(followUpOut) {
+    for(WireItem * item : addedPieces) {
+      if(item && item->scene() == this)
+        followUpOut->append(item);
+    }
+  }
+  else {
+    for(WireItem * item : addedPieces) {
+      QPointer<WireItem> guard(item);
+      QTimer::singleShot(0, this, [this, guard] {
+        if(guard && guard->scene() == this)
+          mergeWireWithNeighbors(guard.data());
+      });
+    }
   }
   return true;
 }
 
-void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
+void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
+                                            QVector<WireItem *> * followUpOut)
 {
   if(!wire)
     return;
@@ -1413,7 +1422,7 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
   }
 
   // 只有一部分被别的导线盖住：把被盖住的那几段剪掉，剩下的保留
-  if(trimWireOverlaps(wire))
+  if(trimWireOverlaps(wire, followUpOut))
     return;
 
   const auto keyOf = [](const QPointF & p) {
@@ -1563,6 +1572,8 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
             std::reverse(mergedPts.begin(), mergedPts.end());
           }
           wb->setScenePoints(mergedPts);
+          if(followUpOut && !followUpOut->contains(wb))
+            followUpOut->append(wb);
           merged = true;
         }
       }
@@ -1571,6 +1582,27 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire)
 
   refresh();
   emit circuitChanged();
+}
+
+void SchematicScene::mergeWireWithNeighborsNow(WireItem * wire)
+{
+  QVector<WireItem *> queue;
+  if(wire)
+    queue.append(wire);
+  QSet<WireItem *> seen;
+  int guard = 0;
+  while(!queue.isEmpty() && guard++ < 256) {
+    WireItem * current = queue.takeFirst();
+    if(!current || current->scene() != this || seen.contains(current))
+      continue;
+    seen.insert(current);
+    QVector<WireItem *> followUp;
+    mergeWireWithNeighbors(current, &followUp);
+    for(WireItem * next : followUp) {
+      if(next && next->scene() == this && !seen.contains(next))
+        queue.append(next);
+    }
+  }
 }
 
 
@@ -1902,7 +1934,7 @@ void SchematicScene::finishPinLinks()
   // 松手后按普通导线一样合并 / 剪掉重复段
   for(WireItem * wire : wires) {
     if(wire && wire->scene() == this)
-      mergeWireWithNeighbors(wire);
+      mergeWireWithNeighborsNow(wire);
   }
   if(created)
     commitEdit();   // 整次拖动只记一次历史
@@ -1913,18 +1945,13 @@ void SchematicScene::endComponentDrag()
   m_dragAnchors.clear();
   m_dragActive = false;
   m_dragPrepared = false;
-  finishPinLinks();
   const QVector<QPointer<WireItem>> moved = m_dragMovedWires;
   m_dragMovedWires.clear();
   for(const QPointer<WireItem> & wire : moved) {
-    if(!wire || wire->scene() != this)
-      continue;
-    QPointer<WireItem> guard(wire);
-    QTimer::singleShot(0, this, [this, guard] {
-      if(guard && guard->scene() == this)
-        mergeWireWithNeighbors(guard.data());
-    });
+    if(wire && wire->scene() == this)
+      mergeWireWithNeighborsNow(wire.data());
   }
+  finishPinLinks();
 }
 
 void SchematicScene::moveAttachedWireVertices(QVector<QPointF> & anchors, const QPointF & delta)

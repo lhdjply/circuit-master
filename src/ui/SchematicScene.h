@@ -103,7 +103,8 @@ class SchematicScene : public QGraphicsScene
     }
     /// 画线时用：新画的线如果和已有导线共线且首尾相接，就并成一条。
     /// 只作用于刚画出来的这根线 —— 已经存在工程里的独立导线不会被改变。
-    void mergeWireWithNeighbors(WireItem * wire);
+    void mergeWireWithNeighbors(WireItem * wire,
+                                QVector<WireItem *> * followUpOut = nullptr);
     void copySelection();
     /// 剪切：先复制再删除选中项
     void cutSelection();
@@ -178,6 +179,8 @@ class SchematicScene : public QGraphicsScene
                               const QPointF & delta);
     /// 拖动端点前，把导线内部还挂着的支路连接点切成顶点
     void prepareDragWires(const QPointF & delta);
+    /// 同步合并一根导线及其后续需要继续合并的线段（拖动松手时用）
+    void mergeWireWithNeighborsNow(WireItem * wire);
     /// 引脚正好落在某段中间时，给导线补一个顶点，并把该点加进 anchors
     void ensurePinVertices(const QVector<QPointF> & pins, QVector<QPointF> & anchors);
     /// 这根导线的每一段是否都已被别的导线共线覆盖（整根是重复线）
@@ -186,7 +189,7 @@ class SchematicScene : public QGraphicsScene
     QVector<QPair<double, double>> collinearCoverage(const QPointF & a, const QPointF & b,
                                                      const WireItem * self) const;
     /// 把被别的导线共线覆盖的部分从这根线上剪掉；返回是否有改动
-    bool trimWireOverlaps(WireItem * wire);
+    bool trimWireOverlaps(WireItem * wire, QVector<WireItem *> * followUpOut = nullptr);
     void recomputeJunctions();
     QVector<QPointF> m_junctions;
     QVector<Component> m_clipboardComponents;
