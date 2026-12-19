@@ -46,7 +46,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   disconnected; the connection points are now split into wire vertices before the
   drag, so only the segment from the component to the nearest junction stretches while
   the branches and the other end stay connected, and dragging either end behaves the
-  same.
+  same. When the dragged wire overlaps an existing wire, the overlapping part is
+  merged too, leaving no extra junction or dangling end.
 - **Update download mirror order**: the installer download no longer prefers whichever
   mirror fetched the manifest — that could be `cdn.gh-proxy.org`, which is fast for the
   small manifest but only tens of KB/s for large files; downloads now follow the built-in

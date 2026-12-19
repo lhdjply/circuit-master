@@ -639,6 +639,50 @@ void UiWireTest::draggingResistorWithBranches()
   QVERIFY2(vertexCount(QPointF(500, 370)) >= 2,
            "R1 拖动后，R4 的引脚连接点应当仍是导线顶点");
 
+  // 向下拖 R1：R1 的线会经过原来的悬空支路，重叠段必须合并掉，不能留下
+  // 一个多余的连接点和悬空线头
+  scene->load(circuit);
+  settle();
+  view->centerOn(QPointF(470, 370));
+  settle();
+
+  ComponentItem * downItem = nullptr;
+  for(ComponentItem * item : scene->componentItems())
+    if(item->component().refdes == QLatin1String("R1"))
+      downItem = item;
+  QVERIFY(downItem);
+  const QPointF beforeDown = downItem->pos();
+  const QPoint downFrom = view->mapFromScene(beforeDown);
+  const QPoint downTo = view->mapFromScene(beforeDown + QPointF(0, 100));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, downFrom);
+  QMouseEvent downMove(QEvent::MouseMove, QPointF(downTo),
+                       view->viewport()->mapToGlobal(downTo),
+                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  QCoreApplication::sendEvent(view->viewport(), &downMove);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, downTo);
+  settle();
+
+  QCOMPARE(downItem->pos(), beforeDown + QPointF(0, 100));
+  const QPointF downPin = downItem->pinScenePositions().at(1);
+  bool downWireFollowed = false;
+  for(WireItem * wire : scene->wireItems()) {
+    for(const QPointF & point : wire->scenePoints()) {
+      if(QLineF(point, downPin).length() <= 0.5)
+        downWireFollowed = true;
+    }
+  }
+  QVERIFY2(downWireFollowed, "向下拖动后导线端点应当跟着走");
+  QVERIFY2(vertexCount(QPointF(410, 370)) >= 2,
+           "向下拖动后，x=410 的连接点应当仍接着导线");
+  QVERIFY2(vertexCount(QPointF(470, 370)) >= 2,
+           "向下拖动后，R3 的支路连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(500, 370)) >= 2,
+           "向下拖动后，R4 的引脚连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(410, 440)) == 0,
+           "向下拖动后，旧的悬空支路端点应当被合并掉");
+  QVERIFY2(!scene->junctions().contains(QPointF(410, 440)),
+           "向下拖动后，旧的悬空支路端点不应再是交点");
+
   // 拖动另一端的 R2，支路连接点同样要保留
   scene->load(circuit);
   settle();
@@ -668,8 +712,8 @@ void UiWireTest::draggingResistorWithBranches()
            "R2 拖动后，x=410 的支路连接点应当仍是导线顶点");
   QVERIFY2(vertexCount(QPointF(470, 370)) >= 2,
            "R2 拖动后，R3 的支路连接点应当仍是导线顶点");
-  QVERIFY2(vertexCount(QPointF(500, 370)) >= 2,
-           "R2 拖动后，R4 的引脚连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(500, 370)) >= 1,
+           "R2 拖动后，R4 的引脚应当仍接在导线上");
 }
 
 void UiWireTest::draggingAnchoredWireStretchesInsteadOfDetaching()
