@@ -51,6 +51,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Highlight did not update immediately when selecting another segment/wire**:
   switching from one segment to another (or to another wire) left the old highlight
   until the mouse moved; the new selection now repaints immediately.
+- **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
+  stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
+  no cursor, and components kept their Select-mode hand). Switching to a drawing tool
+  now sets the cursor on all items, wires use the current tool cursor, and finishing a
+  wire keeps the crosshair; moving off a component onto empty canvas no longer reverts
+  to the old arrow.
 - **Complete shortcut settings**: Settings → Shortcuts now also covers Ground, Net
   label, Text Box, Rectangle, Line, Circle, Quit and Settings…, matching the default
   keys on the toolbar and menus; when the platform provides no standard key, Settings

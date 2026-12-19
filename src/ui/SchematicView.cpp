@@ -185,6 +185,14 @@ void SchematicView::setTool(Tool tool)
   m_tool = tool;
   setDragMode(tool == Tool::Select ? QGraphicsView::RubberBandDrag : QGraphicsView::NoDrag);
   updateCursorAndHint();
+  // 导线也带自己的悬停光标：换工具时统一成工具的十字（选择模式恢复默认），
+  // 否则刚画完/刚切工具时可能还停在旧的箭头或手形上
+  for(QGraphicsItem * item : m_scene->items()) {
+    if(tool == Tool::Select)
+      item->unsetCursor();
+    else
+      item->setCursor(toolCursor());
+  }
   emit toolChanged();
   viewport()->update();
 }
@@ -607,11 +615,17 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
     }
   }
 
-  // 选择模式下把鼠标停在引脚上：换成十字光标，提示「点这里可以直接连线」。
-  // 放在基类处理之后：QGraphicsView 离开元件时会恢复进入前的旧光标，
-  // 不随后覆盖的话，引脚上的十字会留在空白处。元件本体上的手形光标由
-  // ComponentItem 自己设，这里只在引脚 / 空白处兜底。拖动中不改，免得拖元件时闪成十字
-  if(m_tool == Tool::Select && event->buttons() == Qt::NoButton) {
+  // 画图工具下光标始终是工具光标。QGraphicsView 离开元件时会恢复进入前的
+  // 旧光标，这里在基类处理之后覆盖回来 —— 不然按 W 后从元件移到空白处
+  // 会变回箭头。
+  if(m_tool != Tool::Select) {
+    viewport()->setCursor(toolCursor());
+  }
+  else if(event->buttons() == Qt::NoButton) {
+    // 选择模式下把鼠标停在引脚上：换成十字光标，提示「点这里可以直接连线」。
+    // 放在基类处理之后：QGraphicsView 离开元件时会恢复进入前的旧光标，
+    // 不随后覆盖的话，引脚上的十字会留在空白处。元件本体上的手形光标由
+    // ComponentItem 自己设，这里只在引脚 / 空白处兜底。拖动中不改，免得拖元件时闪成十字
     if(pinNear(scenePos))
       viewport()->setCursor(Qt::CrossCursor);
     else if(!componentAt(event->pos()))
@@ -1074,6 +1088,10 @@ void SchematicView::finishWire()
     WireItem * drawn = m_scene->addWire(m_wirePoints);
     // 画出来的线和已有导线首尾相接且共线时并成一条（仅在绘制时发生）
     m_scene->mergeWireWithNeighbors(drawn);
+    if(m_tool != Tool::Select) {
+      for(WireItem * wire : m_scene->wireItems())
+        wire->setCursor(toolCursor());
+    }
     m_scene->commitEdit(); // 画完一段线记一次历史
   }
 

@@ -335,14 +335,31 @@ void WireItem::hoverEnterEvent(QGraphicsSceneHoverEvent * event)
 {
   m_hover = true;
   m_hoverIndex = endpointAt(event->pos());
+  updateHoverCursor();
   update();
   QGraphicsObject::hoverEnterEvent(event);
+}
+
+void WireItem::hoverMoveEvent(QGraphicsSceneHoverEvent * event)
+{
+  updateHoverCursor();
+  QGraphicsObject::hoverMoveEvent(event);
+}
+
+void WireItem::updateHoverCursor()
+{
+  auto * schematic = scene() ? qobject_cast<SchematicScene *>(scene()) : nullptr;
+  if(schematic && schematic->drawingToolActive())
+    setCursor(schematic->drawingToolCursor());
+  else
+    unsetCursor();
 }
 
 void WireItem::hoverLeaveEvent(QGraphicsSceneHoverEvent * event)
 {
   m_hover = false;
   m_hoverIndex = -1;
+  unsetCursor();
   update();
   QGraphicsObject::hoverLeaveEvent(event);
 }

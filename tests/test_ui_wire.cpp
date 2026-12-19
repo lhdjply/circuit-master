@@ -97,6 +97,8 @@ class UiWireTest : public QObject
     void draggingRightSegmentExpandsOnlyRightSide();
     void draggingBottomSegmentOnlyMovesVertically();
     void draggingTopRightSegmentCreatesStep();
+    void wireToolKeepsCrosshairAfterFinishing();
+    void wireToolKeepsCrosshairOffComponents();
 
   private:
 
@@ -2267,6 +2269,97 @@ void UiWireTest::draggingTopRightSegmentCreatesStep()
     QPointF(450, 210)
   };
   QCOMPARE(wire->scenePoints(), expected);
+}
+
+void UiWireTest::wireToolKeepsCrosshairAfterFinishing()
+{
+  // 画完一条线仍留在连线模式，光标也必须是十字：不能被元件的旧手形光标
+  // 或刚画出来的导线（默认没有光标）抢走
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  settle();
+
+  // 选择模式下悬停在元件本体：手形
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 310)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::PointingHandCursor);
+
+  // 不移动鼠标直接切到连线工具：旧的手形光标要马上清掉
+  view->setTool(SchematicView::Tool::Wire);
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 画一条线：起点在元件上，终点在空白处，右键收尾
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 310)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 400)));
+  QTest::mouseClick(view->viewport(), Qt::RightButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 400)));
+  settle();
+
+  QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+  QCOMPARE(scene->wireItems().size(), 1);
+  QVERIFY2(scene->wireItems().first()->cursor().shape() == Qt::CrossCursor,
+           "刚画出来的导线也应当带十字光标");
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 切回选择工具：导线上的十字要清掉
+  view->setTool(SchematicView::Tool::Select);
+  settle();
+  QCOMPARE(scene->wireItems().first()->cursor().shape(), Qt::ArrowCursor);
+}
+
+void UiWireTest::wireToolKeepsCrosshairOffComponents()
+{
+  // 按 W 从元件上的手形变成十字后，鼠标移到元件外面的空白处也应当保持十字，
+  // 不能变回普通箭头
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  settle();
+  view->centerOn(QPointF(300, 300));
+  window.activateWindow();
+  settle();
+  // 先把鼠标移到空白处，避免窗口刚显示时继承上一次的悬停状态
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(600, 500)));
+  settle();
+
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 310)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::PointingHandCursor);
+
+  view->setTool(SchematicView::Tool::Wire);
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 移到空白处
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(600, 500)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+
+  // 再移回元件上 / 再移出去
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 310)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(600, 500)));
+  settle();
+  QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
 }
 
 int main(int argc, char * argv[])

@@ -65,6 +65,7 @@ class WireItem : public QGraphicsObject
   protected:
     QVariant itemChange(GraphicsItemChange change, const QVariant & value) override;
     void hoverEnterEvent(QGraphicsSceneHoverEvent * event) override;
+    void hoverMoveEvent(QGraphicsSceneHoverEvent * event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent * event) override;
     void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
     void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
@@ -72,6 +73,8 @@ class WireItem : public QGraphicsObject
     void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
 
   private:
+    /// 画图工具下导线也用工具的十字光标；选择模式下恢复默认
+    void updateHoverCursor();
     void rebuild();
     /// 事件位置最靠近哪一段（返回该段起点下标，-1 表示不在线上）
     int segmentAt(const QPointF & itemPos) const;
