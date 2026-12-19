@@ -77,6 +77,7 @@ class UiEditorTest : public QObject
     void currentSourceShowsItsWaveformMark();
     void measureProbeIconShowsLeadLine();
     void netLabelIconIsCentred();
+    void rotatedNetLabelHitArea();
     void probeCirclesMatchVoltageSource();
     void contextMenuOffersCopyForAnySelection();
     void potentiometerSliderChangesWiper();
@@ -1369,6 +1370,37 @@ void UiEditorTest::netLabelIconIsCentred()
   QVERIFY2(std::abs(centerY - image.height() / 2.0) <= 2.0,
            qPrintable(QStringLiteral("图标纵向中心 %1，应为 %2").arg(centerY)
                       .arg(image.height() / 2.0)));
+}
+
+void UiEditorTest::rotatedNetLabelHitArea()
+{
+  // 网络标签的旗标画在引脚的一侧，旋转后旗标会朝上 / 下 / 左 / 右伸。
+  // 命中区必须跟着旗标走，否则只能点到引脚附近，旗标本身点不中。
+  SchematicScene scene;
+  Component comp;
+  comp.type = ComponentType::NetLabel;
+  comp.pos = QPointF(300, 300);
+  comp.netLabel = QStringLiteral("VCC_12V");
+  comp.rotation = 0;
+  ComponentItem * item = scene.addComponent(comp);
+  QVERIFY(item);
+
+  const struct {
+    int rotation;
+    QPointF point;
+  } cases[] = {
+    {0, QPointF(45, 0)},
+    {90, QPointF(0, 45)},
+    {180, QPointF(-45, 0)},
+    {270, QPointF(0, -45)},
+  };
+  for(const auto & c : cases) {
+    comp.rotation = c.rotation;
+    item->setComponent(comp);
+    QVERIFY2(item->shape().contains(c.point),
+             qPrintable(QStringLiteral("旋转 %1° 后旗标上的点 (%2,%3) 应当能点中")
+                        .arg(c.rotation).arg(c.point.x()).arg(c.point.y())));
+  }
 }
 
 void UiEditorTest::probeCirclesMatchVoltageSource()

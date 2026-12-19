@@ -255,8 +255,8 @@ QPainterPath symbolShape(ComponentType type)
     return path;
   }
   if(type == ComponentType::NetLabel) {
-    // 旗标可以朝四个方向伸，命中区按「引脚附近的方块」给，
-    // 比按名字长度算简单，也不会把远处的导线抢走
+    // 引脚附近先给一个方块；旗标本体的命中区由 ComponentItem::shape()
+    // 按当前旋转和名字长度补上
     path.addRoundedRect(QRectF(-26.0, -26.0, 52.0, 52.0), 4.0, 4.0);
     return path;
   }

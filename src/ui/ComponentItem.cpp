@@ -10,12 +10,39 @@
 #include <QGraphicsSceneMouseEvent>
 #include <QPainter>
 #include <QRadialGradient>
+#include <QTransform>
 #include <QtMath>
 
 #include <cmath>
 
 namespace csm
 {
+
+namespace
+{
+
+/// 网络标签旗标在元件局部坐标下的命中矩形。
+/// 绘制旗标时先抵消元件旋转，再按 90° / 270° 竖起；这里按同一套变换还原。
+QRectF netLabelFlagRect(const Component & comp)
+{
+  const QString name = comp.netLabel.isEmpty() ? QStringLiteral("NET") : comp.netLabel;
+  const qreal length = 18.0 + 9.0 * name.size();
+  const int rot = ((comp.rotation % 360) + 360) % 360;
+  const bool positive = (rot != 180);
+  const QRectF flag(positive ? 0.0 : -length, -8.0, length, 16.0);
+
+  QTransform transform;
+  transform.scale(comp.mirrorX ? -1.0 : 1.0, comp.mirrorY ? -1.0 : 1.0);
+  if(rot == 90)
+    transform.rotate(90.0);
+  else if(rot == 270)
+    transform.rotate(-90.0);
+  if(comp.mirrorX)
+    transform.scale(-1.0, 1.0);
+  return transform.mapRect(flag);
+}
+
+} // namespace
 
 ComponentItem::ComponentItem(const Component & comp, QGraphicsItem * parent)
   : QGraphicsObject(parent)
@@ -137,6 +164,8 @@ QPainterPath ComponentItem::shape() const
   else {
     path = symbolTransform.map(symbolShape(m_comp.type));
   }
+  if(m_comp.type == ComponentType::NetLabel)
+    path.addRect(netLabelFlagRect(m_comp));
   if(m_comp.type == ComponentType::Potentiometer)
     path.addRect(symbolTransform.mapRect(sliderRect()));
 
