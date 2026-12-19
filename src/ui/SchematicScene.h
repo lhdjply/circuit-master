@@ -170,6 +170,8 @@ class SchematicScene : public QGraphicsScene
     void hookWire(WireItem * item);
     /// 在 point 处把导线切成两段（point 落在段中间时先插入顶点）
     bool splitWireAt(WireItem * wire, const QPointF & point);
+    /// 引脚正好落在某段中间时，给导线补一个顶点，并把该点加进 anchors
+    void ensurePinVertices(const QVector<QPointF> & pins, QVector<QPointF> & anchors);
     /// 这根导线的每一段是否都已被别的导线共线覆盖（整根是重复线）
     bool isWireFullyCovered(const WireItem * wire) const;
     /// 别的导线与线段 a-b 共线重叠的参数区间（t 从 a 到 b，0..1）

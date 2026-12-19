@@ -1507,6 +1507,50 @@ QVector<QPointF> verticesAtPins(const QVector<QPointF> & pins,
 }
 } // namespace
 
+void SchematicScene::ensurePinVertices(const QVector<QPointF> & pins,
+                                       QVector<QPointF> & anchors)
+{
+  if(pins.isEmpty())
+    return;
+  for(WireItem * wire : wireItems()) {
+    if(wire->isSelected())
+      continue;   // 被一起选中的导线整组平移，不用补顶点
+    QVector<QPointF> pts = wire->scenePoints();
+    bool changed = false;
+    for(const QPointF & pin : pins) {
+      bool atVertex = false;
+      for(const QPointF & p : pts) {
+        if(QLineF(p, pin).length() <= 0.5) {
+          atVertex = true;
+          break;
+        }
+      }
+      if(atVertex) {
+        bool present = false;
+        for(const QPointF & anchor : anchors) {
+          if(QLineF(anchor, pin).length() <= 0.5) {
+            present = true;
+            break;
+          }
+        }
+        if(!present)
+          anchors.append(pin);
+        continue;
+      }
+      for(int i = 1; i < pts.size(); ++i) {
+        if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), pin)) {
+          pts.insert(i, pin);
+          anchors.append(pin);
+          changed = true;
+          break;
+        }
+      }
+    }
+    if(changed)
+      wire->setScenePoints(pts);
+  }
+}
+
 void SchematicScene::beginComponentDrag()
 {
   // 拖动开始：把「现在正好接着某个引脚」的导线顶点记下来。
@@ -1540,6 +1584,51 @@ void SchematicScene::beginComponentDrag()
             m_dragPinLinks.append({item, index, otherPin, nullptr});
         }
       }
+    }
+  }
+
+  // 引脚正好落在某根导线的某段中间（没有顶点）：拖走时从原位置拉出一条
+  // 新线连到引脚，而不是把整根导线拽走
+  for(ComponentItem * item : componentItems()) {
+    if(!item->isSelected())
+      continue;
+    const QVector<QPointF> ownPins = item->pinScenePositions();
+    for(int index = 0; index < ownPins.size(); ++index) {
+      const QPointF pin = ownPins.at(index);
+      bool onSegmentInterior = false;
+      for(WireItem * wire : wireItems()) {
+        if(wire->isSelected())
+          continue;
+        const QVector<QPointF> pts = wire->scenePoints();
+        bool atVertex = false;
+        for(const QPointF & p : pts) {
+          if(QLineF(p, pin).length() <= 0.5) {
+            atVertex = true;
+            break;
+          }
+        }
+        if(atVertex)
+          continue;
+        for(int i = 1; i < pts.size(); ++i) {
+          if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), pin)) {
+            onSegmentInterior = true;
+            break;
+          }
+        }
+        if(onSegmentInterior)
+          break;
+      }
+      if(!onSegmentInterior)
+        continue;
+      bool already = false;
+      for(const PinLink & link : m_dragPinLinks) {
+        if(link.item == item && link.pinIndex == index) {
+          already = true;
+          break;
+        }
+      }
+      if(!already)
+        m_dragPinLinks.append({item, index, pin, nullptr});
     }
   }
 }
@@ -1676,6 +1765,7 @@ void SchematicScene::followComponent(ComponentItem * item, const QPointF & delta
     for(QPointF & pin : pins)
       pin -= delta;
     QVector<QPointF> anchors = verticesAtPins(pins, wireItems());
+    ensurePinVertices(pins, anchors);
     moveAttachedWireVertices(anchors, delta);
   }
   updatePinLinks();
@@ -1796,7 +1886,7 @@ void SchematicScene::recomputeJunctions()
     // 三条及以上的分支 → 交点；一条线段从中间穿过、又有线头/引脚搭上来 → 交点；
     // 两条线只是十字交叉（各自都是直穿而过）则不是交点，电气上也不相连
     const bool dot = branches >= 3 || (branches >= 1 && through >= 1)
-                     || (pinCount >= 1 && branches >= 2);
+                     || (pinCount >= 1 && (branches >= 2 || through >= 1));
     if(dot)
       m_junctions.append(QPointF(key.x() * Grid::size(), key.y() * Grid::size()));
   }

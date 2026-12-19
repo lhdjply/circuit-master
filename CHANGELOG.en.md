@@ -81,6 +81,12 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   endpoint sits on the dragged wire (T-junction), dragging the wire left the
   connection behind; during a whole-wire translation, endpoints of other wires
   attached to it now follow, keeping the connection.
+- **A pin on a wire segment showed no junction dot**: when a wire passed straight
+  through a component pin, no junction was drawn; this case now shows a dot.
+- **Dragging a component left attached wires behind**: if a pin connected to the
+  middle of a wire segment, moving the component left the wire behind; a new branch
+  wire is now pulled out from the original connection point to the pin, and the
+  original wire stays put.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool

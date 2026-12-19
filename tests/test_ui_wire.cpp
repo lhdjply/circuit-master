@@ -106,6 +106,7 @@ class UiWireTest : public QObject
     void draggingWireOntoWireMerges();
     void trimmingPartialOverlapKeepsRemainingWire();
     void draggingWireKeepsAttachedBranches();
+    void draggingComponentPullsWireAtPinOnSegment();
 
   private:
 
@@ -2638,6 +2639,62 @@ void UiWireTest::draggingWireKeepsAttachedBranches()
   QCOMPARE(branch->scenePoints(), QVector<QPointF>({QPointF(360, 510), QPointF(420, 510)}));
   QVERIFY2(scene->junctions().contains(QPointF(360, 510)),
            "横线接在竖线上的端点应当跟着走，交点还在");
+}
+
+void UiWireTest::draggingComponentPullsWireAtPinOnSegment()
+{
+  // 111.csm：R2 的右引脚 (420,350) 正好落在回形导线的竖段
+  // (420,400)→(420,290) 中间。这里应当显示交点；往左拖 R2 时，
+  // 导线要跟着被拉出来（在引脚处补顶点并跟着走），不能脱离
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(490, 290));
+  ComponentItem * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(390, 350));
+  QVERIFY(r2);
+  WireItem * wire = scene->addWire({
+    QPointF(520, 290), QPointF(570, 290), QPointF(570, 400),
+    QPointF(420, 400), QPointF(420, 290), QPointF(460, 290)
+  });
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  QVERIFY2(scene->junctions().contains(QPointF(420, 350)),
+           "R2 右引脚落在导线中间时应当显示交点");
+
+  // 抓住 R2 本体往左拖 50
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(390, 350)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(340, 350)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(340, 350)));
+  settle();
+
+  QCOMPARE(r2->pos(), QPointF(340, 350));
+  // 原来的回形导线不动，R2 右侧从原连接点拉出一条新线连到引脚
+  QCOMPARE(wire->scenePoints(), QVector<QPointF>({
+    QPointF(520, 290), QPointF(570, 290), QPointF(570, 400),
+    QPointF(420, 400), QPointF(420, 290), QPointF(460, 290)
+  }));
+  QCOMPARE(scene->wireItems().size(), 2);
+  bool foundBranch = false;
+  for(WireItem * other : scene->wireItems()) {
+    if(other == wire)
+      continue;
+    if(other->scenePoints() == QVector<QPointF>({QPointF(420, 350), QPointF(370, 350)}))
+      foundBranch = true;
+  }
+  QVERIFY2(foundBranch, "应当在 R2 右侧拉出一条到原连接点的线");
+  QVERIFY2(scene->junctions().contains(QPointF(420, 350)),
+           "原连接点应当保留交点");
 }
 
 int main(int argc, char * argv[])
