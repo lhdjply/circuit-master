@@ -58,6 +58,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   subject to the segment-direction constraint, so a vertical wire could not be dragged
   up or down. A single-segment wire now translates freely; multi-segment polylines
   keep the directional constraint.
+- **Dragging a multi-segment selection collapsed it to one segment**: after
+  box-selecting several segments of a polyline, pressing one of them narrowed the
+  selection to that segment; clicking an already-selected segment now keeps the whole
+  selection so the group moves together.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool

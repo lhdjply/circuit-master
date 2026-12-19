@@ -101,6 +101,7 @@ class UiWireTest : public QObject
     void wireToolKeepsCrosshairOffComponents();
     void wireEndsOnExistingWire();
     void draggingSingleSegmentWireMovesFreely();
+    void rubberBandMultiSegmentMovesTogether();
 
   private:
 
@@ -2428,6 +2429,49 @@ void UiWireTest::draggingSingleSegmentWireMovesFreely()
 
   const QVector<QPointF> expected = {
     QPointF(710, 500), QPointF(710, 400)
+  };
+  QCOMPARE(wire->scenePoints(), expected);
+}
+
+void UiWireTest::rubberBandMultiSegmentMovesTogether()
+{
+  // 框选一根折线的两段后，按住其中一段拖动应当整组一起动，
+  // 不能因为按下就把选择收窄成一段
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  WireItem * wire = scene->addWire({QPointF(320, 500), QPointF(320, 300),
+                                    QPointF(500, 300)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 框住竖段和横段
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 280)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(520, 520)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(520, 520)));
+  settle();
+  QCOMPARE(wire->selectedSegments(), QSet<int>({0, 1}));
+
+  // 按住竖段拖动：整条折线一起右移 50
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(320, 400)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(370, 400)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(370, 400)));
+  settle();
+
+  const QVector<QPointF> expected = {
+    QPointF(370, 500), QPointF(370, 300), QPointF(550, 300)
   };
   QCOMPARE(wire->scenePoints(), expected);
 }

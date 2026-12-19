@@ -417,10 +417,13 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
         m_selectedSegments.insert(segment);
     }
     else {
-      // 普通点击已选中的导线：只高亮点中的这一段
-      m_selectedSegments.clear();
-      if(segment >= 0)
-        m_selectedSegments.insert(segment);
+      // 普通点击已选中的导线：点中的这段已经在多选集合里就保持整组选择
+      // （框选几段后可以继续整体拖动）；否则只高亮点中的这一段
+      if(segment < 0 || !m_selectedSegments.contains(segment)) {
+        m_selectedSegments.clear();
+        if(segment >= 0)
+          m_selectedSegments.insert(segment);
+      }
     }
     // setSelected(true) 触发的重绘发生在 m_selectedSegments 赋值之前，
     // 这里补一次，换选另一根导线时高亮能立刻跟上（不用等鼠标移走）
