@@ -167,7 +167,8 @@ struct Component {
   // 三端半导体器件的模型参数（不使用 value）
   double beta = 100.0;  // NPN 直流电流放大系数 hFE
   double vth = 2.0;     // MOSFET / IGBT 开启电压 (V)
-  double k = 2e-3;      // MOSFET / IGBT 跨导参数 (A/V²)
+  double k = 2e-3;      // IGBT 跨导参数 (A/V²)
+  double rdsOn = 0.1;   // MOSFET 导通电阻 (Ω)
   double vf = 0.7;      // IGBT 输出侧导通压降 (V) / 光耦输入侧 LED 的正向压降
   /// 光耦电流传输比：Ic = CTR · If。
   /// 默认按 LTV-817S-TA1-C（CTR 档位 C，200~400%，典型 300%）

@@ -89,6 +89,8 @@ DiodeModel diodeModelFor(const Component & comp, double vt);
 BjtOp bjtOperating(double vbe, double vbc, double beta, double vt);
 /// 增强型 N 沟道 MOSFET 的 level-1（平方律）模型
 MosOp mosOperating(double vgs, double vds, double vth, double k);
+/// 功率 MOSFET 的开关模型：按导通电阻 Rds(on) 计算导通电流
+MosOp mosSwitchOperating(double vgs, double vds, double vth, double rdsOn);
 /// 结电压限幅。vmax 是最终允许的上限：硅二极管约 0.9 V，
 /// LED 的正向压降能到 2~3 V，必须放宽，否则状态永远上不去、迭代不收敛。
 double pnjlim(double vnew, double vold, double vt, double vcrit, double vmax = 1.0);

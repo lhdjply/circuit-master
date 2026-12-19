@@ -102,6 +102,7 @@ class PropertyPanel : public QWidget
     /// 电容：额定电压（留空 = 不限）
     QLineEdit * m_ratedVoltage = nullptr;
     QLineEdit * m_k = nullptr;
+    QLineEdit * m_rdsOn = nullptr;
     QLineEdit * m_vf = nullptr;
     QLineEdit * m_ctr = nullptr;
     QLineEdit * m_vceSat = nullptr;

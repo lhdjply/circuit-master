@@ -86,6 +86,7 @@ class CoreModelTest : public QObject
     void netLabelsWithSameNameConnectNets();
     void loaderRepairsBadFiles();
     void everyComponentTypeSurvivesSaveAndLoad();
+    void mosfetOnResistanceRoundTrips();
     void units();
     void netlistFindsNodes();
     void wireEndpointOnSegmentConnects();
@@ -310,6 +311,47 @@ void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
     QVERIFY2(back.components.first().type == type,
              qPrintable(QStringLiteral("%1 存盘后变成了别的型号").arg(typeName(type))));
   }
+}
+
+void CoreModelTest::mosfetOnResistanceRoundTrips()
+{
+  Circuit c;
+  Component n;
+  n.id = 1;
+  n.type = ComponentType::Nmos;
+  n.refdes = QStringLiteral("M1");
+  n.vth = 2.0;
+  n.rdsOn = 0.25;
+  c.components.append(n);
+  Component p;
+  p.id = 2;
+  p.type = ComponentType::Pmos;
+  p.refdes = QStringLiteral("M2");
+  p.vth = 2.0;
+  p.rdsOn = 0.5;
+  c.components.append(p);
+
+  const Circuit back = Circuit::fromJson(c.toJson());
+  QCOMPARE(back.components.size(), 2);
+  QCOMPARE(back.components.at(0).rdsOn, 0.25);
+  QCOMPARE(back.components.at(1).rdsOn, 0.5);
+
+  // 新文件里 MOSFET 存 Rds(on)，不再存 K
+  const QJsonArray comps = c.toJson().value(QStringLiteral("components")).toArray();
+  QVERIFY(comps.at(0).toObject().contains(QStringLiteral("rdsOn")));
+  QVERIFY(!comps.at(0).toObject().contains(QStringLiteral("k")));
+
+  // IGBT 仍然使用 K
+  Circuit igbtCircuit;
+  Component igbt;
+  igbt.id = 1;
+  igbt.type = ComponentType::Igbt;
+  igbt.refdes = QStringLiteral("Z1");
+  igbt.vth = 5.0;
+  igbt.k = 0.05;
+  igbtCircuit.components.append(igbt);
+  const Circuit igbtBack = Circuit::fromJson(igbtCircuit.toJson());
+  QCOMPARE(igbtBack.components.first().k, 0.05);
 }
 
 void CoreModelTest::units()

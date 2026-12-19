@@ -194,7 +194,11 @@ void PropertyPanel::buildUi()
   m_form->addRow(CSM_TR("Rated voltage (V)"), m_ratedVoltage);
 
   m_k = makeEdit(CSM_TR("e.g. 2m"));
+  m_k->setObjectName(QStringLiteral("kEdit"));
   m_form->addRow(QStringLiteral("K (A/V²)"), m_k);
+  m_rdsOn = makeEdit(QStringLiteral("e.g. 0.1"));
+  m_rdsOn->setObjectName(QStringLiteral("rdsOnEdit"));
+  m_form->addRow(CSM_TR("On resistance (Ω)"), m_rdsOn);
   m_vf = makeEdit(CSM_TR("e.g. 0.7"));
   m_form->addRow(CSM_TR("On-state drop Vf"), m_vf);
   m_ctr = makeEdit(CSM_TR("e.g. 3"));
@@ -538,6 +542,7 @@ void PropertyPanel::buildUi()
 
   connect(m_value, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_k, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
+  connect(m_rdsOn, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_vf, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_ctr, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
   connect(m_vceSat, &QLineEdit::editingFinished, this, &PropertyPanel::applyValue);
@@ -834,6 +839,7 @@ void PropertyPanel::refreshFromItem()
       break;
   }
   m_k->setText(QString::number(c.k, 'g', 4));
+  m_rdsOn->setText(QString::number(c.rdsOn, 'g', 4));
   m_vf->setText(quantityText(c.vf, UnitKind::Volt));
   m_ctr->setText(QString::number(c.ctr, 'g', 4));
   m_vceSat->setText(quantityText(c.vceSat, UnitKind::Volt));
@@ -912,15 +918,16 @@ void PropertyPanel::updateVisibility()
                       || c.type == ComponentType::Tl431 || c.type == ComponentType::Transformer
                       || isThreeTerminalDevice(c.type);
 
-  const bool isMos = c.type == ComponentType::Nmos || c.type == ComponentType::Pmos
-                     || c.type == ComponentType::Igbt;
+  const bool mos = c.type == ComponentType::Nmos || c.type == ComponentType::Pmos;
+  const bool igbt = c.type == ComponentType::Igbt;
   const bool controlled = isControlledSource(c.type);
   m_form->setRowVisible(m_wiper, c.type == ComponentType::Potentiometer);
   m_form->setRowVisible(m_ratedVoltage, c.type == ComponentType::Capacitor);
   m_form->setRowVisible(m_gain, controlled);
   // 受控源的「数值」就是增益，别同时出现两个输入框
   m_form->setRowVisible(m_value, !controlled);
-  m_form->setRowVisible(m_k, isMos);
+  m_form->setRowVisible(m_k, igbt);
+  m_form->setRowVisible(m_rdsOn, mos);
   m_form->setRowVisible(m_vf, c.type == ComponentType::Igbt
                         || c.type == ComponentType::Zener
                         || c.type == ComponentType::Led
@@ -1304,15 +1311,28 @@ void PropertyPanel::applyValue()
     }
     markValid(m_value);
 
-    const double k = parseQuantity(m_k->text(), UnitKind::None, &ok, &reason);
-    if(!ok) {
-      markInvalid(m_k, reason);
-      return;
+    if(type == ComponentType::Nmos || type == ComponentType::Pmos) {
+      const double rdsOn = parseQuantity(m_rdsOn->text(), UnitKind::Ohm, &ok, &reason);
+      if(!ok) {
+        markInvalid(m_rdsOn, reason);
+        return;
+      }
+      if(rdsOn <= 0.0) {
+        markInvalid(m_rdsOn, CSM_TR("Resistance must be greater than 0"));
+        return;
+      }
+      markValid(m_rdsOn);
+      c.rdsOn = std::max(rdsOn, 1e-6);
     }
-    markValid(m_k);
-    c.k = k;
+    else if(type == ComponentType::Igbt) {
+      const double k = parseQuantity(m_k->text(), UnitKind::None, &ok, &reason);
+      if(!ok) {
+        markInvalid(m_k, reason);
+        return;
+      }
+      markValid(m_k);
+      c.k = k;
 
-    if(type == ComponentType::Igbt) {
       const double vf = parseQuantity(m_vf->text(), UnitKind::Volt, &ok, &reason);
       if(!ok) {
         markInvalid(m_vf, reason);

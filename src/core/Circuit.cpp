@@ -302,7 +302,7 @@ void writeComponentFields(QJsonObject & o, const Component & c)
     case ComponentType::Nmos:
     case ComponentType::Pmos:
       put("vth", c.vth);
-      put("k", c.k);
+      put("rdsOn", c.rdsOn);
       break;
     case ComponentType::Igbt:
       put("vth", c.vth);
@@ -632,6 +632,12 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.vth = num("vth", 2.0);
     c.k = num("k", 2e-3);
     c.vf = num("vf", 0.7);
+    c.rdsOn = num("rdsOn", 0.1);
+    if(c.type == ComponentType::Nmos || c.type == ComponentType::Pmos) {
+      if(!(c.rdsOn > 0.0))
+        c.rdsOn = 0.1;
+      c.rdsOn = std::max(c.rdsOn, 1e-6);
+    }
     c.ctr = num("ctr", 3.0);
     c.vceSat = num("vceSat", 0.2);
     c.lpri = num("lpri", 1.0);

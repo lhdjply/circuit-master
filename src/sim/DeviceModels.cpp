@@ -109,6 +109,34 @@ MosOp mosOperating(double vgs, double vds, double vth, double k)
   return op;
 }
 
+/// 功率 MOSFET 的开关模型：栅极过驱动后按 Rds(on) 导通。
+/// 栅极电压在 Vth 附近用 smoothstep 平滑过渡，避免硬开关在牛顿迭代里跳变。
+MosOp mosSwitchOperating(double vgs, double vds, double vth, double rdsOn)
+{
+  MosOp op;
+  const double vov = vgs - vth;
+  const double gOff = kMosGmin;
+  const double gOn = 1.0 / std::max(rdsOn, 1e-9);
+  const double vOn = 0.5; // 栅极过驱动过渡宽度 (V)
+
+  double s = 0.0;
+  double ds = 0.0;
+  if(vov >= vOn) {
+    s = 1.0;
+  }
+  else if(vov > 0.0) {
+    const double t = vov / vOn;
+    s = t * t * (3.0 - 2.0 * t);
+    ds = 6.0 * t * (1.0 - t) / vOn;
+  }
+
+  const double g = gOff + (gOn - gOff) * s;
+  op.id = g * vds;
+  op.gds = g;
+  op.gm = (gOn - gOff) * ds * vds;
+  return op;
+}
+
 /// 结电压限幅。vmax 是最终允许的上限：硅二极管约 0.9 V，
 /// LED 的正向压降能到 2~3 V，必须放宽，否则状态永远上不去、迭代不收敛。
 double pnjlim(double vnew, double vold, double vt, double vcrit, double vmax)

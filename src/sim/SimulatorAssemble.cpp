@@ -275,7 +275,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int ns = p.nodeOf(comp.id, 2);
           const double vgs = st.mosVgs.value(comp.id, 0.0);
           const double vds = st.mosVds.value(comp.id, 0.0);
-          const MosOp op = mosOperating(vgs, vds, comp.vth, comp.k);
+          const MosOp op = mosSwitchOperating(vgs, vds, comp.vth, comp.rdsOn);
 
           const double sign = isPType(comp.type) ? -1.0 : 1.0;
           addVccs(a, nd, ns, ng, ns, op.gm);  // 控制 vgs = Vg − Vs
@@ -667,7 +667,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           const int ns = p.nodeOf(comp.id, 2);
           const double vgs = st.mosVgs.value(comp.id, 0.0);
           const double vds = st.mosVds.value(comp.id, 0.0);
-          const MosOp op = mosOperating(vgs, vds, comp.vth, comp.k);
+          const MosOp op = mosSwitchOperating(vgs, vds, comp.vth, comp.rdsOn);
 
           addVccs(a, nd, ns, ng, ns, Cx(op.gm, 0.0));
           addVccs(a, nd, ns, nd, ns, Cx(op.gds, 0.0));

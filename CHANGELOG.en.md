@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **MOSFETs use on-resistance**: NMOS / PMOS no longer use K (A/V²); they use
+  Rds(on) (Ω), and the simulation computes on-state current from that resistance.
+  K is no longer read for MOSFETs; IGBTs keep Vth and K.
 - **Click a pin to start wiring**: in Select mode the cursor turns into a crosshair over
   a component pin, and clicking it enters wire mode with the wire starting at that pin
   (also when a wire is already attached — the grab area matches the wire endpoint

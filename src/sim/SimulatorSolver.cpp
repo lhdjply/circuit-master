@@ -387,7 +387,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
           const double vgs = st.mosVgs.value(comp.id, 0.0);
           const double vds = st.mosVds.value(comp.id, 0.0);
           const double sign = isPType(comp.type) ? -1.0 : 1.0;
-          current = sign * mosOperating(vgs, vds, comp.vth, comp.k).id;
+          current = sign * mosSwitchOperating(vgs, vds, comp.vth, comp.rdsOn).id;
           break;
         }
       case ComponentType::Igbt: {

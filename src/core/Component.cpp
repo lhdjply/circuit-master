@@ -740,7 +740,7 @@ QString Component::displayValue() const
 
     case ComponentType::Nmos:
     case ComponentType::Pmos:
-      return QStringLiteral("Vth = ") + formatEng(vth, QStringLiteral("V"), 3);
+      return QStringLiteral("Rds(on) = ") + formatEng(rdsOn, QStringLiteral("Ω"), 3);
 
     case ComponentType::Igbt:
       return QStringLiteral("Vth = ") + formatEng(vth, QStringLiteral("V"), 3);

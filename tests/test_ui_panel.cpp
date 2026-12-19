@@ -103,6 +103,7 @@ class UiPanelTest : public QObject
     void logicGateIconsDiffer();
     void libraryDragPixmapHasNoSelectionBackground();
     void signalGeneratorRowsFollowWaveform();
+    void mosfetShowsOnResistance();
     void settingsDialogEditsShortcuts();
     void shortcutSettingsIncludeAllTools();
     void savedShortcutsApplyAtStartup();
@@ -1556,6 +1557,41 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   settle();
   QCOMPARE(item->component().waveform, Waveform::Triangle);
   QVERIFY2(!duty->isVisible(), "三角波时不该显示占空比");
+}
+
+void UiPanelTest::mosfetShowsOnResistance()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  SchematicScene * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * item = scene->placeComponent(ComponentType::Nmos, QPointF(300, 300));
+  QVERIFY(item);
+  item->setSelected(true);
+  settle();
+
+  auto * rds = window.findChild<QLineEdit *>(QStringLiteral("rdsOnEdit"));
+  auto * k = window.findChild<QLineEdit *>(QStringLiteral("kEdit"));
+  QVERIFY(rds && k);
+  QVERIFY2(rds->isVisible(), "MOSFET 应当显示导通电阻");
+  QVERIFY2(!k->isVisible(), "MOSFET 不该显示 K");
+
+  rds->setText(QStringLiteral("0.25"));
+  emit rds->editingFinished();
+  settle();
+  QCOMPARE(item->component().rdsOn, 0.25);
+
+  // IGBT 仍然使用 K
+  item->setSelected(false);
+  auto * igbt = scene->placeComponent(ComponentType::Igbt, QPointF(400, 300));
+  QVERIFY(igbt);
+  igbt->setSelected(true);
+  settle();
+  QVERIFY2(!rds->isVisible(), "IGBT 不该显示 Rds(on)");
+  QVERIFY2(k->isVisible(), "IGBT 应当显示 K");
 }
 
 void UiPanelTest::settingsDialogEditsShortcuts()
