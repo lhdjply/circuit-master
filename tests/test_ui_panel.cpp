@@ -1916,7 +1916,10 @@ void UiPanelTest::keyHintsFollowShortcuts()
       newAction = action;
   }
   QVERIFY2(newAction, "找不到新建动作");
-  QVERIFY2(newAction->toolTip().contains(QStringLiteral("Ctrl+N")),
+  // 用 NativeText 现算：macOS 上是「⌘N」，写死 Ctrl+N 在那边必然失败
+  const QString newKey =
+    QKeySequence(QStringLiteral("Ctrl+N")).toString(QKeySequence::NativeText);
+  QVERIFY2(newAction->toolTip().contains(newKey),
            qPrintable(newAction->toolTip()));
   QVERIFY2(!newAction->toolTip().contains(QStringLiteral("(N)")),
            qPrintable(newAction->toolTip()));
