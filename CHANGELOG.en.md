@@ -66,6 +66,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   sits on another wire (T-junction), dragging the wire moved the connected endpoint
   too; endpoints on other wires are now treated as anchored, so dragging the body
   keeps the connection and extends or shortens the wire.
+- **Dragging a wire endpoint produced a diagonal segment**: endpoint drags moved the
+  endpoint without inserting right-angle elbows; endpoint drags now use the same
+  orthogonal routing, so no diagonal segments appear.
 - **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
   stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
   no cursor, and components kept their Select-mode hand). Switching to a drawing tool

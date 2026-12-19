@@ -619,10 +619,12 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
   if(auto * sc = qobject_cast<SchematicScene * >(scene()))
     target = sc->snapToPin(target);
 
-  QVector<QPointF> points = m_points;
+  // 以按下时的原始折线为基准移动端点，再用 withRightAngles 补直角拐点：
+  // 拖端点也不能拖出斜线
+  QVector<QPointF> points = m_dragOrigin;
   points[m_dragIndex] = mapFromScene(target);
   // 终点被拖到与相邻点重合时先保留，松手后由 normalizeWire 去掉重复点
-  setPoints(points);
+  setPoints(withRightAngles(points));
   event->accept();
 }
 
@@ -672,7 +674,7 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
     // 端点被拖到与相邻点重合时会产生重复点，这里规整一次（注意用图元坐标）
     QVector<QPointF> local;
     local.reserve(m_points.size());
-    for(const QPointF & p : Circuit::normalizeWire(scenePoints()))
+    for(const QPointF & p : Circuit::normalizeWire(withRightAngles(scenePoints())))
       local.append(mapFromScene(p));
     setPoints(local);
     m_hoverIndex = endpointAt(event->pos());

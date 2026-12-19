@@ -946,31 +946,40 @@ void UiWireTest::dragWireEndpointKeepsOtherEnd()
   settle();
 
   const QVector<QPointF> after = wire->scenePoints();
-  QCOMPARE(after.size(), 2);
-  // 首点不动，末点跟到新位置
+  QCOMPARE(after.size(), 3);
+  // 首点不动，末点跟到新位置，中间补了直角拐点
   QCOMPARE(after.first(), before.first());
   QCOMPARE(after.last(), QPointF(400, 120));
+  for(int i = 1; i < after.size(); ++i) {
+    const QPointF d = after.at(i) - after.at(i - 1);
+    QVERIFY2(std::abs(d.x()) < 0.5 || std::abs(d.y()) < 0.5,
+             "拖端点也不能出现斜线");
+  }
 
   // 电路数据也跟着变
   const Circuit circuit = scene->toCircuit();
   QCOMPARE(circuit.wires.size(), 1);
   QCOMPARE(circuit.wires.first().points.last(), QPointF(400, 120));
 
-  // 抓住中间整体平移：两个端点一起动（中点要在导线上）
-  const QPointF midpoint = (after.first() + after.last()) / 2.0;
-  const QPoint mid = view->mapFromScene(midpoint);
-  const QPoint shifted = view->mapFromScene(midpoint + QPointF(40, 0));
+  // 抓住中间整体平移：另起一根两点的线，两个端点一起动
+  WireItem * flat = scene->addWire({QPointF(200, 320), QPointF(400, 320)});
+  QVERIFY(flat);
+  settle();
+  scene->clearSelection();
+  settle();
+  const QPoint mid = view->mapFromScene(QPointF(300, 320));
+  const QPoint shifted = view->mapFromScene(QPointF(340, 320));
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, mid);
-  QCOMPARE(wire->draggedEndpoint(), -1);
+  QCOMPARE(flat->draggedEndpoint(), -1);
   QMouseEvent drag(QEvent::MouseMove, QPointF(shifted), view->viewport()->mapToGlobal(shifted),
                    Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
   QCoreApplication::sendEvent(view->viewport(), &drag);
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, shifted);
   settle();
 
-  const QVector<QPointF> moved2 = wire->scenePoints();
-  QCOMPARE(moved2.first(), after.first() + QPointF(40, 0));
-  QCOMPARE(moved2.last(), after.last() + QPointF(40, 0));
+  const QVector<QPointF> moved2 = flat->scenePoints();
+  QCOMPARE(moved2.first(), QPointF(240, 320));
+  QCOMPARE(moved2.last(), QPointF(440, 320));
 }
 
 void UiWireTest::drawWireWithMouse()
