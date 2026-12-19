@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTest>
+#include <algorithm>
 #include <cmath>
 
 #ifdef Q_OS_UNIX
@@ -96,6 +97,7 @@ class CoreModelTest : public QObject
     void autosaveWritesAndClearsRecovery();
     void autosaveReportsWriteFailures();
     void acDcSupplyExampleRuns();
+    void liveAcDcSupplyExampleRuns();
     void tl431ExampleLoads();
     void pageSetup();
 };
@@ -715,6 +717,27 @@ void CoreModelTest::acDcSupplyExampleRuns()
     peak = std::max(peak, out->y[i]);
   QVERIFY2(peak > 10.0 && peak < 14.0,
            qPrintable(QStringLiteral("输出 %1 V").arg(peak)));
+}
+
+void CoreModelTest::liveAcDcSupplyExampleRuns()
+{
+  QFile file(QStringLiteral(CSM_EXAMPLE_DIR "/08_ac_dc_supply.csm"));
+  QVERIFY2(file.open(QIODevice::ReadOnly), "示例文件缺失");
+  QString error;
+  const Circuit circuit = Circuit::fromJson(QJsonDocument::fromJson(file.readAll()).object(),
+                                            &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+
+  LiveTransient live;
+  const double step = circuit.suggestedMaxStep();
+  QVERIFY2(live.start(circuit, step, &error), qPrintable(error));
+  const double stop = 0.02;
+  while(live.time() < stop) {
+    const int n = std::max(1, int(std::min(0.001, stop - live.time()) / step));
+    if(!live.advance(n, &error)) {
+      QFAIL(qPrintable(error));
+    }
+  }
 }
 
 void CoreModelTest::tl431ExampleLoads()

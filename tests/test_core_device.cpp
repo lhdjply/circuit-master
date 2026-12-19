@@ -674,7 +674,7 @@ void CoreDeviceTest::optocouplerCouplesLight()
 
 void CoreDeviceTest::mosfetSwitches()
 {
-  // VDD 10 V、漏极电阻 1 kΩ、栅极 5 V；Vth 2 V、Rds(on) 250 Ω
+  // VDD 10 V、漏极电阻 1 kΩ、栅极 5 V；Vth 2 V、Rds(on) 62.5 Ω（10 V 标定）
   Circuit c;
 
   Component vdd;
@@ -711,7 +711,7 @@ void CoreDeviceTest::mosfetSwitches()
   m.pos = QPointF(500, 300);
   m.refdes = QStringLiteral("M1");
   m.vth = 2.0;
-  m.rdsOn = 250.0;
+  m.rdsOn = 62.5;
   c.components.append(m);
 
   Component g1;
@@ -753,7 +753,7 @@ void CoreDeviceTest::mosfetSwitches()
   const int drain = net.nodeOf(m.id, 0);
   const Signal * vd = r.signal(QStringLiteral("V(%1)").arg(drain));
   QVERIFY(vd);
-  // 250 Ω 导通电阻与 1 kΩ 分压，漏极电压约 2 V
+  // 与 1 kΩ 分压后漏极电压落在 1–4 V
   QVERIFY2(vd->y.last() > 1.0 && vd->y.last() < 4.0,
            qPrintable(QString::number(vd->y.last())));
 }
@@ -797,7 +797,7 @@ void CoreDeviceTest::pmosConductsWithNegativeGate()
     m.pos = QPointF(500, 300);
     m.refdes = QStringLiteral("M1");
     m.vth = 2.0;
-    m.rdsOn = 250.0;
+    m.rdsOn = 62.5;
     c.components.append(m);
 
     Component g;
