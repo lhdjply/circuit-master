@@ -76,18 +76,15 @@ class CoreDeviceTest : public QObject
 
   private slots:
     void bipolarTransistorAmplifies();
-    void polarizedCapacitorReverseDetected();
-    void capacitorOvervoltageDetected();
+    void capacitorFailures();
     void ledForwardVoltage();
     void pnpTransistorMirrorsNpn();
     void optocouplerCouplesLight();
     void mosfetSwitches();
     void pmosConductsWithNegativeGate();
     void igbtConductsAboveThreshold();
-    void diodeRectifier();
-    void diodeForwardDropIsAdjustable();
-    void zenerClampsItsBreakdownVoltage();
-    void zenerFallbackIsForwardDiode();
+    void diode();
+    void zener();
     void opAmpPowerPinsLimitSwingToRails();
 };
 
@@ -185,10 +182,10 @@ void CoreDeviceTest::bipolarTransistorAmplifies()
            qPrintable(QString::number(vb->y.last())));
 }
 
-void CoreDeviceTest::polarizedCapacitorReverseDetected()
+void CoreDeviceTest::capacitorFailures()
 {
   // 5 V 电源反接在极性电容上：正极接 0 V、负极接 5 V，反向电压 5 V
-  auto build = [](bool reverse) {
+  auto buildReverse = [](bool reverse) {
     Circuit c;
     Component v;
     v.id = 1;
@@ -253,12 +250,12 @@ void CoreDeviceTest::polarizedCapacitorReverseDetected()
   tr.tStep = 1e-5;
 
   // 正接：不该击穿
-  const SimulationResult ok = Simulator::run(build(false), tr);
+  const SimulationResult ok = Simulator::run(buildReverse(false), tr);
   QVERIFY2(ok.ok, qPrintable(ok.error));
   QVERIFY2(ok.blownCapacitors.isEmpty(), "正接不应报击穿");
 
   // 反接：应当报击穿，并给出反向电压
-  const SimulationResult bad = Simulator::run(build(true), tr);
+  const SimulationResult bad = Simulator::run(buildReverse(true), tr);
   QVERIFY2(bad.ok, qPrintable(bad.error));
   QVERIFY2(bad.blownCapacitors.contains(2), "反接应当被检测到");
   // 记录的是电容端电压（引脚 0 相对引脚 1），反接时为负
@@ -266,7 +263,7 @@ void CoreDeviceTest::polarizedCapacitorReverseDetected()
            qPrintable(QString::number(bad.blownCapacitors.value(2))));
 
   // 非极性电容反接不算击穿
-  Circuit plain = build(true);
+  Circuit plain = buildReverse(true);
   for(Component & comp : plain.components) {
     if(comp.type == ComponentType::Capacitor)
       comp.polarized = false;
@@ -274,12 +271,9 @@ void CoreDeviceTest::polarizedCapacitorReverseDetected()
   const SimulationResult none = Simulator::run(plain, tr);
   QVERIFY2(none.ok, qPrintable(none.error));
   QVERIFY2(none.blownCapacitors.isEmpty(), "无极性电容不应报击穿");
-}
 
-void CoreDeviceTest::capacitorOvervoltageDetected()
-{
   // 电容填了额定电压：端电压（绝对值）超过它就击穿；不填（0）表示不限
-  const auto build = [](double sourceVolts, double rating) {
+  const auto buildRated = [](double sourceVolts, double rating) {
     Circuit c;
     Component v;
     v.id = 1;
@@ -321,13 +315,13 @@ void CoreDeviceTest::capacitorOvervoltageDetected()
     return c;
   };
 
-  SimulationOptions tr;
-  tr.kind = AnalysisKind::Transient;
-  tr.tStop = 1e-3;
-  tr.tStep = 1e-5;
+  SimulationOptions trRated;
+  trRated.kind = AnalysisKind::Transient;
+  trRated.tStop = 1e-3;
+  trRated.tStep = 1e-5;
 
   // 20 V 顶在耐压 16 V 的电容上：超压击穿
-  const SimulationResult over = Simulator::run(build(20.0, 16.0), tr);
+  const SimulationResult over = Simulator::run(buildRated(20.0, 16.0), trRated);
   QVERIFY2(over.ok, qPrintable(over.error));
   QVERIFY2(over.overvoltedCapacitors.contains(2), "超过额定电压应当被检测到");
   QVERIFY2(over.overvoltedCapacitors.value(2) > 16.0,
@@ -335,19 +329,19 @@ void CoreDeviceTest::capacitorOvervoltageDetected()
   QVERIFY2(over.blownCapacitors.isEmpty(), "无极性电容正接不该报反接击穿");
 
   // 10 V 在 16 V 耐压内：不击穿
-  const SimulationResult within = Simulator::run(build(10.0, 16.0), tr);
+  const SimulationResult within = Simulator::run(buildRated(10.0, 16.0), trRated);
   QVERIFY2(within.ok, qPrintable(within.error));
   QVERIFY2(within.overvoltedCapacitors.isEmpty(), "没超过额定电压不该击穿");
 
   // 不填额定电压：不限
-  const SimulationResult none = Simulator::run(build(100.0, 0.0), tr);
-  QVERIFY2(none.ok, qPrintable(none.error));
-  QVERIFY2(none.overvoltedCapacitors.isEmpty(), "没填额定电压不该报超压");
+  const SimulationResult noneRated = Simulator::run(buildRated(100.0, 0.0), trRated);
+  QVERIFY2(noneRated.ok, qPrintable(noneRated.error));
+  QVERIFY2(noneRated.overvoltedCapacitors.isEmpty(), "没填额定电压不该报超压");
 
   // 工作点分析也查
   SimulationOptions op;
   op.kind = AnalysisKind::OperatingPoint;
-  const SimulationResult opOver = Simulator::run(build(20.0, 16.0), op);
+  const SimulationResult opOver = Simulator::run(buildRated(20.0, 16.0), op);
   QVERIFY2(opOver.ok, qPrintable(opOver.error));
   QVERIFY2(opOver.overvoltedCapacitors.contains(2), "工作点分析也应检出超压");
 
@@ -950,7 +944,7 @@ void CoreDeviceTest::igbtConductsAboveThreshold()
   QVERIFY2(on < off, "IGBT 应当在高栅压下导通");
 }
 
-void CoreDeviceTest::diodeRectifier()
+void CoreDeviceTest::diode()
 {
   Circuit c = loopCircuit(ComponentType::Diode, 0.0,
                           ComponentType::Resistor, 1000.0, 0.0);
@@ -978,10 +972,7 @@ void CoreDeviceTest::diodeRectifier()
   // 正半周导通时输出约为输入减去二极管压降
   QVERIFY2(maxV > 3.8 && maxV < 5.05, qPrintable(QString::number(maxV)));
   QVERIFY2(minV > -0.2 && minV < 0.1, qPrintable(QString::number(minV)));
-}
 
-void CoreDeviceTest::diodeForwardDropIsAdjustable()
-{
   // 半波整流：压降调大，输出峰值就该低一截
   const auto peak = [](double vf) {
     Circuit c = loopCircuit(ComponentType::Diode, 0.0,
@@ -1123,7 +1114,7 @@ double zenerForwardVoltage(double vz, double vf)
 
 } // namespace
 
-void CoreDeviceTest::zenerClampsItsBreakdownVoltage()
+void CoreDeviceTest::zener()
 {
   // 没到击穿电压：原样通过
   const double below = zenerClampVoltage(3.0, 5.1);
@@ -1142,10 +1133,7 @@ void CoreDeviceTest::zenerClampsItsBreakdownVoltage()
   const double high = zenerClampVoltage(30.0, 12.0);
   QVERIFY2(high > 11.8 && high < 12.3,
            qPrintable(QStringLiteral("Vz=12 → %1 V").arg(high)));
-}
 
-void CoreDeviceTest::zenerFallbackIsForwardDiode()
-{
   // 正接时就是一个普通二极管：压降由 vf 决定，与 Vz 无关
   const double thin = zenerForwardVoltage(5.1, 0.3);
   const double normal = zenerForwardVoltage(5.1, 0.7);

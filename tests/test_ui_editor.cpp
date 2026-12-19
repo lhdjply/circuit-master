@@ -65,8 +65,7 @@ class UiEditorTest : public QObject
     void selectedComponentValueUsesSelectionColour();
     void switchTogglesOnClickOnlyWhileSimulating();
     void pushButtonActsOnlyWhileHeld();
-    void hitAreaFollowsRotation();
-    void probeStaysClickableWhenRotated();
+    void rotationHitArea();
     void spaceRotatesSelection();
     void undoRedoEdits();
     void dragComponentFromLibrary();
@@ -668,11 +667,13 @@ void UiEditorTest::pushButtonActsOnlyWhileHeld()
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
 }
 
-void UiEditorTest::hitAreaFollowsRotation()
+void UiEditorTest::rotationHitArea()
 {
   // paint() 里整块符号是被 painter->rotate() 转过去的，shape() 必须套同一套
-  // 变换。否则元件一转，画出来的图形和可点范围就错开了：
-  // 测试点最明显 —— 小圈画到 +x 方向，命中区却还在 -y 方向。
+  // 变换。否则元件一转，画出来的图形和可点范围就错开了。
+  // 测试点的标号写在符号外几十像素处，也要保证：
+  //  · 点「TP1」这行字能选中元件（不是一片空白都能点中）
+  //  · 旋转之后，按符号本体绝不能变成拖标号
   MainWindow window;
   window.resize(1200, 800);
   window.show();
@@ -683,6 +684,11 @@ void UiEditorTest::hitAreaFollowsRotation()
 
   auto * item = scene->placeComponent(ComponentType::Probe, QPointF(400, 400));
   QVERIFY(item);
+  item->setComponent([&] {
+    Component c = item->component();
+    c.refdes = QStringLiteral("TP1");
+    return c;
+  }());
   settle();
 
   // 符号在 item 坐标里的位置：0° 时小圈在 (0, -16) 附近
@@ -692,6 +698,7 @@ void UiEditorTest::hitAreaFollowsRotation()
     0, 90, 180, 270
   }) {
     item->setRotationAngle(rot);
+    item->setSelected(false);
     settle();
 
     // 按 paint() 的变换把「画出来的位置」算出来
@@ -712,37 +719,6 @@ void UiEditorTest::hitAreaFollowsRotation()
              qPrintable(QStringLiteral("%1°：符号位置拾取到的是 %2")
                         .arg(rot)
                         .arg(hit ? hit->type() : -1)));
-  }
-}
-
-void UiEditorTest::probeStaysClickableWhenRotated()
-{
-  // 测试点的标号写在符号外几十像素处。两条要求同时成立：
-  //  · 点「TP1」这行字能选中元件（不是一片空白都能点中）
-  //  · 旋转之后，按符号本体绝不能变成拖标号
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  auto * scene = window.findChild<SchematicScene *>();
-  QVERIFY(scene);
-
-  auto * item = scene->placeComponent(ComponentType::Probe, QPointF(400, 400));
-  QVERIFY(item);
-  item->setComponent([&] {
-    Component c = item->component();
-    c.refdes = QStringLiteral("TP1");
-    return c;
-  }());
-  settle();
-
-  for(int rot : {
-    0, 90, 180, 270
-  }) {
-    item->setRotationAngle(rot);
-    item->setSelected(false);
-    settle();
 
     const QRectF label = item->refLabelRect();
     QVERIFY2(!label.isEmpty(), "标号矩形不该是空的");
@@ -753,8 +729,6 @@ void UiEditorTest::probeStaysClickableWhenRotated()
              qPrintable(QStringLiteral("%1°：点标号应当选中元件").arg(rot)));
 
     // 2) 标号矩形不能盖住符号 —— 否则按本体就变成拖标号
-    QTransform t;
-    t.rotate(double(rot));
     for(const QPointF & body : {
       t.map(QPointF(0.0, -16.0)),   // 小圈
       t.map(QPointF(0.0, -4.0)),    // 短棍

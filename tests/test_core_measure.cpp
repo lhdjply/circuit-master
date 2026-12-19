@@ -77,15 +77,12 @@ class CoreMeasureTest : public QObject
   private slots:
     void liveScopeSignalsLineUpWithValues();
     void pushButtonContactsFollowState();
-    void multimeterMeasuresVoltageCurrentResistance();
-    void multimeterMeasuresAcRms();
-    void acMeterHonoursConfiguredFrequency();
+    void multimeter();
     void controlledSourcesBehaveLikeSpice();
     void differentialProbeReportsNodeDifference();
     void potentiometerSplitsByWiperPosition();
     void groundKindsAreSeparateNets();
-    void signalGeneratorPlaysEveryWaveform();
-    void signalGeneratorDrivesCircuitAndRoundTrips();
+    void signalGenerator();
 };
 
 void CoreMeasureTest::liveScopeSignalsLineUpWithValues()
@@ -245,7 +242,7 @@ void CoreMeasureTest::pushButtonContactsFollowState()
            qPrintable(QString::number(nodeVoltage(true, false))));
 }
 
-void CoreMeasureTest::multimeterMeasuresVoltageCurrentResistance()
+void CoreMeasureTest::multimeter()
 {
   // 万用表三个档位各测一次：电压档读分压、电流档读串入电流、电阻档读阻值
   auto makeMeter = [](MultimeterMode mode) {
@@ -327,10 +324,7 @@ void CoreMeasureTest::multimeterMeasuresVoltageCurrentResistance()
   const Circuit back = Circuit::fromJson(json, &error);
   QVERIFY2(error.isEmpty(), qPrintable(error));
   QCOMPARE(back.components.at(2).multimeterMode, MultimeterMode::Resistance);
-}
 
-void CoreMeasureTest::multimeterMeasuresAcRms()
-{
   // 交流档：220 V 有效值 50 Hz 正弦，电压档并联、电流档串进 1 kΩ 回路。
   // 读数应分别是 220 V 与 220 mA（交流档按一个 50 Hz 周期算有效值）。
   Circuit c;
@@ -395,23 +389,23 @@ void CoreMeasureTest::multimeterMeasuresAcRms()
   const SimulationResult r1 = Simulator::run(c, tr);
   QVERIFY2(r1.ok, qPrintable(r1.error));
 
-  const Signal * volts = r1.signal(QStringLiteral("XMM1"));
-  QVERIFY(volts);
-  QCOMPARE(volts->unit, QStringLiteral("V"));
+  const Signal * voltsAc = r1.signal(QStringLiteral("XMM1"));
+  QVERIFY(voltsAc);
+  QCOMPARE(voltsAc->unit, QStringLiteral("V"));
   // 有效值精度受「窗口末段不满一个桶」影响，约 0.3%
-  QVERIFY2(near(volts->y.last(), 220.0, 1.0),
-           qPrintable(QStringLiteral("交流电压 %1 V").arg(volts->y.last())));
+  QVERIFY2(near(voltsAc->y.last(), 220.0, 1.0),
+           qPrintable(QStringLiteral("交流电压 %1 V").arg(voltsAc->y.last())));
 
-  const Signal * amps = r1.signal(QStringLiteral("XMM2"));
-  QVERIFY(amps);
-  QCOMPARE(amps->unit, QStringLiteral("A"));
-  QVERIFY2(near(amps->y.last(), 0.220, 1e-3),
-           qPrintable(QStringLiteral("交流电流 %1 A").arg(amps->y.last())));
+  const Signal * ampsAc = r1.signal(QStringLiteral("XMM2"));
+  QVERIFY(ampsAc);
+  QCOMPARE(ampsAc->unit, QStringLiteral("A"));
+  QVERIFY2(near(ampsAc->y.last(), 0.220, 1e-3),
+           qPrintable(QStringLiteral("交流电流 %1 A").arg(ampsAc->y.last())));
 
   // 窗口正好是一个整周期（h = 2e-5、period = 0.02 → 1000 个样本），
   // 有效值应当很准：220 V 读成 220.000
-  QVERIFY2(near(volts->y.last(), 220.0, 0.05),
-           qPrintable(QStringLiteral("精确值 %1 V").arg(volts->y.last(), 0, 'f', 4)));
+  QVERIFY2(near(voltsAc->y.last(), 220.0, 0.05),
+           qPrintable(QStringLiteral("精确值 %1 V").arg(voltsAc->y.last(), 0, 'f', 4)));
 
   // 停止时间不足一个周期时不给读数（NaN → 界面画横杠），
   // 而不是给出一个随时间乱跳的数
@@ -443,10 +437,7 @@ void CoreMeasureTest::multimeterMeasuresAcRms()
   dc.components[1].multimeterMode = MultimeterMode::Voltage;
   const SimulationResult r3 = Simulator::run(dc, op);
   QVERIFY2(r3.ok, qPrintable(r3.error));
-}
 
-void CoreMeasureTest::acMeterHonoursConfiguredFrequency()
-{
   // 交流档的测量窗口 = 1 / 频率。频率必须按这只表自己填的算：
   // 以前窗口写死 0.02 s（50 Hz），而且属性面板的输入框根本没写回元件 ——
   // 填 400 Hz 也没用，读数会跟着窗口乱跳。
@@ -565,13 +556,13 @@ void CoreMeasureTest::acMeterHonoursConfiguredFrequency()
 
   // 存盘往返：这个值以前写出去却从来不读回来，存一次就退回 50 Hz
   meter.acFrequency = 400.0;
-  Circuit saved;
-  saved.components.append(meter);
-  const Circuit back = Circuit::fromJson(saved.toJson());
-  QCOMPARE(back.components.first().acFrequency, 400.0);
+  Circuit savedAc;
+  savedAc.components.append(meter);
+  const Circuit backAc = Circuit::fromJson(savedAc.toJson());
+  QCOMPARE(backAc.components.first().acFrequency, 400.0);
 
   // 读盘时越界值也要钳住
-  QJsonObject raw = saved.toJson();
+  QJsonObject raw = savedAc.toJson();
   QJsonArray comps = raw.value(QStringLiteral("components")).toArray();
   QJsonObject first = comps.at(0).toObject();
   first.insert(QStringLiteral("acFrequency"), 5000.0);
@@ -1091,7 +1082,7 @@ void CoreMeasureTest::groundKindsAreSeparateNets()
   QVERIFY(std::abs(diff->y.last() - (va->y.last() - vb->y.last())) < 1e-9);
 }
 
-void CoreMeasureTest::signalGeneratorPlaysEveryWaveform()
+void CoreMeasureTest::signalGenerator()
 {
   Component sg;
   sg.type = ComponentType::SignalGenerator;
@@ -1145,20 +1136,17 @@ void CoreMeasureTest::signalGeneratorPlaysEveryWaveform()
   sg.waveform = Waveform::Square;
   QCOMPARE(at(0.10), 3.5);
   QCOMPARE(at(0.50), -0.5);
-}
 
-void CoreMeasureTest::signalGeneratorDrivesCircuitAndRoundTrips()
-{
   // FG1 串一个 1 kΩ 到地：节点电压应当跟着波形走，且幅度等于设定峰值
   Circuit circuit;
-  Component sg;
-  sg.type = ComponentType::SignalGenerator;
-  sg.id = 1;
-  sg.refdes = QStringLiteral("FG1");
-  sg.waveform = Waveform::Sine;
-  sg.amplitude = 2.0;
-  sg.frequency = 1000.0;
-  sg.pos = QPointF(100.0, 200.0);
+  Component sg2;
+  sg2.type = ComponentType::SignalGenerator;
+  sg2.id = 1;
+  sg2.refdes = QStringLiteral("FG1");
+  sg2.waveform = Waveform::Sine;
+  sg2.amplitude = 2.0;
+  sg2.frequency = 1000.0;
+  sg2.pos = QPointF(100.0, 200.0);
   Component r;
   r.type = ComponentType::Resistor;
   r.id = 2;
@@ -1170,17 +1158,17 @@ void CoreMeasureTest::signalGeneratorDrivesCircuitAndRoundTrips()
   gnd.id = 3;
   gnd.refdes = QStringLiteral("GND");
   gnd.pos = QPointF(100.0, 300.0);
-  circuit.components = {sg, r, gnd};
+  circuit.components = {sg2, r, gnd};
   Wire w1;
-  w1.points = {sg.pinPosition(1), r.pinPosition(0)};
+  w1.points = {sg2.pinPosition(1), r.pinPosition(0)};
   Wire w2;
   w2.points = {r.pinPosition(1), gnd.pinPosition(0)};
   Wire w3;
-  w3.points = {sg.pinPosition(0), gnd.pinPosition(0)};
+  w3.points = {sg2.pinPosition(0), gnd.pinPosition(0)};
   circuit.wires = {w1, w2, w3};
 
   const Netlist net = circuit.buildNetlist();
-  const int node = net.nodeOf(sg.id, 1);
+  const int node = net.nodeOf(sg2.id, 1);
   QVERIFY(node > 0);
 
   SimulationOptions options;

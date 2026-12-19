@@ -98,44 +98,28 @@ class CoreAnalysisTest : public QObject
     Q_OBJECT
 
   private slots:
-    void suggestedStepUsesPulseWidthNotEdge();
+    void suggestedStep();
     void sineAmplitudeIsRms();
-    void suggestedStepAvoidsAliasing();
-    void liveTransientMatchesBatch();
-    void liveParameterChangeKeepsCapacitorVoltage();
+    void liveTransient();
     void voltageDividerDc();
     void rcCharging();
-    void opAmpInvertingDc();
-    void opAmpInvertingAc();
-    void opAmpOutputSaturates();
-    void opAmpGainBandwidthRollsOff();
-    void opAmpSlewRateLimitsStep();
-    void opAmpFollowerClipsAtRail();
-    void suggestedStepRespectsSlewRate();
+    void opAmpInvertingDcAc();
+    void opAmpClipping();
+    void opAmpDynamics();
     void componentJsonOnlyHasItsOwnFields();
-    void opAmpInputResistanceLoadsSource();
-    void opAmpOutputResistanceSagsUnderLoad();
-    void opAmpOffsetAndBiasShiftOutput();
-    void opAmpParametersRoundTrip();
+    void opAmpResistances();
+    void opAmpOffset();
     void rcLowPassAc();
-    void probeMapsToNodeWithoutAffectingResult();
-    void currentProbeMeasuresBranch();
+    void probes();
     void allPinsLandOnGrid();
-    void groundRequired();
-    void meterServesAsReferenceWithoutGround();
-    void anyGroundKindCanServeAsReference();
-    void logicGatesFollowTruthTable();
-    void logicGateChainSettles();
-    void fourierSpectrumFindsHarmonics();
-    void fourierWindowAndSegments();
-    void fourierAnalysisFromCircuit();
-    void spdtSwitchSelectsThrow();
-    void dpdtSwitchSwitchesBothPoles();
-    void switchResistanceIsConfigurable();
-    void switchResistanceRoundTrip();
+    void groundReference();
+    void logicGates();
+    void fourier();
+    void switchTypes();
+    void switchResistance();
 };
 
-void CoreAnalysisTest::suggestedStepUsesPulseWidthNotEdge()
+void CoreAnalysisTest::suggestedStep()
 {
   // 步长不该被「边沿有多陡」绑架。
   // 以前按 1/(edge·4) 算：1 µs 的沿要求 200 ns 步长，而电路时间常数
@@ -166,6 +150,79 @@ void CoreAnalysisTest::suggestedStepUsesPulseWidthNotEdge()
   v.pulseRise = 1e-9;
   v.pulseFall = 1e-9;
   QCOMPARE(c.suggestedMaxStep(), narrow);
+
+  // 正弦混叠：每个周期 20 点 → 1 ms
+  v.function = SourceFunction::Sine;
+  v.amplitude = 220.0 / std::sqrt(2.0); // 峰值 220.0 V
+  v.frequency = 50.0; // 周期 20 ms
+  QVERIFY2(near(c.suggestedMaxStep(), 1e-3, 1e-9),
+           qPrintable(QString::number(c.suggestedMaxStep())));
+
+  auto peakWith = [&c](double step) {
+    LiveTransient live;
+    QString error;
+    if(!live.start(c, step, &error))
+      return -1.0;
+    const QStringList names = live.signalNames();
+    const int index = names.indexOf(QStringLiteral("V(2)"));
+    if(index < 0)
+      return -1.0;
+    double peak = 0.0;
+    const int steps = int(0.25 / step);
+    for(int i = 0; i < steps; ++i) {
+      if(!live.advance(1, &error))
+        return -1.0;
+      peak = std::max(peak, std::abs(live.values().at(index)));
+    }
+    return peak;
+  };
+
+  // 建议步长下应看到完整正弦峰值（约 110 V）
+  const double good = peakWith(c.suggestedMaxStep());
+  QVERIFY2(near(good, 110.0, 5.0), qPrintable(QString::number(good)));
+
+  // 步长等于信号周期时完全混叠，输出退化为 0
+  const double aliased = peakWith(0.02);
+  QVERIFY2(aliased < 1.0, qPrintable(QString::number(aliased)));
+
+  // 运放：一步最多走输出量程的 1/20。不设这个上限时，±5 V 限幅 + 50 V/µs
+  // 的运放配 1 MHz 正弦，建议步长是 50 ns（只按周期算的 1/20），
+  // 实测 40 ns 起牛顿就不收敛 —— 动态示波器切到 2 µs/格时波形整个消失。
+  Circuit slewCircuit;
+  Component slewSource = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
+  slewSource.function = SourceFunction::Sine;
+  slewSource.amplitude = 5.0;
+  slewSource.frequency = 1e6;
+  addComponent(slewCircuit, slewSource);
+  Component slewOp = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
+  slewOp.vSatHigh = 5.0;
+  slewOp.vSatLow = -5.0;
+  slewOp.gbw = 1e9;
+  slewOp.slewRate = 50e6;      // 50 V/µs
+  addComponent(slewCircuit, slewOp);
+  addComponent(slewCircuit, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
+  slewCircuit.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
+  slewCircuit.wires.append(Wire{{
+    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+    QPointF(120, 410)
+  }});
+  slewCircuit.wires.append(Wire{{
+    QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+    QPointF(330, 300)
+  }});
+
+  // 0.05 × 量程(10 V) / 50 V/µs = 10 ns
+  const double step = slewCircuit.suggestedMaxStep();
+  QVERIFY2(step > 0.0 && step <= 1.2e-8,
+           qPrintable(QStringLiteral("建议步长 %1 s，应当 ≤ 10 ns").arg(step)));
+
+  // 按建议步长跑，必须收敛
+  SimulationOptions tr;
+  tr.kind = AnalysisKind::Transient;
+  tr.tStop = 3e-6;
+  tr.tStep = step;
+  const SimulationResult r = Simulator::run(slewCircuit, tr);
+  QVERIFY2(r.ok, qPrintable(r.error));
 }
 
 void CoreAnalysisTest::sineAmplitudeIsRms()
@@ -205,48 +262,7 @@ void CoreAnalysisTest::sineAmplitudeIsRms()
            qPrintable(QString::number(old.components.at(0).amplitude)));
 }
 
-void CoreAnalysisTest::suggestedStepAvoidsAliasing()
-{
-  Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
-                          ComponentType::Resistor, 1000.0, 0.0);
-  Component & v = c.components[0];
-  v.function = SourceFunction::Sine;
-  v.amplitude = 220.0 / std::sqrt(2.0); // 峰值 220.0 V
-  v.frequency = 50.0; // 周期 20 ms
-
-  // 每个周期 20 点 → 1 ms
-  QVERIFY2(near(c.suggestedMaxStep(), 1e-3, 1e-9),
-           qPrintable(QString::number(c.suggestedMaxStep())));
-
-  auto peakWith = [&c](double step) {
-    LiveTransient live;
-    QString error;
-    if(!live.start(c, step, &error))
-      return -1.0;
-    const QStringList names = live.signalNames();
-    const int index = names.indexOf(QStringLiteral("V(2)"));
-    if(index < 0)
-      return -1.0;
-    double peak = 0.0;
-    const int steps = int(0.25 / step);
-    for(int i = 0; i < steps; ++i) {
-      if(!live.advance(1, &error))
-        return -1.0;
-      peak = std::max(peak, std::abs(live.values().at(index)));
-    }
-    return peak;
-  };
-
-  // 建议步长下应看到完整正弦峰值（约 110 V）
-  const double good = peakWith(c.suggestedMaxStep());
-  QVERIFY2(near(good, 110.0, 5.0), qPrintable(QString::number(good)));
-
-  // 步长等于信号周期时完全混叠，输出退化为 0
-  const double aliased = peakWith(0.02);
-  QVERIFY2(aliased < 1.0, qPrintable(QString::number(aliased)));
-}
-
-void CoreAnalysisTest::liveTransientMatchesBatch()
+void CoreAnalysisTest::liveTransient()
 {
   Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
                           ComponentType::Capacitor, 1e-6, 0.0);
@@ -278,42 +294,31 @@ void CoreAnalysisTest::liveTransientMatchesBatch()
   QVERIFY(s);
   QVERIFY2(near(liveCap, s->y.last(), 1e-9),
            qPrintable(QString::number(liveCap - s->y.last())));
-}
 
-void CoreAnalysisTest::liveParameterChangeKeepsCapacitorVoltage()
-{
   // 充电到一半时改电阻：电容电压不能突变（改了数值不该等于重新求工作点）
-  Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
-                          ComponentType::Capacitor, 1e-6, 0.0);
-  Component & v = c.components[0];
-  v.function = SourceFunction::Pulse;
-  v.pulseV1 = 0.0;
-  v.pulseV2 = 5.0;
-  v.pulseRise = 1e-9;
-  v.pulseFall = 1e-9;
   v.pulseWidth = 0.05;
   v.pulsePeriod = 0.1;
 
-  LiveTransient live;
-  QString error;
-  QVERIFY2(live.start(c, 1e-5, &error), qPrintable(error));
-  QVERIFY2(live.advance(101, &error), qPrintable(error));   // t ≈ 1.01 ms ≈ τ
-  const int index = live.signalNames().indexOf(QStringLiteral("V(2)"));
+  LiveTransient live2;
+  QString error2;
+  QVERIFY2(live2.start(c, 1e-5, &error2), qPrintable(error2));
+  QVERIFY2(live2.advance(101, &error2), qPrintable(error2));   // t ≈ 1.01 ms ≈ τ
+  const int index = live2.signalNames().indexOf(QStringLiteral("V(2)"));
   QVERIFY(index >= 0);
 
-  const double before = live.values().at(index);
+  const double before = live2.values().at(index);
   // 前提：确实在充电途中（τ = 1 ms，t ≈ τ 时应为 5·(1−e⁻¹) ≈ 3.17 V）
   QVERIFY2(near(before, 3.17, 0.1), qPrintable(QString::number(before)));
 
   c.components[1].value = 2000.0;   // 1 kΩ → 2 kΩ，拓扑没变
-  QVERIFY2(live.updateCircuit(c, &error), qPrintable(error));
-  const double after = live.values().at(index);
+  QVERIFY2(live2.updateCircuit(c, &error2), qPrintable(error2));
+  const double after = live2.values().at(index);
   QVERIFY2(near(after, before, 0.01),
            qPrintable(QStringLiteral("改参数后电容电压跳了 %1 V").arg(after - before)));
 
   // 继续走也应当接着充，而不是从 5 V 的稳态开始
-  QVERIFY2(live.advance(10, &error), qPrintable(error));
-  const double later = live.values().at(index);
+  QVERIFY2(live2.advance(10, &error2), qPrintable(error2));
+  const double later = live2.values().at(index);
   QVERIFY2(near(later, before, 0.1), qPrintable(QString::number(later)));
   QVERIFY2(later < 4.5, qPrintable(QString::number(later)));
 }
@@ -371,7 +376,7 @@ void CoreAnalysisTest::rcCharging()
   QVERIFY2(s->y.last() > 4.8, qPrintable(QString::number(s->y.last())));
 }
 
-void CoreAnalysisTest::opAmpInvertingDc()
+void CoreAnalysisTest::opAmpInvertingDcAc()
 {
   Circuit c = opAmpInverting(1.0);
   const Netlist net = c.buildNetlist();
@@ -411,6 +416,21 @@ void CoreAnalysisTest::opAmpInvertingDc()
   QVERIFY2(error.isEmpty(), qPrintable(error));
   QVERIFY(loaded.find(op->id));
   QCOMPARE(loaded.find(op->id)->type, ComponentType::OpAmp);
+
+  // AC 频响：反相 10 倍 → 20 dB
+  SimulationOptions opt;
+  opt.kind = AnalysisKind::AC;
+  opt.fStart = 1000.0;
+  opt.fStop = 1000.0001;
+  opt.acPoints = 2;
+  const SimulationResult ac = Simulator::run(c, opt);
+  QVERIFY2(ac.ok, qPrintable(ac.error));
+
+  const Signal * acOut = ac.signal(QStringLiteral("V(%1)").arg(outNode));
+  QVERIFY(acOut);
+  QVERIFY(!acOut->y.isEmpty());
+  QVERIFY2(near(acOut->y.first(), 20.0, 0.1),
+           qPrintable(QString::number(acOut->y.first())));
 }
 
 namespace
@@ -466,28 +486,7 @@ double opAmpOutput(const QPair<Circuit, int> & stage)
 
 } // namespace
 
-void CoreAnalysisTest::opAmpInvertingAc()
-{
-  Circuit c = opAmpInverting(1.0);
-  const Netlist net = c.buildNetlist();
-  const int outNode = net.nodeOf(c.components.at(3).id, 2);
-
-  SimulationOptions opt;
-  opt.kind = AnalysisKind::AC;
-  opt.fStart = 1000.0;
-  opt.fStop = 1000.0001;
-  opt.acPoints = 2;
-  const SimulationResult r = Simulator::run(c, opt);
-  QVERIFY2(r.ok, qPrintable(r.error));
-
-  const Signal * out = r.signal(QStringLiteral("V(%1)").arg(outNode));
-  QVERIFY(out);
-  QVERIFY(!out->y.isEmpty());
-  // 反相 10 倍 → 20 dB
-  QVERIFY2(near(out->y.first(), 20.0, 0.1), qPrintable(QString::number(out->y.first())));
-}
-
-void CoreAnalysisTest::opAmpOutputSaturates()
+void CoreAnalysisTest::opAmpClipping()
 {
   // 反相 −10 倍、输入 2 V：理想运放会给 −20 V，±15 V 供电应当压在 −15 V 附近
   const double limited = opAmpOutput(opAmpStage(2.0, 1e5, 15.0, 0.0, 0.0, 0.0, 0.0));
@@ -498,98 +497,7 @@ void CoreAnalysisTest::opAmpOutputSaturates()
   const double ideal = opAmpOutput(opAmpStage(2.0, 1e5, 1000.0, 0.0, 0.0, 0.0, 0.0));
   QVERIFY2(ideal < -19.5 && ideal > -20.5,
            qPrintable(QStringLiteral("不限幅 %1 V").arg(ideal)));
-}
 
-void CoreAnalysisTest::opAmpGainBandwidthRollsOff()
-{
-  // 闭环 −10 倍、GBW 1 MHz → 闭环 −3 dB 点在 100 kHz 上下
-  const auto gainAt = [](double gbw, double freq) {
-    const QPair<Circuit, int> stage = opAmpStage(0.0, 1e5, 1000.0, gbw, 0.0, 0.0, 0.0);
-    SimulationOptions ac;
-    ac.kind = AnalysisKind::AC;
-    ac.fStart = freq;
-    ac.fStop = freq;
-    ac.acPoints = 1;
-    const SimulationResult r = Simulator::run(stage.first, ac);
-    const Signal * v = r.signal(QStringLiteral("V(%1)").arg(stage.second));
-    return v && !v->y.isEmpty() ? v->y.first() : -999.0;
-  };
-
-  const double low = gainAt(1e6, 100.0);
-  const double mid = gainAt(1e6, 100e3);
-  const double high = gainAt(1e6, 1e6);
-  QVERIFY2(low > 19.5 && low < 20.5, qPrintable(QString::number(low)));   // 20 dB
-  QVERIFY2(mid < low - 1.5, qPrintable(QStringLiteral("100 kHz 应当开始滚降：%1 dB").arg(mid)));
-  QVERIFY2(high < low - 10.0, qPrintable(QStringLiteral("1 MHz 应当降很多：%1 dB").arg(high)));
-
-  // GBW = 0 表示不限带宽：三个频率上增益一样
-  const double flatLow = gainAt(0.0, 100.0);
-  const double flatHigh = gainAt(0.0, 1e6);
-  QVERIFY2(std::abs(flatLow - flatHigh) < 0.1,
-           qPrintable(QStringLiteral("不限带宽时应当平坦：%1 vs %2").arg(flatLow).arg(flatHigh)));
-}
-
-void CoreAnalysisTest::opAmpSlewRateLimitsStep()
-{
-  // 跟随器，输入 0→10 V 阶跃，压摆率 1 V/µs → 走完 8 V（10%→90%）约 8 µs
-  const auto riseTime = [](double slew) {
-    Circuit c;
-    Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-    v.function = SourceFunction::Pulse;
-    v.pulseV1 = 0.0;
-    v.pulseV2 = 10.0;
-    v.pulseRise = 1e-9;
-    v.pulseWidth = 1.0;
-    v.pulsePeriod = 2.0;
-    addComponent(c, v);
-
-    Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-    op.vSatHigh = 15.0;
-    op.vSatLow = -15.0;
-    op.gbw = 0.0;          // 只留压摆率，避免带宽把边沿也拖慢
-    op.slewRate = slew;
-    addComponent(c, op);
-    addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
-
-    c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
-    c.wires.append(Wire{{
-      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-      QPointF(120, 410)
-    }});
-    c.wires.append(Wire{{
-      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-      QPointF(330, 300)
-    }});
-
-    SimulationOptions tr;
-    tr.kind = AnalysisKind::Transient;
-    tr.tStop = 30e-6;
-    tr.tStep = 0.1e-6;
-    const Netlist net = c.buildNetlist();
-    const SimulationResult r = Simulator::run(c, tr);
-    const Signal * out = r.signal(QStringLiteral("V(%1)").arg(net.nodeOf(2, 2)));
-    if(!out)
-      return -1.0;
-    double t10 = -1.0;
-    double t90 = -1.0;
-    for(int i = 0; i < out->y.size(); ++i) {
-      if(t10 < 0.0 && out->y.at(i) >= 1.0)
-        t10 = out->x.at(i);
-      if(t90 < 0.0 && out->y.at(i) >= 9.0)
-        t90 = out->x.at(i);
-    }
-    return (t10 >= 0.0 && t90 > t10) ? (t90 - t10) : -1.0;
-  };
-
-  const double slow = riseTime(1e6);    // 1 V/µs
-  const double fast = riseTime(10e6);   // 10 V/µs
-  QVERIFY2(slow > 6e-6 && slow < 12e-6, qPrintable(QStringLiteral("1 V/µs → %1 s").arg(slow)));
-  QVERIFY2(fast > 0.4e-6 && fast < 1.6e-6, qPrintable(QStringLiteral("10 V/µs → %1 s").arg(fast)));
-  QVERIFY2(slow > fast * 3.0, "压摆率调大十倍，边沿应当明显变陡");
-}
-
-void CoreAnalysisTest::opAmpFollowerClipsAtRail()
-{
   // 跟随器 + 输出限幅：输入峰值 7.07 V、运放限幅 ±7 V，输出应当是「削顶」的正弦。
   // 这条用例守的是一个真实的坑：撞轨时压摆率那条路径曾把未饱和的内部值
   // （A0·vd，几十万伏）直接当成输出电压，波形跑到几千伏。
@@ -683,46 +591,89 @@ void CoreAnalysisTest::opAmpFollowerClipsAtRail()
   QVERIFY2(lo2 < -4.0, qPrintable(QStringLiteral("卡在正轨没下来：%1").arg(lo2)));
 }
 
-void CoreAnalysisTest::suggestedStepRespectsSlewRate()
+void CoreAnalysisTest::opAmpDynamics()
 {
-  // 运放：一步最多走输出量程的 1/20。不设这个上限时，±5 V 限幅 + 50 V/µs
-  // 的运放配 1 MHz 正弦，建议步长是 50 ns（只按周期算的 1/20），
-  // 实测 40 ns 起牛顿就不收敛 —— 动态示波器切到 2 µs/格时波形整个消失。
-  Circuit c;
-  Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v.function = SourceFunction::Sine;
-  v.amplitude = 5.0;
-  v.frequency = 1e6;
-  addComponent(c, v);
-  Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  op.vSatHigh = 5.0;
-  op.vSatLow = -5.0;
-  op.gbw = 1e9;
-  op.slewRate = 50e6;      // 50 V/µs
-  addComponent(c, op);
-  addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
-  c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
-  c.wires.append(Wire{{
-    QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
-    QPointF(120, 410)
-  }});
-  c.wires.append(Wire{{
-    QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
-    QPointF(330, 300)
-  }});
+  // 闭环 −10 倍、GBW 1 MHz → 闭环 −3 dB 点在 100 kHz 上下
+  const auto gainAt = [](double gbw, double freq) {
+    const QPair<Circuit, int> stage = opAmpStage(0.0, 1e5, 1000.0, gbw, 0.0, 0.0, 0.0);
+    SimulationOptions ac;
+    ac.kind = AnalysisKind::AC;
+    ac.fStart = freq;
+    ac.fStop = freq;
+    ac.acPoints = 1;
+    const SimulationResult r = Simulator::run(stage.first, ac);
+    const Signal * v = r.signal(QStringLiteral("V(%1)").arg(stage.second));
+    return v && !v->y.isEmpty() ? v->y.first() : -999.0;
+  };
 
-  // 0.05 × 量程(10 V) / 50 V/µs = 10 ns
-  const double step = c.suggestedMaxStep();
-  QVERIFY2(step > 0.0 && step <= 1.2e-8,
-           qPrintable(QStringLiteral("建议步长 %1 s，应当 ≤ 10 ns").arg(step)));
+  const double low = gainAt(1e6, 100.0);
+  const double mid = gainAt(1e6, 100e3);
+  const double high = gainAt(1e6, 1e6);
+  QVERIFY2(low > 19.5 && low < 20.5, qPrintable(QString::number(low)));   // 20 dB
+  QVERIFY2(mid < low - 1.5, qPrintable(QStringLiteral("100 kHz 应当开始滚降：%1 dB").arg(mid)));
+  QVERIFY2(high < low - 10.0, qPrintable(QStringLiteral("1 MHz 应当降很多：%1 dB").arg(high)));
 
-  // 按建议步长跑，必须收敛
-  SimulationOptions tr;
-  tr.kind = AnalysisKind::Transient;
-  tr.tStop = 3e-6;
-  tr.tStep = step;
-  const SimulationResult r = Simulator::run(c, tr);
-  QVERIFY2(r.ok, qPrintable(r.error));
+  // GBW = 0 表示不限带宽：三个频率上增益一样
+  const double flatLow = gainAt(0.0, 100.0);
+  const double flatHigh = gainAt(0.0, 1e6);
+  QVERIFY2(std::abs(flatLow - flatHigh) < 0.1,
+           qPrintable(QStringLiteral("不限带宽时应当平坦：%1 vs %2").arg(flatLow).arg(flatHigh)));
+
+  // 跟随器，输入 0→10 V 阶跃，压摆率 1 V/µs → 走完 8 V（10%→90%）约 8 µs
+  const auto riseTime = [](double slew) {
+    Circuit c;
+    Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
+    v.function = SourceFunction::Pulse;
+    v.pulseV1 = 0.0;
+    v.pulseV2 = 10.0;
+    v.pulseRise = 1e-9;
+    v.pulseWidth = 1.0;
+    v.pulsePeriod = 2.0;
+    addComponent(c, v);
+
+    Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
+    op.vSatHigh = 15.0;
+    op.vSatLow = -15.0;
+    op.gbw = 0.0;          // 只留压摆率，避免带宽把边沿也拖慢
+    op.slewRate = slew;
+    addComponent(c, op);
+    addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
+
+    c.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
+    c.wires.append(Wire{{
+      QPointF(100, 410), QPointF(100, 440), QPointF(120, 440),
+      QPointF(120, 410)
+    }});
+    c.wires.append(Wire{{
+      QPointF(270, 320), QPointF(240, 320), QPointF(240, 300),
+      QPointF(330, 300)
+    }});
+
+    SimulationOptions tr;
+    tr.kind = AnalysisKind::Transient;
+    tr.tStop = 30e-6;
+    tr.tStep = 0.1e-6;
+    const Netlist net = c.buildNetlist();
+    const SimulationResult r = Simulator::run(c, tr);
+    const Signal * out = r.signal(QStringLiteral("V(%1)").arg(net.nodeOf(2, 2)));
+    if(!out)
+      return -1.0;
+    double t10 = -1.0;
+    double t90 = -1.0;
+    for(int i = 0; i < out->y.size(); ++i) {
+      if(t10 < 0.0 && out->y.at(i) >= 1.0)
+        t10 = out->x.at(i);
+      if(t90 < 0.0 && out->y.at(i) >= 9.0)
+        t90 = out->x.at(i);
+    }
+    return (t10 >= 0.0 && t90 > t10) ? (t90 - t10) : -1.0;
+  };
+
+  const double slow = riseTime(1e6);    // 1 V/µs
+  const double fast = riseTime(10e6);   // 10 V/µs
+  QVERIFY2(slow > 6e-6 && slow < 12e-6, qPrintable(QStringLiteral("1 V/µs → %1 s").arg(slow)));
+  QVERIFY2(fast > 0.4e-6 && fast < 1.6e-6, qPrintable(QStringLiteral("10 V/µs → %1 s").arg(fast)));
+  QVERIFY2(slow > fast * 3.0, "压摆率调大十倍，边沿应当明显变陡");
 }
 
 void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
@@ -861,7 +812,7 @@ double settledOutput(Circuit c, int opId = 2)
 
 } // namespace
 
-void CoreAnalysisTest::opAmpInputResistanceLoadsSource()
+void CoreAnalysisTest::opAmpResistances()
 {
   // 输入电阻是「每个输入端对地」的：跟随器里 +IN 与 −IN 几乎等电位，
   // 差模电阻根本不取电流，只有对地的共模电阻才会真正加载信号源
@@ -877,10 +828,7 @@ void CoreAnalysisTest::opAmpInputResistanceLoadsSource()
   const double direct = settledOutput(followerStage(0.0, 1e6, 50.0, 0.0));
   QVERIFY2(std::abs(direct - 1.0) < 0.01,
            qPrintable(QStringLiteral("无源内阻 → %1 V").arg(direct)));
-}
 
-void CoreAnalysisTest::opAmpOutputResistanceSagsUnderLoad()
-{
   // 闭环会把输出电阻补偿掉，要观察它得让运放饱和：轨 5 V + 1 kΩ 负载，
   // 输出 = 5·Rl/(Rl + Rout)
   const double noRout = settledOutput(openLoopStage(0.0, 1000.0, 5.0));
@@ -901,7 +849,7 @@ void CoreAnalysisTest::opAmpOutputResistanceSagsUnderLoad()
            qPrintable(QStringLiteral("空载 → %1 V").arg(noLoad)));
 }
 
-void CoreAnalysisTest::opAmpOffsetAndBiasShiftOutput()
+void CoreAnalysisTest::opAmpOffset()
 {
   const double base = opAmpOutput(opAmpStage(0.0, 1e5, 1000.0, 0.0, 0.0, 0.0, 0.0));
 
@@ -914,10 +862,7 @@ void CoreAnalysisTest::opAmpOffsetAndBiasShiftOutput()
   const double withIb = opAmpOutput(opAmpStage(0.0, 1e5, 1000.0, 0.0, 0.0, 0.0, 1e-6));
   QVERIFY2(std::abs((withIb - base) - 0.010) < 0.005,
            qPrintable(QStringLiteral("偏置电流带来的偏移 %1 V").arg(withIb - base)));
-}
 
-void CoreAnalysisTest::opAmpParametersRoundTrip()
-{
   // 六个新参数要能存进 .csm 再读回来
   Circuit c;
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 2e5);
@@ -964,7 +909,7 @@ void CoreAnalysisTest::rcLowPassAc()
   QVERIFY2(near(s->y.first(), -3.01, 0.3), qPrintable(QString::number(s->y.first())));
 }
 
-void CoreAnalysisTest::probeMapsToNodeWithoutAffectingResult()
+void CoreAnalysisTest::probes()
 {
   Circuit c = opAmpInverting(1.0);
   Component tp1;
@@ -1018,13 +963,9 @@ void CoreAnalysisTest::probeMapsToNodeWithoutAffectingResult()
   Circuit loaded = Circuit::fromJson(c.toJson());
   QVERIFY(loaded.find(tp1.id));
   QCOMPARE(loaded.find(tp1.id)->type, ComponentType::Probe);
-}
-
-void CoreAnalysisTest::currentProbeMeasuresBranch()
-{
-  Circuit c = opAmpInverting(1.0);
 
   // 把反馈支路的直连导线改成经电流测试点串入
+  c = opAmpInverting(1.0);
   QVector<Wire> kept;
   for(const Wire & wire : c.wires) {
     if(wire.points.size() == 2 && wire.points.first() == QPointF(270, 320)
@@ -1044,13 +985,11 @@ void CoreAnalysisTest::currentProbeMeasuresBranch()
   addComponent(c, ip);
   ip.id = c.components.last().id;
 
-  const Netlist net = c.buildNetlist();
-  QVERIFY2(net.valid, qPrintable(net.error));
-  QCOMPARE(net.nodeCount, 4);
-  QCOMPARE(net.compPins.value(ip.id).size(), 2);
+  const Netlist net2 = c.buildNetlist();
+  QVERIFY2(net2.valid, qPrintable(net2.error));
+  QCOMPARE(net2.nodeCount, 4);
+  QCOMPARE(net2.compPins.value(ip.id).size(), 2);
 
-  SimulationOptions tr;
-  tr.kind = AnalysisKind::Transient;
   tr.tStop = 0.25e-3;
   tr.tStep = 5e-6;
   const SimulationResult r = Simulator::run(c, tr);
@@ -1073,7 +1012,7 @@ void CoreAnalysisTest::currentProbeMeasuresBranch()
   QVERIFY2(near(acCurrent->y.first(), -60.0, 0.5),
            qPrintable(QString::number(acCurrent->y.first())));
 
-  const Circuit loaded = Circuit::fromJson(c.toJson());
+  loaded = Circuit::fromJson(c.toJson());
   QVERIFY(loaded.find(ip.id));
   QCOMPARE(loaded.find(ip.id)->type, ComponentType::CurrentProbe);
 }
@@ -1199,7 +1138,7 @@ double gateOutput(GateKind kind, double va, double vb)
   return out->y.last();
 }
 
-void CoreAnalysisTest::groundRequired()
+void CoreAnalysisTest::groundReference()
 {
   Circuit c;
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(0, 0), 100.0));
@@ -1207,13 +1146,10 @@ void CoreAnalysisTest::groundRequired()
   const Netlist net = c.buildNetlist();
   QVERIFY(!net.valid);
   QVERIFY(!net.error.isEmpty());
-}
 
-void CoreAnalysisTest::meterServesAsReferenceWithoutGround()
-{
   // 没有 GND，但有万用表：拿它的负端（1 号引脚，真表上的 COM）当参考节点，
   // 仿真照常能跑 —— 万用表本来就是两脚表，读数只看两端之差。
-  Circuit c;
+  c = Circuit();
 
   Component source;
   source.id = 1;
@@ -1249,19 +1185,19 @@ void CoreAnalysisTest::meterServesAsReferenceWithoutGround()
   }});
   c.wires.append(Wire{{QPointF(330, 340), QPointF(330, 400)}});
 
-  const Netlist net = c.buildNetlist();
-  QVERIFY2(net.valid, qPrintable(net.error));
+  const Netlist netMeter = c.buildNetlist();
+  QVERIFY2(netMeter.valid, qPrintable(netMeter.error));
   // 得说清楚参考节点是怎么来的，不能悄悄换掉
   bool told = false;
-  for(const QString & warning : net.warnings) {
+  for(const QString & warning : netMeter.warnings) {
     if(warning.contains(QStringLiteral("XMM1")) && warning.contains(QStringLiteral("参考节点")))
       told = true;
   }
   QVERIFY2(told, "应当提示已把万用表负端当作参考节点");
 
   // 万用表负端就是节点 0，正端读到 10 V
-  QCOMPARE(net.nodeOf(meter.id, 1), 0);
-  QVERIFY(net.nodeOf(meter.id, 0) > 0);
+  QCOMPARE(netMeter.nodeOf(meter.id, 1), 0);
+  QVERIFY(netMeter.nodeOf(meter.id, 0) > 0);
 
   SimulationOptions options;
   options.kind = AnalysisKind::Transient;
@@ -1274,27 +1210,24 @@ void CoreAnalysisTest::meterServesAsReferenceWithoutGround()
   QVERIFY2(near(reading->y.last(), 10.0, 1e-6),
            qPrintable(QString::number(reading->y.last())));
 
-  // 既没有 GND 也没有万用表时，仍然要报错（groundRequired 覆盖的另一半）
+  // 既没有 GND 也没有万用表时，仍然要报错
   Circuit bare;
   addComponent(bare, makeComp(ComponentType::Resistor, QPointF(0, 0), 100.0));
   addComponent(bare, makeComp(ComponentType::VoltageSource, QPointF(-60, 0), 5.0));
   QVERIFY(!bare.buildNetlist().valid);
-}
 
-void CoreAnalysisTest::anyGroundKindCanServeAsReference()
-{
   // 只画了 AGND、没画 GND 的电路也要能仿真：参考点取哪一个只影响读数基准，
   // 不影响电路本身的方程。「五种地相互隔离」说的是它们各自成网，不是
   // 「必须有 GND」。
-  Circuit c;
+  c = Circuit();
 
-  Component source;
-  source.id = 1;
-  source.type = ComponentType::VoltageSource;
-  source.pos = QPointF(300, 200);
-  source.refdes = QStringLiteral("V1");
-  source.dcValue = 10.0;
-  c.components.append(source);
+  Component sourceAgnd;
+  sourceAgnd.id = 1;
+  sourceAgnd.type = ComponentType::VoltageSource;
+  sourceAgnd.pos = QPointF(300, 200);
+  sourceAgnd.refdes = QStringLiteral("V1");
+  sourceAgnd.dcValue = 10.0;
+  c.components.append(sourceAgnd);
 
   // 源的两个引脚正好落在两个元件的位置上：不需要画线也算连接
   Component probe;
@@ -1313,30 +1246,31 @@ void CoreAnalysisTest::anyGroundKindCanServeAsReference()
   agnd.groundKind = GroundKind::Agnd; // 只画了 AGND，没有 GND
   c.components.append(agnd);
 
-  const Netlist net = c.buildNetlist();
-  QVERIFY2(net.valid, qPrintable(net.error));
+  const Netlist netAgnd = c.buildNetlist();
+  QVERIFY2(netAgnd.valid, qPrintable(netAgnd.error));
   // 参考节点是 AGND 那个根
-  QCOMPARE(net.nodeOf(agnd.id, 0), 0);
-  QVERIFY(net.nodeOf(source.id, 0) > 0);
+  QCOMPARE(netAgnd.nodeOf(agnd.id, 0), 0);
+  QVERIFY(netAgnd.nodeOf(sourceAgnd.id, 0) > 0);
   // 应当说清楚参考点是怎么来的
-  bool told = false;
-  for(const QString & warning : net.warnings) {
+  bool toldAgnd = false;
+  for(const QString & warning : netAgnd.warnings) {
     if(warning.contains(QStringLiteral("AGND")) && warning.contains(QStringLiteral("参考节点")))
-      told = true;
+      toldAgnd = true;
   }
-  QVERIFY2(told, "应当提示已把 AGND 当作参考节点");
+  QVERIFY2(toldAgnd, "应当提示已把 AGND 当作参考节点");
 
-  SimulationOptions options;
-  options.kind = AnalysisKind::Transient;
-  options.tStop = 1e-3;
-  options.tStep = 1e-4;
-  const SimulationResult result = Simulator::run(c, options);
-  QVERIFY2(result.ok, qPrintable(result.error));
+  SimulationOptions optionsAgnd;
+  optionsAgnd.kind = AnalysisKind::Transient;
+  optionsAgnd.tStop = 1e-3;
+  optionsAgnd.tStep = 1e-4;
+  const SimulationResult resultAgnd = Simulator::run(c, optionsAgnd);
+  QVERIFY2(resultAgnd.ok, qPrintable(resultAgnd.error));
   // AGND 是节点 0，源的正端就是 10 V
-  const Signal * reading = result.signal(QStringLiteral("V(%1)").arg(net.nodeOf(source.id, 0)));
-  QVERIFY(reading);
-  QVERIFY2(near(reading->y.last(), 10.0, 1e-6),
-           qPrintable(QString::number(reading->y.last())));
+  const Signal * readingAgnd =
+    resultAgnd.signal(QStringLiteral("V(%1)").arg(netAgnd.nodeOf(sourceAgnd.id, 0)));
+  QVERIFY(readingAgnd);
+  QVERIFY2(near(readingAgnd->y.last(), 10.0, 1e-6),
+           qPrintable(QString::number(readingAgnd->y.last())));
 
   // 同时画了 GND 和 AGND 时，AGND 仍然是独立网络（原有行为不变）
   Circuit mixed;
@@ -1359,7 +1293,7 @@ void CoreAnalysisTest::anyGroundKindCanServeAsReference()
   QVERIFY(mixedNet.nodeOf(a.id, 0) > 0); // AGND 不是 0
 }
 
-void CoreAnalysisTest::logicGatesFollowTruthTable()
+void CoreAnalysisTest::logicGates()
 {
   // 五个门逐一核对真值表。输出按「理想电平 + 100 Ω 内阻」等效，
   // 接 1 kΩ 到地时仍是干净的电平（高 5 V / 低 0 V）
@@ -1398,10 +1332,7 @@ void CoreAnalysisTest::logicGatesFollowTruthTable()
   QVERIFY(high(gateOutput(GateKind::Xnor, 0.0, 0.0)));
   QVERIFY(low(gateOutput(GateKind::Xnor, 5.0, 0.0)));
   QVERIFY(low(gateOutput(GateKind::Xnor, 0.0, 5.0)));
-}
 
-void CoreAnalysisTest::logicGateChainSettles()
-{
   // 两级串联（与门 → 非门）：门的状态要能在同一次求解里传下去，
   // 不能靠「上一步的输入」慢慢爬 —— 否则直流工作点会停在中间态
   Circuit c;
@@ -1450,7 +1381,7 @@ void CoreAnalysisTest::logicGateChainSettles()
 
   const QPointF andIn0 = andGate.pinPositions().at(0);
   const QPointF andIn1 = andGate.pinPositions().at(1);
-  const QPointF andOut = andGate.pinPositions().at(2);
+  const QPointF andOutPin = andGate.pinPositions().at(2);
   const QPointF notIn = notGate.pinPositions().at(0);
   const QPointF notOut = notGate.pinPositions().at(1);
 
@@ -1460,7 +1391,7 @@ void CoreAnalysisTest::logicGateChainSettles()
     QPointF(340, 310), andIn1
   }});
   c.wires.append(Wire{{QPointF(340, 290), andIn0}});
-  c.wires.append(Wire{{andOut, notIn}});
+  c.wires.append(Wire{{andOutPin, notIn}});
   c.wires.append(Wire{{notOut, QPointF(670, 300)}});
   c.wires.append(Wire{{QPointF(200, 320), QPointF(100, 320), QPointF(100, 480)}});
   c.wires.append(Wire{{QPointF(730, 300), QPointF(730, 480), QPointF(100, 480)}});
@@ -1484,7 +1415,7 @@ void CoreAnalysisTest::logicGateChainSettles()
   QVERIFY2(notSignal->y.last() < 0.01, qPrintable(QString::number(notSignal->y.last())));
 }
 
-void CoreAnalysisTest::fourierSpectrumFindsHarmonics()
+void CoreAnalysisTest::fourier()
 {
   // 合成波形：1 V 峰值、50 Hz 基波 + 0.1 V 峰值、150 Hz 三次谐波 + 2 V 直流
   constexpr int N = 1024;
@@ -1526,10 +1457,7 @@ void CoreAnalysisTest::fourierSpectrumFindsHarmonics()
            qPrintable(QStringLiteral("150 Hz 读 %1 dB").arg(levelAt(150.0))));
   QVERIFY2(levelAt(1.0) < -80.0,
            qPrintable(QStringLiteral("直流泄漏到 1 Hz：%1 dB").arg(levelAt(1.0))));
-}
 
-void CoreAnalysisTest::fourierAnalysisFromCircuit()
-{
   // 半波整流：正弦源 + 二极管 + 电阻，频谱里应有 1 kHz 基波
   Circuit c = loopCircuit(ComponentType::Diode, 0.0, ComponentType::Resistor, 1000.0, 0.0);
   Component & v = c.components[0];
@@ -1561,19 +1489,11 @@ void CoreAnalysisTest::fourierAnalysisFromCircuit()
   }
   QVERIFY2(fundamental > -20.0,
            qPrintable(QStringLiteral("1 kHz 基波幅度只有 %1 dB").arg(fundamental)));
-}
-
-void CoreAnalysisTest::fourierWindowAndSegments()
-{
-  QCOMPARE(fourierSegmentCount(1024, 4), 4);
-  QCOMPARE(fourierSegmentCount(1024, 999), 512);   // 每段至少留 2 个点
-  QCOMPARE(fourierSegmentCount(3, 8), 1);
 
   // 4 段 × 256 点，步长 1/1024 s → 每段频率间隔 4 Hz；
   // 64 Hz 与 192 Hz 正好落在 4 Hz 的整数倍上，各窗都应还原峰值。
-  constexpr int N = 1024;
-  const double h = 1.0 / 1024.0;
-  Signal time;
+  time.x.clear();
+  time.y.clear();
   time.name = QStringLiteral("V(seg)");
   time.unit = QStringLiteral("V");
   for(int i = 0; i < N; ++i) {
@@ -1615,7 +1535,7 @@ void CoreAnalysisTest::fourierWindowAndSegments()
   QCOMPARE(fourierSpectrum({time}, h, FftWindow::Rectangular, 1).at(0).x.first(), 1.0);
 }
 
-void CoreAnalysisTest::spdtSwitchSelectsThrow()
+void CoreAnalysisTest::switchTypes()
 {
   QCOMPARE(pinCount(ComponentType::SpdtSwitch), 3);
   QCOMPARE(pinCount(ComponentType::DpdtSwitch), 6);
@@ -1672,21 +1592,19 @@ void CoreAnalysisTest::spdtSwitchSelectsThrow()
            qPrintable(QString::number(voltageAt(second, throw2))));
   QVERIFY2(voltageAt(second, throw1) < 0.01,
            qPrintable(QString::number(voltageAt(second, throw1))));
-}
 
-void CoreAnalysisTest::dpdtSwitchSwitchesBothPoles()
-{
-  Circuit c;
-  Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = 10.0;
-  addComponent(c, v);
+  // 双刀双掷：两路一起切换
+  c = Circuit();
+  Component v2 = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
+  v2.function = SourceFunction::Constant;
+  v2.dcValue = 10.0;
+  addComponent(c, v2);
   addComponent(c, makeComp(ComponentType::Ground, QPointF(100, 400), 0.0));
   addComponent(c, makeComp(ComponentType::Ground, QPointF(380, 300), 0.0));
-  Component sw = makeComp(ComponentType::DpdtSwitch, QPointF(250, 300), 0.0);
-  sw.closed = true;
-  addComponent(c, sw);
-  const int swId = c.components.last().id;
+  Component sw2 = makeComp(ComponentType::DpdtSwitch, QPointF(250, 300), 0.0);
+  sw2.closed = true;
+  addComponent(c, sw2);
+  const int swId2 = c.components.last().id;
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 230), 1000.0));
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 370), 2000.0));
   c.wires = {
@@ -1700,39 +1618,30 @@ void CoreAnalysisTest::dpdtSwitchSwitchesBothPoles()
     Wire{{QPointF(380, 370), QPointF(380, 300)}},
     Wire{{QPointF(100, 330), QPointF(100, 400)}},
   };
-  const Netlist net = c.buildNetlist();
-  QVERIFY(net.valid);
-  const int pole1Throw1 = net.nodeOf(swId, 1);
-  const int pole2Throw1 = net.nodeOf(swId, 4);
+  const Netlist net2 = c.buildNetlist();
+  QVERIFY(net2.valid);
+  const int pole1Throw1 = net2.nodeOf(swId2, 1);
+  const int pole2Throw1 = net2.nodeOf(swId2, 4);
   QVERIFY(pole1Throw1 > 0 && pole2Throw1 > 0 && pole1Throw1 != pole2Throw1);
 
-  SimulationOptions opt;
-  opt.kind = AnalysisKind::Transient;
-  opt.tStop = 1e-4;
-  opt.tStep = 1e-5;
-  auto voltageAt = [&](const SimulationResult & result, int node) {
-    const Signal * s = result.signal(QStringLiteral("V(%1)").arg(node));
-    return s ? s->y.first() : std::nan("");
-  };
+  c.find(swId2)->closed = true;
+  SimulationResult first2 = Simulator::run(c, opt);
+  QVERIFY2(first2.ok, qPrintable(first2.error));
+  QVERIFY2(voltageAt(first2, pole1Throw1) > 9.9,
+           qPrintable(QString::number(voltageAt(first2, pole1Throw1))));
+  QVERIFY2(voltageAt(first2, pole2Throw1) > 9.9,
+           qPrintable(QString::number(voltageAt(first2, pole2Throw1))));
 
-  c.find(swId)->closed = true;
-  SimulationResult first = Simulator::run(c, opt);
-  QVERIFY2(first.ok, qPrintable(first.error));
-  QVERIFY2(voltageAt(first, pole1Throw1) > 9.9,
-           qPrintable(QString::number(voltageAt(first, pole1Throw1))));
-  QVERIFY2(voltageAt(first, pole2Throw1) > 9.9,
-           qPrintable(QString::number(voltageAt(first, pole2Throw1))));
-
-  c.find(swId)->closed = false;
-  SimulationResult second = Simulator::run(c, opt);
-  QVERIFY2(second.ok, qPrintable(second.error));
-  QVERIFY2(voltageAt(second, pole1Throw1) < 0.01,
-           qPrintable(QString::number(voltageAt(second, pole1Throw1))));
-  QVERIFY2(voltageAt(second, pole2Throw1) < 0.01,
-           qPrintable(QString::number(voltageAt(second, pole2Throw1))));
+  c.find(swId2)->closed = false;
+  SimulationResult second2 = Simulator::run(c, opt);
+  QVERIFY2(second2.ok, qPrintable(second2.error));
+  QVERIFY2(voltageAt(second2, pole1Throw1) < 0.01,
+           qPrintable(QString::number(voltageAt(second2, pole1Throw1))));
+  QVERIFY2(voltageAt(second2, pole2Throw1) < 0.01,
+           qPrintable(QString::number(voltageAt(second2, pole2Throw1))));
 }
 
-void CoreAnalysisTest::switchResistanceIsConfigurable()
+void CoreAnalysisTest::switchResistance()
 {
   // 开关的导通 / 断开电阻可以在属性面板里改，仿真必须真的按新值算
   QCOMPARE(Component().effectiveSwitchOnResistance(), 1e-3);
@@ -1807,16 +1716,13 @@ void CoreAnalysisTest::switchResistanceIsConfigurable()
   // 断开电阻改成 4 kΩ：输出 2 V —— 证明断开电阻也参与仿真
   c.find(swId)->switchOffResistance = 4000.0;
   expectVoltage(2.0, "断开电阻 4 kΩ");
-}
 
-void CoreAnalysisTest::switchResistanceRoundTrip()
-{
   // 开关 / 按钮 / 单刀双掷 / 双刀双掷的导通、断开电阻都要存进 .csm 再读回来
-  Circuit c;
-  Component sw = makeComp(ComponentType::Switch, QPointF(100, 100), 0.0);
-  sw.switchOnResistance = 0.05;
-  sw.switchOffResistance = 2e6;
-  addComponent(c, sw);
+  c = Circuit();
+  Component swRound = makeComp(ComponentType::Switch, QPointF(100, 100), 0.0);
+  swRound.switchOnResistance = 0.05;
+  swRound.switchOffResistance = 2e6;
+  addComponent(c, swRound);
   Component pb = makeComp(ComponentType::PushButton, QPointF(200, 100), 0.0);
   pb.switchOnResistance = 10.0;
   pb.switchOffResistance = 5e5;

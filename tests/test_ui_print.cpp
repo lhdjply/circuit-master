@@ -58,13 +58,11 @@ class UiPrintTest : public QObject
 
   private slots:
     void initTestCase();
-    void openingAFileFitsThePage();
-    void emptyCanvasMenuHasPageSetup();
+    void pageSetup();
     void pageDrawsNothingOutsideTheSheet();
     void pdfExportFitsTheSheet();
     void printPlanSplitsAndFitsCorrectly();
-    void printGrayscaleHasNoColour();
-    void printRendersTheSheet();
+    void printRendering();
 
   private:
 
@@ -136,39 +134,12 @@ void UiPrintTest::initTestCase()
   csm::installQtTranslations(qApp);
 }
 
-void UiPrintTest::openingAFileFitsThePage()
+void UiPrintTest::pageSetup()
 {
-  // 打开图纸后应当把整张纸铺满视图（「适应图纸」），而不是停在 100%
   MainWindow window;
   window.resize(1200, 800);
   window.show();
   waitShown(window);
-
-  QVERIFY(window.openPath(QStringLiteral(CSM_SOURCE_DIR "/resources/examples/01_rc_charge.csm")));
-  settle();
-  settle();   // 适配是在事件循环下一轮做的
-
-  auto * scene = currentScene(window);
-  auto * view = currentView(window);
-  QVERIFY(scene && view);
-
-  const QRectF page = scene->pageSetup().sceneRect();
-  const QRectF visible = view->mapToScene(view->viewport()->rect()).boundingRect();
-  QVERIFY2(visible.contains(page),
-           qPrintable(QStringLiteral("整张纸应当可见：纸 %1×%2，可见 %3×%4")
-                      .arg(page.width()).arg(page.height())
-                      .arg(visible.width()).arg(visible.height())));
-  // 也别为了装下纸就把内容缩得看不见
-  QVERIFY2(view->transform().m11() > 0.2,
-           qPrintable(QStringLiteral("缩放只有 %1").arg(view->transform().m11())));
-}
-
-void UiPrintTest::emptyCanvasMenuHasPageSetup()
-{
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  settle();
 
   SchematicView * view = currentView(window);
   QVERIFY(view);
@@ -197,13 +168,32 @@ void UiPrintTest::emptyCanvasMenuHasPageSetup()
   QVERIFY2(found, qPrintable(QStringLiteral("菜单里没有页面设置：") + actions.join(QLatin1Char('|'))));
 
   // 换一张纸：画布范围跟着变
-  PageSetup page = scene->pageSetup();
-  page.size = PaperSize::A3;
-  page.landscape = true;
-  scene->setPageSetup(page);
+  PageSetup setup = scene->pageSetup();
+  setup.size = PaperSize::A3;
+  setup.landscape = true;
+  scene->setPageSetup(setup);
   settle();
   QCOMPARE(qRound(scene->sceneRect().width()), qRound(420.0 * 96.0 / 25.4));
   QCOMPARE(qRound(scene->sceneRect().height()), qRound(297.0 * 96.0 / 25.4));
+
+  // 打开图纸后应当把整张纸铺满视图（「适应图纸」），而不是停在 100%
+  QVERIFY(window.openPath(QStringLiteral(CSM_SOURCE_DIR "/resources/examples/01_rc_charge.csm")));
+  settle();
+  settle();   // 适配是在事件循环下一轮做的
+
+  scene = currentScene(window);
+  view = currentView(window);
+  QVERIFY(scene && view);
+
+  const QRectF paper = scene->pageSetup().sceneRect();
+  const QRectF visible = view->mapToScene(view->viewport()->rect()).boundingRect();
+  QVERIFY2(visible.contains(paper),
+           qPrintable(QStringLiteral("整张纸应当可见：纸 %1×%2，可见 %3×%4")
+                      .arg(paper.width()).arg(paper.height())
+                      .arg(visible.width()).arg(visible.height())));
+  // 也别为了装下纸就把内容缩得看不见
+  QVERIFY2(view->transform().m11() > 0.2,
+           qPrintable(QStringLiteral("缩放只有 %1").arg(view->transform().m11())));
 }
 
 void UiPrintTest::pageDrawsNothingOutsideTheSheet()
@@ -340,7 +330,7 @@ void UiPrintTest::printPlanSplitsAndFitsCorrectly()
            qPrintable(QStringLiteral("上下留白不等：上 %1").arg(placed.top())));
 }
 
-void UiPrintTest::printGrayscaleHasNoColour()
+void UiPrintTest::printRendering()
 {
   MainWindow window;
   window.resize(1200, 800);
@@ -348,11 +338,23 @@ void UiPrintTest::printGrayscaleHasNoColour()
   waitShown(window);
 
   QAction * example = nullptr;
-  for(QAction * action : window.findChildren<QAction * >())
-    if(QString(action->text()).remove(QLatin1Char('&'))
-       .contains(QStringLiteral("RC 充电")))
+  QAction * printAction = nullptr;
+  bool hasPreviewCommand = false;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    const QString text = QString(action->text()).remove(QLatin1Char('&'));
+    if(text.contains(QStringLiteral("RC 充电")))
       example = action;
+    else if(text.contains(QStringLiteral("打印")) && text.contains(QStringLiteral("预览")))
+      hasPreviewCommand = true;
+    else if(text.contains(QStringLiteral("打印")))
+      printAction = action;
+  }
   QVERIFY(example);
+  QVERIFY2(printAction, "文件菜单里应当有「打印」");
+  // 预览已经并进打印对话框（右边那一半），不再单开一条命令
+  QVERIFY2(!hasPreviewCommand, "文件菜单里不该再有单独的「打印预览」");
+  QCOMPARE(printAction->shortcut(), QKeySequence(QKeySequence::Print));
+
   example->trigger();
   settle();
 
@@ -385,35 +387,6 @@ void UiPrintTest::printGrayscaleHasNoColour()
         ++colored;
     }
   QCOMPARE(colored, 0);
-}
-
-void UiPrintTest::printRendersTheSheet()
-{
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  QAction * rcExample = nullptr;
-  QAction * printAction = nullptr;
-  bool hasPreviewCommand = false;
-  for(QAction * action : window.findChildren<QAction * >()) {
-    const QString text = QString(action->text()).remove(QLatin1Char('&'));
-    if(text.contains(QStringLiteral("RC 充电")))
-      rcExample = action;
-    else if(text.contains(QStringLiteral("打印")) && text.contains(QStringLiteral("预览")))
-      hasPreviewCommand = true;
-    else if(text.contains(QStringLiteral("打印")))
-      printAction = action;
-  }
-  QVERIFY(rcExample);
-  QVERIFY2(printAction, "文件菜单里应当有「打印」");
-  // 预览已经并进打印对话框（右边那一半），不再单开一条命令
-  QVERIFY2(!hasPreviewCommand, "文件菜单里不该再有单独的「打印预览」");
-  QCOMPARE(printAction->shortcut(), QKeySequence(QKeySequence::Print));
-
-  rcExample->trigger();
-  settle();
 
   auto * scene = currentScene(window);
   QVERIFY(scene);

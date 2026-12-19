@@ -84,14 +84,10 @@ class UiPanelTest : public QObject
     void annotationColorButtonsShowSwatch();
     void potentiometerPanelHasValueAndWiper();
     void editBoxContextMenuUsesOurIcons();
-    void transformerHasFourPinsAndPanel();
-    void transformerWindingKindSwitchable();
-    void transformerPanelFitsTheDock();
-    void transformerRatioKeepsPrimaryAsEntered();
+    void transformerPanel();
     void groundCanBeRotated();
-    void polarizedCapacitorComesFromTheLibrary();
+    void libraryComponents();
     void capacitorRatedVoltageField();
-    void sourceVariantsComeFromTheLibrary();
     void libraryIconsAreCentred();
     void optocouplerSymbolAndPanel();
     void transistorSymbolsRender();
@@ -567,7 +563,7 @@ void UiPanelTest::editBoxContextMenuUsesOurIcons()
                       .arg(withoutIcon.join(QStringLiteral(" / ")))));
 }
 
-void UiPanelTest::transformerHasFourPinsAndPanel()
+void UiPanelTest::transformerPanel()
 {
   MainWindow window;
   window.resize(1200, 800);
@@ -594,77 +590,8 @@ void UiPanelTest::transformerHasFourPinsAndPanel()
     if(label->isVisible() && label->text().contains(QStringLiteral("初级电感")))
       found = true;
   QVERIFY2(found, "属性面板应当显示初级电感");
-}
 
-void UiPanelTest::transformerWindingKindSwitchable()
-{
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  auto * scene = window.findChild<SchematicScene *>();
-  QVERIFY(scene);
-  ComponentItem * t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
-  QVERIFY(t);
-  QCOMPARE(t->pinScenePositions().size(), 4);
-  QCOMPARE(t->component().transformerKind, TransformerKind::Single);
-
-  // 属性面板里把绕组形式换成「初级 + 辅助绕组 + 次级」→ 引脚变成 6 个
-  QComboBox * windings = nullptr;
-  for(QComboBox * combo : window.findChildren<QComboBox * >())
-    if(combo->count() == 2
-       && combo->itemText(1).contains(QStringLiteral("辅助")))
-      windings = combo;
-  QVERIFY2(windings, "属性面板应当有「绕组形式」下拉框");
-
-  scene->clearSelection();
-  t->setSelected(true);
-  settle();
-  windings->setCurrentIndex(1);
-  settle();
-
-  QCOMPARE(t->component().transformerKind, TransformerKind::PrimaryAuxSecondary);
-  QCOMPARE(t->pinScenePositions().size(), 6);
-
-  // 匝数比一行写完 N1:N2:N3
-  QLineEdit * ratioEdit = nullptr;
-  for(QLineEdit * edit : window.findChildren<QLineEdit * >())
-    if(edit->isVisible() && edit->text().contains(QLatin1Char(':')))
-      ratioEdit = edit;
-  QVERIFY2(ratioEdit, "应当有「匝数比 N1:N2:N3」输入框");
-  QCOMPARE(ratioEdit->text(), QStringLiteral("1:1:2"));
-
-  ratioEdit->setText(QStringLiteral("1:1:3"));
-  emit ratioEdit->editingFinished();
-  settle();
-  QCOMPARE(t->component().value, 3.0);
-  QCOMPARE(t->component().auxRatio, 1.0);
-
-  ratioEdit->setText(QStringLiteral("2:1:4"));
-  emit ratioEdit->editingFinished();
-  settle();
-  QCOMPARE(t->component().value, 2.0);    // 4/2
-  QCOMPARE(t->component().auxRatio, 0.5); // 1/2
-}
-
-void UiPanelTest::transformerRatioKeepsPrimaryAsEntered()
-{
   // 用户填 2:1，界面上就该是 2:1，不能归一化成 1:0.5
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  auto * scene = window.findChild<SchematicScene *>();
-  QVERIFY(scene);
-  ComponentItem * t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
-  QVERIFY(t);
-
-  scene->clearSelection();
-  t->setSelected(true);
-  settle();
-
   QLineEdit * ratioEdit = nullptr;
   for(QLineEdit * edit : window.findChildren<QLineEdit * >())
     if(edit->isVisible() && edit->text().contains(QLatin1Char(':')))
@@ -685,37 +612,56 @@ void UiPanelTest::transformerRatioKeepsPrimaryAsEntered()
   // 存盘再读回来也还是 2:1
   Circuit saved = scene->toCircuit();
   const Circuit back = Circuit::fromJson(saved.toJson());
-  bool found = false;
+  bool foundBack = false;
   for(const Component & c : back.components) {
     if(c.type != ComponentType::Transformer)
       continue;
-    found = true;
+    foundBack = true;
     QCOMPARE(c.turnsPrimary, 2.0);
     QCOMPARE(c.displayValue(), QStringLiteral("2:1"));
   }
-  QVERIFY2(found, "存盘后应当还有变压器");
-}
+  QVERIFY2(foundBack, "存盘后应当还有变压器");
 
-void UiPanelTest::transformerPanelFitsTheDock()
-{
-  // 变压器的「绕组形式 / 同名端」下拉框最容易把面板顶宽：条目里带上
-  // 「（1 初级 + 1 次级）」这种补充说明时，右边会被裁掉、底下多出横向滚动条
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
+  // 属性面板里把绕组形式换成「初级 + 辅助绕组 + 次级」→ 引脚变成 6 个
+  QCOMPARE(t->component().transformerKind, TransformerKind::Single);
+  QComboBox * windings = nullptr;
+  for(QComboBox * combo : window.findChildren<QComboBox * >())
+    if(combo->count() == 2
+       && combo->itemText(1).contains(QStringLiteral("辅助")))
+      windings = combo;
+  QVERIFY2(windings, "属性面板应当有「绕组形式」下拉框");
 
-  auto * scene = window.findChild<SchematicScene *>();
-  auto * panel = window.findChild<PropertyPanel *>();
-  QVERIFY(scene && panel);
-
-  ComponentItem * t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
-  QVERIFY(t);
-  scene->clearSelection();
-  t->setSelected(true);
+  windings->setCurrentIndex(1);
   settle();
 
-  // 面板的「理想宽度」不能超过属性栏的最小宽度（290），否则一行会被裁掉
+  QCOMPARE(t->component().transformerKind, TransformerKind::PrimaryAuxSecondary);
+  QCOMPARE(t->pinScenePositions().size(), 6);
+
+  // 匝数比一行写完 N1:N2:N3
+  ratioEdit = nullptr;
+  for(QLineEdit * edit : window.findChildren<QLineEdit * >())
+    if(edit->isVisible() && edit->text().contains(QLatin1Char(':')))
+      ratioEdit = edit;
+  QVERIFY2(ratioEdit, "应当有「匝数比 N1:N2:N3」输入框");
+  // 刚才的 2:1 会延续到三绕组：初级 2、辅助 2、次级 1
+  QCOMPARE(ratioEdit->text(), QStringLiteral("2:2:1"));
+
+  ratioEdit->setText(QStringLiteral("1:1:3"));
+  emit ratioEdit->editingFinished();
+  settle();
+  QCOMPARE(t->component().value, 3.0);
+  QCOMPARE(t->component().auxRatio, 1.0);
+
+  ratioEdit->setText(QStringLiteral("2:1:4"));
+  emit ratioEdit->editingFinished();
+  settle();
+  QCOMPARE(t->component().value, 2.0);    // 4/2
+  QCOMPARE(t->component().auxRatio, 0.5); // 1/2
+
+  // 变压器的「绕组形式 / 同名端」下拉框最容易把面板顶宽：条目里带上
+  // 「（1 初级 + 1 次级）」这种补充说明时，右边会被裁掉、底下多出横向滚动条
+  auto * panel = window.findChild<PropertyPanel *>();
+  QVERIFY(panel);
   QVERIFY2(panel->minimumSizeHint().width() <= 290,
            qPrintable(QStringLiteral("属性面板要 %1 px 宽，属性栏只有 290")
                       .arg(panel->minimumSizeHint().width())));
@@ -776,10 +722,10 @@ void UiPanelTest::groundCanBeRotated()
   QCOMPARE(net.nodeOf(ground->component().id, 0), 0);
 }
 
-void UiPanelTest::polarizedCapacitorComesFromTheLibrary()
+void UiPanelTest::libraryComponents()
 {
-  // 有极性（电解）电容不再靠属性面板的勾选框，而是元件库里单独的一条：
-  // 「无极性电容」与「有极性电容」各一条，拖哪条就是哪种
+  // 元件库：有极性 / 无极性电容分开两条；电压源 / 电流源按波形拆成三条。
+  // 拖哪条就放成哪种，属性面板不再出现极性 / 波形勾选
   MainWindow window;
   window.resize(1200, 800);
   window.show();
@@ -816,11 +762,12 @@ void UiPanelTest::polarizedCapacitorComesFromTheLibrary()
   const auto drop = [&](QListWidgetItem * item, const QPointF & at) {
     QMimeData mime;
     mime.setData(QStringLiteral("application/x-csm-component"),
-                 QStringLiteral("%1:%2:%3:%4")
+                 QStringLiteral("%1:%2:%3:%4:%5")
                  .arg(item->data(Qt::UserRole).toInt())
                  .arg(item->data(Qt::UserRole + 1).toInt())
                  .arg(item->data(Qt::UserRole + 2).toInt())
                  .arg(item->data(Qt::UserRole + 3).toInt())
+                 .arg(item->data(Qt::UserRole + 4).toInt())
                  .toUtf8());
     const QPoint targetInView = view->mapFromScene(at);
     const QPointF target = view->viewport()->mapFrom(view, targetInView);
@@ -864,23 +811,6 @@ void UiPanelTest::polarizedCapacitorComesFromTheLibrary()
     QVERIFY2(!box->isVisible() || !box->text().contains(QStringLiteral("有极性")),
              "极性改在元件库里选，属性面板不该再出现极性勾选框");
   }
-}
-
-void UiPanelTest::sourceVariantsComeFromTheLibrary()
-{
-  // 电压源 / 电流源按波形拆成三条放在元件库里（直流 / 交流 / 脉冲），
-  // 属性面板里的「波形」下拉框已经去掉
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  QListWidget * library = nullptr;
-  for(QListWidget * list : window.findChildren<QListWidget * >()) {
-    if(list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
-      library = list;
-  }
-  QVERIFY(library);
 
   const auto findItem = [&](const QString & text) -> QListWidgetItem * {
     for(int i = 0; i < library->count(); ++i)
@@ -903,51 +833,19 @@ void UiPanelTest::sourceVariantsComeFromTheLibrary()
     {QStringLiteral("脉冲电流源"), ComponentType::CurrentSource, SourceFunction::Pulse},
   };
 
-  auto * scene = window.findChild<SchematicScene *>();
-  auto * view = window.findChild<SchematicView *>();
-  QVERIFY(scene && view);
-
-  // 模拟从元件库拖到画布：载荷和 ComponentLibrary 里拼的一样
-  const auto drop = [&](QListWidgetItem * item, const QPointF & at) {
-    QMimeData mime;
-    mime.setData(QStringLiteral("application/x-csm-component"),
-                 QStringLiteral("%1:%2:%3:%4:%5")
-                 .arg(item->data(Qt::UserRole).toInt())
-                 .arg(item->data(Qt::UserRole + 1).toInt())
-                 .arg(item->data(Qt::UserRole + 2).toInt())
-                 .arg(item->data(Qt::UserRole + 3).toInt())
-                 .arg(item->data(Qt::UserRole + 4).toInt())
-                 .toUtf8());
-    const QPoint targetInView = view->mapFromScene(at);
-    const QPointF target = view->viewport()->mapFrom(view, targetInView);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 16, 0)
-    QDragEnterEvent enter(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-#else
-    QT_WARNING_PUSH
-    QT_WARNING_DISABLE_DEPRECATED
-    QDragEnterEvent enter(target.toPoint(), Qt::CopyAction, &mime, Qt::LeftButton,
-                          Qt::NoModifier);
-    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QT_WARNING_POP
-#endif
-    QApplication::sendEvent(view->viewport(), &enter);
-    QApplication::sendEvent(view->viewport(), &dropEvent);
-    settle();
-  };
-
-  double y = 200.0;
+  // 电压源 / 电流源按波形拆成三条
+  double y = 300.0;
   for(const Variant & v : variants) {
     QListWidgetItem * item = findItem(v.text);
     QVERIFY2(item, qPrintable(QStringLiteral("元件库里应当有 ") + v.text));
     QCOMPARE(item->data(Qt::UserRole).toInt(), int(v.type));
     QCOMPARE(item->data(Qt::UserRole + 4).toInt(), int(v.function));
-    drop(item, QPointF(200, y));
+    drop(item, QPointF(600, y));
     y += 100.0;
   }
   settle();
 
-  QCOMPARE(scene->componentItems().size(), variants.size());
+  QCOMPARE(scene->componentItems().size(), 2 + variants.size());
   for(const Variant & v : variants) {
     int n = 0;
     for(ComponentItem * item : scene->componentItems()) {

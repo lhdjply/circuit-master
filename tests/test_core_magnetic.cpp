@@ -80,8 +80,7 @@ class CoreMagneticTest : public QObject
     void transformerThreeWindingsHaveOwnRatios();
     void transformerPolarityFlipsPhase();
     void transformerCurrentIsReported();
-    void ob2362DrivesGateByFeedback();
-    void ob2362HasBiasClampAndUvlo();
+    void ob2362();
     void switchingControllerSuggestsFineStep();
     void tl431RegulatesToReference();
 };
@@ -605,7 +604,7 @@ void CoreMagneticTest::transformerCurrentIsReported()
     QVERIFY2(tri.signal(QLatin1String(name)) != nullptr, name);
 }
 
-void CoreMagneticTest::ob2362DrivesGateByFeedback()
+void CoreMagneticTest::ob2362()
 {
   // OB2362 简化模型：FB 决定占空比，GATE 在每周期按占空比拉高，
   // CS 达到限流阈值就关断（逐周期限流）。VCC 要高于 UVLO 起机电压 17 V。
@@ -696,10 +695,7 @@ void CoreMagneticTest::ob2362DrivesGateByFeedback()
   // 每周期 GATE 拉到约 11 V，关断时回 0
   QVERIFY2(high > 9.0 && high < 12.5, qPrintable(QStringLiteral("GATE 高 %1 V").arg(high)));
   QVERIFY2(low < 0.5, qPrintable(QStringLiteral("GATE 低 %1 V").arg(low)));
-}
 
-void CoreMagneticTest::ob2362HasBiasClampAndUvlo()
-{
   // FB 偏置：光耦不通时 FB 应当浮到约 4.5 V（开环 OLP 阈值），占空比拉满
   auto build = [](double vccSource) {
     Circuit c;
@@ -765,48 +761,42 @@ void CoreMagneticTest::ob2362HasBiasClampAndUvlo()
   };
 
   // 1) 正常供电（高于 UVLO 17 V）：FB 浮到 ~4.5 V，占空比接近上限
-  {
-    QString error;
-    const auto pair = measure(build(20.0), &error);
-    QVERIFY2(pair.second.ok, qPrintable(error));
-    const Signal * fb = pair.second.signal(
-                          QStringLiteral("V(%1)").arg(pair.first.nodeOf(2, 1)));
-    QVERIFY(fb);
-    QVERIFY2(fb->y.last() > 4.0 && fb->y.last() < 5.0,
-             qPrintable(QStringLiteral("FB = %1 V").arg(fb->y.last())));
-    const Signal * gate = pair.second.signal(
-                            QStringLiteral("V(%1)").arg(pair.first.nodeOf(2, 5)));
-    QVERIFY(gate);
-    int high = 0;
-    for(double y : gate->y)
-      high += (y > 5.0) ? 1 : 0;
-    const double duty = double(high) / std::max(1, int(gate->y.size()));
-    QVERIFY2(duty > 0.5, qPrintable(QStringLiteral("占空比 %1").arg(duty)));
-  }
+  QString error1;
+  const auto pair1 = measure(build(20.0), &error1);
+  QVERIFY2(pair1.second.ok, qPrintable(error1));
+  const Signal * fb1 = pair1.second.signal(
+                        QStringLiteral("V(%1)").arg(pair1.first.nodeOf(2, 1)));
+  QVERIFY(fb1);
+  QVERIFY2(fb1->y.last() > 4.0 && fb1->y.last() < 5.0,
+           qPrintable(QStringLiteral("FB = %1 V").arg(fb1->y.last())));
+  const Signal * gate1 = pair1.second.signal(
+                          QStringLiteral("V(%1)").arg(pair1.first.nodeOf(2, 5)));
+  QVERIFY(gate1);
+  int high1 = 0;
+  for(double y : gate1->y)
+    high1 += (y > 5.0) ? 1 : 0;
+  const double duty1 = double(high1) / std::max(1, int(gate1->y.size()));
+  QVERIFY2(duty1 > 0.5, qPrintable(QStringLiteral("占空比 %1").arg(duty1)));
 
   // 2) VCC 过压：28 V 钳位，不会跟着电源一路爬到 300 V
-  {
-    QString error;
-    const auto pair = measure(build(300.0), &error);
-    QVERIFY2(pair.second.ok, qPrintable(error));
-    const Signal * vcc = pair.second.signal(
-                           QStringLiteral("V(%1)").arg(pair.first.nodeOf(2, 4)));
-    QVERIFY(vcc);
-    QVERIFY2(vcc->y.last() > 25.0 && vcc->y.last() < 31.0,
-             qPrintable(QStringLiteral("VCC = %1 V").arg(vcc->y.last())));
-  }
+  QString error2;
+  const auto pair2 = measure(build(300.0), &error2);
+  QVERIFY2(pair2.second.ok, qPrintable(error2));
+  const Signal * vcc2 = pair2.second.signal(
+                         QStringLiteral("V(%1)").arg(pair2.first.nodeOf(2, 4)));
+  QVERIFY(vcc2);
+  QVERIFY2(vcc2->y.last() > 25.0 && vcc2->y.last() < 31.0,
+           qPrintable(QStringLiteral("VCC = %1 V").arg(vcc2->y.last())));
 
   // 3) UVLO：VCC 只有 5 V 时 GATE 一直是低
-  {
-    QString error;
-    const auto pair = measure(build(5.0), &error);
-    QVERIFY2(pair.second.ok, qPrintable(error));
-    const Signal * gate = pair.second.signal(
-                            QStringLiteral("V(%1)").arg(pair.first.nodeOf(2, 5)));
-    QVERIFY(gate);
-    for(double y : gate->y)
-      QVERIFY2(y < 1.0, qPrintable(QStringLiteral("UVLO 期间 GATE = %1 V").arg(y)));
-  }
+  QString error3;
+  const auto pair3 = measure(build(5.0), &error3);
+  QVERIFY2(pair3.second.ok, qPrintable(error3));
+  const Signal * gate3 = pair3.second.signal(
+                          QStringLiteral("V(%1)").arg(pair3.first.nodeOf(2, 5)));
+  QVERIFY(gate3);
+  for(double y : gate3->y)
+    QVERIFY2(y < 1.0, qPrintable(QStringLiteral("UVLO 期间 GATE = %1 V").arg(y)));
 }
 
 void CoreMagneticTest::switchingControllerSuggestsFineStep()

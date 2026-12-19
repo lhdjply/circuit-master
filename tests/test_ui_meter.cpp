@@ -38,10 +38,7 @@ class UiMeterTest : public QObject
     void initTestCase();
     void multimeterModeFromPanel();
     void multimeterReadoutWindowOpensOnClick();
-    void sevenSegmentDigitsFillTheDisplay();
-    void sevenSegmentRangeDoesNotFlicker();
-    void dcMeterShowsMinusOnly();
-    void sevenSegmentRoundsUpWithoutLosingADigit();
+    void sevenSegmentDisplay();
     void meterWindowFollowsMode();
     void monitorNeedsGroundButMeterDoesNot();
     void netLabelFromPanel();
@@ -212,19 +209,20 @@ void UiMeterTest::multimeterReadoutWindowOpensOnClick()
            "仿真停止后读数窗口应当关闭");
 }
 
-void UiMeterTest::sevenSegmentDigitsFillTheDisplay()
+void UiMeterTest::sevenSegmentDisplay()
 {
-  // 回归：drawDigit 曾经漏加 pos.y()，除顶段以外的段全挤在控件顶部，
-  // 读数完全看不出是数字。这里用「亮段的包围盒」把位置和大小都盯住。
+  // 七段显示：段的位置和大小、单位切换不抖动、直流符号位、进位不丢位
   SevenSegmentDisplay display;
   display.resize(420, 180);
-  // 不画单位：右下角的单位文字也是绿色，会把包围盒往下拽，干扰几何判断
-  display.setUnit(QString());
   display.setDigits(MultimeterDigits::Half4);
-  display.setValue(2.4999);
   display.show();
   settle();
 
+  // 回归：drawDigit 曾经漏加 pos.y()，除顶段以外的段全挤在控件顶部，
+  // 读数完全看不出是数字。这里用「亮段的包围盒」把位置和大小都盯住。
+  display.setUnit(QString());
+  display.setValue(2.4999);
+  settle();
   const QImage image = display.grab().toImage();
   QVERIFY(!image.isNull());
 
@@ -267,15 +265,10 @@ void UiMeterTest::sevenSegmentDigitsFillTheDisplay()
   QVERIFY2(inkWidth > image.width() * 0.5,
            qPrintable(QStringLiteral("亮段宽度只有 %1 / %2")
                       .arg(inkWidth).arg(image.width())));
-}
 
-void UiMeterTest::sevenSegmentRangeDoesNotFlicker()
-{
   // 读数在 1 V 附近抖动时，单位不能在「999.9 mV」和「1.000 V」之间来回跳
-  SevenSegmentDisplay display;
+  display.setSignSlot(false);
   display.setUnit(QStringLiteral("V"));
-  display.setDigits(MultimeterDigits::Half4);
-
   display.setValue(1.0000);
   QCOMPARE(display.displayedUnit(), QStringLiteral("V"));
   for(double v : {
@@ -292,18 +285,11 @@ void UiMeterTest::sevenSegmentRangeDoesNotFlicker()
   // 123 µV 应当落到 µV，而不是「0.0012 mV」
   display.setValue(0.000123);
   QCOMPARE(display.displayedUnit(), QStringLiteral("µV"));
-}
 
-void UiMeterTest::dcMeterShowsMinusOnly()
-{
   // 真表的惯例：正数不显示符号，负数才显示「−」；
   // 但直流档始终占着那一格，位数不会因为正负而左右跳
-  SevenSegmentDisplay display;
   display.setUnit(QStringLiteral("V"));
-  display.setDigits(MultimeterDigits::Half4);
   display.setSignSlot(true);
-  display.resize(420, 180);
-  display.show();
   settle();
 
   auto leftmostInk = [&](double value) {
@@ -350,15 +336,11 @@ void UiMeterTest::dcMeterShowsMinusOnly()
   QVERIFY2(acLeft > 0 && acLeft < positive,
            qPrintable(QStringLiteral("交流档最左 %1、直流档正数最左 %2")
                       .arg(acLeft).arg(positive)));
-}
 
-void UiMeterTest::sevenSegmentRoundsUpWithoutLosingADigit()
-{
   // 999.9999 按 5 位有效数字舍入是 1000.0，整数位从 3 位变 4 位。
   // 之前按原位数插小数点，会写成「100.00」—— 整整差 10 倍。
-  SevenSegmentDisplay display;
   display.setUnit(QStringLiteral("Ω"));
-  display.setDigits(MultimeterDigits::Half4);
+  display.setSignSlot(false);
 
   const auto prefixScale = [](const QString & unit) {
     const QString base = unit.right(1);

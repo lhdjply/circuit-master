@@ -65,10 +65,8 @@ class UiAnnotationTest : public QObject
     void rectangleAndLineToolsDrawAnnotations();
     void circleToolDrawsAnEllipse();
     void shapeToolRightClickCancelsAndReturnsToSelect();
-    void shiftConstrainsShapes();
-    void shapeCanBeResizedByItsCorner();
-    void shapeStyleIsEditableAndPersisted();
-    void textStyleIsEditableAndPersisted();
+    void shapeManipulation();
+    void annotationStyles();
     void opensFileWithOnlyAnnotations();
     void spaceRotatesAnnotationsAndWires();
 
@@ -650,7 +648,7 @@ void UiAnnotationTest::shapeToolRightClickCancelsAndReturnsToSelect()
   QCOMPARE(scene->shapeItems().size(), 1);
 }
 
-void UiAnnotationTest::shiftConstrainsShapes()
+void UiAnnotationTest::shapeManipulation()
 {
   // 按住 Shift：矩形 / 圆变正方形（圆就是正圆），直线只走横或竖
   MainWindow window;
@@ -731,33 +729,8 @@ void UiAnnotationTest::shiftConstrainsShapes()
   draw(QPointF(700, 320), QPointF(760, 520), true);
   settle();
   QCOMPARE(last().end.x(), last().start.x());
-}
 
-void UiAnnotationTest::shapeCanBeResizedByItsCorner()
-{
   // 画好的标注选中后，拖它的角就能改大小；拖本体还是整体移动
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  QAction * newAction = nullptr;
-  QAction * rectAction = nullptr;
-  for(QAction * action : window.findChildren<QAction * >()) {
-    const QString text = QString(action->text()).remove(QLatin1Char('&'));
-    if(text.startsWith(QStringLiteral("新建")))
-      newAction = action;
-    else if(text == QStringLiteral("矩形框"))
-      rectAction = action;
-  }
-  QVERIFY(newAction && rectAction);
-  newAction->trigger();
-  settle();
-
-  auto * scene = currentScene(window);
-  auto * view = currentView(window);
-  QVERIFY(scene && view);
-
   const QPointF a(120, 120);
   const QPointF b(320, 260);
   ShapeItem * item = scene->addShape(ShapeNote::Kind::Rect, a, b);
@@ -801,7 +774,7 @@ void UiAnnotationTest::shapeCanBeResizedByItsCorner()
   QCOMPARE(size(), QSizeF(400.0, 300.0));      // 尺寸没变
 }
 
-void UiAnnotationTest::shapeStyleIsEditableAndPersisted()
+void UiAnnotationTest::annotationStyles()
 {
   // 图形标注的线宽 / 颜色 / 填充可以在属性面板里改，并且存盘读回不丢
   MainWindow window;
@@ -862,53 +835,33 @@ void UiAnnotationTest::shapeStyleIsEditableAndPersisted()
                                              QPointF(600, 200))->note();
   QCOMPARE(lineNote.kind, ShapeNote::Kind::Line);
   QCOMPARE(lineNote.filled, false);
-}
 
-void UiAnnotationTest::textStyleIsEditableAndPersisted()
-{
   // 文本框可以设字体 / 字号 / 颜色，并且存盘读回不丢
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  QAction * newAction = nullptr;
-  for(QAction * action : window.findChildren<QAction * >()) {
-    if(action->text().startsWith(QStringLiteral("新建")))
-      newAction = action;
-  }
-  QVERIFY(newAction);
-  newAction->trigger();
-  settle();
-
-  auto * scene = currentScene(window);
-  QVERIFY(scene);
-
-  TextNote note;
-  note.text = QStringLiteral("备注");
-  note.pos = QPointF(200, 200);
-  note.fontFamily = QStringLiteral("Noto Sans");
-  note.fontSize = 14.0;
-  note.color = QStringLiteral("#dc2626");
-  TextItem * item = scene->addText(note);
-  QVERIFY(item);
+  TextNote textNote;
+  textNote.text = QStringLiteral("备注");
+  textNote.pos = QPointF(200, 200);
+  textNote.fontFamily = QStringLiteral("Noto Sans");
+  textNote.fontSize = 14.0;
+  textNote.color = QStringLiteral("#dc2626");
+  TextItem * textItem = scene->addText(textNote);
+  QVERIFY(textItem);
   settle();
 
   // 图元上生效
-  QCOMPARE(item->font().family(), QStringLiteral("Noto Sans"));
-  QCOMPARE(item->font().pointSizeF(), 14.0);
-  QCOMPARE(item->defaultTextColor().name(), QStringLiteral("#dc2626"));
+  QCOMPARE(textItem->font().family(), QStringLiteral("Noto Sans"));
+  QCOMPARE(textItem->font().pointSizeF(), 14.0);
+  QCOMPARE(textItem->defaultTextColor().name(), QStringLiteral("#dc2626"));
 
   // 存盘往返
-  const Circuit back = Circuit::fromJson(scene->toCircuit().toJson());
-  QCOMPARE(back.texts.size(), 1);
-  QCOMPARE(back.texts.first().fontFamily, QStringLiteral("Noto Sans"));
-  QCOMPARE(back.texts.first().fontSize, 14.0);
-  QCOMPARE(back.texts.first().color, QStringLiteral("#dc2626"));
+  const Circuit textBack = Circuit::fromJson(scene->toCircuit().toJson());
+  QCOMPARE(textBack.texts.size(), 1);
+  QCOMPARE(textBack.texts.first().fontFamily, QStringLiteral("Noto Sans"));
+  QCOMPARE(textBack.texts.first().fontSize, 14.0);
+  QCOMPARE(textBack.texts.first().color, QStringLiteral("#dc2626"));
 
   // 选中它：属性面板出现「字号」输入框，改了就写回图元
   scene->clearSelection();
-  item->setSelected(true);
+  textItem->setSelected(true);
   settle();
   QLineEdit * sizeEdit = nullptr;
   for(QLineEdit * edit : window.findChildren<QLineEdit * >())
@@ -918,7 +871,7 @@ void UiAnnotationTest::textStyleIsEditableAndPersisted()
   sizeEdit->setText(QStringLiteral("20"));
   emit sizeEdit->editingFinished();
   settle();
-  QCOMPARE(item->font().pointSizeF(), 20.0);
+  QCOMPARE(textItem->font().pointSizeF(), 20.0);
 }
 
 void UiAnnotationTest::opensFileWithOnlyAnnotations()

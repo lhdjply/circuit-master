@@ -57,8 +57,7 @@ class UiWorkflowTest : public QObject
   private slots:
     void initTestCase();
     void updateDialogDownloadsPackage();
-    void updateDownloadSkipsStalledMirror();
-    void updateDownloadSkipsSlowMirror();
+    void updateSkipsBadMirrors();
     void updateDialogDownloadsToTempAndInstalls();
     void updateDialogRenders();
     void versionComesFromVersionFile();
@@ -70,8 +69,7 @@ class UiWorkflowTest : public QObject
     void operatingPointExampleWithoutProbesEntersRunState();
     void runStartsAndStopEndsSimulation();
     void closingLastTabThenDrawingStillRuns();
-    void newTabButtonAtRightCreatesTab();
-    void newTabButtonDoesNotFlashBeforeFit();
+    void newTabButton();
     void runWithoutProbesStillRuns();
     void buildAndSimulate();
     void multipleDocumentsInTabs();
@@ -320,7 +318,7 @@ void UiWorkflowTest::updateDialogDownloadsPackage()
   QFile::remove(target);
 }
 
-void UiWorkflowTest::updateDownloadSkipsStalledMirror()
+void UiWorkflowTest::updateSkipsBadMirrors()
 {
   // 有镜像连得上却只吐几 KB/s / 干脆不吐数据。原来只按「请求结束且报错」
   // 才换地址，遇到这种会干等好几分钟。这里用本地 TCP 服务模拟：
@@ -409,117 +407,49 @@ void UiWorkflowTest::updateDownloadSkipsStalledMirror()
     release.assets.append(asset);
   }
 
-  UpdateDialog dialog(release);
-  QVERIFY2(!dialog.asset().name.isEmpty(), "应当挑到当前平台对应的包");
-  const QString target = QDir(QCoreApplication::applicationDirPath())
-                         .filePath(QStringLiteral("shots/stall-target.bin"));
-  QDir().mkpath(QFileInfo(target).absolutePath());
-  QFile::remove(target);
+  UpdateDialog dialogStall(release);
+  QVERIFY2(!dialogStall.asset().name.isEmpty(), "应当挑到当前平台对应的包");
+  const QString targetStall = QDir(QCoreApplication::applicationDirPath())
+                              .filePath(QStringLiteral("shots/stall-target.bin"));
+  QDir().mkpath(QFileInfo(targetStall).absolutePath());
+  QFile::remove(targetStall);
 
-  QSignalSpy spy(&dialog, &UpdateDialog::downloadFinished);
-  QVERIFY(dialog.downloadTo(target));
-  QVERIFY2(spy.wait(15000), "卡住的地址应当被跳过，换到下一个地址后下载完成");
-  QCOMPARE(spy.count(), 1);
-  QCOMPARE(dialog.savedPath(), target);
+  QSignalSpy spyStall(&dialogStall, &UpdateDialog::downloadFinished);
+  QVERIFY(dialogStall.downloadTo(targetStall));
+  QVERIFY2(spyStall.wait(15000), "卡住的地址应当被跳过，换到下一个地址后下载完成");
+  QCOMPARE(spyStall.count(), 1);
+  QCOMPARE(dialogStall.savedPath(), targetStall);
 
-  QFile saved(target);
-  QVERIFY(saved.open(QIODevice::ReadOnly));
-  QCOMPARE(saved.readAll(), payload);
-  saved.close();
-  QFile::remove(target);
-  qDeleteAll(slowSockets);
-}
+  QFile savedStall(targetStall);
+  QVERIFY(savedStall.open(QIODevice::ReadOnly));
+  QCOMPARE(savedStall.readAll(), payload);
+  savedStall.close();
+  QFile::remove(targetStall);
 
-void UiWorkflowTest::updateDownloadSkipsSlowMirror()
-{
   // 慢镜像：一直有数据（所以不算「没数据」），但 8 秒后累计不到 300 KB。
   // 这里把宽限期压到 300ms、阈值仍用默认的 300 KB，验证「太慢」那条会换地址。
-  const QStringList savedMirrors = UpdateChecker::builtinMirrors();
-  auto restore = qScopeGuard([savedMirrors] {
-    UpdateChecker::setBuiltinMirrors(savedMirrors);
-  });
-
-  const QByteArray payload(300 * 1024, 'x'); // 300 KB
-  const QByteArray header =
-    "HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(payload.size())
-    + "\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n";
-
-  QTcpServer slow;
-  QVERIFY(slow.listen(QHostAddress::LocalHost));
-  QList<QTcpSocket *> slowSockets;
-  QObject::connect(&slow, &QTcpServer::newConnection, [&] {
-    while(QTcpSocket * sock = slow.nextPendingConnection())
-    {
-      slowSockets.append(sock);
-      sock->write(header + QByteArray(1024, 'y'));
-      sock->flush();
-    }
-  });
-
-  QTcpServer fast;
-  QVERIFY(fast.listen(QHostAddress::LocalHost));
-  QObject::connect(&fast, &QTcpServer::newConnection, [&] {
-    while(QTcpSocket * sock = fast.nextPendingConnection())
-    {
-      QObject::connect(sock, &QTcpSocket::disconnected, sock,
-                       &QTcpSocket::deleteLater);
-      sock->write(header + payload);
-      sock->flush();
-    }
-  });
-
-  const QUrl fastUrl(QStringLiteral("http://127.0.0.1:%1/pkg.bin").arg(fast.serverPort()));
-  UpdateChecker::setBuiltinMirrors(
-  {QStringLiteral("http://127.0.0.1:%1").arg(slow.serverPort())});
-
-  qputenv("CSM_STALL_CHECK_MS", "100");
   qputenv("CSM_STALL_LIMIT_MS", "5000"); // 「没数据」那条留得足够长
   qputenv("CSM_SLOW_GRACE_MS", "300");
-  auto restoreEnv = qScopeGuard([] {
-    qunsetenv("CSM_STALL_CHECK_MS");
-    qunsetenv("CSM_STALL_LIMIT_MS");
-    qunsetenv("CSM_SLOW_GRACE_MS");
-  });
 
-  ReleaseInfo release;
-  release.version = QStringLiteral("0.9.9");
-  release.tagName = QStringLiteral("v0.9.9");
-  for(const QString & name : {
-    QStringLiteral("circuit-master_0.9.9_amd64.deb"),
-    QStringLiteral("circuit-master_0.9.9_arm64.deb"),
-    QStringLiteral("circuit-master-0.9.9-linux-amd64.tar.gz"),
-    QStringLiteral("circuit-master-0.9.9-linux-arm64.tar.gz"),
-    QStringLiteral("circuit-master-0.9.9-windows-x64-setup.exe"),
-    QStringLiteral("circuit-master-0.9.9-windows-arm64-setup.exe"),
-    QStringLiteral("circuit-master-0.9.9-windows-x64.zip"),
-    QStringLiteral("circuit-master-0.9.9-macos-arm64.dmg"),
-    QStringLiteral("circuit-master-0.9.9-macos-x64.dmg")
-  }) {
-    ReleaseAsset asset;
-    asset.name = name;
-    asset.url = fastUrl.toString();
-    asset.size = payload.size();
-    release.assets.append(asset);
-  }
+  UpdateDialog dialogSlow(release);
+  QVERIFY2(!dialogSlow.asset().name.isEmpty(), "应当挑到当前平台对应的包");
+  const QString targetSlow = QDir(QCoreApplication::applicationDirPath())
+                             .filePath(QStringLiteral("shots/slow-target.bin"));
+  QDir().mkpath(QFileInfo(targetSlow).absolutePath());
+  QFile::remove(targetSlow);
 
-  UpdateDialog dialog(release);
-  QVERIFY2(!dialog.asset().name.isEmpty(), "应当挑到当前平台对应的包");
-  const QString target = QDir(QCoreApplication::applicationDirPath())
-                         .filePath(QStringLiteral("shots/slow-target.bin"));
-  QDir().mkpath(QFileInfo(target).absolutePath());
-  QFile::remove(target);
+  QSignalSpy spySlow(&dialogSlow, &UpdateDialog::downloadFinished);
+  QVERIFY(dialogSlow.downloadTo(targetSlow));
+  QVERIFY2(spySlow.wait(15000), "太慢的地址应当被跳过，换到下一个地址后下载完成");
+  QCOMPARE(spySlow.count(), 1);
+  QCOMPARE(dialogSlow.savedPath(), targetSlow);
 
-  QSignalSpy spy(&dialog, &UpdateDialog::downloadFinished);
-  QVERIFY(dialog.downloadTo(target));
-  QVERIFY2(spy.wait(15000), "太慢的地址应当被跳过，换到下一个地址后下载完成");
-  QCOMPARE(spy.count(), 1);
-  QCOMPARE(dialog.savedPath(), target);
+  QFile savedSlow(targetSlow);
+  QVERIFY(savedSlow.open(QIODevice::ReadOnly));
+  QCOMPARE(savedSlow.readAll(), payload);
+  savedSlow.close();
+  QFile::remove(targetSlow);
 
-  QFile saved(target);
-  QVERIFY(saved.open(QIODevice::ReadOnly));
-  QCOMPARE(saved.readAll(), payload);
-  saved.close();
-  QFile::remove(target);
   qDeleteAll(slowSockets);
 }
 
@@ -1067,7 +997,7 @@ void UiWorkflowTest::closingLastTabThenDrawingStillRuns()
   QVERIFY(!live->isLive());
 }
 
-void UiWorkflowTest::newTabButtonAtRightCreatesTab()
+void UiWorkflowTest::newTabButton()
 {
   Theme::apply(*qApp);
   MainWindow window;
@@ -1091,8 +1021,12 @@ void UiWorkflowTest::newTabButtonAtRightCreatesTab()
   QVERIFY2(!tabs->tabBar()->drawBase(), "按钮上方不应再画 tab bar base 横线");
 
   const int before = tabs->count();
-  QTest::mouseClick(newTab, Qt::LeftButton);
+  newTab->click();   // click() 同步触发，下一轮事件循环才做适应图纸
+  auto * view = qobject_cast<SchematicView *>(currentView(window));
+  QVERIFY(view);
+  QVERIFY2(!view->updatesEnabled(), "新标签在适应图纸前不应当先绘制");
   settle();
+  QVERIFY2(view->updatesEnabled(), "适应图纸完成后应当恢复刷新");
   QCOMPARE(tabs->count(), before + 1);
   QCOMPARE(currentScene(window)->componentItems().size(), 0);
 
@@ -1122,26 +1056,6 @@ void UiWorkflowTest::newTabButtonAtRightCreatesTab()
   QVERIFY2(tabs->tabBar()->geometry().right() <= corner->geometry().left(),
            "标签多到滚动时新建标签页按钮也要给滚动按钮让出位置");
   QVERIFY2(newTab->isVisible(), "标签多到滚动时新建标签页按钮仍应可见");
-}
-
-void UiWorkflowTest::newTabButtonDoesNotFlashBeforeFit()
-{
-  // 新标签第一次显示时必须已经适应图纸，不能先按默认缩放画一帧再缩放。
-  // 菜单新建时菜单挡住了这一帧，按钮新建时就会看到「闪一下」。
-  MainWindow window;
-  window.resize(1200, 800);
-  window.show();
-  waitShown(window);
-
-  auto * newTab = window.findChild<QToolButton *>(QStringLiteral("newTabButton"));
-  QVERIFY(newTab);
-  newTab->click();   // click() 同步触发，下一轮事件循环才做适应图纸
-  auto * view = qobject_cast<SchematicView *>(currentView(window));
-  QVERIFY(view);
-  QVERIFY2(!view->updatesEnabled(), "新标签在适应图纸前不应当先绘制");
-
-  settle();
-  QVERIFY2(view->updatesEnabled(), "适应图纸完成后应当恢复刷新");
 }
 
 void UiWorkflowTest::runWithoutProbesStillRuns()

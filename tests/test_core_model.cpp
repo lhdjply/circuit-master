@@ -86,8 +86,7 @@ class CoreModelTest : public QObject
     void netLabelsWithSameNameConnectNets();
     void loaderRepairsBadFiles();
     void everyComponentTypeSurvivesSaveAndLoad();
-    void quantitiesWithUnits();
-    void unitsRoundTrip();
+    void units();
     void netlistFindsNodes();
     void wireEndpointOnSegmentConnects();
     void mirrorChangesPinGeometry();
@@ -97,9 +96,7 @@ class CoreModelTest : public QObject
     void autosaveReportsWriteFailures();
     void acDcSupplyExampleRuns();
     void tl431ExampleLoads();
-    void pageSetupSizesAndOrientation();
-    void pageSetupDefaultIsA4Landscape();
-    void pageSetupRoundTripsThroughJson();
+    void pageSetup();
 };
 
 void CoreModelTest::netLabelsWithSameNameConnectNets()
@@ -315,7 +312,7 @@ void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
   }
 }
 
-void CoreModelTest::quantitiesWithUnits()
+void CoreModelTest::units()
 {
   bool ok = false;
   QString error;
@@ -352,11 +349,7 @@ void CoreModelTest::quantitiesWithUnits()
 
   parseQuantity(QStringLiteral("5V"), UnitKind::None, &ok, &error);
   QVERIFY(!ok);
-}
 
-void CoreModelTest::unitsRoundTrip()
-{
-  bool ok = false;
   QVERIFY(near(parseEng(QStringLiteral("10k"), &ok), 10000.0, 1e-6));
   QVERIFY(ok);
   QVERIFY(near(parseEng(QStringLiteral("4.7u"), &ok), 4.7e-6, 1e-12));
@@ -711,7 +704,7 @@ void CoreModelTest::tl431ExampleLoads()
 
 QTEST_GUILESS_MAIN(CoreModelTest)
 
-void CoreModelTest::pageSetupSizesAndOrientation()
+void CoreModelTest::pageSetup()
 {
   // 纸张尺寸按 ISO 216：竖版 A4 是 210 × 297，横向就反过来
   PageSetup page;
@@ -748,10 +741,7 @@ void CoreModelTest::pageSetupSizesAndOrientation()
   QCOMPARE(page.sizeMm(), QSizeF(400.0, 300.0));
   page.landscape = false;
   QCOMPARE(page.sizeMm(), QSizeF(300.0, 400.0));
-}
 
-void CoreModelTest::pageSetupDefaultIsA4Landscape()
-{
   // 默认图纸就是 A4 横向，而且默认值不写进文件
   const PageSetup fallback = PageSetup::fromJson(QJsonObject());
   QCOMPARE(fallback.size, PaperSize::A4);
@@ -765,26 +755,23 @@ void CoreModelTest::pageSetupDefaultIsA4Landscape()
   PageSetup a3 = fallback;
   a3.size = PaperSize::A3;
   QVERIFY(!a3.isDefault());
-}
 
-void CoreModelTest::pageSetupRoundTripsThroughJson()
-{
-  PageSetup page;
-  page.size = PaperSize::Custom;
-  page.landscape = false;
-  page.customWidthMm = 320.0;
-  page.customHeightMm = 240.0;
+  PageSetup pageJson;
+  pageJson.size = PaperSize::Custom;
+  pageJson.landscape = false;
+  pageJson.customWidthMm = 320.0;
+  pageJson.customHeightMm = 240.0;
 
-  const PageSetup back = PageSetup::fromJson(page.toJson());
+  const PageSetup back = PageSetup::fromJson(pageJson.toJson());
   QCOMPARE(back.size, PaperSize::Custom);
   QCOMPARE(back.landscape, false);
   QCOMPARE(back.customWidthMm, 320.0);
   QCOMPARE(back.customHeightMm, 240.0);
 
   // 缺键的老文件：默认 A4 横向
-  const PageSetup fallback = PageSetup::fromJson(QJsonObject());
-  QCOMPARE(fallback.size, PaperSize::A4);
-  QCOMPARE(fallback.landscape, true);
+  const PageSetup fallbackJson = PageSetup::fromJson(QJsonObject());
+  QCOMPARE(fallbackJson.size, PaperSize::A4);
+  QCOMPARE(fallbackJson.landscape, true);
 }
 
 #include "test_core_model.moc"
