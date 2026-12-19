@@ -26,6 +26,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFile>
+#include <QFontMetricsF>
 #include <QGraphicsPathItem>
 #include <QKeyEvent>
 #include <QTextCursor>
@@ -1401,6 +1402,19 @@ void UiEditorTest::rotatedNetLabelHitArea()
              qPrintable(QStringLiteral("旋转 %1° 后旗标上的点 (%2,%3) 应当能点中")
                         .arg(c.rotation).arg(c.point.x()).arg(c.point.y())));
   }
+
+  // 旗标末端之外的空位不应被命中：按字符数粗估会让命中区比可见旗标长一截
+  const QString narrow = QStringLiteral("IIIIII");
+  comp.netLabel = narrow;
+  comp.rotation = 0;
+  item->setComponent(comp);
+  QFont font = scene.font();
+  font.setPointSizeF(7.5);
+  font.setBold(true);
+  const QFontMetricsF metrics(font);
+  const qreal flagEnd = 18.0 + metrics.horizontalAdvance(narrow);
+  QVERIFY2(!item->shape().contains(QPointF(flagEnd + 2.0, 0.0)),
+           "旗标末端之外的空位不应被网络标签命中");
 }
 
 void UiEditorTest::probeCirclesMatchVoltageSource()

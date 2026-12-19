@@ -45,8 +45,8 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 - **Rotated net labels were hard to select**: the hit area only covered a fixed
   square near the pin, so after rotation the flag could sit outside it; the hit area
-  now follows the flag's actual direction and name length, so all four orientations
-  can be clicked directly.
+  now follows the flag's actual direction and text width, so all four orientations
+  can be clicked directly and empty space beyond the flag is not selectable.
 - **Copy/paste across tabs**: the clipboard used to live on each canvas, so copying
   in one tab and pasting into another produced nothing; all tabs in the same window
   now share one clipboard for components, wires, text and shapes.

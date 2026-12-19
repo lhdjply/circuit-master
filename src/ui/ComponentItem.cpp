@@ -5,7 +5,9 @@
 
 #include "ui/Symbols.h"
 
+#include <QApplication>
 #include <QFontMetrics>
+#include <QFontMetricsF>
 #include <QCursor>
 #include <QGraphicsSceneMouseEvent>
 #include <QPainter>
@@ -23,10 +25,14 @@ namespace
 
 /// 网络标签旗标在元件局部坐标下的命中矩形。
 /// 绘制旗标时先抵消元件旋转，再按 90° / 270° 竖起；这里按同一套变换还原。
-QRectF netLabelFlagRect(const Component & comp)
+QRectF netLabelFlagRect(const Component & comp, const QFont & baseFont)
 {
   const QString name = comp.netLabel.isEmpty() ? QStringLiteral("NET") : comp.netLabel;
-  const qreal length = 18.0 + 9.0 * name.size();
+  QFont font = baseFont;
+  font.setPointSizeF(7.5);
+  font.setBold(true);
+  const QFontMetricsF metrics(font);
+  const qreal length = 18.0 + metrics.horizontalAdvance(name);
   const int rot = ((comp.rotation % 360) + 360) % 360;
   const bool positive = (rot != 180);
   const QRectF flag(positive ? 0.0 : -length, -8.0, length, 16.0);
@@ -164,8 +170,10 @@ QPainterPath ComponentItem::shape() const
   else {
     path = symbolTransform.map(symbolShape(m_comp.type));
   }
-  if(m_comp.type == ComponentType::NetLabel)
-    path.addRect(netLabelFlagRect(m_comp));
+  if(m_comp.type == ComponentType::NetLabel) {
+    const QFont baseFont = scene() ? scene()->font() : QApplication::font();
+    path.addRect(netLabelFlagRect(m_comp, baseFont));
+  }
   if(m_comp.type == ComponentType::Potentiometer)
     path.addRect(symbolTransform.mapRect(sliderRect()));
 
