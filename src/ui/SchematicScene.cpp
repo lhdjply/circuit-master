@@ -2027,6 +2027,14 @@ void SchematicScene::drawForeground(QPainter * painter, const QRectF & rect)
 
   painter->save();
   painter->setRenderHint(QPainter::Antialiasing, true);
+  // 引脚白圈画在导线上面：导线端点落在引脚中心时，线不能盖住白圈
+  for(ComponentItem * item : componentItems()) {
+    const QColor color = item->isSelected() ? Theme::selected() : Theme::pin();
+    painter->setPen(QPen(color, 1.3));
+    painter->setBrush(Theme::symbolFill());
+    for(const QPointF & pin : item->pinScenePositions())
+      painter->drawEllipse(pin, 2.8, 2.8);
+  }
   painter->setPen(QPen(Qt::white, 1.5));
   for(const QPointF & p : m_junctions) {
     bool onSelection = false;

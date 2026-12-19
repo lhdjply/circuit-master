@@ -110,6 +110,7 @@ class UiWireTest : public QObject
     void draggingComponentUpMergesOverlappingBranch();
     void pinAtWireCornerShowsJunction();
     void draggingComponentAtWireCornerPullsBranch();
+    void pinCircleCoversWire();
 
   private:
 
@@ -2834,6 +2835,44 @@ void UiWireTest::draggingComponentAtWireCornerPullsBranch()
   QVERIFY2(foundTop, "接 R1 左引脚的横线应当保留");
   QVERIFY2(scene->junctions().contains(QPointF(420, 290)),
            "原拐角处应当保留交点");
+}
+
+void UiWireTest::pinCircleCoversWire()
+{
+  // 导线画在元件上面，但引脚白圈要盖住导线：导线端点落在引脚中心时，
+  // 引脚中心应当是白圈的填充色，而不是导线色
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  QVERIFY(scene);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  WireItem * wire = scene->addWire({QPointF(330, 300), QPointF(430, 300)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  const QRectF source(280, 270, 100, 60);
+  QImage image(100, 60, QImage::Format_ARGB32);
+  image.fill(Qt::white);
+  {
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    scene->render(&painter, QRectF(0, 0, image.width(), image.height()), source);
+  }
+  const QColor centre = image.pixelColor(330 - int(source.left()),
+                                         300 - int(source.top()));
+  const auto distance = [](const QColor & a, const QColor & b) {
+    return std::abs(a.red() - b.red()) + std::abs(a.green() - b.green())
+           + std::abs(a.blue() - b.blue());
+  };
+  QVERIFY2(distance(centre, Theme::symbolFill()) < distance(centre, Theme::wire()),
+           qPrintable(QStringLiteral("引脚中心颜色 %1 应当更接近引脚填充色 %2")
+                      .arg(centre.name(), Theme::symbolFill().name())));
 }
 
 int main(int argc, char * argv[])

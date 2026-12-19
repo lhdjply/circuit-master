@@ -51,6 +51,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   component symbols (still below the wire preview). A wire shorting a resistor's two
   pins used to be covered by the body so every click selected the resistor; it can now
   be clicked and deleted directly.
+- **White pin circles were covered by wires**: after wires were drawn above
+  components, a wire ending at a pin center covered the white pin circle; pin circles
+  are now repainted after the wires, so they cover the wire while junction dots stay
+  on top.
 - **Highlight did not update immediately when selecting another segment/wire**:
   switching from one segment to another (or to another wire) left the old highlight
   until the mouse moved; the new selection now repaints immediately.
