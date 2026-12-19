@@ -88,9 +88,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   now counts incident segments, so pins at wire corners or pass-through points show
   a junction.
 - **Dragging a component left attached wires behind**: if a pin connected to the
-  middle of a wire segment, moving the component left the wire behind; a new branch
-  wire is now pulled out from the original connection point to the pin, and the
-  original wire stays put.
+  middle or a corner of a wire, moving the component left the wire behind (or dragged
+  the corner along and deformed it); a new branch wire is now pulled out from the
+  original connection point to the pin, and the original wire stays put.
 - **Branch wires created by dragging were not merged**: a branch wire pulled out
   during a component drag could overlap an existing collinear wire (e.g. dragging a
   pin along the wire direction), leaving two overlapping wires after release; created

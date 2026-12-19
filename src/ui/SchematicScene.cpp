@@ -1505,6 +1505,25 @@ QVector<QPointF> verticesAtPins(const QVector<QPointF> & pins,
   }
   return out;
 }
+
+/// 引脚是否落在某根导线的内部（中间顶点或线段中间，不含导线端点）
+bool pinOnWireInterior(const QPointF & pin, const QVector<WireItem *> & wires)
+{
+  for(WireItem * wire : wires) {
+    if(wire->isSelected())
+      continue;
+    const QVector<QPointF> pts = wire->scenePoints();
+    for(int i = 1; i + 1 < pts.size(); ++i) {
+      if(QLineF(pts.at(i), pin).length() <= 0.5)
+        return true;
+    }
+    for(int i = 1; i < pts.size(); ++i) {
+      if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), pin))
+        return true;
+    }
+  }
+  return false;
+}
 } // namespace
 
 void SchematicScene::ensurePinVertices(const QVector<QPointF> & pins,
@@ -1564,7 +1583,15 @@ void SchematicScene::beginComponentDrag()
     for(const QPointF & pin : positions)
       pins.append(pin);
   }
-  m_dragAnchors = verticesAtPins(pins, wireItems());
+  // 只有接在导线端点的引脚才带着导线端点走；接在导线中间（拐角 / 线段
+  // 中间）的引脚改为拉出一条分支线，原导线保持不动
+  QVector<QPointF> endpointPins;
+  for(const QPointF & pin : pins) {
+    if(pinOnWireInterior(pin, wireItems()))
+      continue;
+    endpointPins.append(pin);
+  }
+  m_dragAnchors = verticesAtPins(endpointPins, wireItems());
   m_dragActive = true;
 
   // 记下「两个引脚直接贴在一起」的连接：这种连接没有导线，元件被拖走之后
@@ -1587,38 +1614,15 @@ void SchematicScene::beginComponentDrag()
     }
   }
 
-  // 引脚正好落在某根导线的某段中间（没有顶点）：拖走时从原位置拉出一条
-  // 新线连到引脚，而不是把整根导线拽走
+  // 引脚正好落在某根导线的内部（拐角顶点或某段中间）：拖走时从原位置
+  // 拉出一条新线连到引脚，而不是把整根导线拽走
   for(ComponentItem * item : componentItems()) {
     if(!item->isSelected())
       continue;
     const QVector<QPointF> ownPins = item->pinScenePositions();
     for(int index = 0; index < ownPins.size(); ++index) {
       const QPointF pin = ownPins.at(index);
-      bool onSegmentInterior = false;
-      for(WireItem * wire : wireItems()) {
-        if(wire->isSelected())
-          continue;
-        const QVector<QPointF> pts = wire->scenePoints();
-        bool atVertex = false;
-        for(const QPointF & p : pts) {
-          if(QLineF(p, pin).length() <= 0.5) {
-            atVertex = true;
-            break;
-          }
-        }
-        if(atVertex)
-          continue;
-        for(int i = 1; i < pts.size(); ++i) {
-          if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), pin)) {
-            onSegmentInterior = true;
-            break;
-          }
-        }
-        if(onSegmentInterior)
-          break;
-      }
-      if(!onSegmentInterior)
+      if(!pinOnWireInterior(pin, wireItems()))
         continue;
       bool already = false;
       for(const PinLink & link : m_dragPinLinks) {
