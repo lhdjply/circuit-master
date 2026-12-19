@@ -76,8 +76,14 @@ QPoint gridKey(const QPointF & p)
 SchematicScene::SchematicScene(QObject * parent)
   : QGraphicsScene(parent)
 {
+  m_clipboard = std::make_shared<SchematicClipboard>();
   setSceneRect(m_page.sceneRect());
   setBackgroundBrush(Qt::NoBrush);
+}
+
+void SchematicScene::setClipboard(std::shared_ptr<SchematicClipboard> clipboard)
+{
+  m_clipboard = clipboard ? std::move(clipboard) : std::make_shared<SchematicClipboard>();
 }
 
 void SchematicScene::setPageSetup(const PageSetup & page)
@@ -849,24 +855,25 @@ void SchematicScene::deleteSelection()
 
 void SchematicScene::copySelection()
 {
-  m_clipboardComponents.clear();
-  m_clipboardWires.clear();
-  m_clipboardTexts.clear();
-  m_clipboardShapes.clear();
+  SchematicClipboard & clipboard = *m_clipboard;
+  clipboard.components.clear();
+  clipboard.wires.clear();
+  clipboard.texts.clear();
+  clipboard.shapes.clear();
 
   for(QGraphicsItem * item : selectedItems()) {
     if(item->type() == ShapeItem::Type) {
-      m_clipboardShapes.append(static_cast<ShapeItem *>(item)->note());
+      clipboard.shapes.append(static_cast<ShapeItem *>(item)->note());
     }
     else if(item->type() == TextItem::Type) {
       TextNote note;
       note.text = static_cast<TextItem *>(item)->toPlainText();
       note.pos = item->pos();
       if(!note.text.isEmpty())
-        m_clipboardTexts.append(note);
+        clipboard.texts.append(note);
     }
     else if(item->type() == ComponentItem::Type) {
-      m_clipboardComponents.append(static_cast<ComponentItem *>(item)->component());
+      clipboard.components.append(static_cast<ComponentItem *>(item)->component());
     }
     else if(item->type() == WireItem::Type) {
       auto * wireItem = static_cast<WireItem *>(item);
@@ -876,7 +883,7 @@ void SchematicScene::copySelection()
           continue;
         Wire wire;
         wire.points = run;
-        m_clipboardWires.append(wire);
+        clipboard.wires.append(wire);
       }
     }
   }
@@ -884,8 +891,9 @@ void SchematicScene::copySelection()
 
 bool SchematicScene::hasClipboard() const
 {
-  return !m_clipboardComponents.isEmpty() || !m_clipboardWires.isEmpty()
-         || !m_clipboardTexts.isEmpty() || !m_clipboardShapes.isEmpty();
+  const SchematicClipboard & clipboard = *m_clipboard;
+  return !clipboard.components.isEmpty() || !clipboard.wires.isEmpty()
+         || !clipboard.texts.isEmpty() || !clipboard.shapes.isEmpty();
 }
 
 void SchematicScene::cutSelection()
@@ -901,6 +909,7 @@ void SchematicScene::pasteClipboard()
 {
   if(!hasClipboard())
     return;
+  const SchematicClipboard & clipboard = *m_clipboard;
 
   // 落点：优先用鼠标位置（把复制内容的左上角对到这里），
   // 没有鼠标位置信息时退回原来的「右下偏移一点」
@@ -908,24 +917,24 @@ void SchematicScene::pasteClipboard()
   if(m_hasCursorPos) {
     QRectF bounds;
     bool first = true;
-    for(const Component & comp : m_clipboardComponents) {
+    for(const Component & comp : clipboard.components) {
       const QRectF box(comp.pos.x() - 30.0, comp.pos.y() - 30.0, 60.0, 60.0);
       bounds = first ? box : bounds.united(box);
       first = false;
     }
-    for(const Wire & wire : m_clipboardWires) {
+    for(const Wire & wire : clipboard.wires) {
       for(const QPointF & p : wire.points) {
         const QRectF box(p.x(), p.y(), 0.0, 0.0);
         bounds = first ? box : bounds.united(box);
         first = false;
       }
     }
-    for(const TextNote & note : m_clipboardTexts) {
+    for(const TextNote & note : clipboard.texts) {
       const QRectF box(note.pos, QSizeF(60.0, 20.0));
       bounds = first ? box : bounds.united(box);
       first = false;
     }
-    for(const ShapeNote & shape : m_clipboardShapes) {
+    for(const ShapeNote & shape : clipboard.shapes) {
       const QRectF box = QRectF(shape.start, shape.end).normalized();
       bounds = first ? box : bounds.united(box);
       first = false;
@@ -941,7 +950,7 @@ void SchematicScene::pasteClipboard()
 
   clearSelection();
 
-  for(Component comp : m_clipboardComponents) {
+  for(Component comp : clipboard.components) {
     comp.id = 0; // 交给 addComponent 分配新 id
     comp.pos = snap(comp.pos + offset);
     comp.refdes = nextRefdes(comp.type);
@@ -949,7 +958,7 @@ void SchematicScene::pasteClipboard()
     item->setSelected(true);
   }
 
-  for(Wire wire : m_clipboardWires) {
+  for(Wire wire : clipboard.wires) {
     // 整体平移一个 10 px 整数倍的偏移：与原图完全一致，不会把悬空的线头
     // 拽到别的引脚上，也不会让线变歪
     for(QPointF & point : wire.points)
@@ -959,7 +968,7 @@ void SchematicScene::pasteClipboard()
       item->setSelected(true);
   }
 
-  for(const TextNote & note : m_clipboardTexts) {
+  for(const TextNote & note : clipboard.texts) {
     TextNote moved = note;
     moved.pos += offset;
     TextItem * item = addText(moved);
@@ -967,7 +976,7 @@ void SchematicScene::pasteClipboard()
       item->setSelected(true);
   }
 
-  for(const ShapeNote & shape : m_clipboardShapes) {
+  for(const ShapeNote & shape : clipboard.shapes) {
     ShapeNote moved = shape;
     moved.start += offset;
     moved.end += offset;

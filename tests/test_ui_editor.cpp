@@ -72,6 +72,7 @@ class UiEditorTest : public QObject
     void copyPasteAndMirror();
     void multiSelectionDrag();
     void cutCopyPasteFromEditMenu();
+    void copyPasteAcrossTabs();
     void everyComponentTypeHasASymbol();
     void currentSourceShowsItsWaveformMark();
     void measureProbeIconShowsLeadLine();
@@ -1137,6 +1138,55 @@ void UiEditorTest::cutCopyPasteFromEditMenu()
   const QPointF where = scene->componentItems().first()->pos();
   QVERIFY2(QLineF(where, QPointF(500, 400)).length() < 15.0,
            qPrintable(QStringLiteral("粘贴到 (%1,%2)").arg(where.x()).arg(where.y())));
+}
+
+void UiEditorTest::copyPasteAcrossTabs()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QAction * newAction = nullptr;
+  QAction * copyAction = nullptr;
+  QAction * pasteAction = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().startsWith(QStringLiteral("新建")))
+      newAction = action;
+    else if(action->text() == QStringLiteral("复制"))
+      copyAction = action;
+    else if(action->text() == QStringLiteral("粘贴"))
+      pasteAction = action;
+  }
+  QVERIFY(newAction && copyAction && pasteAction);
+
+  auto * firstScene = currentScene(window);
+  QVERIFY(firstScene);
+  ComponentItem * resistor = firstScene->placeComponent(ComponentType::Resistor,
+                                                        QPointF(200, 200));
+  QVERIFY(resistor);
+  firstScene->clearSelection();
+  resistor->setSelected(true);
+  settle();
+  copyAction->trigger();
+  settle();
+  QVERIFY(pasteAction->isEnabled());
+
+  // 新建标签页后，剪贴板内容应当还能粘到新画布
+  newAction->trigger();
+  settle();
+  auto * secondScene = currentScene(window);
+  QVERIFY(secondScene);
+  QVERIFY(secondScene != firstScene);
+  QCOMPARE(secondScene->componentItems().size(), 0);
+  QVERIFY2(pasteAction->isEnabled(), "新标签页应当能粘贴上一个标签页复制的内容");
+
+  pasteAction->trigger();
+  settle();
+  QCOMPARE(secondScene->componentItems().size(), 1);
+  QCOMPARE(secondScene->componentItems().first()->component().type, ComponentType::Resistor);
+  QCOMPARE(secondScene->componentItems().first()->component().value, 1000.0);
+  QCOMPARE(firstScene->componentItems().size(), 1);
 }
 
 void UiEditorTest::everyComponentTypeHasASymbol()

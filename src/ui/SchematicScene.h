@@ -2,9 +2,12 @@
 
 #include "core/Circuit.h"
 #include "core/PageSetup.h"
+#include "ui/SchematicClipboard.h"
 
 #include <QGraphicsScene>
 #include <QPointer>
+
+#include <memory>
 
 namespace csm
 {
@@ -109,6 +112,8 @@ class SchematicScene : public QGraphicsScene
     /// 剪切：先复制再删除选中项
     void cutSelection();
     void pasteClipboard();
+    /// 主窗口把同一份剪贴板交给每个标签页，复制内容就能跨标签页粘贴
+    void setClipboard(std::shared_ptr<SchematicClipboard> clipboard);
     /// 记录鼠标在画布上的场景坐标，粘贴时把内容放到这里
     void setCursorScenePos(const QPointF & pos)
     {
@@ -194,10 +199,7 @@ class SchematicScene : public QGraphicsScene
     bool trimWireOverlaps(WireItem * wire, QVector<WireItem *> * followUpOut = nullptr);
     void recomputeJunctions();
     QVector<QPointF> m_junctions;
-    QVector<Component> m_clipboardComponents;
-    QVector<Wire> m_clipboardWires;
-    QVector<TextNote> m_clipboardTexts;
-    QVector<ShapeNote> m_clipboardShapes;
+    std::shared_ptr<SchematicClipboard> m_clipboard;
     QPointF m_cursorScenePos;   // 最近的鼠标位置，粘贴时作为落点
     bool m_hasCursorPos = false;
     bool m_geometryDirty = false;  // 导线几何被改过，commitEdit 时值得整理一次

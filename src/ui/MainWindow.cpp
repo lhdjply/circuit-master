@@ -351,6 +351,7 @@ QTabBar::close-button:hover {
   });
 
   // 先把第一个空白文档建出来：后面 createStatusBar() 之类的会读 doc()->options
+  m_clipboard = std::make_shared<SchematicClipboard>();
   addDocument();
 
   createActions();
@@ -474,6 +475,7 @@ Document * MainWindow::addDocument(const QString& name, const QString& path)
 
   document->recoveryId = QUuid::createUuid().toString(QUuid::WithoutBraces);
   document->scene = new SchematicScene(this);
+  document->scene->setClipboard(m_clipboard);
   document->view = new SchematicView(document->scene, this);
   // 新标签第一次显示时先不要按默认缩放画一帧：等下一轮事件循环里
   // zoomFitPage() 把缩放算好后再恢复刷新，否则从按钮新建时会先闪一下图纸。

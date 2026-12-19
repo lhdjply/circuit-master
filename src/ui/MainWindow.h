@@ -3,12 +3,15 @@
 #include "core/UpdateChecker.h"
 #include "core/Language.h"
 #include "ui/Document.h"
+#include "ui/SchematicClipboard.h"
 #include "core/PageSetup.h"
 #include "ui/PrintDialog.h"
 #include "sim/Simulator.h"
 
 #include <QJsonObject>
 #include <QMainWindow>
+
+#include <memory>
 
 class QAction;
 class QComboBox;
@@ -250,6 +253,7 @@ class MainWindow : public QMainWindow
     // 当前文档的缓存指针：切标签时重绑，界面操作照旧用这两个
     SchematicScene * m_scene = nullptr;
     SchematicView * m_view = nullptr;
+    std::shared_ptr<SchematicClipboard> m_clipboard;
     PropertyPanel * m_props = nullptr;
     QDockWidget * m_logDock = nullptr;
     QWidget * m_waveWindow = nullptr;  // 独立的「波形监控」窗口

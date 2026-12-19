@@ -43,6 +43,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Copy/paste across tabs**: the clipboard used to live on each canvas, so copying
+  in one tab and pasting into another produced nothing; all tabs in the same window
+  now share one clipboard for components, wires, text and shapes.
 - **Branches dropped off wires when dragging a component**: when a wire had other wire
   endpoints or component pins attached along its interior (T-junctions), dragging a
   component connected to one end rerouted the whole wire and left those branches
