@@ -1533,6 +1533,30 @@ bool SchematicScene::isPinPoint(const QPointF & point, double tolerance) const
   return false;
 }
 
+bool SchematicScene::isWirePoint(const QPointF & point, double tolerance) const
+{
+  for(WireItem * wire : wireItems()) {
+    const QVector<QPointF> pts = wire->scenePoints();
+    for(const QPointF & p : pts)
+      if(QLineF(p, point).length() <= tolerance)
+        return true;
+    for(int i = 1; i < pts.size(); ++i) {
+      const QPointF a = pts.at(i - 1);
+      const QPointF b = pts.at(i);
+      const QPointF ab = b - a;
+      const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
+      if(length2 < 1e-9)
+        continue;
+      const QPointF ap = point - a;
+      double t = (ap.x() * ab.x() + ap.y() * ab.y()) / length2;
+      t = std::clamp(t, 0.0, 1.0);
+      if(QLineF(a + ab * t, point).length() <= tolerance)
+        return true;
+    }
+  }
+  return false;
+}
+
 void SchematicScene::refresh()
 {
   recomputeJunctions();

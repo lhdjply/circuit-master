@@ -525,9 +525,9 @@ void SchematicView::mousePressEvent(QMouseEvent * event)
     }
     else {
       addWirePoint(pos);
-      // 点到了元件的引脚：这一笔就接完了 —— 收笔，但还留在布线工具里；
-      // 接着再点就另起一条线，不会顺着这个引脚继续拖
-      if(m_scene->isPinPoint(pos)) {
+      // 点到了元件的引脚或已有导线：这一笔就接完了 —— 收笔，但还留在布线工具里；
+      // 接着再点就另起一条线，不会顺着这个引脚 / 导线继续拖
+      if(m_scene->isPinPoint(pos) || m_scene->isWirePoint(pos)) {
         finishWire();
         event->accept();
         return;

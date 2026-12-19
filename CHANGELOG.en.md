@@ -34,6 +34,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Dragging a segment with one pinned endpoint**: the segment folds into a right-angle
   step at the pinned endpoint — the pinned side stays put and the other side rises or drops.
   Dragging the top-right horizontal line of the loop produces the step shape.
+- **Finishing a wire on an existing wire**: clicking an existing wire (including the
+  middle of a segment) completes the wire and creates a T-junction; no double-click or
+  right-click needed, and the Wire tool stays active.
 
 ### Fixed
 

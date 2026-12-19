@@ -99,6 +99,7 @@ class UiWireTest : public QObject
     void draggingTopRightSegmentCreatesStep();
     void wireToolKeepsCrosshairAfterFinishing();
     void wireToolKeepsCrosshairOffComponents();
+    void wireEndsOnExistingWire();
 
   private:
 
@@ -2360,6 +2361,42 @@ void UiWireTest::wireToolKeepsCrosshairOffComponents()
   QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(600, 500)));
   settle();
   QCOMPARE(view->viewport()->cursor().shape(), Qt::CrossCursor);
+}
+
+void UiWireTest::wireEndsOnExistingWire()
+{
+  // 画一条线，终点落在已有的导线上：这一笔应当直接接完（T 形接头），
+  // 不用再双击 / 右键收尾，并出现交点
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->addWire({QPointF(400, 200), QPointF(400, 400)});
+  settle();
+  view->setTool(SchematicView::Tool::Wire);
+  settle();
+
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(200, 300)));
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(400, 300)));
+  settle();
+
+  QCOMPARE(view->tool(), SchematicView::Tool::Wire);
+  QCOMPARE(scene->wireItems().size(), 2);
+  bool found = false;
+  for(WireItem * wire : scene->wireItems()) {
+    if(wire->scenePoints() == QVector<QPointF>({QPointF(200, 300), QPointF(400, 300)}))
+      found = true;
+  }
+  QVERIFY2(found, "应当得到 (200,300) → (400,300) 这条线");
+  QVERIFY2(scene->junctions().contains(QPointF(400, 300)),
+           "终点落在已有导线上应当出现交点");
 }
 
 int main(int argc, char * argv[])
