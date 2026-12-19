@@ -660,6 +660,15 @@ void UiWireTest::draggingResistorWithBranches()
                        view->viewport()->mapToGlobal(downTo),
                        Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
   QCoreApplication::sendEvent(view->viewport(), &downMove);
+  settle();
+  QVERIFY2(vertexCount(QPointF(410, 440)) == 0,
+           "拖动过程中，重叠的悬空支路就应当被合并掉");
+  QVERIFY2(!scene->junctions().contains(QPointF(410, 440)),
+           "拖动过程中不应留下多余的悬空支路交点");
+  QVERIFY2(vertexCount(QPointF(410, 370)) == 1,
+           "拖动过程中，x=410 的连接点应当已经并成一根导线");
+  QVERIFY2(!scene->junctions().contains(QPointF(410, 370)),
+           "拖动过程中，x=410 不应再是交点");
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, downTo);
   settle();
 

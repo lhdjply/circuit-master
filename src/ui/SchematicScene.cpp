@@ -1940,17 +1940,22 @@ void SchematicScene::finishPinLinks()
     commitEdit();   // 整次拖动只记一次历史
 }
 
-void SchematicScene::endComponentDrag()
+void SchematicScene::mergeDragWires()
 {
-  m_dragAnchors.clear();
-  m_dragActive = false;
-  m_dragPrepared = false;
   const QVector<QPointer<WireItem>> moved = m_dragMovedWires;
   m_dragMovedWires.clear();
   for(const QPointer<WireItem> & wire : moved) {
     if(wire && wire->scene() == this)
       mergeWireWithNeighborsNow(wire.data());
   }
+}
+
+void SchematicScene::endComponentDrag()
+{
+  m_dragAnchors.clear();
+  m_dragActive = false;
+  m_dragPrepared = false;
+  mergeDragWires();
   finishPinLinks();
 }
 
@@ -2018,6 +2023,8 @@ void SchematicScene::followComponent(ComponentItem * item, const QPointF & delta
   updatePinLinks();
   removeCollapsedWires();
   updatePinLinks();
+  if(m_dragActive)
+    mergeDragWires();
   refresh();
 }
 

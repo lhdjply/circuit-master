@@ -181,6 +181,8 @@ class SchematicScene : public QGraphicsScene
     void prepareDragWires(const QPointF & delta);
     /// 同步合并一根导线及其后续需要继续合并的线段（拖动松手时用）
     void mergeWireWithNeighborsNow(WireItem * wire);
+    /// 拖动过程中把本次改过几何的导线即时合并
+    void mergeDragWires();
     /// 引脚正好落在某段中间时，给导线补一个顶点，并把该点加进 anchors
     void ensurePinVertices(const QVector<QPointF> & pins, QVector<QPointF> & anchors);
     /// 这根导线的每一段是否都已被别的导线共线覆盖（整根是重复线）
