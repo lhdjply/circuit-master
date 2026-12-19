@@ -40,6 +40,13 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Branches dropped off wires when dragging a component**: when a wire had other wire
+  endpoints or component pins attached along its interior (T-junctions), dragging a
+  component connected to one end rerouted the whole wire and left those branches
+  disconnected; the connection points are now split into wire vertices before the
+  drag, so only the segment from the component to the nearest junction stretches while
+  the branches and the other end stay connected, and dragging either end behaves the
+  same.
 - **Update download mirror order**: the installer download no longer prefers whichever
   mirror fetched the manifest — that could be `cdn.gh-proxy.org`, which is fast for the
   small manifest but only tens of KB/s for large files; downloads now follow the built-in

@@ -34,6 +34,7 @@ class SchematicScene : public QGraphicsScene
     /// 拖动过程中经过的其它导线不会被顺手牵走。
     QVector<QPointF> m_dragAnchors;   // 本次拖动要带着走的导线顶点
     bool m_dragActive = false;        // 是否处在一次用户拖动中
+    bool m_dragPrepared = false;      // 本次拖动是否已经把导线支路切成顶点
 
     /// 拖动开始时「两个引脚正好贴在一起」的连接。原本没有导线，元件被拖走之后
     /// 需要补一根线，否则连接就悄悄断了。
@@ -170,6 +171,10 @@ class SchematicScene : public QGraphicsScene
     void hookWire(WireItem * item);
     /// 在 point 处把导线切成两段（point 落在段中间时先插入顶点）
     bool splitWireAt(WireItem * wire, const QPointF & point);
+    /// 在多个连接点处把一根导线切成多段
+    void splitWireAtJunctions(WireItem * wire, const QVector<QPointF> & joints);
+    /// 拖动端点前，把导线内部还挂着的支路连接点切成顶点
+    void prepareDragWires();
     /// 引脚正好落在某段中间时，给导线补一个顶点，并把该点加进 anchors
     void ensurePinVertices(const QVector<QPointF> & pins, QVector<QPointF> & anchors);
     /// 这根导线的每一段是否都已被别的导线共线覆盖（整根是重复线）

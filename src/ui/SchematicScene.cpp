@@ -1118,6 +1118,77 @@ bool SchematicScene::splitWireAt(WireItem * wire, const QPointF & point)
   return true;
 }
 
+void SchematicScene::splitWireAtJunctions(WireItem * wire,
+                                          const QVector<QPointF> & joints)
+{
+  if(!wire || joints.isEmpty())
+    return;
+  QVector<QPointF> points = wire->scenePoints();
+  if(points.size() < 2)
+    return;
+
+  // 先把连接点插进折线；已经在顶点上的不用重复插
+  for(const QPointF & joint : joints) {
+    bool present = false;
+    for(const QPointF & point : points) {
+      if(QLineF(point, joint).length() <= 0.5) {
+        present = true;
+        break;
+      }
+    }
+    if(present)
+      continue;
+    for(int i = 1; i < points.size(); ++i) {
+      if(pointOnSegmentInterior(points.at(i - 1), points.at(i), joint)) {
+        points.insert(i, joint);
+        break;
+      }
+    }
+  }
+
+  // 每个连接点都切成两段的公共端点，避免端点移动后整根线重新走直角
+  QVector<QVector<QPointF>> pieces;
+  QVector<QPointF> current;
+  current.append(points.first());
+  for(int i = 1; i < points.size(); ++i) {
+    current.append(points.at(i));
+    bool atJoint = false;
+    if(i < points.size() - 1) {
+      for(const QPointF & joint : joints) {
+        if(QLineF(points.at(i), joint).length() <= 0.5) {
+          atJoint = true;
+          break;
+        }
+      }
+    }
+    if(atJoint) {
+      pieces.append(current);
+      current = {points.at(i)};
+    }
+  }
+  pieces.append(current);
+  if(pieces.size() < 2)
+    return;
+
+  // 拖动端点在折线开头时，把这一小段反过来，让拐点方向按「固定端 → 拖动端」
+  // 计算，和拖另一端时的走线保持一致（否则拐点会往元件身上拐）。
+  const auto isAnchor = [this](const QPointF & point) {
+    for(const QPointF & anchor : m_dragAnchors) {
+      if(QLineF(anchor, point).length() <= 0.5)
+        return true;
+    }
+    return false;
+  };
+  for(QVector<QPointF> & piece : pieces) {
+    if(piece.size() >= 2 && isAnchor(piece.first()) && !isAnchor(piece.last()))
+      std::reverse(piece.begin(), piece.end());
+  }
+
+  wire->setScenePoints(pieces.first());
+  for(int i = 1; i < pieces.size(); ++i)
+    addWireRaw(pieces.at(i));
+}
+
 QVector<QPair<double, double>> SchematicScene::collinearCoverage(
   const QPointF & a, const QPointF & b, const WireItem * self) const
 {
@@ -1506,9 +1577,10 @@ QVector<QPointF> verticesAtPins(const QVector<QPointF> & pins,
   return out;
 }
 
-/// 引脚是否落在某根导线的内部（中间顶点或线段中间，不含导线端点）
+/// 引脚是否落在某根导线的内部（中间顶点、线段中间，或两根导线的公共端点）
 bool pinOnWireInterior(const QPointF & pin, const QVector<WireItem *> & wires)
 {
+  int endpoints = 0;
   for(WireItem * wire : wires) {
     if(wire->isSelected())
       continue;
@@ -1521,8 +1593,14 @@ bool pinOnWireInterior(const QPointF & pin, const QVector<WireItem *> & wires)
       if(pointOnSegmentInterior(pts.at(i - 1), pts.at(i), pin))
         return true;
     }
+    // 一根导线在连接点被切开后，引脚会同时是两段导线的端点；
+    // 这仍然是导线内部的连接点，拖元件时应当拉出分支而不是把两段都拽走。
+    if(pts.size() >= 2
+       && (QLineF(pts.first(), pin).length() <= 0.5
+           || QLineF(pts.last(), pin).length() <= 0.5))
+      ++endpoints;
   }
-  return false;
+  return endpoints >= 2;
 }
 } // namespace
 
@@ -1570,8 +1648,75 @@ void SchematicScene::ensurePinVertices(const QVector<QPointF> & pins,
   }
 }
 
+void SchematicScene::prepareDragWires()
+{
+  if(m_dragAnchors.isEmpty())
+    return;
+
+  // 未选中元件的引脚、未选中导线的端点，都是导线内部可能的支路连接点
+  QVector<QPointF> joints;
+  const auto addJoint = [&joints](const QPointF & point) {
+    for(const QPointF & existing : joints) {
+      if(QLineF(existing, point).length() <= 0.5)
+        return;
+    }
+    joints.append(point);
+  };
+  for(ComponentItem * item : componentItems()) {
+    if(item->isSelected())
+      continue;
+    for(const QPointF & pin : item->pinScenePositions())
+      addJoint(pin);
+  }
+  for(WireItem * other : wireItems()) {
+    if(other->isSelected())
+      continue;
+    const QVector<QPointF> points = other->scenePoints();
+    if(points.size() < 2)
+      continue;
+    addJoint(points.first());
+    addJoint(points.last());
+  }
+
+  bool splitAny = false;
+  const QVector<WireItem *> wires = wireItems();
+  for(WireItem * wire : wires) {
+    if(wire->isSelected())
+      continue;
+    const QVector<QPointF> points = wire->scenePoints();
+    if(points.size() < 2)
+      continue;
+    bool attached = false;
+    for(const QPointF & anchor : m_dragAnchors) {
+      if(QLineF(points.first(), anchor).length() <= 0.5
+         || QLineF(points.last(), anchor).length() <= 0.5) {
+        attached = true;
+        break;
+      }
+    }
+    if(!attached)
+      continue;
+
+    QVector<QPointF> interiorJoints;
+    for(const QPointF & joint : joints) {
+      if(QLineF(points.first(), joint).length() <= 0.5
+         || QLineF(points.last(), joint).length() <= 0.5)
+        continue;
+      if(pointOnPolyline(points, joint))
+        interiorJoints.append(joint);
+    }
+    if(interiorJoints.isEmpty())
+      continue;
+    splitWireAtJunctions(wire, interiorJoints);
+    splitAny = true;
+  }
+  if(splitAny)
+    refresh();
+}
+
 void SchematicScene::beginComponentDrag()
 {
+  m_dragPrepared = false;
   // 拖动开始：把「现在正好接着某个引脚」的导线顶点记下来。
   // 之后整次拖动只动这些点 —— 否则每步都重新判断，元件扫过一根线时
   // 它的顶点会被临时认领，看起来就像线被吸过来了。
@@ -1732,6 +1877,7 @@ void SchematicScene::endComponentDrag()
 {
   m_dragAnchors.clear();
   m_dragActive = false;
+  m_dragPrepared = false;
   finishPinLinks();
 }
 
@@ -1770,6 +1916,10 @@ void SchematicScene::followComponent(ComponentItem * item, const QPointF & delta
     return;
 
   if(m_dragActive) {
+    if(!m_dragPrepared) {
+      prepareDragWires();
+      m_dragPrepared = true;
+    }
     // 用户拖动：只动按下时锁定的那些顶点
     moveAttachedWireVertices(m_dragAnchors, delta);
   }

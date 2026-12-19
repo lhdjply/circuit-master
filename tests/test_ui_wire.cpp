@@ -66,6 +66,7 @@ class UiWireTest : public QObject
     void snapWiresRepairsSkewedGeometry();
     void pastedWiresSnapToPins();
     void movingComponentDragsItsWires();
+    void draggingResistorWithBranches();
     void draggingAnchoredWireStretchesInsteadOfDetaching();
     void clickingWireHighlightsOnlyThatSegment();
     void clickingWireKeepsItSelected();
@@ -531,6 +532,144 @@ void UiWireTest::movingComponentDragsItsWires()
     QVERIFY2(std::abs(d.x()) < 0.5 || std::abs(d.y()) < 0.5,
              qPrintable(QStringLiteral("第 %1 段是斜线").arg(i)));
   }
+}
+
+void UiWireTest::draggingResistorWithBranches()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  Circuit circuit;
+  Component r1;
+  r1.id = 1;
+  r1.refdes = QStringLiteral("R1");
+  r1.type = ComponentType::Resistor;
+  r1.value = 1000.0;
+  r1.pos = QPointF(360, 370);
+  circuit.components.append(r1);
+  Component r2;
+  r2.id = 2;
+  r2.refdes = QStringLiteral("R2");
+  r2.type = ComponentType::Resistor;
+  r2.value = 1000.0;
+  r2.pos = QPointF(580, 370);
+  circuit.components.append(r2);
+  Component r3;
+  r3.id = 3;
+  r3.refdes = QStringLiteral("R3");
+  r3.type = ComponentType::Resistor;
+  r3.value = 1000.0;
+  r3.pos = QPointF(470, 280);
+  r3.rotation = 270;
+  circuit.components.append(r3);
+  Component r4;
+  r4.id = 4;
+  r4.refdes = QStringLiteral("R4");
+  r4.type = ComponentType::Resistor;
+  r4.value = 1000.0;
+  r4.pos = QPointF(500, 400);
+  r4.rotation = 270;
+  circuit.components.append(r4);
+  circuit.wires.append(Wire{{QPointF(390, 370), QPointF(550, 370)}});
+  circuit.wires.append(Wire{{QPointF(470, 370), QPointF(470, 310)}});
+  circuit.wires.append(Wire{{QPointF(410, 440), QPointF(410, 370)}});
+
+  scene->load(circuit);
+  settle();
+  view->centerOn(QPointF(470, 370));
+  settle();
+
+  ComponentItem * r1Item = nullptr;
+  for(ComponentItem * item : scene->componentItems())
+    if(item->component().refdes == QLatin1String("R1"))
+      r1Item = item;
+  QVERIFY(r1Item);
+  const QPointF before = r1Item->pos();
+
+  const QPoint from = view->mapFromScene(before);
+  const QPoint to = view->mapFromScene(before + QPointF(60, 40));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  QMouseEvent move(QEvent::MouseMove, QPointF(to), view->viewport()->mapToGlobal(to),
+                   Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  QCoreApplication::sendEvent(view->viewport(), &move);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+
+  QVERIFY2(r1Item->pos() != before,
+           qPrintable(QStringLiteral("拖动 R1 后位置没有变化，仍在 (%1, %2)")
+                      .arg(r1Item->pos().x()).arg(r1Item->pos().y())));
+  QCOMPARE(r1Item->pos(), before + QPointF(60, 40));
+
+  const QPointF newPin = r1Item->pinScenePositions().at(1);
+  bool wireFollowed = false;
+  bool otherEndKept = false;
+  for(WireItem * wire : scene->wireItems()) {
+    for(const QPointF & point : wire->scenePoints()) {
+      if(QLineF(point, newPin).length() <= 0.5)
+        wireFollowed = true;
+      if(QLineF(point, QPointF(550, 370)).length() <= 0.5)
+        otherEndKept = true;
+    }
+  }
+  QVERIFY2(wireFollowed, "拖动 R1 后导线端点应当跟着走");
+  QVERIFY2(otherEndKept, "导线另一端应当留在 R2 引脚");
+
+  const auto vertexCount = [scene](const QPointF & point) {
+    int count = 0;
+    for(WireItem * wire : scene->wireItems()) {
+      for(const QPointF & vertex : wire->scenePoints()) {
+        if(QLineF(vertex, point).length() <= 0.5) {
+          ++count;
+          break;
+        }
+      }
+    }
+    return count;
+  };
+  QVERIFY2(vertexCount(QPointF(410, 370)) >= 2,
+           "R1 拖动后，x=410 的支路连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(470, 370)) >= 2,
+           "R1 拖动后，R3 的支路连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(500, 370)) >= 2,
+           "R1 拖动后，R4 的引脚连接点应当仍是导线顶点");
+
+  // 拖动另一端的 R2，支路连接点同样要保留
+  scene->load(circuit);
+  settle();
+  view->centerOn(QPointF(470, 370));
+  settle();
+
+  ComponentItem * r2Item = nullptr;
+  for(ComponentItem * item : scene->componentItems())
+    if(item->component().refdes == QLatin1String("R2"))
+      r2Item = item;
+  QVERIFY(r2Item);
+  const QPointF before2 = r2Item->pos();
+  const QPoint from2 = view->mapFromScene(before2);
+  const QPoint to2 = view->mapFromScene(before2 + QPointF(-60, 40));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from2);
+  QMouseEvent move2(QEvent::MouseMove, QPointF(to2), view->viewport()->mapToGlobal(to2),
+                    Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+  QCoreApplication::sendEvent(view->viewport(), &move2);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to2);
+  settle();
+
+  QVERIFY2(r2Item->pos() != before2,
+           qPrintable(QStringLiteral("拖动 R2 后位置没有变化，仍在 (%1, %2)")
+                      .arg(r2Item->pos().x()).arg(r2Item->pos().y())));
+  QCOMPARE(r2Item->pos(), before2 + QPointF(-60, 40));
+  QVERIFY2(vertexCount(QPointF(410, 370)) >= 2,
+           "R2 拖动后，x=410 的支路连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(470, 370)) >= 2,
+           "R2 拖动后，R3 的支路连接点应当仍是导线顶点");
+  QVERIFY2(vertexCount(QPointF(500, 370)) >= 2,
+           "R2 拖动后，R4 的引脚连接点应当仍是导线顶点");
 }
 
 void UiWireTest::draggingAnchoredWireStretchesInsteadOfDetaching()
