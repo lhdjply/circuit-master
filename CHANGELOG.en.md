@@ -83,6 +83,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   attached to it now follow, keeping the connection.
 - **A pin on a wire segment showed no junction dot**: when a wire passed straight
   through a component pin, no junction was drawn; this case now shows a dot.
+- **A pin at a wire corner showed no junction dot**: a corner of a single wire
+  counted as one wire vertex, so a pin at that corner got no dot; branch counting
+  now counts incident segments, so pins at wire corners or pass-through points show
+  a junction.
 - **Dragging a component left attached wires behind**: if a pin connected to the
   middle of a wire segment, moving the component left the wire behind; a new branch
   wire is now pulled out from the original connection point to the pin, and the

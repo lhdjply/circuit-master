@@ -1866,10 +1866,13 @@ void SchematicScene::recomputeJunctions()
   QVector<QLineF> segments;
   for(WireItem * wire : wireItems()) {
     const QVector<QPointF> pts = wire->scenePoints();
-    for(int i = 1; i < pts.size(); ++i)
+    for(int i = 1; i < pts.size(); ++i) {
       segments.append(QLineF(pts.at(i - 1), pts.at(i)));
-    for(const QPointF & p : pts)
-      incident[gridKey(p)] += 1;
+      // 每条线段都在两端各贡献一个分支：导线拐角（两条线段共用一个顶点）
+      // 算两个分支，不能只按顶点个数算一个
+      incident[gridKey(pts.at(i - 1))] += 1;
+      incident[gridKey(pts.at(i))] += 1;
+    }
   }
 
   for(ComponentItem * item : componentItems())

@@ -108,6 +108,7 @@ class UiWireTest : public QObject
     void draggingWireKeepsAttachedBranches();
     void draggingComponentPullsWireAtPinOnSegment();
     void draggingComponentUpMergesOverlappingBranch();
+    void pinAtWireCornerShowsJunction();
 
   private:
 
@@ -2751,6 +2752,33 @@ void UiWireTest::draggingComponentUpMergesOverlappingBranch()
   QVERIFY2(foundHorizontal, "接 R1 左引脚的横线应当保留");
   QVERIFY2(scene->junctions().contains(QPointF(420, 290)),
            "横线接在竖段上的连接点应当出现交点");
+}
+
+void UiWireTest::pinAtWireCornerShowsJunction()
+{
+  // 引脚正好在导线拐角上（同一根线在这里拐弯，两条线段共用这个顶点）：
+  // 这里应当画交点，不能只按「一个导线顶点」算成一个分支
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  QVERIFY(scene);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(490, 290));
+  scene->placeComponent(ComponentType::Resistor, QPointF(390, 290));
+  WireItem * wire = scene->addWire({
+    QPointF(520, 290), QPointF(420, 290), QPointF(420, 400),
+    QPointF(620, 400), QPointF(620, 290)
+  });
+  QVERIFY(wire);
+  settle();
+
+  QVERIFY2(scene->junctions().contains(QPointF(420, 290)),
+           "引脚在导线拐角上时应当显示交点");
+  QVERIFY2(!scene->junctions().contains(QPointF(520, 290)),
+           "导线只在引脚处收尾（单分支）时不应多画交点");
 }
 
 int main(int argc, char * argv[])
