@@ -13,6 +13,7 @@
 #include "ui/SchematicScene.h"
 
 #include <cmath>
+#include <algorithm>
 #include <QStyleOptionGraphicsItem>
 
 namespace csm
@@ -426,12 +427,28 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
       m_bodyStart = event->scenePos();
       m_freeIndices.clear();
       const QVector<QPointF> scenePts = scenePoints();
-      for(int i = 0; i < scenePts.size(); ++i) {
-        if(!onAnyPin(sc, scenePts.at(i)))
+      QSet<int> wanted;
+      if(m_selectedSegments.isEmpty()) {
+        // 整条线：所有没接引脚的顶点都能动
+        for(int i = 0; i < scenePts.size(); ++i)
+          wanted.insert(i);
+      }
+      else {
+        // 只选了某几段：只动这些段的端点，相邻段被拉长 / 缩短
+        for(int segment : m_selectedSegments) {
+          if(segment >= 0 && segment + 1 < scenePts.size()) {
+            wanted.insert(segment);
+            wanted.insert(segment + 1);
+          }
+        }
+      }
+      for(int i : wanted) {
+        if(i >= 0 && i < scenePts.size() && !onAnyPin(sc, scenePts.at(i)))
           m_freeIndices.append(i);
       }
+      std::sort(m_freeIndices.begin(), m_freeIndices.end());
       if(m_freeIndices.isEmpty()) {
-        // 两端都接在引脚上：拖动时按直角走线在中间撑开一段
+        // 选中的段两端都接在引脚上：拖动时按直角走线在中间撑开一段
         m_spanRoute = m_points.size() == 2;
         if(!m_spanRoute)
           m_bodyDrag = false; // 多边形且全连着：没有可动的顶点

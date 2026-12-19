@@ -94,6 +94,7 @@ class UiWireTest : public QObject
     void clickingAnotherWireUpdatesHighlightImmediately();
     void clickingAnotherSegmentUpdatesHighlightImmediately();
     void doubleClickWireSelectsWholeWire();
+    void draggingRightSegmentExpandsOnlyRightSide();
 
   private:
 
@@ -2143,6 +2144,43 @@ void UiWireTest::doubleClickWireSelectsWholeWire()
   QTest::keyClick(&window, Qt::Key_Delete);
   settle();
   QCOMPARE(scene->wireItems().size(), 0);
+}
+
+void UiWireTest::draggingRightSegmentExpandsOnlyRightSide()
+{
+  // 11.csm 里的回形导线：点右边竖段拖动，只让右边移动（右边扩大），左边不动
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  ComponentItem * resistor =
+    scene->placeComponent(ComponentType::Resistor, QPointF(330, 300));
+  QVERIFY(resistor);
+  WireItem * wire = scene->addWire({QPointF(300, 300), QPointF(180, 300),
+                                    QPointF(180, 420), QPointF(490, 420),
+                                    QPointF(490, 300), QPointF(360, 300)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  const QPoint from = view->mapFromScene(QPointF(490, 360));
+  const QPoint to = view->mapFromScene(QPointF(590, 360));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  QTest::mouseMove(view->viewport(), to);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+
+  const QVector<QPointF> expected = {
+    QPointF(300, 300), QPointF(180, 300), QPointF(180, 420),
+    QPointF(590, 420), QPointF(590, 300), QPointF(360, 300)
+  };
+  QCOMPARE(wire->scenePoints(), expected);
 }
 
 int main(int argc, char * argv[])

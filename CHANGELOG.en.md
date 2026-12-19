@@ -26,6 +26,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Double-click a wire to select the whole polyline**: double-clicking any segment
   selects the entire wire (not just that segment), and Delete removes the whole wire;
   a single click still selects only the clicked segment.
+- **Dragging a wire segment**: dragging a selected segment moves only that segment's
+  endpoints (adjacent segments stretch or shrink) and leaves other vertices in place —
+  dragging the right side of a loop expands only the right side.
 
 ### Fixed
 
