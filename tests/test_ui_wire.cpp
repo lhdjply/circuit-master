@@ -95,6 +95,7 @@ class UiWireTest : public QObject
     void clickingAnotherSegmentUpdatesHighlightImmediately();
     void doubleClickWireSelectsWholeWire();
     void draggingRightSegmentExpandsOnlyRightSide();
+    void draggingBottomSegmentOnlyMovesVertically();
 
   private:
 
@@ -2179,6 +2180,52 @@ void UiWireTest::draggingRightSegmentExpandsOnlyRightSide()
   const QVector<QPointF> expected = {
     QPointF(300, 300), QPointF(180, 300), QPointF(180, 420),
     QPointF(590, 420), QPointF(590, 300), QPointF(360, 300)
+  };
+  QCOMPARE(wire->scenePoints(), expected);
+}
+
+void UiWireTest::draggingBottomSegmentOnlyMovesVertically()
+{
+  // 拖回形导线的底边：横段只能上下拖，左右拖不动（否则两条竖边会被带歪）
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(330, 300));
+  WireItem * wire = scene->addWire({QPointF(300, 300), QPointF(180, 300),
+                                    QPointF(180, 420), QPointF(490, 420),
+                                    QPointF(490, 300), QPointF(360, 300)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  const QVector<QPointF> before = wire->scenePoints();
+
+  // 左右拖：底边不动
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 420)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(400, 420)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(400, 420)));
+  settle();
+  QCOMPARE(wire->scenePoints(), before);
+
+  // 上下拖：底边向下移 50，左右竖边跟着拉长
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(300, 420)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 470)));
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(300, 470)));
+  settle();
+  const QVector<QPointF> expected = {
+    QPointF(300, 300), QPointF(180, 300), QPointF(180, 470),
+    QPointF(490, 470), QPointF(490, 300), QPointF(360, 300)
   };
   QCOMPARE(wire->scenePoints(), expected);
 }

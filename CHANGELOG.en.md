@@ -28,7 +28,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   a single click still selects only the clicked segment.
 - **Dragging a wire segment**: dragging a selected segment moves only that segment's
   endpoints (adjacent segments stretch or shrink) and leaves other vertices in place —
-  dragging the right side of a loop expands only the right side.
+  horizontal segments only move vertically and vertical segments only horizontally, so
+  dragging the bottom of a loop does not skew its sides. Dragging the right side of a
+  loop expands only the right side.
 
 ### Fixed
 

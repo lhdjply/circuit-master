@@ -485,7 +485,36 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
   if(m_bodyDrag) {
     const QPointF raw = event->scenePos() - m_bodyStart;
     // 位移吸附到网格，保证顶点落在格点上
-    const QPointF delta(std::round(raw.x() / 10.0) * 10.0, std::round(raw.y() / 10.0) * 10.0);
+    QPointF delta(std::round(raw.x() / 10.0) * 10.0, std::round(raw.y() / 10.0) * 10.0);
+
+    // 只选中某几段时按段的方向约束：横段只能上下拖，竖段只能左右拖。
+    // 这样拖回形导线的底边不会把左右两条竖边带歪（否则中途会出现斜段 / 拐点，
+    // 松手整理后才恢复）。
+    if(!m_selectedSegments.isEmpty()) {
+      QVector<QPointF> originScene;
+      originScene.reserve(m_bodyOrigin.size());
+      for(const QPointF & p : m_bodyOrigin)
+        originScene.append(mapToScene(p));
+      bool allHorizontal = true;
+      bool allVertical = true;
+      for(int segment : m_selectedSegments) {
+        if(segment < 0 || segment + 1 >= originScene.size()) {
+          allHorizontal = false;
+          allVertical = false;
+          break;
+        }
+        const QPointF a = originScene.at(segment);
+        const QPointF b = originScene.at(segment + 1);
+        if(std::abs(a.y() - b.y()) > 0.5)
+          allHorizontal = false;
+        if(std::abs(a.x() - b.x()) > 0.5)
+          allVertical = false;
+      }
+      if(allHorizontal)
+        delta.setX(0.0);
+      else if(allVertical)
+        delta.setY(0.0);
+    }
 
     if(m_spanRoute && m_bodyOrigin.size() == 2) {
       // 两端固定：把中间那一段沿着 delta 平移出去，再按直角接回两端
