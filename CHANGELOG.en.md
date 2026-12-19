@@ -31,6 +31,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   horizontal segments only move vertically and vertical segments only horizontally, so
   dragging the bottom of a loop does not skew its sides. Dragging the right side of a
   loop expands only the right side.
+- **Dragging a segment with one pinned endpoint**: the segment folds into a right-angle
+  step at the pinned endpoint — the pinned side stays put and the other side rises or drops.
+  Dragging the top-right horizontal line of the loop produces the step shape.
 
 ### Fixed
 

@@ -96,6 +96,7 @@ class UiWireTest : public QObject
     void doubleClickWireSelectsWholeWire();
     void draggingRightSegmentExpandsOnlyRightSide();
     void draggingBottomSegmentOnlyMovesVertically();
+    void draggingTopRightSegmentCreatesStep();
 
   private:
 
@@ -2226,6 +2227,44 @@ void UiWireTest::draggingBottomSegmentOnlyMovesVertically()
   const QVector<QPointF> expected = {
     QPointF(300, 300), QPointF(180, 300), QPointF(180, 470),
     QPointF(490, 470), QPointF(490, 300), QPointF(360, 300)
+  };
+  QCOMPARE(wire->scenePoints(), expected);
+}
+
+void UiWireTest::draggingTopRightSegmentCreatesStep()
+{
+  // 11.csm：右上角那条横线一端接着 R1 的引脚、另一端是右上角。
+  // 向上拖，应当在**引脚位置**折出一个直角台阶：接引脚的一侧不动，
+  // 右侧抬高（对应截图里的台阶形状）
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->placeComponent(ComponentType::Resistor, QPointF(420, 210));
+  WireItem * wire = scene->addWire({QPointF(390, 210), QPointF(210, 210),
+                                    QPointF(210, 400), QPointF(670, 400),
+                                    QPointF(670, 210), QPointF(450, 210)});
+  QVERIFY(wire);
+  settle();
+  scene->clearSelection();
+  settle();
+
+  const QPoint from = view->mapFromScene(QPointF(570, 210));
+  const QPoint to = view->mapFromScene(QPointF(570, 100));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  QTest::mouseMove(view->viewport(), to);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+
+  const QVector<QPointF> expected = {
+    QPointF(390, 210), QPointF(210, 210), QPointF(210, 400),
+    QPointF(670, 400), QPointF(670, 100), QPointF(450, 100),
+    QPointF(450, 210)
   };
   QCOMPARE(wire->scenePoints(), expected);
 }

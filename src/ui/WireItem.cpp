@@ -198,6 +198,7 @@ QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant & value)
       m_hasPress = false;
       m_pressLocal = QPointF();
       m_selectedSegments.clear();
+      m_stepDrag = false;
     }
     update();
   }
@@ -354,6 +355,7 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
     m_pressLocal = event->pos();
     m_hasPress = true;
     m_ctrlClick = false;
+    m_stepDrag = false;
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
     const int segment = segmentAt(event->pos());
 
@@ -427,6 +429,23 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
       m_bodyStart = event->scenePos();
       m_freeIndices.clear();
       const QVector<QPointF> scenePts = scenePoints();
+      // 只选了一段、且这段只有一端接着引脚：拖动时在抓取点折成直角台阶，
+      // 让「接引脚的那一侧」留在原处，另一侧跟着抬高 / 压低
+      m_stepDrag = false;
+      m_stepSegment = -1;
+      m_stepPinned = -1;
+      if(m_selectedSegments.size() == 1) {
+        const int seg = *m_selectedSegments.constBegin();
+        if(seg >= 0 && seg + 1 < scenePts.size()) {
+          const bool pinA = onAnyPin(sc, scenePts.at(seg));
+          const bool pinB = onAnyPin(sc, scenePts.at(seg + 1));
+          if(pinA != pinB) {
+            m_stepDrag = true;
+            m_stepSegment = seg;
+            m_stepPinned = pinA ? seg : seg + 1;
+          }
+        }
+      }
       QSet<int> wanted;
       if(m_selectedSegments.isEmpty()) {
         // 整条线：所有没接引脚的顶点都能动
@@ -467,6 +486,7 @@ void WireItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
   if(event->button() == Qt::LeftButton) {
     // 双击一根导线：整条折线都选中（不再只亮被点中的那一段）
     m_selectedSegments.clear();
+    m_stepDrag = false;
     m_hasPress = false;
     m_bodyDrag = false;
     m_dragIndex = -1;
@@ -514,6 +534,30 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
         delta.setX(0.0);
       else if(allVertical)
         delta.setY(0.0);
+    }
+
+    if(m_stepDrag) {
+      // 只选了一段、且这段只有一端接着引脚：在**引脚位置**折成直角台阶。
+      // 接引脚的一侧留在原处，另一侧跟着抬高 / 压低（对应「拖右上角那条线」）
+      QVector<QPointF> points = m_bodyOrigin;
+      const int i = m_stepSegment;
+      if(i >= 0 && i + 1 < points.size()) {
+        const QPointF a = points.at(i);
+        const QPointF b = points.at(i + 1);
+        const bool horizontal = std::abs(a.y() - b.y()) < 0.5;
+        const int freeIdx = (m_stepPinned == i) ? i + 1 : i;
+        points[freeIdx] += delta;
+        const QPointF freePoint = points.at(freeIdx);
+        const QPointF pinnedPoint = points.at(m_stepPinned);
+        // 台阶的折点就在引脚这一端：横段用引脚的 x、竖段用引脚的 y
+        const QPointF step = horizontal
+          ? QPointF(pinnedPoint.x(), freePoint.y())
+          : QPointF(freePoint.x(), pinnedPoint.y());
+        points.insert(i + 1, step);
+      }
+      setPoints(withRightAngles(points));
+      event->accept();
+      return;
     }
 
     if(m_spanRoute && m_bodyOrigin.size() == 2) {
@@ -567,6 +611,7 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
     event->accept();
     return;
   }
+  m_stepDrag = false;
   if(m_bodyDrag) {
     m_bodyDrag = false;
     m_spanRoute = false;

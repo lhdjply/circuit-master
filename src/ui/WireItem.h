@@ -88,6 +88,9 @@ class WireItem : public QGraphicsObject
     bool m_hasPress = false;
     QSet<int> m_selectedSegments;   // 选中的线段；空 = 整条线
     bool m_ctrlClick = false;       // 这次按下是 Ctrl+点线段（只选不拖）
+    bool m_stepDrag = false;        // 拖动带一个引脚端点的线段：在抓取点折出直角
+    int m_stepSegment = -1;         // 正在做台阶的线段下标
+    int m_stepPinned = -1;          // 该线段接在引脚上的端点下标
     /// 把 segments 里连续的线段拼成折线（空集合返回整条线）
     QVector<QVector<QPointF>> runsForSegments(const QSet<int> & segments) const;
     QPointF m_dragStartPos;  // 按下时的场景坐标，用来区分点击与拖拽
