@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QGraphicsObject>
+#include <QPair>
 #include <QPainterPath>
 #include <QSet>
 
@@ -47,6 +48,25 @@ class WireItem : public QGraphicsObject
     }
     /// 点中时高亮的那一段（-1 表示整条高亮，例如框选）
     int activeSegment() const;
+    /// 场景坐标下命中的线段 / 端点（供场景在 T 形接头处先切开再选中）
+    int segmentAtScene(const QPointF & scenePos) const
+    {
+      return segmentAt(mapFromScene(scenePos));
+    }
+    int endpointAtScene(const QPointF & scenePos) const
+    {
+      return endpointAt(mapFromScene(scenePos));
+    }
+    /// 直接选中指定线段（场景在 T 形接头处切开后使用）
+    void selectSegment(int segment);
+    /// 按下时只高亮线段的一部分（T 形接头一侧）；松开后场景会真正切开
+    void setPressedSubSegment(int segment, const QPointF & sceneFrom, const QPointF & sceneTo);
+    void clearPressedSubSegment();
+    bool hasPressedSubSegment() const
+    {
+      return m_pressedSegment >= 0;
+    }
+    QPair<QPointF, QPointF> pressedSubSegmentScene() const;
     /// 当前选中的线段下标集合；空集合表示整条线都算选中（框选 / 整条选中）
     QSet<int> selectedSegments() const
     {
@@ -94,6 +114,9 @@ class WireItem : public QGraphicsObject
     QPointF m_pressLocal;      // 最近一次按下的位置（图元坐标），按需换算成线段下标
     bool m_hasPress = false;
     QSet<int> m_selectedSegments;   // 选中的线段；空 = 整条线
+    int m_pressedSegment = -1;      // 按下时临时高亮的线段；-1 表示没有
+    QPointF m_pressedFrom;
+    QPointF m_pressedTo;
     bool m_ctrlClick = false;       // 这次按下是 Ctrl+点线段（只选不拖）
     bool m_stepDrag = false;        // 拖动带一个引脚端点的线段：在抓取点折出直角
     int m_stepSegment = -1;         // 正在做台阶的线段下标

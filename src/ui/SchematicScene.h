@@ -171,6 +171,9 @@ class SchematicScene : public QGraphicsScene
   protected:
     void drawBackground(QPainter * painter, const QRectF & rect) override;
     void drawForeground(QPainter * painter, const QRectF & rect) override;
+    void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
+    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
 
   private:
     /// 只建图元、不发信号、不清理：给导线规范化时批量重建用
@@ -199,6 +202,10 @@ class SchematicScene : public QGraphicsScene
     bool trimWireOverlaps(WireItem * wire, QVector<WireItem *> * followUpOut = nullptr);
     void recomputeJunctions();
     QVector<QPointF> m_junctions;
+    QPointer<WireItem> m_pendingSplitWire;
+    QPointF m_pendingSplitPressPos;
+    QVector<QPointF> m_pendingSplitJoints;
+    QVector<QPointF> m_pendingSplitPoints;
     std::shared_ptr<SchematicClipboard> m_clipboard;
     QPointF m_cursorScenePos;   // 最近的鼠标位置，粘贴时作为落点
     bool m_hasCursorPos = false;

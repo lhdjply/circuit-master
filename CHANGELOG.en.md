@@ -10,6 +10,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Select one side of a T-junction wire**: when a branch meets the middle of a
+  main wire, pressing one side highlights only that side, and releasing splits
+  the wire at the junction and keeps it selected; dragging the whole wire still
+  works as before.
 - **Net labels no longer show or store a designator**: a net label only has a net
   name; the panel title shows just "Net Label", `refdes` is no longer written on
   save, and legacy `refdes` values are dropped on load.

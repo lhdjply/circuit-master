@@ -10,6 +10,7 @@
 #include "ui/WireItem.h"
 
 #include <QGraphicsItem>
+#include <QGraphicsSceneMouseEvent>
 #include <QPointer>
 #include <QTimer>
 #include <QHash>
@@ -2159,6 +2160,132 @@ void SchematicScene::recomputeJunctions()
     if(dot)
       m_junctions.append(QPointF(key.x() * Grid::size(), key.y() * Grid::size()));
   }
+}
+
+void SchematicScene::mousePressEvent(QGraphicsSceneMouseEvent * event)
+{
+  if(m_pendingSplitWire)
+    m_pendingSplitWire->clearPressedSubSegment();
+  m_pendingSplitWire = nullptr;
+  m_pendingSplitJoints.clear();
+  m_pendingSplitPoints.clear();
+
+  // 主线上有 T 形支路时，整根主线可能还是一条折线；记下交点，等确认是
+  // 「点击」而不是「拖动」后再切开，让点击只选中交点这一侧的线段。
+  if(event->button() == Qt::LeftButton && !drawingToolActive()
+     && !(event->modifiers() & Qt::ControlModifier)) {
+    const QList<QGraphicsItem *> hit = items(event->scenePos());
+    if(!hit.isEmpty() && hit.first()->type() == WireItem::Type) {
+      auto * wire = static_cast<WireItem *>(hit.first());
+      const int segment = wire->segmentAtScene(event->scenePos());
+      const int endpoint = wire->endpointAtScene(event->scenePos());
+      if(segment >= 0 && endpoint < 0) {
+        const QVector<QPointF> points = wire->scenePoints();
+        const QPointF a = points.at(segment);
+        const QPointF b = points.at(segment + 1);
+        QVector<QPointF> joints;
+        for(WireItem * other : wireItems()) {
+          if(other == wire)
+            continue;
+          const QVector<QPointF> otherPoints = other->scenePoints();
+          if(otherPoints.size() < 2)
+            continue;
+          for(const QPointF & joint : {otherPoints.first(), otherPoints.last()}) {
+            if(QLineF(a, joint).length() <= 0.5 || QLineF(b, joint).length() <= 0.5)
+              continue;
+            if(!pointOnSegmentInterior(a, b, joint))
+              continue;
+            bool duplicate = false;
+            for(const QPointF & existing : joints) {
+              if(QLineF(existing, joint).length() <= 0.5) {
+                duplicate = true;
+                break;
+              }
+            }
+            if(!duplicate)
+              joints.append(joint);
+          }
+        }
+        if(!joints.isEmpty()) {
+          std::sort(joints.begin(), joints.end(), [a](const QPointF & lhs, const QPointF & rhs) {
+            return QLineF(a, lhs).length() < QLineF(a, rhs).length();
+          });
+          QVector<QPointF> bounds;
+          bounds.append(a);
+          for(const QPointF & joint : joints)
+            bounds.append(joint);
+          bounds.append(b);
+          const double clickDist = QLineF(a, event->scenePos()).length();
+          QPointF subFrom = a;
+          QPointF subTo = b;
+          for(int i = 0; i + 1 < bounds.size(); ++i) {
+            const double d0 = QLineF(a, bounds.at(i)).length();
+            const double d1 = QLineF(a, bounds.at(i + 1)).length();
+            if(clickDist >= d0 - 0.5 && clickDist <= d1 + 0.5) {
+              subFrom = bounds.at(i);
+              subTo = bounds.at(i + 1);
+              break;
+            }
+          }
+          wire->setPressedSubSegment(segment, subFrom, subTo);
+          m_pendingSplitWire = wire;
+          m_pendingSplitPressPos = event->scenePos();
+          m_pendingSplitJoints = joints;
+          m_pendingSplitPoints = points;
+        }
+      }
+    }
+  }
+  QGraphicsScene::mousePressEvent(event);
+}
+
+void SchematicScene::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
+{
+  QGraphicsScene::mouseReleaseEvent(event);
+  if(event->button() != Qt::LeftButton || !m_pendingSplitWire)
+    return;
+
+  QPointer<WireItem> wire = m_pendingSplitWire;
+  const QPointF pressPos = m_pendingSplitPressPos;
+  const QVector<QPointF> joints = m_pendingSplitJoints;
+  const QVector<QPointF> before = m_pendingSplitPoints;
+  m_pendingSplitWire = nullptr;
+  m_pendingSplitJoints.clear();
+  m_pendingSplitPoints.clear();
+
+  if(!wire || wire->scene() != this)
+    return;
+  wire->clearPressedSubSegment();
+  // 拖动过就保持整根线一起动，不在松手时拆线。
+  if(QLineF(pressPos, event->scenePos()).length() > 3.0)
+    return;
+  if(wire->scenePoints() != before)
+    return;
+
+  splitWireAtJunctions(wire, joints, QPointF(0.0, 0.0));
+  refresh();
+  emit circuitChanged();
+
+  // 切开后鼠标下面可能是新生成的右侧那段，选中它。
+  const QList<QGraphicsItem *> hit = items(event->scenePos());
+  if(!hit.isEmpty() && hit.first()->type() == WireItem::Type) {
+    auto * piece = static_cast<WireItem *>(hit.first());
+    const int segment = piece->segmentAtScene(event->scenePos());
+    if(segment >= 0) {
+      clearSelection();
+      piece->selectSegment(segment);
+    }
+  }
+}
+
+void SchematicScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+{
+  if(m_pendingSplitWire)
+    m_pendingSplitWire->clearPressedSubSegment();
+  m_pendingSplitWire = nullptr;
+  m_pendingSplitJoints.clear();
+  m_pendingSplitPoints.clear();
+  QGraphicsScene::mouseDoubleClickEvent(event);
 }
 
 void SchematicScene::drawBackground(QPainter * painter, const QRectF & rect)

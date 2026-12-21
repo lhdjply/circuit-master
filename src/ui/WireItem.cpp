@@ -38,6 +38,40 @@ int WireItem::activeSegment() const
   return m_hasPress ? segmentAt(m_pressLocal) : -1;
 }
 
+void WireItem::selectSegment(int segment)
+{
+  if(segment < 0)
+    return;
+  m_selectedSegments.clear();
+  m_selectedSegments.insert(segment);
+  setSelected(true);
+  update();
+}
+
+void WireItem::setPressedSubSegment(int segment, const QPointF & sceneFrom,
+                                    const QPointF & sceneTo)
+{
+  m_pressedSegment = segment;
+  m_pressedFrom = mapFromScene(sceneFrom);
+  m_pressedTo = mapFromScene(sceneTo);
+  update();
+}
+
+void WireItem::clearPressedSubSegment()
+{
+  if(m_pressedSegment < 0)
+    return;
+  m_pressedSegment = -1;
+  m_pressedFrom = QPointF();
+  m_pressedTo = QPointF();
+  update();
+}
+
+QPair<QPointF, QPointF> WireItem::pressedSubSegmentScene() const
+{
+  return {mapToScene(m_pressedFrom), mapToScene(m_pressedTo)};
+}
+
 QVector<QVector<QPointF>> WireItem::runsForSegments(const QSet<int> & segments) const
 {
   QVector<QVector<QPointF>> runs;
@@ -396,7 +430,9 @@ void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option
     hot.setCapStyle(Qt::RoundCap);
     painter->setPen(hot);
     for(int segment : m_selectedSegments) {
-      if(segment >= 0 && segment + 1 < m_points.size())
+      if(segment == m_pressedSegment)
+        painter->drawLine(m_pressedFrom, m_pressedTo);
+      else if(segment >= 0 && segment + 1 < m_points.size())
         painter->drawLine(m_points.at(segment), m_points.at(segment + 1));
     }
     painter->setPen(pen);
@@ -608,6 +644,9 @@ void WireItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
 
 void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
 {
+  if(m_bodyDrag || m_dragIndex >= 0)
+    clearPressedSubSegment();
+
   if(m_bodyDrag) {
     const QPointF raw = event->scenePos() - m_bodyStart;
     // 位移吸附到网格，保证顶点落在格点上

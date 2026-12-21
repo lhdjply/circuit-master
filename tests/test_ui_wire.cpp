@@ -70,6 +70,7 @@ class UiWireTest : public QObject
     void undoAfterDraggingResistor();
     void draggingAnchoredWireStretchesInsteadOfDetaching();
     void clickingWireHighlightsOnlyThatSegment();
+    void tJunctionSegmentSelectsOneSide();
     void clickingWireKeepsItSelected();
     void drawnWireMergesWithNeighbour();
     void wireCanBeSelectedAndDeleted();
@@ -964,6 +965,76 @@ void UiWireTest::clickingWireHighlightsOnlyThatSegment()
   // 只点一下（没有拖动）不应该把导线改脏、触发整理重建
   QCOMPARE(scene->wireItems().size(), 1);
   QCOMPARE(scene->wireItems().first(), wire);
+}
+
+void UiWireTest::tJunctionSegmentSelectsOneSide()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  // 和用户图纸一样：主线是一条折线，竖支路接在主线中间，形成 T 形接头。
+  scene->addWire({QPointF(280, 320), QPointF(200, 320), QPointF(200, 160),
+                  QPointF(570, 160), QPointF(570, 320), QPointF(490, 320)});
+  scene->addWire({QPointF(430, 320), QPointF(340, 320)});
+  scene->addWire({QPointF(380, 320), QPointF(380, 160)});
+  settle();
+  QCOMPARE(scene->wireItems().size(), 3);
+
+  scene->clearSelection();
+  view->setTool(SchematicView::Tool::Select);
+  settle();
+
+  // 点交点右侧的主线：按下时只高亮交点右侧这一块，不能把左侧一起选中。
+  const QPoint clickPos = view->mapFromScene(QPointF(480, 160));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 3);
+  WireItem * pressedWire = nullptr;
+  for(WireItem * wire : scene->wireItems()) {
+    if(wire->hasPressedSubSegment())
+      pressedWire = wire;
+  }
+  QVERIFY(pressedWire);
+  QVERIFY2(pressedWire->selectedSegments().contains(2),
+           "按下时应当选中交点所在的横段");
+  const QPair<QPointF, QPointF> sub = pressedWire->pressedSubSegmentScene();
+  QVERIFY2(QLineF(sub.first, QPointF(380, 160)).length() <= 0.5
+           && QLineF(sub.second, QPointF(570, 160)).length() <= 0.5,
+           "按下时高亮范围应当只有交点右侧");
+
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 4);
+
+  WireItem * selectedWire = nullptr;
+  for(WireItem * wire : scene->wireItems()) {
+    if(wire->isSelected())
+      selectedWire = wire;
+  }
+  QVERIFY(selectedWire);
+  QVERIFY2(selectedWire->selectedSegments().contains(0),
+           "应当只高亮交点右侧的横段");
+  const QVector<QPointF> pts = selectedWire->scenePoints();
+  QVERIFY(pts.size() >= 2);
+  QVERIFY2(QLineF(pts.first(), QPointF(380, 160)).length() <= 0.5,
+           "选中的折线应当从交点开始");
+  QVERIFY2(QLineF(pts.last(), QPointF(490, 320)).length() <= 0.5,
+           "选中的折线应当到右下端结束");
+
+  bool leftKept = false;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p.size() >= 2 && QLineF(p.first(), QPointF(280, 320)).length() <= 0.5
+       && QLineF(p.last(), QPointF(380, 160)).length() <= 0.5)
+      leftKept = true;
+  }
+  QVERIFY2(leftKept, "交点左侧的主线应当保留");
 }
 
 void UiWireTest::clickingWireKeepsItSelected()
