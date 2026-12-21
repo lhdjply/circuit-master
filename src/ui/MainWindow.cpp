@@ -216,6 +216,12 @@ int referenceNodeFor(const Circuit & circuit, const Netlist & net, GroundKind ki
 
 QVector<QPair<QString, QString>> probeSpecs(const Circuit & circuit, const Netlist & net)
 {
+  const auto unitLabel = [](bool current) {
+    // 复用波形轴标题已有的翻译，去掉英文式的空格，显示成「电压(V)」/「电流(A)」
+    QString label = current ? CSM_TR("Current (A)") : CSM_TR("Voltage (V)");
+    label.replace(QStringLiteral(" ("), QStringLiteral("("));
+    return label;
+  };
   QVector<QPair<QString, QString>> probes;
   QSet<int> seenNodes;
   for(const Component & comp : circuit.components) {
@@ -229,13 +235,11 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit & circuit, const Netli
       seenNodes.insert(node);
       // 测试点可以选参考地：非 GND 时取 V(a,b) 的差分信号
       QString signal = QStringLiteral("V(%1)").arg(node);
-      QString label = QStringLiteral("%1 (V(%2))").arg(comp.refdes).arg(node);
       if(comp.groundKind != GroundKind::Gnd) {
         const int ref = referenceNodeFor(circuit, net, comp.groundKind);
         signal = QStringLiteral("V(%1,%2)").arg(node).arg(ref);
-        label = QStringLiteral("%1 (V(%2,%3))").arg(comp.refdes).arg(node).arg(ref);
       }
-      probes.append({label, signal});
+      probes.append({QStringLiteral("%1 [%2]").arg(comp.refdes, unitLabel(false)), signal});
     }
     else if(comp.type == ComponentType::DiffProbe) {
       const int a = net.nodeOf(comp.id, 0);
@@ -243,11 +247,11 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit & circuit, const Netli
       if(a == b)
         continue;   // 两端接在同一个网络上，读数是 0，列出来没意义
       // probeSpecs 的 pair 是（显示名, 信号名）
-      probes.append({QStringLiteral("%1 (V(%2,%3))").arg(comp.refdes).arg(a).arg(b),
+      probes.append({QStringLiteral("%1 [%2]").arg(comp.refdes, unitLabel(false)),
                      QStringLiteral("V(%1,%2)").arg(a).arg(b)});
     }
     else if(comp.type == ComponentType::CurrentProbe) {
-      probes.append({QStringLiteral("%1 (I)").arg(comp.refdes),
+      probes.append({QStringLiteral("%1 [%2]").arg(comp.refdes, unitLabel(true)),
                      QStringLiteral("I(%1)").arg(comp.refdes)});
     }
     // 万用表不进波形监控：读数由它自己的七段码窗口负责，波形页只画 TP / IP

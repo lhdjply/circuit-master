@@ -49,6 +49,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   touches only some segments of a polyline, only those segments are highlighted (and
   deleted / copied), not the whole polyline; the highlight narrows to the current
   rubber band while dragging, not only after release.
+- **Waveform test-point labels show type and unit**: waveform lists no longer show
+  node numbers; labels now read `TP1 [Voltage(V)]`, `DP1 [Voltage(V)]`,
+  `IP1 [Current(A)]` (localized).
 
 ### Fixed
 

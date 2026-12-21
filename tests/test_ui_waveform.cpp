@@ -304,14 +304,18 @@ void UiWaveformTest::meterIsNotListedInWaveformMonitor()
   QVERIFY2(list->count() > 0, "波形页应当有信号");
 
   bool hasProbe = false;
+  bool hasTypedLabel = false;
   for(int i = 0; i < list->count(); ++i) {
     const QString text = list->item(i)->text();
     QVERIFY2(!text.contains(QStringLiteral("XMM")),
              qPrintable(QStringLiteral("万用表不该出现在波形页：%1").arg(text)));
     if(text.contains(QStringLiteral("TP1")))
       hasProbe = true;
+    if(text == QStringLiteral("TP1 [电压(V)]"))
+      hasTypedLabel = true;
   }
   QVERIFY2(hasProbe, "电压测试点应当出现在波形页");
+  QVERIFY2(hasTypedLabel, "测试点标签应当显示类型和单位，而不是节点号");
 }
 
 void UiWaveformTest::measureProbeIsNotListedInWaveforms()
@@ -356,14 +360,18 @@ void UiWaveformTest::measureProbeIsNotListedInWaveforms()
   auto * staticList = plot->findChild<QListWidget *>();
   QVERIFY(staticList);
   bool staticHasProbe = false;
+  bool staticHasTypedLabel = false;
   for(int i = 0; i < staticList->count(); ++i) {
     const QString text = staticList->item(i)->text();
     QVERIFY2(!text.contains(measureRef),
              qPrintable(QStringLiteral("测量探针不该出现在静态波形：%1").arg(text)));
     if(text.contains(QStringLiteral("TP1")))
       staticHasProbe = true;
+    if(text == QStringLiteral("TP1 [电压(V)]"))
+      staticHasTypedLabel = true;
   }
   QVERIFY2(staticHasProbe, "电压测试点应当出现在静态波形");
+  QVERIFY2(staticHasTypedLabel, "静态波形标签应当显示类型和单位");
 
   openMonitor(window, 1);
   settle();
@@ -373,14 +381,18 @@ void UiWaveformTest::measureProbeIsNotListedInWaveforms()
   auto * liveList = live->findChild<QListWidget *>();
   QVERIFY(liveList);
   bool liveHasProbe = false;
+  bool liveHasTypedLabel = false;
   for(int i = 0; i < liveList->count(); ++i) {
     const QString text = liveList->item(i)->text();
     QVERIFY2(!text.contains(measureRef),
              qPrintable(QStringLiteral("测量探针不该出现在动态波形：%1").arg(text)));
     if(text.contains(QStringLiteral("TP1")))
       liveHasProbe = true;
+    if(text == QStringLiteral("TP1 [电压(V)]"))
+      liveHasTypedLabel = true;
   }
   QVERIFY2(liveHasProbe, "电压测试点应当出现在动态波形");
+  QVERIFY2(liveHasTypedLabel, "动态波形标签应当显示类型和单位");
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()
@@ -785,6 +797,15 @@ void UiWaveformTest::liveScopeWorksWithReferenceGround()
   QVERIFY(live->isLive());
   QTRY_VERIFY_WITH_TIMEOUT(live->liveTime() > 0.005, 20000);
 
+  auto * probeList = live->findChild<QListWidget *>();
+  QVERIFY(probeList);
+  bool hasTypedLabel = false;
+  for(int i = 0; i < probeList->count(); ++i) {
+    if(probeList->item(i)->text() == QStringLiteral("TP1 [电压(V)]"))
+      hasTypedLabel = true;
+  }
+  QVERIFY2(hasTypedLabel, "带参考地的测试点标签也应当显示类型和单位");
+
   auto * view = live->findChild<QChartView *>();
   QVERIFY(view && view->chart());
   int points = 0;
@@ -855,6 +876,15 @@ void UiWaveformTest::liveScopeShowsDifferentialProbe()
   QVERIFY(live);
   QVERIFY(live->isLive());
   QTRY_VERIFY_WITH_TIMEOUT(live->liveTime() > 0.005, 20000);
+
+  auto * probeList = live->findChild<QListWidget *>();
+  QVERIFY(probeList);
+  bool hasDiffLabel = false;
+  for(int i = 0; i < probeList->count(); ++i) {
+    if(probeList->item(i)->text() == QStringLiteral("DP1 [电压(V)]"))
+      hasDiffLabel = true;
+  }
+  QVERIFY2(hasDiffLabel, "差分测试点标签应当显示类型和单位");
 
   auto * view = live->findChild<QChartView *>();
   QVERIFY(view && view->chart());
@@ -1295,10 +1325,10 @@ void UiWaveformTest::captureOpAmp()
   auto * list = wave->findChild<QListWidget *>();
   QVERIFY(list);
   QCOMPARE(list->count(), 4);
-  QVERIFY(list->item(0)->text().startsWith(QStringLiteral("TP1")));
-  QVERIFY(list->item(1)->text().startsWith(QStringLiteral("TP2")));
-  QVERIFY(list->item(2)->text().startsWith(QStringLiteral("TP3")));
-  QVERIFY(list->item(3)->text().startsWith(QStringLiteral("IP1")));
+  QCOMPARE(list->item(0)->text(), QStringLiteral("TP1 [电压(V)]"));
+  QCOMPARE(list->item(1)->text(), QStringLiteral("TP2 [电压(V)]"));
+  QCOMPARE(list->item(2)->text(), QStringLiteral("TP3 [电压(V)]"));
+  QCOMPARE(list->item(3)->text(), QStringLiteral("IP1 [电流(A)]"));
   for(int i = 0; i < list->count(); ++i) {
     QCOMPARE(list->item(i)->checkState(), Qt::Checked);
     QVERIFY2(!list->item(i)->text().startsWith(QStringLiteral("V(")),
