@@ -6,222 +6,34 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v1.0.0] - 2026-12-21
 
 ### Added
 
-- **Hover coordinates on waveform traces**: hovering over a waveform trace shows
-  only that trace's point coordinates (x time/frequency and y with units) and
-  marks the point with a dot; the readout and dot stay visible while the mouse is
-  on the trace and hide only when it leaves the trace/window; the live scope
-  shows it only when paused.
-- **Added an SPWM full-bridge inverter example**: 220 V DC is switched by four
-  MOSFETs through an LC filter to produce a 50 Hz sine, using SPWM signal generators
-  with optocoupler-isolated gate drives and bootstrap supplies.
-- **Signal generator supports SPWM**: added an SPWM waveform; the existing frequency
-  is the modulation frequency, with carrier frequency and modulation index fields.
-  The live simulation's suggested step also follows the SPWM carrier frequency.
-- **Click a pin to start wiring**: in Select mode the cursor turns into a crosshair over
-  a component pin, and clicking it enters wire mode with the wire starting at that pin
-  (also when a wire is already attached — the grab area matches the wire endpoint
-  handle); after finishing a wire the tool stays in wire mode and the crosshair remains,
-  so the next one can be drawn straight away. The Select-mode status hint and the Quick
-  Start guide are updated to match.
-- **Ctrl+click to select multiple wire segments**: clicking a polyline segment highlights
-  only that segment; holding Ctrl and clicking other segments selects them too (click
-  again to toggle off). Delete / Cut / Copy act on the selected segments.
-- **Double-click a wire to select the whole polyline**: double-clicking any segment
-  selects the entire wire (not just that segment), and Delete removes the whole wire;
-  a single click still selects only the clicked segment.
-- **Dragging a wire segment**: dragging a selected segment moves only that segment's
-  endpoints (adjacent segments stretch or shrink) and leaves other vertices in place —
-  horizontal segments only move vertically and vertical segments only horizontally, so
-  dragging the bottom of a loop does not skew its sides. Dragging the right side of a
-  loop expands only the right side.
-- **Dragging a segment with one pinned endpoint**: the segment folds into a right-angle
-  step at the pinned endpoint — the pinned side stays put and the other side rises or drops.
-  Dragging the top-right horizontal line of the loop produces the step shape.
-- **Finishing a wire on an existing wire**: clicking an existing wire (including the
-  middle of a segment) completes the wire and creates a T-junction; no double-click or
-  right-click needed, and the Wire tool stays active.
+- **SPWM signal generator**: adds an SPWM waveform with carrier frequency and modulation index, plus an SPWM full-bridge inverter example.
+- **Hover coordinates on waveform traces**: hovering over a trace shows the point's x/y values with units and marks it with a dot; the live scope requires pausing first.
+- **Easier wiring and wire editing**: click a pin to start wiring, finish on an existing wire, Ctrl-select multiple segments, double-click to select a whole wire, drag segments, drag a pin-connected segment into a step, and drag one side of a T-junction independently.
+- **Paused live-scope export**: CSV/image export is disabled while running and exports the current on-screen window when paused.
 
 ### Changed
 
-- **MOSFETs use on-resistance**: NMOS / PMOS no longer use K (A/V²); they use
-  Rds(on) (Ω), and the simulation computes on-state current from that resistance.
-  K is no longer read for MOSFETs; IGBTs keep Vth and K.
-- **Box-selecting a wire highlights only the covered segments**: when a rubber band
-  touches only some segments of a polyline, only those segments are highlighted (and
-  deleted / copied), not the whole polyline; the highlight narrows to the current
-  rubber band while dragging, not only after release.
-- **Waveform test-point labels show type and unit**: waveform lists no longer show
-  node numbers; labels now read `TP1 [Voltage(V)]`, `DP1 [Voltage(V)]`,
-  `IP1 [Current(A)]` (localized).
+- **MOSFET parameters use on-resistance**: NMOS/PMOS now use Rds(on); old K values are no longer compatible. IGBTs keep Vth and K.
+- **Clearer waveform display and export**: probe labels show type and unit, voltage/current axes and labels automatically use V / mV / µV and A / mA / µA, and CSV data is scaled to the header units on both axes.
+- **Box-selecting wires highlights only covered segments**: the whole polyline is no longer highlighted.
 
 ### Fixed
 
-- **Live-scope voltage/current units did not follow the ranges**: the voltage
-  axis always used V and the current axis A, producing too many decimals at low
-  ranges; they now follow the volt/div and amp/div settings (V / mV / µV,
-  A / mA / µA), with the labels and paused CSV export matching.
-- **Waveform monitor was too narrow**: the fixed 1040×620 window clipped the live
-  scope toolbar; it now defaults to 1280×760, shrinking to the available screen
-  area but never below 1040×620.
-- **Live-scope range dropdowns were truncated**: values such as `500 µs/`,
-  `500 m` and `200 µ` were cut off; the dropdowns now size to their contents and
-  show `500 µs/div`, `500 mV` and `200 µA` in full.
-- **Static waveform CSV voltage/current data did not match the header units**:
-  headers showed mA / mV while the values were still in A / V; y values are now
-  scaled to the same unit.
-- **Voltage/current probe waveform labels now match the axis units**: TP/DP
-  labels used to say `Voltage(V)` and IP labels `Current(A)` while the axes
-  switched to mV / µV and mA / µA; labels now follow the selected voltage/current
-  signals' actual unit.
-- **Live-scope CSV and image export**: the live scope's export buttons still
-  read the static result or stayed clickable while running; both are now disabled
-  while running, export the current on-screen window's data (time starts at 0 for
-  that window) or image when paused, and disable again on resume.
-- **Waveform CSV x column now includes the time/frequency unit**: the header
-  used to be just `x` with time in seconds; it now selects the unit from the
-  analysis type and data range (e.g. `Time(µs)`, `Time(ms)`, `Frequency(kHz)`)
-  and scales the values to match.
-- **Measurement probes no longer appear in static or live waveforms**:
-  measurement probes show their readings in their own readout box; waveform
-  monitoring now lists only voltage, current and differential test points, not
-  measurement probes.
-- **Fixed a crash when closing a multi-tab window on macOS**: during window
-  destruction, `m_documents` was destroyed before child scenes; a
-  `selectionChanged` signal emitted while the scenes were being destroyed still
-  called back into the window and accessed `doc()`, causing a use-after-free.
-  All child-to-window connections are now disconnected before destruction.
-- **Ground symbol text could not be moved independently**: the ground label is
-  drawn separately and the drag offset was not applied when painting; it now
-  moves like other labels, with the hit area covering the whole text.
-- **Dragging a ground symbol upward left a small extra wire segment**: during a
-  component drag, the other endpoint of the same wire could be matched against an
-  already-moved anchor and get pulled along; points now match the drag-start
-  anchors, so each endpoint moves once.
-- **Fixed a theme-change callback that could access a destroyed window**: the
-  global theme callback held a raw `MainWindow` pointer; if a theme event arrived
-  after the window was destroyed, it could dereference a dangling pointer. It now
-  uses `QPointer`.
-- **Select one side of a T-junction wire**: when a branch meets the middle of a
-  main wire, pressing one side splits the wire at the junction immediately, and
-  dragging that side moves only that side while the branch stays connected to the
-  other side and the moved side joins it at the new height. When both sides are
-  dragged to the same height, the branch is trimmed to the new top wire live
-  during the drag, not only on release; the old junction dot disappears and the
-  new one appears immediately, and no dangling segment appears above it. The
-  split pieces stay independent and are not automatically merged back.
-- **Net labels no longer show or store a designator**: a net label only has a net
-  name; the panel title shows just "Net Label", `refdes` is no longer written on
-  save, and legacy `refdes` values are dropped on load.
-- **Long live-scope runs no longer stop with a Newton failure**: optocoupler and
-  switching circuits can need more than 150 Newton iterations at a switching point;
-  the iteration cap is now 500, so the live simulation keeps running.
-- **Live scope step now respects the static Max Step**: the live simulation used
-  only its automatic circuit step and could be coarser than the static analysis's
-  Max Step; it now also uses the static Max Step, so live and static waveforms
-  line up more closely.
-- **Rotated net labels were hard to select**: the hit area only covered a fixed
-  square near the pin, so after rotation the flag could sit outside it; the hit area
-  now follows the flag's actual direction and text width, so all four orientations
-  can be clicked directly and empty space beyond the flag is not selectable.
-- **Copy/paste across tabs**: the clipboard used to live on each canvas, so copying
-  in one tab and pasting into another produced nothing; all tabs in the same window
-  now share one clipboard for components, wires, text and shapes.
-- **Branches dropped off wires when dragging a component**: when a wire had other wire
-  endpoints or component pins attached along its interior (T-junctions), dragging a
-  component connected to one end rerouted the whole wire and left those branches
-  disconnected; the connection points are now split into wire vertices before the
-  drag, so only the segment from the component to the nearest junction stretches while
-  the branches and the other end stay connected, and dragging either end behaves the
-  same. When the dragged wire overlaps an existing wire, the overlapping part is merged
-  while dragging, leaving no extra junction or dangling end. Undo / redo history
-  records the merged state as well, so undoing and redoing will not bring the unmerged
-  wire ends back.
-- **Update download mirror order**: the installer download no longer prefers whichever
-  mirror fetched the manifest — that could be `cdn.gh-proxy.org`, which is fast for the
-  small manifest but only tens of KB/s for large files; downloads now follow the built-in
-  download-speed order starting at `v4.gh-proxy.org`, while custom mirrors are still
-  tried first. Also fixed the recorded mirror when hedged requests race (it recorded the
-  last request sent instead of the one that actually succeeded); and a mirror now gets
-  dropped when it has received less than 300 KB after 8 seconds.
-- **Wires hidden under components could not be selected**: wires are now drawn above
-  component symbols (still below the wire preview). A wire shorting a resistor's two
-  pins used to be covered by the body so every click selected the resistor; it can now
-  be clicked and deleted directly.
-- **White pin circles were covered by wires**: after wires were drawn above
-  components, a wire ending at a pin center covered the white pin circle; pin circles
-  are now repainted after the wires, so they cover the wire while junction dots stay
-  on top.
-- **Highlight did not update immediately when selecting another segment/wire**:
-  switching from one segment to another (or to another wire) left the old highlight
-  until the mouse moved; the new selection now repaints immediately.
-- **Single-segment wires could not move along their length**: a 2-point wire was also
-  subject to the segment-direction constraint, so a vertical wire could not be dragged
-  up or down. A single-segment wire now translates freely; multi-segment polylines
-  keep the directional constraint.
-- **Dragging a multi-segment selection collapsed it to one segment**: after
-  box-selecting several segments of a polyline, pressing one of them narrowed the
-  selection to that segment; clicking an already-selected segment now keeps the whole
-  selection so the group moves together.
-- **A wire attached to another wire detached when dragged**: when a wire's endpoint
-  sits on another wire (T-junction), dragging the wire moved the connected endpoint
-  too; endpoints on other wires are now treated as anchored, so dragging the body
-  keeps the connection and extends or shortens the wire.
-- **Dragging a wire endpoint produced a diagonal segment**: endpoint drags moved the
-  endpoint without inserting right-angle elbows; endpoint drags now use the same
-  orthogonal routing, so no diagonal segments appear.
-- **A wire dragged onto another wire left a duplicate**: dragging a wire so it lies
-  entirely on an existing collinear wire left two overlapping wires; a wire fully
-  covered by other wires is now removed and merged into them.
-- **Partially overlapping wires were not merged**: when only one segment of a wire
-  was covered by another wire, the duplicate segment remained; covered segments are
-  now trimmed while the uncovered parts remain, connected to the other wire (e.g. a
-  small L's horizontal segment lying on a large U's horizontal is absorbed, leaving
-  its vertical segment).
-- **Dragging a wire with attached branches detached them**: when another wire's
-  endpoint sits on the dragged wire (T-junction), dragging the wire left the
-  connection behind; during a whole-wire translation, endpoints of other wires
-  attached to it now follow, keeping the connection.
-- **A pin on a wire segment showed no junction dot**: when a wire passed straight
-  through a component pin, no junction was drawn; this case now shows a dot.
-- **A pin at a wire corner showed no junction dot**: a corner of a single wire
-  counted as one wire vertex, so a pin at that corner got no dot; branch counting
-  now counts incident segments, so pins at wire corners or pass-through points show
-  a junction.
-- **Dragging a component left attached wires behind**: if a pin connected to the
-  middle or a corner of a wire, moving the component left the wire behind (or dragged
-  the corner along and deformed it); a new branch wire is now pulled out from the
-  original connection point to the pin, and the original wire stays put.
-- **Branch wires created by dragging were not merged**: a branch wire pulled out
-  during a component drag could overlap an existing collinear wire (e.g. dragging a
-  pin along the wire direction), leaving two overlapping wires after release; created
-  wires now go through the same merge logic on release, trimming or merging the
-  overlap.
-- **Cursor sometimes not a crosshair in Wire mode**: after finishing a wire the tool
-  stays in Wire mode, but the cursor could revert to an arrow / hand (the new wire had
-  no cursor, and components kept their Select-mode hand). Switching to a drawing tool
-  now sets the cursor on all items, wires use the current tool cursor, and finishing a
-  wire keeps the crosshair; moving off a component onto empty canvas no longer reverts
-  to the old arrow.
-- **Complete shortcut settings**: Settings → Shortcuts now also covers Ground, Net
-  label, Text Box, Rectangle, Line, Circle, Quit and Settings…, matching the default
-  keys on the toolbar and menus; when the platform provides no standard key, Settings
-  falls back to `Ctrl+,` and Quit to `Ctrl+Q`.
-- **Tool tooltips kept the old shortcut**: the tooltips for Select, Wire, Ground, Net
-  label, Text Box, Rectangle, Line and Circle hard-coded V/W/G/N/T/R/L/C; they now
-  show the current binding.
-- **Zoom In / Zoom Out tooltips had no shortcut**: the zoom HUD and the left-rail zoom
-  buttons now show the current Zoom In / Zoom Out bindings in their tooltips and update
-  when rebound; the Fit to Window / Fit to Sheet tooltips carry their shortcuts too.
-- **Toolbar buttons showed the mnemonic instead of the shortcut**: New, Open, Save,
-  Undo, Redo and the other file/edit buttons used to show "New(N)" (the menu mnemonic);
-  they now show "New (Ctrl+N)" and follow rebinding.
-- **Deleting a highlighted wire segment removed the whole polyline**: clicking a
-  polyline's segment highlights only that segment; Delete (and Cut / Copy) now acts on
-  that segment only, leaving the rest of the polyline in place.
+- **Crash when closing a multi-tab window**: fixed a crash on macOS when closing a multi-tab window.
+- **Crash when switching themes**: fixed a theme-change callback that could access a destroyed window.
+- **Ground symbol**: its text can be dragged independently, and dragging it upward no longer leaves a short wire stub.
+- **Measurement probes and waveform monitor**: measurement probes no longer appear in static/live waveforms; live voltage/current units follow the range; the monitor window is wider and its range dropdowns are no longer clipped.
+- **Wire editing**: fixed T-junction sides merging incorrectly, branches detaching, diagonal segments after dragging, overlapping wires not merging, missing junction dots, and deleting a whole polyline when only one segment was selected.
+- **Component dragging**: fixed branch wires dropping, duplicated wires after dragging, and missing junction dots when a pin lies in the middle/corner of a wire.
+- **Net labels**: no longer show or save a designator; rotated labels use the actual flag/text hit area.
+- **Copy/paste across tabs**: all tabs in a window now share one clipboard.
+- **Live simulation**: long runs no longer stop with a Newton non-convergence error; the live step follows the static Max Step.
+- **UI and shortcuts**: completed shortcut settings and tooltips show real shortcuts; fixed several wiring, selection and zoom interactions.
+- **Update downloads**: mirrors are chosen by download speed and slow downloads switch to the next mirror.
 
 ## [v0.10.0] - 2026-12-18
 

@@ -271,7 +271,7 @@ arm64 的原生构建与 CI 的 ctest 作业覆盖。
 dpkg-buildpackage -us -uc -b
 
 # 从 .deb 生成便携 tar.gz
-scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.10.0_amd64.deb
+scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_1.0.0_amd64.deb
 ```
 
 ### 发版
@@ -281,10 +281,10 @@ scripts/package-linux-tarball.sh --arch amd64 --from-deb ../circuit-master_0.10.
 否则配置阶段直接报错。
 
 ```bash
-echo "v0.10.0" > VERSION
-dch -v 0.10.0                                 # 同步 debian/changelog
-# 在 CHANGELOG.md / CHANGELOG.en.md 写一节 "## [v0.10.0]"，Release 正文取这一节
-git tag v0.10.0 && git push origin v0.10.0    # 打 tag 触发发布
+echo "v1.0.0" > VERSION
+dch -v 1.0.0                                  # 同步 debian/changelog
+# 在 CHANGELOG.md / CHANGELOG.en.md 写一节 "## [v1.0.0]"，Release 正文取这一节
+git tag v1.0.0 && git push origin v1.0.0      # 打 tag 触发发布
 ```
 
 未打 tag 的推送会生成 `continuous_build` 预发布，方便随时下载最新构建。
@@ -305,7 +305,7 @@ git tag v0.10.0 && git push origin v0.10.0    # 打 tag 触发发布
 
 ## 已知限制与路线图
 
-当前版本 **0.10.0**。已知限制：
+当前版本 **1.0.0**。已知限制：
 
 - 导线中间拐点不能单独拖动（只能拖首尾端点，或拖动导线主体让它变形）
 - 二极管模型不含串联电阻与结电容；开关是理想电阻模型
