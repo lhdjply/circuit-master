@@ -61,6 +61,7 @@ class UiEditorTest : public QObject
   private slots:
     void initTestCase();
     void componentLabelsCanBeDragged();
+    void gndLabelCanBeDragged();
     void logicGatePinsStayOnGrid();
     void alignAndDistributeDoTheExpectedThing();
     void selectedComponentValueUsesSelectionColour();
@@ -240,6 +241,54 @@ void UiEditorTest::componentLabelsCanBeDragged()
   item->resetLabelOffsets();
   settle();
   QCOMPARE(item->component().refLabelOffset, QPointF());
+}
+
+void UiEditorTest::gndLabelCanBeDragged()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+
+  auto * item = scene->placeComponent(ComponentType::Ground, QPointF(300, 300));
+  QVERIFY(item);
+  settle();
+  item->setSelected(true);
+  settle();
+
+  const QPointF before = item->pos();
+  const QRectF textRect = item->valueLabelRect();
+  QVERIFY(!textRect.isEmpty());
+  QVERIFY2(item->refLabelRect().isEmpty(), "接地没有位号标签");
+  const QPointF from = item->mapToScene(textRect.center());
+  const QPointF to = from + QPointF(40.0, -50.0);
+
+  auto sendMouse = [&](QEvent::Type type, const QPointF & pos, Qt::MouseButtons buttons) {
+    auto * event = new QGraphicsSceneMouseEvent(type);
+    event->setButton(Qt::LeftButton);
+    event->setButtons(buttons);
+    event->setPos(pos);
+    event->setScenePos(pos);
+    event->setScreenPos(view->mapFromScene(pos));
+    event->setButtonDownScenePos(Qt::LeftButton, from);
+    QApplication::sendEvent(scene, event);
+    delete event;
+  };
+  sendMouse(QEvent::GraphicsSceneMousePress, from, Qt::LeftButton);
+  sendMouse(QEvent::GraphicsSceneMouseMove, to, Qt::LeftButton);
+  sendMouse(QEvent::GraphicsSceneMouseRelease, to, Qt::NoButton);
+  settle();
+
+  QVERIFY2(item->component().valueLabelOffset != QPointF(), "接地文字应当被拖动");
+  QCOMPARE(item->pos(), before);
+  QCOMPARE(item->component().refLabelOffset, QPointF());
+  QVERIFY2(QLineF(item->valueLabelRect().center(), textRect.center() + QPointF(40.0, -50.0))
+           .length() <= 0.5,
+           "接地文字的命中区应当跟着偏移");
 }
 
 void UiEditorTest::logicGatePinsStayOnGrid()

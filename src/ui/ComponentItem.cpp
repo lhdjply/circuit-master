@@ -48,6 +48,30 @@ QRectF netLabelFlagRect(const Component & comp, const QFont & baseFont)
   return transform.mapRect(flag);
 }
 
+struct GroundTextPlacement {
+  QPointF center;
+  double rotation = 0.0;
+};
+
+GroundTextPlacement groundTextPlacement(const Component & comp)
+{
+  const int rot = ((comp.rotation % 360) + 360) % 360;
+  QPointF at(0.0, 34.0);
+  double textRotation = 0.0;
+  if(rot == 90) {
+    at = QPointF(-34.0, 0.0);
+    textRotation = -90.0;
+  }
+  else if(rot == 180) {
+    at = QPointF(0.0, -34.0);
+  }
+  else if(rot == 270) {
+    at = QPointF(34.0, 0.0);
+    textRotation = -90.0;
+  }
+  return {at, textRotation};
+}
+
 } // namespace
 
 ComponentItem::ComponentItem(const Component & comp, QGraphicsItem * parent)
@@ -401,21 +425,10 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
   if(m_comp.type == ComponentType::Ground) {
     // 文字摆在符号外侧，朝向跟着符号走：
     // 朝下/朝上 → 文字水平（正着写）；朝左/朝右 → 文字竖排（自下而上），
-    // 这样既不会压在符号上，也不会倒着写
-    const int rot = ((m_comp.rotation % 360) + 360) % 360;
-    QPointF at(0.0, 34.0);
-    double textRotation = 0.0;
-    if(rot == 90) {
-      at = QPointF(-34.0, 0.0);
-      textRotation = -90.0;
-    }
-    else if(rot == 180) {
-      at = QPointF(0.0, -34.0);
-    }
-    else if(rot == 270) {
-      at = QPointF(34.0, 0.0);
-      textRotation = -90.0;
-    }
+    // 这样既不会压在符号上，也不会倒着写；用户也可以单独拖动它
+    const GroundTextPlacement placement = groundTextPlacement(m_comp);
+    const QPointF at = placement.center + m_comp.valueLabelOffset;
+    const double textRotation = placement.rotation;
 
     QFont f = painter->font();
     f.setPointSizeF(8.5);
@@ -712,6 +725,8 @@ QRectF ComponentItem::symbolRect() const
 
 QRectF ComponentItem::refLabelRect() const
 {
+  if(m_comp.type == ComponentType::Ground)
+    return QRectF();   // 接地文字按 value 标签处理
   if(m_comp.refdes.isEmpty())
     return QRectF();
   // 测试点的标号是单独画的（位置随旋转走），这里按同一套规则算出来，
@@ -734,6 +749,20 @@ QRectF ComponentItem::refLabelRect() const
 
 QRectF ComponentItem::valueLabelRect() const
 {
+  if(m_comp.type == ComponentType::Ground) {
+    const GroundTextPlacement placement = groundTextPlacement(m_comp);
+    const QString label = groundKindName(m_comp.groundKind);
+    QFont font;
+    font.setPointSizeF(8.5);
+    font.setBold(false);
+    const qreal w = QFontMetricsF(font).horizontalAdvance(label) + 10.0;
+    QRectF rect(-w / 2.0, -9.0, w, 18.0);
+    QTransform transform;
+    transform.translate(placement.center.x() + m_comp.valueLabelOffset.x(),
+                        placement.center.y() + m_comp.valueLabelOffset.y());
+    transform.rotate(placement.rotation);
+    return transform.mapRect(rect);
+  }
   const QString text = m_comp.displayValue();
   if(text.isEmpty())
     return QRectF();
