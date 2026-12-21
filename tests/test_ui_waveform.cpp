@@ -59,6 +59,7 @@ class UiWaveformTest : public QObject
     void scopeScalesAreRemembered();
     void analysisFieldsFollowFile();
     void liveScopePicksUsableRange();
+    void liveStepRespectsStaticMaxStep();
     void liveScopeFromMenu();
     void captureAcSweep();
     void captureDiodeRectifier();
@@ -1038,6 +1039,63 @@ void UiWaveformTest::liveScopePicksUsableRange()
   // 峰值约 110 V，需要 3 格能容下。
   // 量程要等实时仿真攒够采样点才会自动选定，这里轮询而不是固定睡眠。
   QTRY_VERIFY_WITH_TIMEOUT(voltDiv->currentData().toDouble() * 3.0 >= 110.0, 5000);
+}
+
+void UiWaveformTest::liveStepRespectsStaticMaxStep()
+{
+  // 16 kHz SPWM 的自动步长是 1.25 µs；静态 Max Step 设成 1 µs 时，
+  // 动态示波器不能再按 1.25 µs 走，否则动态波形会比静态更粗。
+  Circuit circuit;
+  Component sg;
+  sg.id = 1;
+  sg.type = ComponentType::SignalGenerator;
+  sg.refdes = QStringLiteral("FG1");
+  sg.pos = QPointF(100, 200);
+  sg.waveform = Waveform::Spwm;
+  sg.frequency = 50.0;
+  sg.carrierFrequency = 16000.0;
+  circuit.components.append(sg);
+
+  Component r;
+  r.id = 2;
+  r.type = ComponentType::Resistor;
+  r.refdes = QStringLiteral("R1");
+  r.value = 1000.0;
+  r.pos = QPointF(300, 200);
+  circuit.components.append(r);
+
+  Component g;
+  g.id = 3;
+  g.type = ComponentType::Ground;
+  g.refdes = QStringLiteral("GND");
+  g.pos = QPointF(100, 300);
+  circuit.components.append(g);
+
+  circuit.wires.append(Wire{{QPointF(130, 200), QPointF(130, 300), QPointF(100, 300)}});
+  circuit.wires.append(Wire{{QPointF(70, 200), QPointF(70, 100), QPointF(300, 100),
+                             QPointF(270, 200)}});
+  circuit.wires.append(Wire{{QPointF(330, 200), QPointF(330, 300), QPointF(100, 300)}});
+
+  const Netlist net = circuit.buildNetlist();
+  QVERIFY2(net.valid, qPrintable(net.error));
+  const double suggested = circuit.suggestedMaxStep();
+  QVERIFY(suggested > 0.0);
+
+  WaveformWindow wave;
+  wave.resize(1000, 600);
+  wave.setLivePreferredStep(1e-6);
+  wave.startLive(circuit, {});
+  QVERIFY(wave.isLive());
+  QVERIFY2(std::abs(wave.liveStep() - 1e-6) < 1e-12,
+           qPrintable(QStringLiteral("动态步长 %1 s").arg(wave.liveStep())));
+
+  // 静态 Max Step 比自动步长更粗时，不能把动态步长放粗到超过自动步长。
+  wave.setLivePreferredStep(2e-6);
+  wave.startLive(circuit, {});
+  QVERIFY(wave.isLive());
+  QVERIFY2(std::abs(wave.liveStep() - suggested) < 1e-12,
+           qPrintable(QStringLiteral("动态步长 %1 s，自动步长 %2 s")
+                      .arg(wave.liveStep()).arg(suggested)));
 }
 
 void UiWaveformTest::liveScopeFromMenu()

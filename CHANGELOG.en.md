@@ -10,6 +10,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Live scope step now respects the static Max Step**: the live simulation used
+  only its automatic circuit step and could be coarser than the static analysis's
+  Max Step; it now also uses the static Max Step, so live and static waveforms
+  line up more closely.
 - **Signal generator supports SPWM**: added an SPWM waveform; the existing frequency
   is the modulation frequency, with carrier frequency and modulation index fields.
   The live simulation's suggested step also follows the SPWM carrier frequency.

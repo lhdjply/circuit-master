@@ -3100,6 +3100,7 @@ bool MainWindow::startLiveScope()
 
   m_waveLive->setLiveScalePreferences(doc()->options.scopeTimeDiv, doc()->options.scopeVoltDiv,
                                       doc()->options.scopeAmpDiv);
+  m_waveLive->setLivePreferredStep(doc()->options.tStep);
   m_waveLive->startLive(circuit, probes);
   m_liveDoc = doc();   // 这条仿真属于当前文档
   appendLog(

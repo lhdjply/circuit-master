@@ -55,6 +55,11 @@ class WaveformWindow : public QWidget
 
     /// 启动前预设示波器刻度（来自工程文件）
     void setLiveScalePreferences(double timeDiv, double voltDiv, double ampDiv);
+    /// 静态分析的 Max Step；实时步长不会比它更粗（来自工程文件）
+    void setLivePreferredStep(double step)
+    {
+      m_livePreferredStep = step > 0.0 ? step : 0.0;
+    }
     double liveTimeDiv() const
     {
       return m_liveDiv;
@@ -79,6 +84,7 @@ class WaveformWindow : public QWidget
     /// 停止实时仿真（切换到静态波形或关闭面板时调用）
     void stopLiveScope();
     double liveTime() const;
+    double liveStep() const;
 
     /// 实时仿真每推进一批采样点后发出，主窗口用它刷新 LED 等指示
     double liveValue(const QString & name) const;
@@ -160,6 +166,7 @@ class WaveformWindow : public QWidget
     bool m_liveHasCurrent = false;
     double m_liveDiv = 0.5e-3;
     double m_liveWindow = 5e-3;
+    double m_livePreferredStep = 0.0;
     double m_liveSpeed = 1.0;
     /// 用户手动选过时基后就不再自动换挡（和电压档的 m_liveScaleLocked 同理）
     bool m_liveTimeLocked = false;

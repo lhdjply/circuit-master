@@ -1085,13 +1085,16 @@ void WaveformWindow::restartLiveEngine()
 {
   m_live = std::make_unique<LiveTransient>();
 
-  // 步长 = min(时基步长, 电路要求)，再用「每窗口步数预算」兜底。
+  // 步长 = min(时基步长, 电路要求, 静态 Max Step)，再用「每窗口步数预算」兜底。
   // 时基只决定窗口宽度，不能把积分步长放粗到跨过开关周期 —— 那样看到的是
   // 混叠出来的假象（1 s/格时 20 ms 步长会让反激输出从 ±300 V 塌成 0）；
   // 但预算不设又不行：10 s 窗口按 769 ns 算要 1300 万步。
   const double divStep = std::max(m_liveWindow / kLiveSamples, 1e-12);
   const double suggested = m_liveCircuit.suggestedMaxStep();
-  double step = suggested > 0.0 ? std::min(divStep, suggested) : divStep;
+  double wanted = suggested;
+  if(m_livePreferredStep > 0.0)
+    wanted = wanted > 0.0 ? std::min(wanted, m_livePreferredStep) : m_livePreferredStep;
+  double step = wanted > 0.0 ? std::min(divStep, wanted) : divStep;
   step = std::max(step, m_liveWindow / kLiveStepBudget);
   QString error;
   if(!m_live->start(m_liveCircuit, step, &error)) {
@@ -1132,6 +1135,11 @@ void WaveformWindow::updateLiveDecimation()
 double WaveformWindow::liveTime() const
 {
   return m_live ? m_live->time() : 0.0;
+}
+
+double WaveformWindow::liveStep() const
+{
+  return m_live ? m_live->step() : 0.0;
 }
 
 void WaveformWindow::startLive(const Circuit & circuit,
