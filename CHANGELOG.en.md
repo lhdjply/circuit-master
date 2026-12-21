@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Added an SPWM full-bridge inverter example**: 220 V DC is switched by four
+  MOSFETs through an LC filter to produce a 50 Hz sine, using SPWM signal generators
+  with optocoupler-isolated gate drives and bootstrap supplies.
 - **Long live-scope runs no longer stop with a Newton failure**: optocoupler and
   switching circuits can need more than 150 Newton iterations at a switching point;
   the iteration cap is now 500, so the live simulation keeps running.

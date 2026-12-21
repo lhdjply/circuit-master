@@ -98,6 +98,7 @@ class CoreModelTest : public QObject
     void autosaveReportsWriteFailures();
     void acDcSupplyExampleRuns();
     void liveAcDcSupplyExampleRuns();
+    void spwmInverterExampleRuns();
     void tl431ExampleLoads();
     void pageSetup();
 };
@@ -738,6 +739,58 @@ void CoreModelTest::liveAcDcSupplyExampleRuns()
       QFAIL(qPrintable(error));
     }
   }
+}
+
+void CoreModelTest::spwmInverterExampleRuns()
+{
+  QFile file(QStringLiteral(CSM_EXAMPLE_DIR "/09_spwm_inverter.csm"));
+  QVERIFY2(file.open(QIODevice::ReadOnly), "示例文件缺失");
+  QString error;
+  const Circuit circuit = Circuit::fromJson(QJsonDocument::fromJson(file.readAll()).object(),
+                                            &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+
+  const Netlist net = circuit.buildNetlist();
+  QVERIFY2(net.valid, qPrintable(net.error));
+  QVERIFY2(net.warnings.isEmpty(), qPrintable(net.warnings.join(QStringLiteral("; "))));
+
+  SimulationOptions tr;
+  tr.kind = AnalysisKind::Transient;
+  tr.tStop = 0.06;
+  tr.tStep = 1e-6;
+  const SimulationResult result = Simulator::run(circuit, tr);
+  QVERIFY2(result.ok, qPrintable(result.error));
+
+  const Component * dp = nullptr;
+  for(const Component & comp : circuit.components)
+    if(comp.type == ComponentType::DiffProbe)
+      dp = &comp;
+  QVERIFY(dp);
+  const int a = net.nodeOf(dp->id, 0);
+  const int b = net.nodeOf(dp->id, 1);
+  const Signal * out = result.signal(QStringLiteral("V(%1,%2)").arg(a).arg(b));
+  QVERIFY(out);
+
+  double sumSq = 0.0;
+  double sumSin = 0.0;
+  double sumCos = 0.0;
+  int count = 0;
+  const double omega = 2.0 * std::acos(-1.0) * 50.0;
+  for(int i = 0; i < out->x.size(); ++i) {
+    if(out->x.at(i) < 0.02)
+      continue;
+    const double v = out->y.at(i);
+    sumSq += v * v;
+    sumSin += v * std::sin(omega * out->x.at(i));
+    sumCos += v * std::cos(omega * out->x.at(i));
+    ++count;
+  }
+  const double rms = std::sqrt(sumSq / std::max(1, count));
+  const double fundamental = 2.0 / std::max(1, count)
+                             * std::sqrt(sumSin * sumSin + sumCos * sumCos);
+  QVERIFY2(fundamental > 150.0 && fundamental < 190.0,
+           qPrintable(QStringLiteral("50 Hz 基波 %1 V").arg(fundamental)));
+  QVERIFY2(rms > 100.0, qPrintable(QStringLiteral("输出有效值 %1 V").arg(rms)));
 }
 
 void CoreModelTest::tl431ExampleLoads()

@@ -103,6 +103,7 @@ class UiPanelTest : public QObject
     void logicGateIconsDiffer();
     void libraryDragPixmapHasNoSelectionBackground();
     void signalGeneratorRowsFollowWaveform();
+    void spwmExampleInMenu();
     void mosfetShowsOnResistance();
     void settingsDialogEditsShortcuts();
     void shortcutSettingsIncludeAllTools();
@@ -1582,6 +1583,38 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   settle();
   QCOMPARE(item->component().carrierFrequency, 20000.0);
   QCOMPARE(item->component().modulationIndex, 0.6);
+}
+
+void UiPanelTest::spwmExampleInMenu()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QMenu * examples = nullptr;
+  for(QMenu * menu : window.menuBar()->findChildren<QMenu * >()) {
+    if(menu->title().contains(QStringLiteral("示例")))
+      examples = menu;
+  }
+  QVERIFY(examples);
+  QAction * spwm = nullptr;
+  for(QAction * action : examples->actions()) {
+    if(action->text().contains(QStringLiteral("SPWM")))
+      spwm = action;
+  }
+  QVERIFY2(spwm, "示例菜单里应当有 SPWM 全桥逆变器");
+  spwm->trigger();
+  settle();
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  bool hasDiffProbe = false;
+  for(ComponentItem * item : scene->componentItems()) {
+    if(item->component().type == ComponentType::DiffProbe)
+      hasDiffProbe = true;
+  }
+  QVERIFY2(hasDiffProbe, "SPWM 示例里应当有差分测试点");
 }
 
 void UiPanelTest::mosfetShowsOnResistance()

@@ -1,0 +1,964 @@
+{
+    "analysis": {
+        "acPoints": 160,
+        "fStart": 10,
+        "fStop": 1000000,
+        "fftSegments": 1,
+        "fftWindow": "hann",
+        "kind": "transient",
+        "scopeAmpDiv": 0.001,
+        "scopeTimeDiv": 0.01,
+        "scopeVoltDiv": 100,
+        "tStep": 1e-06,
+        "tStop": 0.06
+    },
+    "components": [
+        {
+            "dcValue": 220,
+            "function": "DC",
+            "id": 1,
+            "refdes": "V1",
+            "rotation": 90,
+            "type": "V",
+            "x": 370,
+            "y": 270
+        },
+        {
+            "id": 5,
+            "rdsOn": 0.1,
+            "refdes": "M1",
+            "type": "M",
+            "vth": 2,
+            "x": 500,
+            "y": 290
+        },
+        {
+            "id": 31,
+            "refdes": "R1",
+            "type": "R",
+            "value": 1000,
+            "x": 190,
+            "y": 450
+        },
+        {
+            "id": 33,
+            "refdes": "R2",
+            "type": "R",
+            "value": 10,
+            "x": 250,
+            "y": 390
+        },
+        {
+            "id": 35,
+            "refdes": "D1",
+            "type": "D",
+            "vf": 0.7,
+            "x": 310,
+            "y": 390
+        },
+        {
+            "ctr": 3,
+            "id": 36,
+            "refdes": "OC1",
+            "type": "OPTO",
+            "vceSat": 0.2,
+            "vf": 1.2,
+            "x": 270,
+            "y": 460
+        },
+        {
+            "dcValue": 20,
+            "function": "DC",
+            "id": 38,
+            "refdes": "V2",
+            "rotation": 180,
+            "type": "V",
+            "x": 190,
+            "y": 390
+        },
+        {
+            "groundKind": 0,
+            "id": 39,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 160,
+            "y": 390
+        },
+        {
+            "id": 40,
+            "netLabel": "MCRTL1",
+            "refdes": "L1",
+            "rotation": 180,
+            "type": "NET",
+            "x": 470,
+            "y": 290
+        },
+        {
+            "id": 43,
+            "rdsOn": 0.1,
+            "refdes": "M4",
+            "type": "M",
+            "vth": 2,
+            "x": 720,
+            "y": 120
+        },
+        {
+            "id": 45,
+            "netLabel": "MCRTL4",
+            "refdes": "L4",
+            "rotation": 180,
+            "type": "NET",
+            "x": 690,
+            "y": 120
+        },
+        {
+            "id": 48,
+            "netLabel": "MCRTL1",
+            "refdes": "L5",
+            "type": "NET",
+            "x": 300,
+            "y": 470
+        },
+        {
+            "ctr": 3,
+            "id": 49,
+            "refdes": "OC2",
+            "type": "OPTO",
+            "vceSat": 0.2,
+            "vf": 1.2,
+            "x": 270,
+            "y": 710
+        },
+        {
+            "id": 50,
+            "refLabelDx": 0.5486804308795854,
+            "refLabelDy": -0.5486804308795854,
+            "refdes": "R3",
+            "type": "R",
+            "value": 1000,
+            "x": 210,
+            "y": 700
+        },
+        {
+            "amplitude": 10,
+            "carrierFrequency": 16000,
+            "frequency": 50,
+            "id": 51,
+            "modulationIndex": 0.85,
+            "offset": 10,
+            "phaseDeg": 0,
+            "refdes": "FG1",
+            "rotation": 180,
+            "type": "SG",
+            "valueLabelDx": -18.86637661579391,
+            "valueLabelDy": 1.451259739676459,
+            "waveform": "spwm",
+            "x": 120,
+            "y": 450
+        },
+        {
+            "groundKind": 0,
+            "id": 52,
+            "refLabelDx": -2.6664123479000637,
+            "refLabelDy": 0,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 90,
+            "y": 450
+        },
+        {
+            "groundKind": 0,
+            "id": 53,
+            "refdes": "GND",
+            "type": "GND",
+            "x": 220,
+            "y": 480
+        },
+        {
+            "id": 55,
+            "netLabel": "MCRTL4",
+            "refdes": "L6",
+            "type": "NET",
+            "x": 300,
+            "y": 720
+        },
+        {
+            "id": 75,
+            "rdsOn": 0.1,
+            "refdes": "M2",
+            "type": "M",
+            "vth": 2,
+            "x": 500,
+            "y": 120
+        },
+        {
+            "id": 76,
+            "rdsOn": 0.1,
+            "refdes": "M3",
+            "type": "M",
+            "vth": 2,
+            "x": 720,
+            "y": 290
+        },
+        {
+            "id": 77,
+            "netLabel": "MCRTL2",
+            "refdes": "L2",
+            "rotation": 180,
+            "type": "NET",
+            "x": 470,
+            "y": 120
+        },
+        {
+            "id": 78,
+            "netLabel": "MCRTL3",
+            "refdes": "L3",
+            "rotation": 180,
+            "type": "NET",
+            "x": 690,
+            "y": 290
+        },
+        {
+            "id": 95,
+            "netLabel": "AC_L",
+            "refdes": "L11",
+            "rotation": 180,
+            "type": "NET",
+            "x": 530,
+            "y": 220
+        },
+        {
+            "id": 96,
+            "netLabel": "AC_N",
+            "refdes": "L12",
+            "type": "NET",
+            "x": 750,
+            "y": 220
+        },
+        {
+            "id": 97,
+            "refdes": "DP1",
+            "type": "DPROBE",
+            "x": 650,
+            "y": 220
+        },
+        {
+            "id": 98,
+            "refdes": "R7",
+            "rotation": 270,
+            "type": "R",
+            "value": 1000,
+            "x": 300,
+            "y": 500
+        },
+        {
+            "groundKind": 0,
+            "id": 99,
+            "refdes": "GND",
+            "type": "GND",
+            "x": 300,
+            "y": 530
+        },
+        {
+            "id": 101,
+            "refdes": "D2",
+            "type": "D",
+            "vf": 0.7,
+            "x": 360,
+            "y": 600
+        },
+        {
+            "dcValue": 20,
+            "function": "DC",
+            "id": 103,
+            "refdes": "V3",
+            "rotation": 180,
+            "type": "V",
+            "x": 240,
+            "y": 600
+        },
+        {
+            "groundKind": 0,
+            "id": 104,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 210,
+            "y": 600
+        },
+        {
+            "id": 105,
+            "refdes": "R4",
+            "type": "R",
+            "value": 10,
+            "x": 300,
+            "y": 600
+        },
+        {
+            "id": 106,
+            "netLabel": "AC_N",
+            "refdes": "L7",
+            "type": "NET",
+            "x": 450,
+            "y": 600
+        },
+        {
+            "id": 107,
+            "ratedVoltage": 16,
+            "refdes": "C1",
+            "type": "C",
+            "value": 9.999999999999999e-06,
+            "x": 420,
+            "y": 600
+        },
+        {
+            "ctr": 3,
+            "id": 108,
+            "refdes": "OC3",
+            "type": "OPTO",
+            "vceSat": 0.2,
+            "vf": 1.2,
+            "x": 800,
+            "y": 700
+        },
+        {
+            "groundKind": 0,
+            "id": 109,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 620,
+            "y": 440
+        },
+        {
+            "id": 110,
+            "refLabelDx": 0.5486804308795854,
+            "refLabelDy": -0.5486804308795854,
+            "refdes": "R5",
+            "type": "R",
+            "value": 1000,
+            "x": 740,
+            "y": 690
+        },
+        {
+            "dcValue": 20,
+            "function": "DC",
+            "id": 111,
+            "refdes": "V4",
+            "rotation": 180,
+            "type": "V",
+            "x": 770,
+            "y": 590
+        },
+        {
+            "id": 112,
+            "refdes": "D3",
+            "type": "D",
+            "vf": 0.7,
+            "x": 840,
+            "y": 380
+        },
+        {
+            "id": 113,
+            "refdes": "R6",
+            "type": "R",
+            "value": 10,
+            "x": 830,
+            "y": 590
+        },
+        {
+            "id": 114,
+            "refdes": "D4",
+            "type": "D",
+            "vf": 0.7,
+            "x": 890,
+            "y": 590
+        },
+        {
+            "id": 115,
+            "ratedVoltage": 16,
+            "refdes": "C2",
+            "type": "C",
+            "value": 9.999999999999999e-06,
+            "x": 950,
+            "y": 590
+        },
+        {
+            "id": 116,
+            "netLabel": "AC_L",
+            "refdes": "L8",
+            "type": "NET",
+            "x": 980,
+            "y": 590
+        },
+        {
+            "id": 117,
+            "refdes": "R8",
+            "rotation": 270,
+            "type": "R",
+            "value": 1000,
+            "x": 830,
+            "y": 490
+        },
+        {
+            "dcValue": 20,
+            "function": "DC",
+            "id": 118,
+            "refdes": "V5",
+            "rotation": 180,
+            "type": "V",
+            "x": 720,
+            "y": 380
+        },
+        {
+            "groundKind": 0,
+            "id": 119,
+            "refdes": "GND",
+            "type": "GND",
+            "x": 750,
+            "y": 470
+        },
+        {
+            "groundKind": 0,
+            "id": 120,
+            "refLabelDx": -3.9770345582639948,
+            "refLabelDy": 33.47337419872224,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 690,
+            "y": 380
+        },
+        {
+            "ctr": 3,
+            "id": 121,
+            "refdes": "OC4",
+            "type": "OPTO",
+            "vceSat": 0.2,
+            "vf": 1.2,
+            "x": 800,
+            "y": 450
+        },
+        {
+            "groundKind": 0,
+            "id": 122,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 740,
+            "y": 590
+        },
+        {
+            "groundKind": 0,
+            "id": 123,
+            "refdes": "GND",
+            "type": "GND",
+            "x": 830,
+            "y": 520
+        },
+        {
+            "id": 124,
+            "refdes": "R9",
+            "type": "R",
+            "value": 10,
+            "x": 780,
+            "y": 380
+        },
+        {
+            "groundKind": 0,
+            "id": 125,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 670,
+            "y": 710
+        },
+        {
+            "id": 126,
+            "refdes": "R10",
+            "type": "R",
+            "value": 1000,
+            "x": 720,
+            "y": 440
+        },
+        {
+            "id": 127,
+            "netLabel": "MCRTL3",
+            "refdes": "L9",
+            "type": "NET",
+            "x": 830,
+            "y": 460
+        },
+        {
+            "amplitude": 10,
+            "carrierFrequency": 16000,
+            "frequency": 50,
+            "id": 128,
+            "modulationIndex": 0.85,
+            "offset": 10,
+            "phaseDeg": 180,
+            "refdes": "FG2",
+            "rotation": 180,
+            "type": "SG",
+            "valueLabelDx": -18.86637661579391,
+            "valueLabelDy": 1.451259739676459,
+            "waveform": "spwm",
+            "x": 650,
+            "y": 440
+        },
+        {
+            "id": 129,
+            "netLabel": "MCRTL2",
+            "refdes": "L10",
+            "type": "NET",
+            "x": 830,
+            "y": 710
+        },
+        {
+            "id": 130,
+            "refdes": "R11",
+            "type": "R",
+            "value": 100000,
+            "x": 420,
+            "y": 670
+        },
+        {
+            "id": 131,
+            "refdes": "R12",
+            "type": "R",
+            "value": 100000,
+            "x": 950,
+            "y": 650
+        },
+        {
+            "id": 133,
+            "refdes": "L14",
+            "type": "L",
+            "value": 0.002,
+            "x": 710,
+            "y": 220
+        },
+        {
+            "id": 134,
+            "refdes": "L13",
+            "type": "L",
+            "value": 0.002,
+            "x": 580,
+            "y": 220
+        },
+        {
+            "id": 135,
+            "ratedVoltage": 500,
+            "refdes": "C3",
+            "type": "C",
+            "value": 9.999999999999999e-06,
+            "x": 650,
+            "y": 160
+        },
+        {
+            "id": 137,
+            "refdes": "R14",
+            "rotation": 180,
+            "type": "R",
+            "value": 200,
+            "x": 650,
+            "y": 80
+        },
+        {
+            "groundKind": 0,
+            "id": 138,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 170,
+            "y": 720
+        },
+        {
+            "groundKind": 0,
+            "id": 139,
+            "refdes": "GND",
+            "rotation": 90,
+            "type": "GND",
+            "x": 370,
+            "y": 330
+        }
+    ],
+    "format": "circuit-master",
+    "name": "SPWM 单相全桥逆变器",
+    "name_en": "SPWM single-phase full-bridge inverter",
+    "page": {
+        "heightMm": 210,
+        "landscape": true,
+        "size": "A4",
+        "widthMm": 297
+    },
+    "version": 2,
+    "wires": [
+        [
+            [
+                240,
+                720
+            ],
+            [
+                170,
+                720
+            ]
+        ],
+        [
+            [
+                530,
+                90
+            ],
+            [
+                530,
+                60
+            ]
+        ],
+        [
+            [
+                530,
+                60
+            ],
+            [
+                370,
+                60
+            ],
+            [
+                370,
+                240
+            ]
+        ],
+        [
+            [
+                620,
+                160
+            ],
+            [
+                620,
+                220
+            ]
+        ],
+        [
+            [
+                680,
+                160
+            ],
+            [
+                680,
+                80
+            ]
+        ],
+        [
+            [
+                390,
+                600
+            ],
+            [
+                390,
+                700
+            ],
+            [
+                300,
+                700
+            ]
+        ],
+        [
+            [
+                240,
+                470
+            ],
+            [
+                220,
+                470
+            ],
+            [
+                220,
+                480
+            ]
+        ],
+        [
+            [
+                340,
+                390
+            ],
+            [
+                340,
+                450
+            ],
+            [
+                300,
+                450
+            ]
+        ],
+        [
+            [
+                750,
+                150
+            ],
+            [
+                750,
+                260
+            ]
+        ],
+        [
+            [
+                530,
+                260
+            ],
+            [
+                530,
+                150
+            ]
+        ],
+        [
+            [
+                160,
+                450
+            ],
+            [
+                150,
+                450
+            ]
+        ],
+        [
+            [
+                240,
+                450
+            ],
+            [
+                220,
+                450
+            ]
+        ],
+        [
+            [
+                150,
+                450
+            ],
+            [
+                150,
+                700
+            ],
+            [
+                180,
+                700
+            ]
+        ],
+        [
+            [
+                770,
+                460
+            ],
+            [
+                750,
+                460
+            ],
+            [
+                750,
+                470
+            ]
+        ],
+        [
+            [
+                770,
+                710
+            ],
+            [
+                670,
+                710
+            ]
+        ],
+        [
+            [
+                770,
+                440
+            ],
+            [
+                750,
+                440
+            ]
+        ],
+        [
+            [
+                920,
+                590
+            ],
+            [
+                920,
+                690
+            ],
+            [
+                830,
+                690
+            ]
+        ],
+        [
+            [
+                870,
+                380
+            ],
+            [
+                870,
+                440
+            ],
+            [
+                830,
+                440
+            ]
+        ],
+        [
+            [
+                680,
+                440
+            ],
+            [
+                680,
+                690
+            ],
+            [
+                710,
+                690
+            ]
+        ],
+        [
+            [
+                690,
+                440
+            ],
+            [
+                680,
+                440
+            ]
+        ],
+        [
+            [
+                450,
+                670
+            ],
+            [
+                450,
+                600
+            ]
+        ],
+        [
+            [
+                980,
+                650
+            ],
+            [
+                980,
+                590
+            ]
+        ],
+        [
+            [
+                550,
+                220
+            ],
+            [
+                530,
+                220
+            ]
+        ],
+        [
+            [
+                610,
+                220
+            ],
+            [
+                620,
+                220
+            ]
+        ],
+        [
+            [
+                740,
+                220
+            ],
+            [
+                750,
+                220
+            ]
+        ],
+        [
+            [
+                680,
+                220
+            ],
+            [
+                680,
+                160
+            ]
+        ],
+        [
+            [
+                620,
+                80
+            ],
+            [
+                620,
+                160
+            ]
+        ],
+        [
+            [
+                750,
+                90
+            ],
+            [
+                750,
+                60
+            ],
+            [
+                530,
+                60
+            ]
+        ],
+        [
+            [
+                750,
+                320
+            ],
+            [
+                750,
+                330
+            ],
+            [
+                530,
+                330
+            ]
+        ],
+        [
+            [
+                530,
+                320
+            ],
+            [
+                530,
+                330
+            ]
+        ],
+        [
+            [
+                530,
+                330
+            ],
+            [
+                370,
+                330
+            ]
+        ],
+        [
+            [
+                370,
+                300
+            ],
+            [
+                370,
+                330
+            ]
+        ]
+    ]
+}

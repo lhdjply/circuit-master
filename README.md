@@ -94,7 +94,7 @@ ctest --test-dir build --output-on-failure       # 14 个测试二进制
 
 ## 使用指南
 
-启动后是一个空白页。想快速上手，先打开「仿真 → 示例电路」里的任意一个（共 8 个）。
+启动后是一个空白页。想快速上手，先打开「仿真 → 示例电路」里的任意一个（共 9 个）。
 
 ### 画一张图
 
@@ -218,7 +218,7 @@ ctest --test-dir build --output-on-failure       # 14 个测试二进制
 ├── CMakeLists.txt
 ├── resources/
 │   ├── assets/         qrc 清单、图标（SVG）与内置更新日志
-│   ├── examples/       8 个内置示例电路
+│   ├── examples/       9 个内置示例电路
 │   ├── translations/   中文 .ts
 │   ├── linux/          .desktop 模板
 │   ├── mac/            .icns
