@@ -11,6 +11,7 @@
 QT_BEGIN_NAMESPACE
 class QChart;
 class QChartView;
+class QGraphicsEllipseItem;
 class QLabel;
 class QListWidget;
 class QComboBox;
@@ -97,6 +98,8 @@ class WaveformWindow : public QWidget
     QHash<int, double> liveOvervoltedCapacitors() const;
     /// 当前可导出的 CSV 文本：静态波形导出 m_result，动态波形暂停时导出实时缓冲
     QString csvText() const;
+    /// 鼠标在波形图某点时的坐标提示文本（横坐标 + 各可见曲线的纵坐标）
+    QString hoverTextAt(const QPoint & viewPos) const;
 
   signals:
     /// 用户在静态波形页改了参数并点了「重新仿真」
@@ -118,6 +121,8 @@ class WaveformWindow : public QWidget
     void stopLive();
     void setLivePlaying(bool playing);
     void updateExportButtons();
+    void hideHoverOverlay() const;
+    void showHoverLabel(const QString & text, const QPoint & viewPos);
     void exportCsv();
     void exportImage();
     void autoScale();
@@ -127,6 +132,8 @@ class WaveformWindow : public QWidget
 
     SimulationResult m_result;
     QChart * m_chart = nullptr;
+    QGraphicsEllipseItem * m_hoverMarker = nullptr;
+    QLabel * m_hoverLabel = nullptr;
     QChartView * m_view = nullptr;
     QStackedWidget * m_stack = nullptr;     // 图表 / 工作点报告二选一
     QPlainTextEdit * m_report = nullptr;    // 直流工作点报告（没有时间序列时显示）

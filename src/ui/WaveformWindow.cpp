@@ -14,6 +14,7 @@
 #include <QComboBox>
 #include <QChartView>
 #include <QFontDatabase>
+#include <QGraphicsEllipseItem>
 #include <QPlainTextEdit>
 #include <QStackedWidget>
 #include <QFileDialog>
@@ -75,6 +76,19 @@ QIcon swatch(const QColor & color)
   p.drawRoundedRect(QRectF(1.0, 1.0, 12.0, 12.0), 3.0, 3.0);
   p.end();
   return QIcon(pm);
+}
+
+/// 从坐标轴标题里取出单位，例如 "Time (ms)" → "ms"、"Magnitude (dB)" → "dB"。
+QString axisUnitLabel(const QAbstractAxis * axis)
+{
+  if(!axis)
+    return QString();
+  const QString title = axis->titleText();
+  const int open = title.lastIndexOf(QLatin1Char('('));
+  const int close = title.lastIndexOf(QLatin1Char(')'));
+  if(open >= 0 && close > open)
+    return title.mid(open + 1, close - open - 1);
+  return QString();
 }
 
 void applyFixedTicks(QValueAxis * axis, double lo, double hi, int divisions)
@@ -406,6 +420,17 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   m_view = new QChartView(m_chart, chartSide);
   m_view->setRenderHint(QPainter::Antialiasing, true);
   m_view->setRubberBand(QChartView::RectangleRubberBand);
+  m_hoverMarker = new QGraphicsEllipseItem(-5.0, -5.0, 10.0, 10.0, m_chart);
+  m_hoverMarker->setZValue(1000.0);
+  m_hoverMarker->setVisible(false);
+  m_hoverLabel = new QLabel(m_view->viewport());
+  m_hoverLabel->setObjectName(QStringLiteral("waveHoverLabel"));
+  m_hoverLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  m_hoverLabel->setTextFormat(Qt::PlainText);
+  m_hoverLabel->setStyleSheet(QStringLiteral(
+                                "QLabel { background: %1; color: %2; border: 1px solid %3; padding: 4px 6px; }")
+                              .arg(Theme::surfaceRaised().name(), Theme::textPrimary().name(), Theme::border().name()));
+  m_hoverLabel->hide();
 
   // 工作点分析没有时间序列：同一个位置改显示报告，切到「波形监控」就能看
   m_report = new QPlainTextEdit(chartSide);
@@ -427,7 +452,9 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   connect(m_liveAutoButton, &QPushButton::clicked, this, &WaveformWindow::autoScale);
   connect(m_csvButton, &QPushButton::clicked, this, &WaveformWindow::exportCsv);
   connect(m_pngButton, &QPushButton::clicked, this, &WaveformWindow::exportImage);
-  m_view->installEventFilter(this);
+  m_view->setMouseTracking(true);
+  m_view->viewport()->setMouseTracking(true);
+  m_view->viewport()->installEventFilter(this);
 
   connect(m_list, &QListWidget::itemChanged, this, [this](QListWidgetItem *) {
     if(m_building)
@@ -461,14 +488,65 @@ void WaveformWindow::closeEvent(QCloseEvent * event)
   QWidget::closeEvent(event);
 }
 
+void WaveformWindow::hideHoverOverlay() const
+{
+  if(m_hoverMarker)
+    m_hoverMarker->setVisible(false);
+  if(m_hoverLabel)
+    m_hoverLabel->hide();
+}
+
+void WaveformWindow::showHoverLabel(const QString & text, const QPoint & viewPos)
+{
+  if(!m_hoverLabel || !m_view)
+    return;
+  m_hoverLabel->setText(text);
+  m_hoverLabel->adjustSize();
+  const QSize size = m_hoverLabel->sizeHint();
+  const QSize area = m_view->viewport()->size();
+  int x = viewPos.x() + 12;
+  int y = viewPos.y() + 12;
+  if(x + size.width() > area.width())
+    x = viewPos.x() - size.width() - 12;
+  if(y + size.height() > area.height())
+    y = viewPos.y() - size.height() - 12;
+  x = std::max(0, std::min(x, std::max(0, area.width() - size.width())));
+  y = std::max(0, std::min(y, std::max(0, area.height() - size.height())));
+  m_hoverLabel->move(x, y);
+  m_hoverLabel->show();
+  m_hoverLabel->raise();
+}
+
 bool WaveformWindow::eventFilter(QObject * watched, QEvent * event)
 {
-  if(watched == m_view && event->type() == QEvent::MouseButtonRelease) {
-    auto * mouseEvent = static_cast<QMouseEvent *>(event);
-    if(mouseEvent->button() == Qt::RightButton) {
-      if(m_chart)
-        m_chart->zoomReset();
-      return true;
+  if(m_view && watched == m_view->viewport()) {
+    if(event->type() == QEvent::MouseMove) {
+      auto * mouseEvent = static_cast<QMouseEvent *>(event);
+      if(mouseEvent->buttons() == Qt::NoButton) {
+        const QString text = hoverTextAt(mouseEvent->pos());
+        if(text.isEmpty())
+          hideHoverOverlay();
+        else
+          showHoverLabel(text, mouseEvent->pos());
+      }
+      else {
+        hideHoverOverlay();
+      }
+      return false;
+    }
+    if(event->type() == QEvent::Leave || event->type() == QEvent::MouseButtonPress
+       || event->type() == QEvent::Wheel) {
+      hideHoverOverlay();
+      return false;
+    }
+    if(event->type() == QEvent::MouseButtonRelease) {
+      auto * mouseEvent = static_cast<QMouseEvent *>(event);
+      if(mouseEvent->button() == Qt::RightButton) {
+        if(m_chart)
+          m_chart->zoomReset();
+        hideHoverOverlay();
+        return true;
+      }
     }
   }
   return QWidget::eventFilter(watched, event);
@@ -696,6 +774,7 @@ void WaveformWindow::populateList()
 
 void WaveformWindow::rebuild()
 {
+  hideHoverOverlay();
   if(!m_chart)
     return;
 
@@ -980,6 +1059,7 @@ void WaveformWindow::applyLiveScales()
 {
   if(!m_liveAxisY)
     return;
+  hideHoverOverlay();
 
   QString currentPrefix;
   if(m_liveAmpDiv < 1e-3) {
@@ -1248,6 +1328,7 @@ double WaveformWindow::liveStep() const
 void WaveformWindow::startLive(const Circuit & circuit,
                                const QVector<QPair<QString, QString>> & probes)
 {
+  hideHoverOverlay();
   m_restartingLive = true;
   stopLive();
   m_restartingLive = false;
@@ -1370,6 +1451,7 @@ void WaveformWindow::stopLiveScope()
 
 void WaveformWindow::stopLive()
 {
+  hideHoverOverlay();
   const bool wasLive = m_live != nullptr;
   if(m_liveTimer)
     m_liveTimer->stop();
@@ -1393,6 +1475,7 @@ void WaveformWindow::stopLive()
 
 void WaveformWindow::setLivePlaying(bool playing)
 {
+  hideHoverOverlay();
   m_livePlaying = playing;
   if(m_liveButton)
     m_liveButton->setText(playing ? CSM_TR("Pause") : CSM_TR("Resume"));
@@ -1849,6 +1932,134 @@ QString WaveformWindow::csvText() const
     return waveformCsv(liveResult, selected);
   }
   return waveformCsv(m_result, selected);
+}
+
+QString WaveformWindow::hoverTextAt(const QPoint & viewPos) const
+{
+  if(!m_chart || !m_view) {
+    hideHoverOverlay();
+    return QString();
+  }
+  // 动态波形运行时数据一直在变，悬停坐标只在暂停后显示
+  if(isLive() && m_livePlaying) {
+    hideHoverOverlay();
+    return QString();
+  }
+
+  const QPointF scenePos = m_view->mapToScene(viewPos);
+  const QPointF chartPos = m_chart->mapFromScene(scenePos);
+  const QRectF plot = m_chart->plotArea();
+  // 曲线端点可能正好落在绘图区边缘，浮点/高 DPI 下会差半个像素
+  if(plot.width() <= 0.0 || !plot.adjusted(-2.0, -2.0, 2.0, 2.0).contains(chartPos)) {
+    hideHoverOverlay();
+    return QString();
+  }
+
+  const QList<QAbstractAxis *> xAxes = m_chart->axes(Qt::Horizontal);
+  if(xAxes.isEmpty()) {
+    hideHoverOverlay();
+    return QString();
+  }
+  auto * xAxis = qobject_cast<QValueAxis *>(xAxes.first());
+  if(!xAxis) {
+    hideHoverOverlay();
+    return QString();
+  }
+
+  const double fraction = std::clamp((chartPos.x() - plot.left()) / plot.width(), 0.0, 1.0);
+  const double xValue = xAxis->min() + fraction * (xAxis->max() - xAxis->min());
+  const bool logX = qobject_cast<QCategoryAxis *>(xAxes.first()) != nullptr;
+
+  struct Hit {
+    double distance = std::numeric_limits<double>::max();
+    QLineSeries * series = nullptr;
+    QPointF a;
+    QPointF b;
+    double t = 0.0;
+    bool single = false;
+  };
+  Hit hit;
+  const QPointF cursor(viewPos);
+  for(QAbstractSeries * abstractSeries : m_chart->series()) {
+    auto * series = qobject_cast<QLineSeries *>(abstractSeries);
+    if(!series || !series->isVisible() || series->count() == 0)
+      continue;
+    const QList<QPointF> points = series->points();
+    if(points.size() == 1) {
+      const QPointF chartPoint = m_chart->mapToPosition(points.first(), series);
+      const QPointF viewPoint = m_view->mapFromScene(m_chart->mapToScene(chartPoint));
+      const double distance = QLineF(cursor, viewPoint).length();
+      if(distance < hit.distance) {
+        hit.distance = distance;
+        hit.series = series;
+        hit.a = points.first();
+        hit.b = points.first();
+        hit.t = 0.0;
+        hit.single = true;
+      }
+      continue;
+    }
+
+    auto it = std::lower_bound(points.cbegin(), points.cend(), xValue,
+                               [](const QPointF & p, double x) { return p.x() < x; });
+    const int index = int(it - points.cbegin());
+    const int firstSegment = std::max(0, index - 2);
+    const int lastSegment = std::min(int(points.size()) - 2, index + 1);
+    for(int segment = firstSegment; segment <= lastSegment; ++segment) {
+      const QPointF & a = points.at(segment);
+      const QPointF & b = points.at(segment + 1);
+      const QPointF chartA = m_chart->mapToPosition(a, series);
+      const QPointF chartB = m_chart->mapToPosition(b, series);
+      const QPointF viewA = m_view->mapFromScene(m_chart->mapToScene(chartA));
+      const QPointF viewB = m_view->mapFromScene(m_chart->mapToScene(chartB));
+      const QPointF ab = viewB - viewA;
+      const double length2 = ab.x() * ab.x() + ab.y() * ab.y();
+      double t = 0.0;
+      if(length2 > 1e-9) {
+        t = std::clamp(((cursor.x() - viewA.x()) * ab.x()
+                        + (cursor.y() - viewA.y()) * ab.y()) / length2,
+                       0.0, 1.0);
+      }
+      const QPointF closest = viewA + ab * t;
+      const double distance = QLineF(cursor, closest).length();
+      if(distance < hit.distance) {
+        hit.distance = distance;
+        hit.series = series;
+        hit.a = a;
+        hit.b = b;
+        hit.t = t;
+        hit.single = false;
+      }
+    }
+  }
+
+  // 只有鼠标真的贴近曲线时才显示，不在整个绘图区里随便取最近点。
+  if(!hit.series || hit.distance > 10.0) {
+    hideHoverOverlay();
+    return QString();
+  }
+
+  const double xData = hit.single ? hit.a.x() : hit.a.x() + hit.t * (hit.b.x() - hit.a.x());
+  const double yData = hit.single ? hit.a.y() : hit.a.y() + hit.t * (hit.b.y() - hit.a.y());
+  const double xDisplay = logX ? std::pow(10.0, xData) : xData;
+  const QString xUnit = axisUnitLabel(xAxes.first());
+  QString yUnit;
+  const QList<QAbstractAxis *> yAxes = m_chart->axes(Qt::Vertical, hit.series);
+  if(!yAxes.isEmpty())
+    yUnit = axisUnitLabel(yAxes.first());
+  const QString xText = xUnit.isEmpty()
+                        ? QString::number(xDisplay, 'g', 6)
+                        : QStringLiteral("%1 %2").arg(QString::number(xDisplay, 'g', 6), xUnit);
+  const QString yText = yUnit.isEmpty()
+                        ? QString::number(yData, 'g', 6)
+                        : QStringLiteral("%1 %2").arg(QString::number(yData, 'g', 6), yUnit);
+  if(m_hoverMarker) {
+    m_hoverMarker->setPos(m_chart->mapToPosition(QPointF(xData, yData), hit.series));
+    m_hoverMarker->setBrush(hit.series->pen().color());
+    m_hoverMarker->setPen(QPen(Theme::surface(), 2.0));
+    m_hoverMarker->setVisible(true);
+  }
+  return QStringLiteral("%1\n(%2, %3)").arg(hit.series->name(), xText, yText);
 }
 
 void WaveformWindow::exportCsv()

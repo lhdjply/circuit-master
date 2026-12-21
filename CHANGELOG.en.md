@@ -10,6 +10,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Added
 
+- **Hover coordinates on waveform traces**: hovering over a waveform trace shows
+  only that trace's point coordinates (x time/frequency and y with units) and
+  marks the point with a dot; the readout and dot stay visible while the mouse is
+  on the trace and hide only when it leaves the trace/window; the live scope
+  shows it only when paused.
 - **Added an SPWM full-bridge inverter example**: 220 V DC is switched by four
   MOSFETs through an LC filter to produce a 50 Hz sine, using SPWM signal generators
   with optocoupler-isolated gate drives and bootstrap supplies.

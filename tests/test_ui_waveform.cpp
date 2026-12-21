@@ -24,6 +24,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QGraphicsEllipseItem>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
@@ -54,6 +55,7 @@ class UiWaveformTest : public QObject
     void currentProbeLabelMatchesAxisUnit();
     void voltageProbeLabelMatchesAxisUnit();
     void liveAxesUseDivUnits();
+    void waveformHoverShowsCoordinates();
     void liveScopeKeepsManualScale();
     void autoScaleAlsoPicksTimeBase();
     void changingTimeBaseKeepsVoltageScale();
@@ -527,6 +529,22 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   }
   QVERIFY2(comboCount >= 3, "找不到动态示波器的量程下拉框");
 
+  auto * view = live->findChild<QChartView *>();
+  QVERIFY(view && view->chart());
+  const QPointF chartCenter = view->chart()->plotArea().center();
+  const QPoint viewPoint = view->mapFromScene(view->chart()->mapToScene(chartCenter));
+  QGraphicsEllipseItem * marker = nullptr;
+  for(QGraphicsItem * item : view->chart()->childItems()) {
+    auto * ellipse = dynamic_cast<QGraphicsEllipseItem *>(item);
+    if(ellipse && ellipse->zValue() >= 1000.0) {
+      marker = ellipse;
+      break;
+    }
+  }
+  QVERIFY(marker);
+  QLabel * hoverLabel = live->findChild<QLabel *>(QStringLiteral("waveHoverLabel"));
+  QVERIFY(hoverLabel);
+
   QPushButton * csvButton = nullptr;
   QPushButton * imageButton = nullptr;
   QPushButton * pauseButton = nullptr;
@@ -545,6 +563,9 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   QVERIFY2(!csvButton->isEnabled(), "动态波形运行中导出按钮应当禁用");
   QVERIFY2(!imageButton->isEnabled(), "动态波形运行中导出图片按钮应当禁用");
   QVERIFY2(live->csvText().isEmpty(), "运行中不应导出动态波形");
+  QVERIFY2(live->hoverTextAt(viewPoint).isEmpty(), "动态波形运行中不应显示悬停坐标");
+  QVERIFY2(!marker->isVisible(), "动态波形运行中不应显示悬停圆点");
+  QVERIFY2(!hoverLabel->isVisible(), "动态波形运行中不应显示悬停提示");
 
   const double liveWindow = live->liveTimeDiv() * 10.0;
   QTRY_VERIFY_WITH_TIMEOUT(live->liveTime() > liveWindow * 1.5, 20000);
@@ -553,6 +574,44 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   settle();
   QVERIFY2(csvButton->isEnabled(), "暂停后导出按钮应当可用");
   QVERIFY2(imageButton->isEnabled(), "暂停后导出图片按钮应当可用");
+  QLineSeries * hoveredSeries = nullptr;
+  for(QAbstractSeries * abstractSeries : view->chart()->series()) {
+    auto * line = qobject_cast<QLineSeries *>(abstractSeries);
+    if(line && line->isVisible() && line->count() > 0) {
+      hoveredSeries = line;
+      break;
+    }
+  }
+  QVERIFY(hoveredSeries);
+  const QPointF hoverChartPoint =
+    view->chart()->mapToPosition(hoveredSeries->at(hoveredSeries->count() / 2),
+                                 hoveredSeries);
+  const QPoint hoverViewPoint =
+    view->mapFromScene(view->chart()->mapToScene(hoverChartPoint));
+  const QRectF plotArea = view->chart()->plotArea();
+  const double awayY = hoverChartPoint.y() < plotArea.center().y()
+                       ? plotArea.bottom() - 2.0 : plotArea.top() + 2.0;
+  const QPointF awayChart(hoverChartPoint.x(), awayY);
+  const QPoint awayViewPoint =
+    view->mapFromScene(view->chart()->mapToScene(awayChart));
+  const QString hover = live->hoverTextAt(hoverViewPoint);
+  QVERIFY2(!hover.isEmpty(), "暂停后应当显示悬停坐标");
+  QVERIFY2(hover.contains(hoveredSeries->name()), qPrintable(hover));
+  QVERIFY2(hover.contains(QStringLiteral("(")), qPrintable(hover));
+  QVERIFY2(marker->isVisible(), "暂停后悬停到曲线上应当显示圆点");
+  QMouseEvent hoverEvent(QEvent::MouseMove, QPointF(hoverViewPoint), Qt::NoButton,
+                         Qt::NoButton, Qt::NoModifier);
+  QApplication::sendEvent(view->viewport(), &hoverEvent);
+  settle();
+  QVERIFY2(hoverLabel->isVisible(), "暂停后悬停到曲线上应当显示坐标提示");
+  QCOMPARE(hoverLabel->text(), hover);
+  QMouseEvent awayEvent(QEvent::MouseMove, QPointF(awayViewPoint), Qt::NoButton, Qt::NoButton,
+                        Qt::NoModifier);
+  QApplication::sendEvent(view->viewport(), &awayEvent);
+  settle();
+  QVERIFY2(!hoverLabel->isVisible(), "离开曲线时提示应当隐藏");
+  QVERIFY2(live->hoverTextAt(awayViewPoint).isEmpty(), "不在曲线上时不应显示坐标");
+  QVERIFY2(!marker->isVisible(), "离开曲线时圆点应当隐藏");
   const QString csv = live->csvText();
   QVERIFY2(!csv.isEmpty(), "暂停后应当能导出动态波形");
   QVERIFY(csv.startsWith(QStringLiteral("时间(")));
@@ -595,6 +654,9 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   QVERIFY2(!csvButton->isEnabled(), "继续运行后导出按钮应当重新禁用");
   QVERIFY2(!imageButton->isEnabled(), "继续运行后导出图片按钮应当重新禁用");
   QVERIFY2(live->csvText().isEmpty(), "继续运行后不应导出动态波形");
+  QVERIFY2(live->hoverTextAt(viewPoint).isEmpty(), "继续运行后不应显示悬停坐标");
+  QVERIFY2(!marker->isVisible(), "继续运行后不应显示悬停圆点");
+  QVERIFY2(!hoverLabel->isVisible(), "继续运行后不应显示悬停提示");
 }
 
 void UiWaveformTest::currentProbeLabelMatchesAxisUnit()
@@ -869,6 +931,92 @@ void UiWaveformTest::liveAxesUseDivUnits()
   const double tpValue = row.at(tpCol).toDouble();
   QVERIFY2(std::abs(ipValue - 454.5454545) < 1.0, qPrintable(lines.at(1)));
   QVERIFY2(std::abs(tpValue - 454.5454545) < 1.0, qPrintable(lines.at(1)));
+}
+
+void UiWaveformTest::waveformHoverShowsCoordinates()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+  source->setRotationAngle(90);
+  Component src = source->component();
+  src.dcValue = 5.0;
+  source->setComponent(src);
+  scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
+  scene->placeComponent(ComponentType::Probe, QPointF(400, 250));
+  scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
+  scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
+  scene->addWire({QPointF(280, 200), QPointF(400, 200), QPointF(400, 250)});
+  scene->addWire({QPointF(100, 330), QPointF(100, 400)});
+  settle();
+
+  window.runSimulation();
+  settle();
+  openMonitor(window, 0);
+  settle();
+  auto * plot = plotPanel(window);
+  QVERIFY(plot);
+  auto * view = plot->findChild<QChartView *>();
+  QVERIFY(view && view->chart());
+  QLineSeries * series = nullptr;
+  for(QAbstractSeries * abstractSeries : view->chart()->series()) {
+    auto * line = qobject_cast<QLineSeries *>(abstractSeries);
+    if(line && line->isVisible() && line->count() > 0) {
+      series = line;
+      break;
+    }
+  }
+  QVERIFY(series);
+  const QPointF chartPoint =
+    view->chart()->mapToPosition(series->at(series->count() / 2), series);
+  const QPoint viewPoint = view->mapFromScene(view->chart()->mapToScene(chartPoint));
+  const QString hover = plot->hoverTextAt(viewPoint);
+  QVERIFY2(!hover.isEmpty(), "静态波形悬停应当显示坐标");
+  QVERIFY2(hover.contains(series->name()), qPrintable(hover));
+  QVERIFY2(hover.contains(QStringLiteral("(")), qPrintable(hover));
+  QVERIFY2(hover.contains(QStringLiteral("V")), qPrintable(hover));
+  QGraphicsEllipseItem * marker = nullptr;
+  for(QGraphicsItem * item : view->chart()->childItems()) {
+    auto * ellipse = dynamic_cast<QGraphicsEllipseItem *>(item);
+    if(ellipse && ellipse->zValue() >= 1000.0) {
+      marker = ellipse;
+      break;
+    }
+  }
+  QVERIFY(marker);
+  QVERIFY2(marker->isVisible(), "悬停到曲线上时应当显示圆点");
+
+  const QRectF plotArea = view->chart()->plotArea();
+  const double farY = chartPoint.y() < plotArea.center().y()
+                      ? plotArea.bottom() - 2.0 : plotArea.top() + 2.0;
+  const QPointF farChart(chartPoint.x(), farY);
+  const QPoint farView = view->mapFromScene(view->chart()->mapToScene(farChart));
+  QVERIFY2(plot->hoverTextAt(farView).isEmpty(), "不在曲线上时不应显示坐标");
+  QVERIFY2(!marker->isVisible(), "离开曲线时圆点应当隐藏");
+
+  QMouseEvent moveEvent(QEvent::MouseMove, QPointF(viewPoint), Qt::NoButton, Qt::NoButton,
+                        Qt::NoModifier);
+  QApplication::sendEvent(view->viewport(), &moveEvent);
+  settle();
+  QLabel * hoverLabel = plot->findChild<QLabel *>(QStringLiteral("waveHoverLabel"));
+  QVERIFY(hoverLabel);
+  QTRY_COMPARE(hoverLabel->text(), hover);
+  QVERIFY(hoverLabel->isVisible());
+  // 鼠标停在曲线上时提示不会自己消失
+  QTest::qWait(1500);
+  QVERIFY(hoverLabel->isVisible());
+  QCOMPARE(hoverLabel->text(), hover);
+
+  QMouseEvent farEvent(QEvent::MouseMove, QPointF(farView), Qt::NoButton, Qt::NoButton,
+                       Qt::NoModifier);
+  QApplication::sendEvent(view->viewport(), &farEvent);
+  settle();
+  QVERIFY(!hoverLabel->isVisible());
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()
