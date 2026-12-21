@@ -55,6 +55,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Waveform monitor was too narrow**: the fixed 1040×620 window clipped the live
+  scope toolbar; it now defaults to 1280×760, shrinking to the available screen
+  area but never below 1040×620.
 - **Live-scope range dropdowns were truncated**: values such as `500 µs/`,
   `500 m` and `200 µ` were cut off; the dropdowns now size to their contents and
   show `500 µs/div`, `500 mV` and `200 µA` in full.

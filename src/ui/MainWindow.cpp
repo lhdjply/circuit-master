@@ -2847,8 +2847,14 @@ void MainWindow::createMonitorWindow()
   new TabOutlineOverlay(m_waveTabs);
   windowLayout->addWidget(m_waveTabs);
 
-  // 波形页是固定版式，尺寸定死（1040×620 足够放一张完整波形）
-  m_waveWindow->setFixedSize(1040, 620);
+  // 波形页是固定版式。动态示波器工具栏（尤其量程下拉框）需要更宽一些；
+  // 默认 1280×760，屏幕较小时按可用区域收窄，但不小于原来的 1040×620。
+  const QRect available = QGuiApplication::primaryScreen()
+                          ? QGuiApplication::primaryScreen()->availableGeometry()
+                          : QRect(0, 0, 1400, 880);
+  const int monitorWidth = qBound(1040, available.width() - 80, 1280);
+  const int monitorHeight = qBound(620, available.height() - 80, 760);
+  m_waveWindow->setFixedSize(monitorWidth, monitorHeight);
 
   m_waveWindow->installEventFilter(this);
   m_waveWindow->hide();
