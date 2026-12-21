@@ -219,6 +219,9 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit & circuit, const Netli
   QVector<QPair<QString, QString>> probes;
   QSet<int> seenNodes;
   for(const Component & comp : circuit.components) {
+    // 测量探针的读数走它自己的读数框，不进静态 / 动态波形监控
+    if(comp.type == ComponentType::MeasureProbe)
+      continue;
     if(isVoltageTap(comp.type)) {
       const int node = net.nodeOf(comp.id, 0);
       if(node <= 0 || seenNodes.contains(node))

@@ -48,6 +48,7 @@ class UiWaveformTest : public QObject
     void initTestCase();
     void yAxisAlwaysCoversTheData();
     void meterIsNotListedInWaveformMonitor();
+    void measureProbeIsNotListedInWaveforms();
     void liveScopeKeepsManualScale();
     void autoScaleAlsoPicksTimeBase();
     void changingTimeBaseKeepsVoltageScale();
@@ -311,6 +312,75 @@ void UiWaveformTest::meterIsNotListedInWaveformMonitor()
       hasProbe = true;
   }
   QVERIFY2(hasProbe, "电压测试点应当出现在波形页");
+}
+
+void UiWaveformTest::measureProbeIsNotListedInWaveforms()
+{
+  // 测量探针的读数由它自己的读数框显示，不应该混进静态 / 动态波形列表。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+  source->setRotationAngle(90);
+  Component src = source->component();
+  src.dcValue = 5.0;
+  source->setComponent(src);
+  scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
+  scene->placeComponent(ComponentType::Probe, QPointF(400, 200));       // TP1
+  auto * measure = scene->placeComponent(ComponentType::MeasureProbe, QPointF(400, 300));
+  QVERIFY(measure);
+  scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
+
+  scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
+  scene->addWire({QPointF(280, 200), QPointF(330, 200), QPointF(330, 400), QPointF(100, 400)});
+  scene->addWire({QPointF(100, 330), QPointF(100, 400)});
+  scene->addWire({QPointF(400, 200), QPointF(400, 100), QPointF(220, 100), QPointF(220, 200)});
+  scene->addWire({QPointF(400, 300), QPointF(220, 300), QPointF(220, 200)});
+  settle();
+
+  const QString measureRef = measure->component().refdes;
+  QVERIFY(!measureRef.isEmpty());
+
+  window.runSimulation();
+  settle();
+
+  openMonitor(window, 0);
+  settle();
+  auto * plot = plotPanel(window);
+  QVERIFY(plot);
+  auto * staticList = plot->findChild<QListWidget *>();
+  QVERIFY(staticList);
+  bool staticHasProbe = false;
+  for(int i = 0; i < staticList->count(); ++i) {
+    const QString text = staticList->item(i)->text();
+    QVERIFY2(!text.contains(measureRef),
+             qPrintable(QStringLiteral("测量探针不该出现在静态波形：%1").arg(text)));
+    if(text.contains(QStringLiteral("TP1")))
+      staticHasProbe = true;
+  }
+  QVERIFY2(staticHasProbe, "电压测试点应当出现在静态波形");
+
+  openMonitor(window, 1);
+  settle();
+  auto * live = livePanel(window);
+  QVERIFY(live);
+  QTRY_VERIFY_WITH_TIMEOUT(live->isLive(), 20000);
+  auto * liveList = live->findChild<QListWidget *>();
+  QVERIFY(liveList);
+  bool liveHasProbe = false;
+  for(int i = 0; i < liveList->count(); ++i) {
+    const QString text = liveList->item(i)->text();
+    QVERIFY2(!text.contains(measureRef),
+             qPrintable(QStringLiteral("测量探针不该出现在动态波形：%1").arg(text)));
+    if(text.contains(QStringLiteral("TP1")))
+      liveHasProbe = true;
+  }
+  QVERIFY2(liveHasProbe, "电压测试点应当出现在动态波形");
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()

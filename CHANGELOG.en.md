@@ -52,6 +52,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Measurement probes no longer appear in static or live waveforms**:
+  measurement probes show their readings in their own readout box; waveform
+  monitoring now lists only voltage, current and differential test points, not
+  measurement probes.
 - **Fixed a crash when closing a multi-tab window on macOS**: during window
   destruction, `m_documents` was destroyed before child scenes; a
   `selectionChanged` signal emitted while the scenes were being destroyed still
