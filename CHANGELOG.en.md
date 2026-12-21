@@ -55,6 +55,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Static waveform CSV voltage/current data did not match the header units**:
+  headers showed mA / mV while the values were still in A / V; y values are now
+  scaled to the same unit.
 - **Voltage/current probe waveform labels now match the axis units**: TP/DP
   labels used to say `Voltage(V)` and IP labels `Current(A)` while the axes
   switched to mV / µV and mA / µA; labels now follow the selected voltage/current

@@ -49,6 +49,8 @@ struct Signal {
   QString unit;
   QVector<double> x;
   QVector<double> y;
+  /// 显示 / 导出时 y 值要乘的倍率（例如电压轴用 mV 时为 1000）
+  double yScale = 1.0;
 };
 
 struct SimulationResult {

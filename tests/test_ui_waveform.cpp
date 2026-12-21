@@ -646,6 +646,20 @@ void UiWaveformTest::currentProbeLabelMatchesAxisUnit()
     }
   }
   QVERIFY2(currentTitle.contains(QStringLiteral("mA")), qPrintable(currentTitle));
+
+  const QString csv = plot->csvText();
+  const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+  QVERIFY(lines.size() > 1);
+  const QStringList header = lines.at(0).split(QLatin1Char(','));
+  const int ipCol = header.indexOf(QStringLiteral("IP1 [电流(mA)]"));
+  const int tpCol = header.indexOf(QStringLiteral("TP1 [电压(mV)]"));
+  QVERIFY2(ipCol >= 0 && tpCol >= 0, qPrintable(lines.at(0)));
+  const QStringList row = lines.at(1).split(QLatin1Char(','));
+  QVERIFY(row.size() > std::max(ipCol, tpCol));
+  const double ipValue = row.at(ipCol).toDouble();
+  const double tpValue = row.at(tpCol).toDouble();
+  QVERIFY2(std::abs(ipValue - 0.4545454545) < 1e-3, qPrintable(row.at(ipCol)));
+  QVERIFY2(std::abs(tpValue - 454.5454545) < 1.0, qPrintable(row.at(tpCol)));
 }
 
 void UiWaveformTest::voltageProbeLabelMatchesAxisUnit()

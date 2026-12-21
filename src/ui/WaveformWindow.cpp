@@ -870,6 +870,12 @@ void WaveformWindow::rebuild()
     QSignalBlocker blocker(m_list);
     for(int i = 0; i < m_result.waves.size(); ++i) {
       Signal & wave = m_result.waves[i];
+      if(wave.unit == QLatin1String("V"))
+        wave.yScale = voltageScale;
+      else if(wave.unit == QLatin1String("A"))
+        wave.yScale = currentScale;
+      else
+        wave.yScale = 1.0;
       const QString unitLabel = wave.unit == QLatin1String("V") ? voltageUnitLabel
                                 : wave.unit == QLatin1String("A") ? currentUnitLabel
                                 : QString();
@@ -1711,7 +1717,9 @@ QString waveformCsv(const SimulationResult & result, const QVector<int> & select
       if(index < 0 || index >= result.waves.size())
         continue;
       const Signal & s = result.waves.at(index);
-      out << "," << (row < s.y.size() ? QString::number(s.y.at(row), 'g', 10) : QString());
+      out << "," << (row < s.y.size()
+                     ? QString::number(s.y.at(row) * s.yScale, 'g', 10)
+                     : QString());
     }
     out << "\n";
   }
