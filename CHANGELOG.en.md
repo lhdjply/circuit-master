@@ -8,7 +8,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ## [Unreleased]
 
-### Changed
+### Added
 
 - **Added an SPWM full-bridge inverter example**: 220 V DC is switched by four
   MOSFETs through an LC filter to produce a 50 Hz sine, using SPWM signal generators
@@ -16,9 +16,6 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Signal generator supports SPWM**: added an SPWM waveform; the existing frequency
   is the modulation frequency, with carrier frequency and modulation index fields.
   The live simulation's suggested step also follows the SPWM carrier frequency.
-- **MOSFETs use on-resistance**: NMOS / PMOS no longer use K (A/V²); they use
-  Rds(on) (Ω), and the simulation computes on-state current from that resistance.
-  K is no longer read for MOSFETs; IGBTs keep Vth and K.
 - **Click a pin to start wiring**: in Select mode the cursor turns into a crosshair over
   a component pin, and clicking it enters wire mode with the wire starting at that pin
   (also when a wire is already attached — the grab area matches the wire endpoint
@@ -28,10 +25,6 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Ctrl+click to select multiple wire segments**: clicking a polyline segment highlights
   only that segment; holding Ctrl and clicking other segments selects them too (click
   again to toggle off). Delete / Cut / Copy act on the selected segments.
-- **Box-selecting a wire highlights only the covered segments**: when a rubber band
-  touches only some segments of a polyline, only those segments are highlighted (and
-  deleted / copied), not the whole polyline; the highlight narrows to the current
-  rubber band while dragging, not only after release.
 - **Double-click a wire to select the whole polyline**: double-clicking any segment
   selects the entire wire (not just that segment), and Delete removes the whole wire;
   a single click still selects only the clicked segment.
@@ -46,6 +39,16 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Finishing a wire on an existing wire**: clicking an existing wire (including the
   middle of a segment) completes the wire and creates a T-junction; no double-click or
   right-click needed, and the Wire tool stays active.
+
+### Changed
+
+- **MOSFETs use on-resistance**: NMOS / PMOS no longer use K (A/V²); they use
+  Rds(on) (Ω), and the simulation computes on-state current from that resistance.
+  K is no longer read for MOSFETs; IGBTs keep Vth and K.
+- **Box-selecting a wire highlights only the covered segments**: when a rubber band
+  touches only some segments of a polyline, only those segments are highlighted (and
+  deleted / copied), not the whole polyline; the highlight narrows to the current
+  rubber band while dragging, not only after release.
 
 ### Fixed
 
