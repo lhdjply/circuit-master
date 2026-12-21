@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Long live-scope runs no longer stop with a Newton failure**: optocoupler and
+  switching circuits can need more than 150 Newton iterations at a switching point;
+  the iteration cap is now 500, so the live simulation keeps running.
 - **Live scope step now respects the static Max Step**: the live simulation used
   only its automatic circuit step and could be coarser than the static analysis's
   Max Step; it now also uses the static Max Step, so live and static waveforms

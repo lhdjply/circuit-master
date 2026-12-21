@@ -1211,8 +1211,8 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>Доступна новая версия</translation>
     </message>
     <message>
-        <source>Newton iteration did not converge in 150 steps; check the loops with diodes or switches.</source>
-        <translation>Итерации Ньютона не сошлись за 150 шагов; проверьте контуры с диодами или переключателями.</translation>
+        <source>Newton iteration did not converge in 500 steps; check the loops with diodes or switches.</source>
+        <translation>Итерации Ньютона не сошлись за 500 шагов; проверьте контуры с диодами или переключателями.</translation>
     </message>
     <message>
         <source>Next Tab</source>

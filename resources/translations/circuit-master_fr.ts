@@ -1211,8 +1211,8 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Nouvelle version disponible</translation>
     </message>
     <message>
-        <source>Newton iteration did not converge in 150 steps; check the loops with diodes or switches.</source>
-        <translation>L'itération de Newton n'a pas convergé en 150 pas ; vérifiez les boucles contenant des diodes ou des interrupteurs.</translation>
+        <source>Newton iteration did not converge in 500 steps; check the loops with diodes or switches.</source>
+        <translation>L'itération de Newton n'a pas convergé en 500 pas ; vérifiez les boucles contenant des diodes ou des interrupteurs.</translation>
     </message>
     <message>
         <source>Next Tab</source>

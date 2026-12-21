@@ -30,7 +30,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
   const double reltol = 1e-6;
   const double abstol = 1e-9;
 
-  for(int iter = 0; iter < 150; ++iter) {
+  for(int iter = 0; iter < 500; ++iter) {
     a.zero();
     std::fill(b.begin(), b.end(), 0.0);
     assembleReal(p, st, transient, h, t, a, b, dm, x);
@@ -231,7 +231,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
   }
 
   if(error)
-    *error = CSM_TR("Newton iteration did not converge in 150 steps; check the loops with diodes or switches.");
+    *error = CSM_TR("Newton iteration did not converge in 500 steps; check the loops with diodes or switches.");
   return false;
 }
 

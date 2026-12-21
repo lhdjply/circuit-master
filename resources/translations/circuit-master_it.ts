@@ -1211,8 +1211,8 @@ Con essi collegati, l'escursione di uscita segue i rail di alimentazione reali (
         <translation>Nuova versione disponibile</translation>
     </message>
     <message>
-        <source>Newton iteration did not converge in 150 steps; check the loops with diodes or switches.</source>
-        <translation>L'iterazione di Newton non è convergita in 150 passi; controlla i circuiti con diodi o interruttori.</translation>
+        <source>Newton iteration did not converge in 500 steps; check the loops with diodes or switches.</source>
+        <translation>L'iterazione di Newton non è convergita in 500 passi; controlla i circuiti con diodi o interruttori.</translation>
     </message>
     <message>
         <source>Next Tab</source>

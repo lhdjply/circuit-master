@@ -1211,8 +1211,8 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Nueva versión disponible</translation>
     </message>
     <message>
-        <source>Newton iteration did not converge in 150 steps; check the loops with diodes or switches.</source>
-        <translation>La iteración de Newton no convergió en 150 pasos; revise los lazos con diodos o interruptores.</translation>
+        <source>Newton iteration did not converge in 500 steps; check the loops with diodes or switches.</source>
+        <translation>La iteración de Newton no convergió en 500 pasos; revise los lazos con diodos o interruptores.</translation>
     </message>
     <message>
         <source>Next Tab</source>

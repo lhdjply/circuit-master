@@ -1211,8 +1211,8 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Nova versão disponível</translation>
     </message>
     <message>
-        <source>Newton iteration did not converge in 150 steps; check the loops with diodes or switches.</source>
-        <translation>A iteração de Newton não convergiu em 150 passos; verifique os laços com diodos ou chaves.</translation>
+        <source>Newton iteration did not converge in 500 steps; check the loops with diodes or switches.</source>
+        <translation>A iteração de Newton não convergiu em 500 passos; verifique os laços com diodos ou chaves.</translation>
     </message>
     <message>
         <source>Next Tab</source>

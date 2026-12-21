@@ -1211,8 +1211,8 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Neue Version verfügbar</translation>
     </message>
     <message>
-        <source>Newton iteration did not converge in 150 steps; check the loops with diodes or switches.</source>
-        <translation>Die Newton-Iteration konvergierte nicht in 150 Schritten; prüfen Sie die Schleifen mit Dioden oder Schaltern.</translation>
+        <source>Newton iteration did not converge in 500 steps; check the loops with diodes or switches.</source>
+        <translation>Die Newton-Iteration konvergierte nicht in 500 Schritten; prüfen Sie die Schleifen mit Dioden oder Schaltern.</translation>
     </message>
     <message>
         <source>Next Tab</source>
