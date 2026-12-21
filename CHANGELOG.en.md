@@ -55,6 +55,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Live-scope voltage/current units did not follow the ranges**: the voltage
+  axis always used V and the current axis A, producing too many decimals at low
+  ranges; they now follow the volt/div and amp/div settings (V / mV / µV,
+  A / mA / µA), with the labels and paused CSV export matching.
 - **Waveform monitor was too narrow**: the fixed 1040×620 window clipped the live
   scope toolbar; it now defaults to 1280×760, shrinking to the available screen
   area but never below 1040×620.

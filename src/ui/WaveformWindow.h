@@ -170,6 +170,8 @@ class WaveformWindow : public QWidget
     QWidget * m_liveAmpWidget = nullptr;
     double m_liveVoltDiv = 5.0;
     double m_liveAmpDiv = 1e-3;
+    double m_liveVoltageScale = 1.0;
+    double m_liveCurrentScale = 1.0;
     bool m_liveHasVoltage = false;
     bool m_liveHasCurrent = false;
     double m_liveDiv = 0.5e-3;
@@ -192,6 +194,8 @@ class WaveformWindow : public QWidget
     void updateLiveDecimation();
     /// 实时页：按勾选状态显示/隐藏曲线
     void updateLiveVisibility();
+    /// 按当前电流量程重新生成实时曲线（y 值按显示单位缩放）
+    void updateLiveSeries();
     void restartLiveEngine();
     /// 按电路里最快的信号自动挑时基（默认 500 µs/格 看不清 1 MHz 的波形）
     void autoPickLiveTimeBase();

@@ -981,21 +981,86 @@ void WaveformWindow::applyLiveScales()
   if(!m_liveAxisY)
     return;
 
+  QString currentPrefix;
+  if(m_liveAmpDiv < 1e-3) {
+    currentPrefix = QStringLiteral("µ");
+    m_liveCurrentScale = 1e6;
+  }
+  else if(m_liveAmpDiv < 1.0) {
+    currentPrefix = QStringLiteral("m");
+    m_liveCurrentScale = 1e3;
+  }
+  else {
+    m_liveCurrentScale = 1.0;
+  }
+  const QString currentTitle = CSM_TR("Current (%1A)").arg(currentPrefix);
+  QString currentUnitLabel = currentTitle;
+  currentUnitLabel.replace(QStringLiteral(" ("), QStringLiteral("("));
+
+  QString voltagePrefix;
+  if(m_liveVoltDiv < 1e-3) {
+    voltagePrefix = QStringLiteral("µ");
+    m_liveVoltageScale = 1e6;
+  }
+  else if(m_liveVoltDiv < 1.0) {
+    voltagePrefix = QStringLiteral("m");
+    m_liveVoltageScale = 1e3;
+  }
+  else {
+    m_liveVoltageScale = 1.0;
+  }
+  const QString voltageTitle = CSM_TR("Voltage (%1V)").arg(voltagePrefix);
+  QString voltageUnitLabel = voltageTitle;
+  voltageUnitLabel.replace(QStringLiteral(" ("), QStringLiteral("("));
+
+  // 电压 / 电流标签跟着各自的每格档位走：
+  // 500 mV/格 → mV，200 µA/格 → µA，1 mA/格 → mA。
+  if(m_list) {
+    QSignalBlocker blocker(m_list);
+    for(int i = 0; i < m_liveBuffers.size(); ++i) {
+      Signal & wave = m_liveBuffers[i];
+      const QString unitLabel = wave.unit == QLatin1String("V") ? voltageUnitLabel
+                                : wave.unit == QLatin1String("A") ? currentUnitLabel
+                                : QString();
+      if(wave.unit == QLatin1String("V"))
+        wave.yScale = m_liveVoltageScale;
+      else if(wave.unit == QLatin1String("A"))
+        wave.yScale = m_liveCurrentScale;
+      else
+        wave.yScale = 1.0;
+      if(unitLabel.isEmpty())
+        continue;
+      const int bracket = wave.name.indexOf(QStringLiteral(" ["));
+      if(bracket >= 0) {
+        const QString name = wave.name.left(bracket) + QStringLiteral(" [")
+                             + unitLabel + QStringLiteral("]");
+        wave.name = name;
+        if(i < m_list->count())
+          m_list->item(i)->setText(name);
+        if(i < m_liveSeries.size())
+          m_liveSeries[i]->setName(name);
+      }
+    }
+  }
+
   const bool leftIsCurrent = !m_liveHasVoltage && m_liveHasCurrent;
   if(leftIsCurrent)
-    m_liveAxisY->setTitleText(CSM_TR("Current (A)"));
+    m_liveAxisY->setTitleText(currentTitle);
   else
-    m_liveAxisY->setTitleText(CSM_TR("Voltage (V)"));
+    m_liveAxisY->setTitleText(voltageTitle);
 
   m_liveAxisY->setTickCount(7);
-  m_liveAxisY->setRange(-3.0 * (leftIsCurrent ? m_liveAmpDiv : m_liveVoltDiv),
-                        3.0 * (leftIsCurrent ? m_liveAmpDiv : m_liveVoltDiv));
+  const double leftDiv = leftIsCurrent ? m_liveAmpDiv : m_liveVoltDiv;
+  const double leftScale = leftIsCurrent ? m_liveCurrentScale : m_liveVoltageScale;
+  m_liveAxisY->setRange(-3.0 * leftDiv * leftScale, 3.0 * leftDiv * leftScale);
 
   if(m_liveAxisY2) {
     m_liveAxisY2->setTickCount(7);
-    m_liveAxisY2->setTitleText(CSM_TR("Current (A)"));
-    m_liveAxisY2->setRange(-3.0 * m_liveAmpDiv, 3.0 * m_liveAmpDiv);
+    m_liveAxisY2->setTitleText(currentTitle);
+    m_liveAxisY2->setRange(-3.0 * m_liveAmpDiv * m_liveCurrentScale,
+                           3.0 * m_liveAmpDiv * m_liveCurrentScale);
   }
+  updateLiveSeries();
 }
 
 /// 启动后按峰值选一次量程；之后只有在波形超出量程时才自动放大，
@@ -1374,6 +1439,35 @@ double WaveformWindow::liveValue(const QString & name) const
   return index < values.size() ? values.at(index) : 0.0;
 }
 
+void WaveformWindow::updateLiveSeries()
+{
+  if(m_liveSeries.size() != m_liveBuffers.size() || !m_liveAxisX)
+    return;
+  const double time = m_live ? m_live->time() : 0.0;
+  double timeScale = 1.0;
+  if(m_liveWindow < 1e-6)
+    timeScale = 1e9;
+  else if(m_liveWindow < 1e-3)
+    timeScale = 1e6;
+  else if(m_liveWindow < 1.0)
+    timeScale = 1e3;
+  const double timeOffset = std::max(0.0, time - m_liveWindow);
+  for(int i = 0; i < m_liveSeries.size(); ++i) {
+    QVector<QPointF> points;
+    const Signal & wave = m_liveBuffers.at(i);
+    points.reserve(wave.x.size());
+    for(int k = 0; k < wave.x.size(); ++k) {
+      if(wave.x.at(k) < timeOffset)
+        continue;
+      if(!std::isfinite(wave.y.at(k)))
+        continue;
+      points.append(QPointF((wave.x.at(k) - timeOffset) * timeScale,
+                            wave.y.at(k) * wave.yScale));
+    }
+    m_liveSeries[i]->replace(points);
+  }
+}
+
 void WaveformWindow::liveTick()
 {
   if(!m_live || !m_livePlaying)
@@ -1449,22 +1543,9 @@ void WaveformWindow::liveTick()
     m_liveAxisX->setTitleText(timeTitle);
 
   // 时间轴固定为 0..窗口，数据在其中向左滚动
-  const double timeOffset = std::max(0.0, time - m_liveWindow);
   m_liveAxisX->setRange(0.0, m_liveWindow * timeScale);
 
-  for(int i = 0; i < m_liveSeries.size(); ++i) {
-    QVector<QPointF> points;
-    const Signal & wave = m_liveBuffers.at(i);
-    points.reserve(wave.x.size());
-    for(int k = 0; k < wave.x.size(); ++k) {
-      if(wave.x.at(k) < timeOffset)
-        continue;
-      if(!std::isfinite(wave.y.at(k)))
-        continue;
-      points.append(QPointF((wave.x.at(k) - timeOffset) * timeScale, wave.y.at(k)));
-    }
-    m_liveSeries[i]->replace(points);
-  }
+  updateLiveSeries();
 
   autoPickLiveScales();
 
@@ -1754,6 +1835,7 @@ QString WaveformWindow::csvText() const
       Signal copy;
       copy.name = buffer.name;
       copy.unit = buffer.unit;
+      copy.yScale = buffer.yScale;
       int start = 0;
       while(start < buffer.x.size() && buffer.x.at(start) < windowStart)
         ++start;

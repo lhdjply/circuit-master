@@ -53,6 +53,7 @@ class UiWaveformTest : public QObject
     void liveExportButtonsEnabledOnlyWhenPaused();
     void currentProbeLabelMatchesAxisUnit();
     void voltageProbeLabelMatchesAxisUnit();
+    void liveAxesUseDivUnits();
     void liveScopeKeepsManualScale();
     void autoScaleAlsoPicksTimeBase();
     void changingTimeBaseKeepsVoltageScale();
@@ -731,6 +732,143 @@ void UiWaveformTest::voltageProbeLabelMatchesAxisUnit()
     }
   }
   QVERIFY2(voltageTitle.contains(QStringLiteral("mV")), qPrintable(voltageTitle));
+}
+
+void UiWaveformTest::liveAxesUseDivUnits()
+{
+  // 5 V / 11 kΩ ≈ 0.45 mA；动态示波器选 200 µA/格时，
+  // 电流轴、IP 标签和暂停导出的 CSV 都应该用 µA。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * r1 = scene->placeComponent(ComponentType::Resistor, QPointF(440, 210));
+  Component c = r1->component();
+  c.value = 10000.0;
+  r1->setComponent(c);
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(440, 320));
+  c = source->component();
+  c.dcValue = 5.0;
+  source->setComponent(c);
+  auto * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(540, 210));
+  c = r2->component();
+  c.value = 1000.0;
+  r2->setComponent(c);
+  auto * ip = scene->placeComponent(ComponentType::CurrentProbe, QPointF(350, 270));
+  ip->setRotationAngle(270);
+  scene->placeComponent(ComponentType::Probe, QPointF(490, 210));
+  scene->placeComponent(ComponentType::Ground, QPointF(600, 320));
+  scene->addWire({QPointF(350, 240), QPointF(350, 210), QPointF(410, 210)});
+  scene->addWire({QPointF(410, 320), QPointF(350, 320), QPointF(350, 300)});
+  scene->addWire({QPointF(510, 210), QPointF(470, 210)});
+  scene->addWire({QPointF(470, 320), QPointF(610, 320), QPointF(610, 210), QPointF(570, 210)});
+  settle();
+
+  window.runSimulation();
+  settle();
+  auto * live = livePanel(window);
+  QVERIFY(live);
+  QTRY_VERIFY_WITH_TIMEOUT(live->isLive(), 20000);
+  openMonitor(window, 1);
+  settle();
+
+  QComboBox * ampBox = nullptr;
+  for(QComboBox * box : live->findChildren<QComboBox *>()) {
+    for(int i = 0; i < box->count(); ++i) {
+      if(box->itemText(i) == QStringLiteral("200 µA")) {
+        ampBox = box;
+        box->setCurrentIndex(i);
+        break;
+      }
+    }
+    if(ampBox)
+      break;
+  }
+  QVERIFY2(ampBox, "找不到电流/格的 200 µA 档");
+
+  QComboBox * voltBox = nullptr;
+  for(QComboBox * box : live->findChildren<QComboBox *>()) {
+    for(int i = 0; i < box->count(); ++i) {
+      if(box->itemText(i) == QStringLiteral("500 mV")) {
+        voltBox = box;
+        box->setCurrentIndex(i);
+        break;
+      }
+    }
+    if(voltBox)
+      break;
+  }
+  QVERIFY2(voltBox, "找不到电压/格的 500 mV 档");
+  settle();
+
+  auto * list = live->findChild<QListWidget *>();
+  QVERIFY(list);
+  bool hasIp = false;
+  bool hasTp = false;
+  for(int i = 0; i < list->count(); ++i) {
+    const QString text = list->item(i)->text();
+    if(text.startsWith(QStringLiteral("IP1"))) {
+      QCOMPARE(text, QStringLiteral("IP1 [电流(µA)]"));
+      hasIp = true;
+    }
+    else if(text.startsWith(QStringLiteral("TP1"))) {
+      QCOMPARE(text, QStringLiteral("TP1 [电压(mV)]"));
+      hasTp = true;
+    }
+  }
+  QVERIFY2(hasIp, "动态波形列表里应当有 IP1");
+  QVERIFY2(hasTp, "动态波形列表里应当有 TP1");
+
+  auto * view = live->findChild<QChartView *>();
+  QVERIFY(view && view->chart());
+  QString currentTitle;
+  QString voltageTitle;
+  double currentMax = 0.0;
+  double voltageMax = 0.0;
+  for(QAbstractAxis * axis : view->chart()->axes()) {
+    if(auto * value = qobject_cast<QValueAxis *>(axis)) {
+      const QString title = value->titleText();
+      if(title.contains(QStringLiteral("电流"))) {
+        currentTitle = title;
+        currentMax = value->max();
+      }
+      else if(title.contains(QStringLiteral("电压"))) {
+        voltageTitle = title;
+        voltageMax = value->max();
+      }
+    }
+  }
+  QVERIFY2(currentTitle.contains(QStringLiteral("µA")), qPrintable(currentTitle));
+  QVERIFY2(std::abs(currentMax - 600.0) < 1.0,
+           qPrintable(QStringLiteral("电流轴上限=%1").arg(currentMax)));
+  QVERIFY2(voltageTitle.contains(QStringLiteral("mV")), qPrintable(voltageTitle));
+  QVERIFY2(std::abs(voltageMax - 1500.0) < 1.0,
+           qPrintable(QStringLiteral("电压轴上限=%1").arg(voltageMax)));
+
+  QPushButton * pauseButton = nullptr;
+  for(QPushButton * button : live->findChildren<QPushButton * >()) {
+    if(button->text() == QStringLiteral("暂停"))
+      pauseButton = button;
+  }
+  QVERIFY(pauseButton);
+  pauseButton->click();
+  settle();
+
+  const QString csv = live->csvText();
+  const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+  QVERIFY(lines.size() > 1);
+  const QStringList header = lines.at(0).split(QLatin1Char(','));
+  const int ipCol = header.indexOf(QStringLiteral("IP1 [电流(µA)]"));
+  const int tpCol = header.indexOf(QStringLiteral("TP1 [电压(mV)]"));
+  QVERIFY2(ipCol >= 0 && tpCol >= 0, qPrintable(lines.at(0)));
+  const QStringList row = lines.at(1).split(QLatin1Char(','));
+  const double ipValue = row.at(ipCol).toDouble();
+  const double tpValue = row.at(tpCol).toDouble();
+  QVERIFY2(std::abs(ipValue - 454.5454545) < 1.0, qPrintable(lines.at(1)));
+  QVERIFY2(std::abs(tpValue - 454.5454545) < 1.0, qPrintable(lines.at(1)));
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()
