@@ -100,6 +100,7 @@ class UiPanelTest : public QObject
     void logicGateRowsInPanel();
     void themeSwitchesLightAndDark();
     void themeFollowsSystemSchemeChanges();
+    void themeHandlerSurvivesWindowDestruction();
     void logicGateIconsDiffer();
     void libraryDragPixmapHasNoSelectionBackground();
     void signalGeneratorRowsFollowWaveform();
@@ -1440,6 +1441,26 @@ void UiPanelTest::themeFollowsSystemSchemeChanges()
   QCOMPARE(themeHits, 1);
 
   Theme::setChangeHandler(nullptr); // 别把捕获局部变量的 lambda 留着
+}
+
+void UiPanelTest::themeHandlerSurvivesWindowDestruction()
+{
+  const Theme::Mode original = Theme::mode();
+  {
+    MainWindow window;
+    window.show();
+    waitShown(window);
+  }
+
+  // 窗口已经销毁；主题变化时全局回调不能再去访问它。
+  Theme::save(Theme::Mode::System);
+  QEvent themeEvent(QEvent::ThemeChange);
+  QCoreApplication::sendEvent(qApp, &themeEvent);
+  settle();
+
+  Theme::save(original);
+  Theme::apply(*qApp);
+  Theme::setChangeHandler(nullptr);
 }
 
 void UiPanelTest::logicGateIconsDiffer()

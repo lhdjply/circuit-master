@@ -311,7 +311,13 @@ MainWindow::MainWindow(QWidget * parent)
   : QMainWindow(parent)
 {
   // 跟随系统模式下，系统深浅色一变就整体重刷（图标、元件库、图表都要跟着）
-  Theme::setChangeHandler([this] { applyTheme(); });
+  // 全局主题回调可能比窗口活得更久（例如窗口销毁后主题事件才到），
+  // 用 QPointer 保护，窗口没了就空转。
+  QPointer<MainWindow> self(this);
+  Theme::setChangeHandler([self] {
+    if(self)
+      self->applyTheme();
+  });
   setWindowTitle(CSM_TR("Circuit Master"));
   const QRect available = QGuiApplication::primaryScreen()
                           ? QGuiApplication::primaryScreen()->availableGeometry()

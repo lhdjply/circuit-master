@@ -10,23 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
-- **Select one side of a T-junction wire**: when a branch meets the middle of a
-  main wire, pressing one side highlights only that side, and releasing splits
-  the wire at the junction and keeps it selected; dragging the whole wire still
-  works as before.
-- **Net labels no longer show or store a designator**: a net label only has a net
-  name; the panel title shows just "Net Label", `refdes` is no longer written on
-  save, and legacy `refdes` values are dropped on load.
 - **Added an SPWM full-bridge inverter example**: 220 V DC is switched by four
   MOSFETs through an LC filter to produce a 50 Hz sine, using SPWM signal generators
   with optocoupler-isolated gate drives and bootstrap supplies.
-- **Long live-scope runs no longer stop with a Newton failure**: optocoupler and
-  switching circuits can need more than 150 Newton iterations at a switching point;
-  the iteration cap is now 500, so the live simulation keeps running.
-- **Live scope step now respects the static Max Step**: the live simulation used
-  only its automatic circuit step and could be coarser than the static analysis's
-  Max Step; it now also uses the static Max Step, so live and static waveforms
-  line up more closely.
 - **Signal generator supports SPWM**: added an SPWM waveform; the existing frequency
   is the modulation frequency, with carrier frequency and modulation index fields.
   The live simulation's suggested step also follows the SPWM carrier frequency.
@@ -63,6 +49,24 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Fixed a theme-change callback that could access a destroyed window**: the
+  global theme callback held a raw `MainWindow` pointer; if a theme event arrived
+  after the window was destroyed, it could dereference a dangling pointer. It now
+  uses `QPointer`.
+- **Select one side of a T-junction wire**: when a branch meets the middle of a
+  main wire, pressing one side highlights only that side, and releasing splits
+  the wire at the junction and keeps it selected; dragging the whole wire still
+  works as before.
+- **Net labels no longer show or store a designator**: a net label only has a net
+  name; the panel title shows just "Net Label", `refdes` is no longer written on
+  save, and legacy `refdes` values are dropped on load.
+- **Long live-scope runs no longer stop with a Newton failure**: optocoupler and
+  switching circuits can need more than 150 Newton iterations at a switching point;
+  the iteration cap is now 500, so the live simulation keeps running.
+- **Live scope step now respects the static Max Step**: the live simulation used
+  only its automatic circuit step and could be coarser than the static analysis's
+  Max Step; it now also uses the static Max Step, so live and static waveforms
+  line up more closely.
 - **Rotated net labels were hard to select**: the hit area only covered a fixed
   square near the pin, so after rotation the flag could sit outside it; the hit area
   now follows the flag's actual direction and text width, so all four orientations
