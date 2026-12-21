@@ -10,6 +10,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
+- **Net labels no longer show or store a designator**: a net label only has a net
+  name; the panel title shows just "Net Label", `refdes` is no longer written on
+  save, and legacy `refdes` values are dropped on load.
 - **Added an SPWM full-bridge inverter example**: 220 V DC is switched by four
   MOSFETs through an LC filter to produce a 50 Hz sine, using SPWM signal generators
   with optocoupler-isolated gate drives and bootstrap supplies.

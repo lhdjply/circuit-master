@@ -514,6 +514,31 @@ void CoreModelTest::jsonRoundTrip()
   const Netlist net = loaded.buildNetlist();
   QVERIFY2(net.valid, qPrintable(net.error));
   QCOMPARE(net.nodeCount, 2);
+
+  // 网络标签没有位号：保存时不能写 refdes，旧文件里的 refdes 也要丢掉
+  Circuit labels;
+  Component label;
+  label.type = ComponentType::NetLabel;
+  label.netLabel = QStringLiteral("N1");
+  label.refdes = QStringLiteral("L1");
+  labels.components.append(label);
+  const QJsonObject labelJson = labels.toJson();
+  const QJsonObject labelObj = labelJson.value(QStringLiteral("components")).toArray()
+                               .first().toObject();
+  QVERIFY2(!labelObj.contains(QStringLiteral("refdes")),
+           "网络标签保存时不应写 refdes");
+
+  QJsonObject legacyObj = labelObj;
+  legacyObj.insert(QStringLiteral("refdes"), QStringLiteral("L1"));
+  QJsonObject legacyRoot = labelJson;
+  QJsonArray legacyComponents;
+  legacyComponents.append(legacyObj);
+  legacyRoot.insert(QStringLiteral("components"), legacyComponents);
+  const Circuit legacyLoaded = Circuit::fromJson(legacyRoot, &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+  QCOMPARE(legacyLoaded.components.size(), 1);
+  QVERIFY2(legacyLoaded.components.first().refdes.isEmpty(),
+           "旧文件里的网络标签 refdes 应当被丢掉");
 }
 
 void CoreModelTest::shortcutOverridesRoundTrip()

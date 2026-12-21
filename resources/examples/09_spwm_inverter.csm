@@ -88,7 +88,6 @@
         {
             "id": 40,
             "netLabel": "MCRTL1",
-            "refdes": "L1",
             "rotation": 180,
             "type": "NET",
             "x": 470,
@@ -106,7 +105,6 @@
         {
             "id": 45,
             "netLabel": "MCRTL4",
-            "refdes": "L4",
             "rotation": 180,
             "type": "NET",
             "x": 690,
@@ -115,7 +113,6 @@
         {
             "id": 48,
             "netLabel": "MCRTL1",
-            "refdes": "L5",
             "type": "NET",
             "x": 300,
             "y": 470
@@ -179,7 +176,6 @@
         {
             "id": 55,
             "netLabel": "MCRTL4",
-            "refdes": "L6",
             "type": "NET",
             "x": 300,
             "y": 720
@@ -205,7 +201,6 @@
         {
             "id": 77,
             "netLabel": "MCRTL2",
-            "refdes": "L2",
             "rotation": 180,
             "type": "NET",
             "x": 470,
@@ -214,7 +209,6 @@
         {
             "id": 78,
             "netLabel": "MCRTL3",
-            "refdes": "L3",
             "rotation": 180,
             "type": "NET",
             "x": 690,
@@ -223,7 +217,6 @@
         {
             "id": 95,
             "netLabel": "AC_L",
-            "refdes": "L11",
             "rotation": 180,
             "type": "NET",
             "x": 530,
@@ -232,7 +225,6 @@
         {
             "id": 96,
             "netLabel": "AC_N",
-            "refdes": "L12",
             "type": "NET",
             "x": 750,
             "y": 220
@@ -299,7 +291,6 @@
         {
             "id": 106,
             "netLabel": "AC_N",
-            "refdes": "L7",
             "type": "NET",
             "x": 450,
             "y": 600
@@ -388,7 +379,6 @@
         {
             "id": 116,
             "netLabel": "AC_L",
-            "refdes": "L8",
             "type": "NET",
             "x": 980,
             "y": 590
@@ -486,7 +476,6 @@
         {
             "id": 127,
             "netLabel": "MCRTL3",
-            "refdes": "L9",
             "type": "NET",
             "x": 830,
             "y": 460
@@ -511,7 +500,6 @@
         {
             "id": 129,
             "netLabel": "MCRTL2",
-            "refdes": "L10",
             "type": "NET",
             "x": 830,
             "y": 710
@@ -534,7 +522,7 @@
         },
         {
             "id": 133,
-            "refdes": "L14",
+            "refdes": "L2",
             "type": "L",
             "value": 0.002,
             "x": 710,
@@ -542,7 +530,7 @@
         },
         {
             "id": 134,
-            "refdes": "L13",
+            "refdes": "L1",
             "type": "L",
             "value": 0.002,
             "x": 580,

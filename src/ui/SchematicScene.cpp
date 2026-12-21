@@ -662,6 +662,8 @@ WireItem * SchematicScene::addWire(const QVector<QPointF> & points)
 
 QString SchematicScene::nextRefdes(ComponentType type) const
 {
+  if(type == ComponentType::NetLabel)
+    return QString();
   const QString prefix = refPrefix(type);
   if(type == ComponentType::Ground)
     return QStringLiteral("GND");

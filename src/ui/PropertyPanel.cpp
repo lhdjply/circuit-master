@@ -40,6 +40,13 @@ PropertyPanel::PropertyPanel(QWidget * parent)
 namespace
 {
 
+QString panelTitle(const Component & c)
+{
+  if(c.type == ComponentType::NetLabel)
+    return typeName(c.type);
+  return QStringLiteral("%1  ·  %2").arg(typeName(c.type), c.refdes);
+}
+
 QString quantityText(double value, UnitKind unit)
 {
   return formatEng(value, unitSymbol(unit), 6);
@@ -811,7 +818,7 @@ void PropertyPanel::refreshFromItem()
   m_updating = true;
   const Component & c = m_item->component();
 
-  m_title->setText(QStringLiteral("%1  ·  %2").arg(typeName(c.type), c.refdes));
+  m_title->setText(panelTitle(c));
 
   m_refdes->setText(c.refdes);
   switch(c.type) {
@@ -1098,7 +1105,7 @@ void PropertyPanel::applyRefdes()
   }
   markValid(m_refdes);
   m_item->setRefdes(ref);
-  m_title->setText(QStringLiteral("%1  ·  %2").arg(typeName(m_item->component().type), ref));
+  m_title->setText(panelTitle(m_item->component()));
   emit changed();
 }
 

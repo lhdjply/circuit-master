@@ -223,6 +223,8 @@ Component * Circuit::find(int id)
 
 QString Circuit::nextRefdes(ComponentType type) const
 {
+  if(type == ComponentType::NetLabel)
+    return QString();
   const QString prefix = refPrefix(type);
   if(type == ComponentType::Ground)
     return QStringLiteral("GND");
@@ -456,7 +458,8 @@ QJsonObject Circuit::toJson() const
       o.insert(QStringLiteral("mirrorX"), true);
     if(c.mirrorY)
       o.insert(QStringLiteral("mirrorY"), true);
-    o.insert(QStringLiteral("refdes"), c.refdes);
+    if(c.type != ComponentType::NetLabel)
+      o.insert(QStringLiteral("refdes"), c.refdes);
 
     writeComponentFields(o, c);
 
@@ -603,6 +606,8 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.mirrorX = o.value(QStringLiteral("mirrorX")).toBool(false);
     c.mirrorY = o.value(QStringLiteral("mirrorY")).toBool(false);
     c.refdes = o.value(QStringLiteral("refdes")).toString();
+    if(c.type == ComponentType::NetLabel)
+      c.refdes.clear();
     c.value = num("value");
     c.function = tagToFunction(o.value(QStringLiteral("function")).toString());
     c.dcValue = num("dcValue");

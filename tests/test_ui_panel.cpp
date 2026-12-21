@@ -104,6 +104,7 @@ class UiPanelTest : public QObject
     void libraryDragPixmapHasNoSelectionBackground();
     void signalGeneratorRowsFollowWaveform();
     void spwmExampleInMenu();
+    void netLabelPanelHasNoDesignator();
     void mosfetShowsOnResistance();
     void settingsDialogEditsShortcuts();
     void shortcutSettingsIncludeAllTools();
@@ -1615,6 +1616,39 @@ void UiPanelTest::spwmExampleInMenu()
       hasDiffProbe = true;
   }
   QVERIFY2(hasDiffProbe, "SPWM 示例里应当有差分测试点");
+}
+
+void UiPanelTest::netLabelPanelHasNoDesignator()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * item = scene->placeComponent(ComponentType::NetLabel, QPointF(300, 300));
+  QVERIFY(item);
+  Component comp = item->component();
+  comp.refdes = QStringLiteral("L9");
+  comp.netLabel = QStringLiteral("MCRTL1");
+  item->setComponent(comp);
+  item->setSelected(true);
+  settle();
+
+  auto * panel = window.findChild<PropertyPanel *>();
+  QVERIFY(panel);
+  bool foundTitle = false;
+  for(QLabel * label : panel->findChildren<QLabel *>()) {
+    if(!label->text().startsWith(QStringLiteral("网络标签")))
+      continue;
+    foundTitle = true;
+    QVERIFY2(!label->text().contains(QStringLiteral("L9")),
+             qPrintable(QStringLiteral("网络标签标题不应包含位号：%1").arg(label->text())));
+    QVERIFY2(!label->text().contains(QStringLiteral("·")),
+             qPrintable(QStringLiteral("网络标签标题不应有分隔符：%1").arg(label->text())));
+  }
+  QVERIFY2(foundTitle, "属性面板应当显示网络标签标题");
 }
 
 void UiPanelTest::mosfetShowsOnResistance()
