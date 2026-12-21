@@ -52,6 +52,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Dragging a ground symbol upward left a small extra wire segment**: during a
+  component drag, the other endpoint of the same wire could be matched against an
+  already-moved anchor and get pulled along; points now match the drag-start
+  anchors, so each endpoint moves once.
 - **Fixed a theme-change callback that could access a destroyed window**: the
   global theme callback held a raw `MainWindow` pointer; if a theme event arrived
   after the window was destroyed, it could dereference a dangling pointer. It now

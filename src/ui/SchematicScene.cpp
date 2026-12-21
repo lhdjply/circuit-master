@@ -2205,6 +2205,9 @@ void SchematicScene::moveAttachedWireVertices(QVector<QPointF> & anchors, const 
 {
   if(anchors.isEmpty())
     return;
+  // 用拖动开始时的锚点位置匹配；不能在循环里把 anchor 也往前挪，
+  // 否则同一根线的另一个端点可能又对上刚挪过的 anchor，被重复带走。
+  const QVector<QPointF> originalAnchors = anchors;
   for(WireItem * wire : wireItems()) {
     // 被一起选中的导线由 QGraphicsItem 自己整组平移，
     // 这里再补一次增量会走双倍距离
@@ -2213,10 +2216,9 @@ void SchematicScene::moveAttachedWireVertices(QVector<QPointF> & anchors, const 
     QVector<QPointF> points = wire->scenePoints();
     bool changed = false;
     for(QPointF & point : points) {
-      for(QPointF & anchor : anchors) {
+      for(const QPointF & anchor : originalAnchors) {
         if(QLineF(point, anchor).length() <= 0.5) {
           point += delta;
-          anchor += delta;   // 跟着走，下一步还对得上
           changed = true;
           break;
         }
@@ -2237,6 +2239,8 @@ void SchematicScene::moveAttachedWireVertices(QVector<QPointF> & anchors, const 
       wire->orthogonalize();
     }
   }
+  for(QPointF & anchor : anchors)
+    anchor += delta;
 }
 
 void SchematicScene::followComponent(ComponentItem * item, const QPointF & delta)

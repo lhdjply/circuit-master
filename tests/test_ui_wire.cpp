@@ -104,6 +104,7 @@ class UiWireTest : public QObject
     void draggingComponentPullsBranchAndMergesOverlap();
     void pinAtWireCornerShowsJunctionAndPullsBranch();
     void pinCircleCoversWire();
+    void gndDragUpDoesNotLeaveStub();
 
   private:
 
@@ -3167,6 +3168,64 @@ void UiWireTest::pinAtWireCornerShowsJunctionAndPullsBranch()
   QVERIFY2(foundTop, "接 R1 左引脚的横线应当保留");
   QVERIFY2(scene->junctions().contains(QPointF(420, 290)),
            "原拐角处应当保留交点");
+}
+
+void UiWireTest::gndDragUpDoesNotLeaveStub()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+  ComponentItem * gnd = scene->placeComponent(ComponentType::Ground, QPointF(360, 290));
+  QVERIFY(gnd);
+  scene->addWire({QPointF(230, 260), QPointF(530, 260)});
+  scene->addWire({QPointF(360, 290), QPointF(360, 260)});
+  settle();
+  scene->clearSelection();
+  settle();
+
+  // 向上拖 20：竖直导线应当只缩短到 GND 新引脚与横线之间，不能把横线那一端
+  // 也一起带上去，留下横线上方的一小截。
+  QPoint start = view->mapFromScene(QPointF(360, 300));
+  QPoint end = view->mapFromScene(QPointF(360, 280));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    start);
+  QTest::mouseMove(view->viewport(), end);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      end);
+  settle();
+  QCOMPARE(gnd->component().pos, QPointF(360, 270));
+
+  bool verticalOk = false;
+  bool stub = false;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p == QVector<QPointF>({QPointF(360, 270), QPointF(360, 260)})
+       || p == QVector<QPointF>({QPointF(360, 260), QPointF(360, 270)}))
+      verticalOk = true;
+    for(const QPointF & point : p) {
+      if(point.y() < 260.0 - 0.5)
+        stub = true;
+    }
+  }
+  QVERIFY2(verticalOk, "GND 向上拖 20 后，竖直导线应当只缩短到新引脚和横线之间");
+  QVERIFY2(!stub, "横线上方不应多出导线");
+
+  // 再拖 10，引脚正好落到横线上：竖直导线应当消失，只剩横线。
+  start = view->mapFromScene(QPointF(360, 280));
+  end = view->mapFromScene(QPointF(360, 270));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, start);
+  QTest::mouseMove(view->viewport(), end);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, end);
+  settle();
+  QCOMPARE(gnd->component().pos, QPointF(360, 260));
+  QCOMPARE(scene->wireItems().size(), 1);
+  QCOMPARE(scene->wireItems().first()->scenePoints(),
+           QVector<QPointF>({QPointF(230, 260), QPointF(530, 260)}));
 }
 
 void UiWireTest::pinCircleCoversWire()
