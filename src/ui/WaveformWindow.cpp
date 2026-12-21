@@ -221,8 +221,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
     {QStringLiteral("50 s/div"), 50.0},    {QStringLiteral("100 s/div"), 100.0},
   };
   m_liveWindowBox->setMaxVisibleItems(20);
-  m_liveWindowBox->setMinimumContentsLength(10);
-  m_liveWindowBox->setMinimumWidth(104);
+  m_liveWindowBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+  m_liveWindowBox->setMinimumWidth(130);
   for(const auto & entry : divisions)
     m_liveWindowBox->addItem(entry.first, entry.second);
   m_liveWindowBox->setCurrentIndex(15); // 500 µs/div
@@ -242,7 +242,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   };
   for(const auto & entry : voltDivs)
     m_liveVoltDivBox->addItem(entry.first, entry.second);
-  m_liveVoltDivBox->setMinimumWidth(96);
+  m_liveVoltDivBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+  m_liveVoltDivBox->setMinimumWidth(110);
   m_liveVoltDivBox->setCurrentIndex(11); // 5 V
 
   m_liveAmpDivBox = new QComboBox(m_liveControls);
@@ -262,7 +263,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   };
   for(const auto & entry : ampDivs)
     m_liveAmpDivBox->addItem(entry.first, entry.second);
-  m_liveAmpDivBox->setMinimumWidth(96);
+  m_liveAmpDivBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+  m_liveAmpDivBox->setMinimumWidth(110);
   m_liveAmpDivBox->setCurrentIndex(9); // 1 mA
 
   auto makePair = [this](const QString & text, QComboBox * box) {

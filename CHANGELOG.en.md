@@ -55,6 +55,9 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Live-scope range dropdowns were truncated**: values such as `500 µs/`,
+  `500 m` and `200 µ` were cut off; the dropdowns now size to their contents and
+  show `500 µs/div`, `500 mV` and `200 µA` in full.
 - **Static waveform CSV voltage/current data did not match the header units**:
   headers showed mA / mV while the values were still in A / V; y values are now
   scaled to the same unit.

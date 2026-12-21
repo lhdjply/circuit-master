@@ -510,6 +510,21 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   auto * live = livePanel(window);
   QVERIFY(live);
   QTRY_VERIFY_WITH_TIMEOUT(live->isLive(), 20000);
+  openMonitor(window, 1);
+  settle();
+
+  int comboCount = 0;
+  for(QComboBox * box : live->findChildren<QComboBox *>()) {
+    if(box->count() < 10)
+      continue;
+    ++comboCount;
+    QVERIFY2(box->width() >= box->sizeHint().width(),
+             qPrintable(QStringLiteral("%1 显示不全：宽 %2，需要 %3")
+                        .arg(box->currentText())
+                        .arg(box->width())
+                        .arg(box->sizeHint().width())));
+  }
+  QVERIFY2(comboCount >= 3, "找不到动态示波器的量程下拉框");
 
   QPushButton * csvButton = nullptr;
   QPushButton * imageButton = nullptr;
