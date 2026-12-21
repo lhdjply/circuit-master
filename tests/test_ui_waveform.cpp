@@ -1073,7 +1073,8 @@ void UiWaveformTest::liveStepRespectsStaticMaxStep()
 
   circuit.wires.append(Wire{{QPointF(130, 200), QPointF(130, 300), QPointF(100, 300)}});
   circuit.wires.append(Wire{{QPointF(70, 200), QPointF(70, 100), QPointF(300, 100),
-                             QPointF(270, 200)}});
+                             QPointF(270, 200)
+                            }});
   circuit.wires.append(Wire{{QPointF(330, 200), QPointF(330, 300), QPointF(100, 300)}});
 
   const Netlist net = circuit.buildNetlist();

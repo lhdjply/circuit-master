@@ -328,7 +328,7 @@ void SchematicView::drawForeground(QPainter * painter, const QRectF & rect)
   // 这里只画，不往场景里加图元 —— 否则 toCircuit / 自动保存会把预览当成元件。
   Component comp;
   comp.type = m_tool == Tool::PlaceGround ? ComponentType::Ground
-                                          : ComponentType::NetLabel;
+              : ComponentType::NetLabel;
   if(comp.type == ComponentType::NetLabel)
     comp.netLabel = QStringLiteral("NET");
   painter->save();

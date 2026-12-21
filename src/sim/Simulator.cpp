@@ -214,11 +214,11 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
       }
       const double resolution = 1.0 / (double(segmentLength) * h);
       result.log << CSM_TR("Fourier analysis done: %1 samples, %2 segment(s), step %3, resolution %4 (%5 window, DC removed)")
-                   .arg(sampleCount)
-                   .arg(segments)
-                   .arg(formatEng(h, QStringLiteral("s"), 3))
-                   .arg(formatEng(resolution, QStringLiteral("Hz"), 3))
-                   .arg(fftWindowName(options.fftWindow));
+                 .arg(sampleCount)
+                 .arg(segments)
+                 .arg(formatEng(h, QStringLiteral("s"), 3))
+                 .arg(formatEng(resolution, QStringLiteral("Hz"), 3))
+                 .arg(fftWindowName(options.fftWindow));
     }
     else {
       result.log << CSM_TR("Transient analysis done: %1 steps, step %2, ended at %3")

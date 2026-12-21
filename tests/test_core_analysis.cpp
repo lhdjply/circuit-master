@@ -1751,10 +1751,12 @@ void CoreAnalysisTest::switchResistance()
   const Circuit legacy = Circuit::fromJson(QJsonObject{
     {QStringLiteral("format"), QStringLiteral("circuit-master")},
     {QStringLiteral("version"), 2},
-    {QStringLiteral("components"), QJsonArray{
-       QJsonObject{{QStringLiteral("id"), 1}, {QStringLiteral("type"), QStringLiteral("SW")},
-                   {QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}}
-     }},
+    {
+      QStringLiteral("components"), QJsonArray{
+        QJsonObject{{QStringLiteral("id"), 1}, {QStringLiteral("type"), QStringLiteral("SW")},
+          {QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}}
+      }
+    },
     {QStringLiteral("wires"), QJsonArray{}}
   });
   QCOMPARE(legacy.components.size(), 1);

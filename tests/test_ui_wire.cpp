@@ -2948,8 +2948,8 @@ void UiWireTest::pinAtWireCornerShowsJunctionAndPullsBranch()
   bool foundTop = false;
   for(WireItem * wire : scene->wireItems()) {
     if(wire->scenePoints() == QVector<QPointF>({
-         QPointF(520, 290), QPointF(570, 290), QPointF(570, 400),
-         QPointF(420, 400), QPointF(420, 220), QPointF(370, 220)}))
+      QPointF(520, 290), QPointF(570, 290), QPointF(570, 400),
+      QPointF(420, 400), QPointF(420, 220), QPointF(370, 220)}))
       foundMain = true;
     if(wire->scenePoints() == QVector<QPointF>({QPointF(420, 290), QPointF(460, 290)}))
       foundTop = true;

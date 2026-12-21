@@ -486,7 +486,7 @@ void CoreUpdateTest::manifestRecordsWinningMirror()
   UpdateChecker checker;
   checker.setMirrorPrefixes({winnerMirror, loserMirror});
   checker.setManifestUrl(QUrl(QStringLiteral(
-    "https://github.com/lhdjply/circuit-master/releases/latest/download/latest.json")));
+                                "https://github.com/lhdjply/circuit-master/releases/latest/download/latest.json")));
   QSignalSpy spy(&checker, &UpdateChecker::updateAvailable);
   QVERIFY(checker.check());
   QVERIFY(spy.wait(5000));

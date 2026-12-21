@@ -765,12 +765,12 @@ void CoreMagneticTest::ob2362()
   const auto pair1 = measure(build(20.0), &error1);
   QVERIFY2(pair1.second.ok, qPrintable(error1));
   const Signal * fb1 = pair1.second.signal(
-                        QStringLiteral("V(%1)").arg(pair1.first.nodeOf(2, 1)));
+                         QStringLiteral("V(%1)").arg(pair1.first.nodeOf(2, 1)));
   QVERIFY(fb1);
   QVERIFY2(fb1->y.last() > 4.0 && fb1->y.last() < 5.0,
            qPrintable(QStringLiteral("FB = %1 V").arg(fb1->y.last())));
   const Signal * gate1 = pair1.second.signal(
-                          QStringLiteral("V(%1)").arg(pair1.first.nodeOf(2, 5)));
+                           QStringLiteral("V(%1)").arg(pair1.first.nodeOf(2, 5)));
   QVERIFY(gate1);
   int high1 = 0;
   for(double y : gate1->y)
@@ -783,7 +783,7 @@ void CoreMagneticTest::ob2362()
   const auto pair2 = measure(build(300.0), &error2);
   QVERIFY2(pair2.second.ok, qPrintable(error2));
   const Signal * vcc2 = pair2.second.signal(
-                         QStringLiteral("V(%1)").arg(pair2.first.nodeOf(2, 4)));
+                          QStringLiteral("V(%1)").arg(pair2.first.nodeOf(2, 4)));
   QVERIFY(vcc2);
   QVERIFY2(vcc2->y.last() > 25.0 && vcc2->y.last() < 31.0,
            qPrintable(QStringLiteral("VCC = %1 V").arg(vcc2->y.last())));
@@ -793,7 +793,7 @@ void CoreMagneticTest::ob2362()
   const auto pair3 = measure(build(5.0), &error3);
   QVERIFY2(pair3.second.ok, qPrintable(error3));
   const Signal * gate3 = pair3.second.signal(
-                          QStringLiteral("V(%1)").arg(pair3.first.nodeOf(2, 5)));
+                           QStringLiteral("V(%1)").arg(pair3.first.nodeOf(2, 5)));
   QVERIFY(gate3);
   for(double y : gate3->y)
     QVERIFY2(y < 1.0, qPrintable(QStringLiteral("UVLO 期间 GATE = %1 V").arg(y)));

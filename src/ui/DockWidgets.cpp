@@ -24,12 +24,12 @@ constexpr char kComponentMimeType[] = "application/x-csm-component";
 QByteArray componentMimeData(const QListWidgetItem * item)
 {
   return QStringLiteral("%1:%2:%3:%4:%5")
-    .arg(item->data(Qt::UserRole).toInt())
-    .arg(item->data(Qt::UserRole + 1).toInt())
-    .arg(item->data(Qt::UserRole + 2).toInt())
-    .arg(item->data(Qt::UserRole + 3).toInt())
-    .arg(item->data(Qt::UserRole + 4).toInt())
-    .toUtf8();
+         .arg(item->data(Qt::UserRole).toInt())
+         .arg(item->data(Qt::UserRole + 1).toInt())
+         .arg(item->data(Qt::UserRole + 2).toInt())
+         .arg(item->data(Qt::UserRole + 3).toInt())
+         .arg(item->data(Qt::UserRole + 4).toInt())
+         .toUtf8();
 }
 
 class ComponentLibrary : public QListWidget

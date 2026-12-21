@@ -1272,7 +1272,7 @@ void UiPanelTest::switchResistanceFields()
 
   // 按钮开关也有这两栏
   ComponentItem * button = scene->placeComponent(ComponentType::PushButton,
-                                                QPointF(500, 300));
+                                                 QPointF(500, 300));
   QVERIFY(button);
   scene->clearSelection();
   button->setSelected(true);
@@ -1285,7 +1285,7 @@ void UiPanelTest::switchResistanceFields()
 
   // 电阻没有这两栏
   ComponentItem * resistor = scene->placeComponent(ComponentType::Resistor,
-                                                  QPointF(700, 300));
+                                                   QPointF(700, 300));
   QVERIFY(resistor);
   scene->clearSelection();
   resistor->setSelected(true);
@@ -1721,7 +1721,8 @@ void UiPanelTest::shortcutSettingsIncludeAllTools()
     if(!dialog)
       return;
     auto * table = dialog->findChild<QTableWidget *>(QStringLiteral("shortcutTable"));
-    if(table) {
+    if(table)
+    {
       for(int row = 0; row < table->rowCount(); ++row) {
         QTableWidgetItem * item = table->item(row, 0);
         if(item) {
@@ -2476,7 +2477,8 @@ void UiPanelTest::groundAndNetLabelComeFromToolbar()
   QVERIFY(view);
 
   const auto findAction = [&window](const QString & text) -> QAction * {
-    for(QAction * action : window.findChildren<QAction *>()) {
+    for(QAction * action : window.findChildren<QAction *>())
+    {
       if(QString(action->text()).remove(QLatin1Char('&')) == text)
         return action;
     }

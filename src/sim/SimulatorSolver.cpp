@@ -349,7 +349,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       case ComponentType::Switch:
       case ComponentType::PushButton:
         current = v / (comp.closed ? comp.effectiveSwitchOnResistance()
-                                   : comp.effectiveSwitchOffResistance());
+                       : comp.effectiveSwitchOffResistance());
         break;
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);

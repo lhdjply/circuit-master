@@ -793,7 +793,7 @@ void MainWindow::refreshKeyHints()
     action->setToolTip(sequence.isEmpty()
                        ? label
                        : QStringLiteral("%1 (%2)")
-                         .arg(label, sequence.toString(QKeySequence::NativeText)));
+                       .arg(label, sequence.toString(QKeySequence::NativeText)));
   };
   for(QAction * action : {
     m_actNew, m_actOpen, m_actSave, m_actSaveAs, m_actPageSetup, m_actPrint,

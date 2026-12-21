@@ -383,7 +383,7 @@ void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option
   // 以为选错了；空集合表示整条线都被选中（框选 / 整条选中）
   const bool segmentSelection = selected && !m_selectedSegments.isEmpty();
   QColor color = segmentSelection ? Theme::wire()
-                                  : (selected ? Theme::selected() : Theme::wire());
+                 : (selected ? Theme::selected() : Theme::wire());
   QPen pen(color, selected && !segmentSelection ? 3.0 : (m_hover ? 3.0 : 2.2));
   pen.setCapStyle(Qt::RoundCap);
   pen.setJoinStyle(Qt::RoundJoin);
@@ -659,8 +659,8 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
         const QPointF pinnedPoint = points.at(m_stepPinned);
         // 台阶的折点就在引脚这一端：横段用引脚的 x、竖段用引脚的 y
         const QPointF step = horizontal
-          ? QPointF(pinnedPoint.x(), freePoint.y())
-          : QPointF(freePoint.x(), pinnedPoint.y());
+                             ? QPointF(pinnedPoint.x(), freePoint.y())
+                             : QPointF(freePoint.x(), pinnedPoint.y());
         points.insert(i + 1, step);
       }
       setPoints(withRightAngles(points));

@@ -1184,7 +1184,8 @@ void SchematicScene::splitWireAtJunctions(WireItem * wire,
   // 只有这种情况才把这一小段反过来，让拐点先竖后横。
   const auto anchorOwner = [this, delta](const QPointF & oldPin, QPointF * newPin)
                            -> ComponentItem * {
-    for(ComponentItem * item : componentItems()) {
+    for(ComponentItem * item : componentItems())
+    {
       if(!item->isSelected())
         continue;
       for(const QPointF & pin : item->pinScenePositions()) {
@@ -1268,9 +1269,9 @@ QVector<QPair<double, double>> SchematicScene::collinearCoverage(
       if(to - from <= 0.5)
         continue;
       const double t0 = horizontal ? (from - a.x()) / (b.x() - a.x())
-                                   : (from - a.y()) / (b.y() - a.y());
+                        : (from - a.y()) / (b.y() - a.y());
       const double t1 = horizontal ? (to - a.x()) / (b.x() - a.x())
-                                   : (to - a.y()) / (b.y() - a.y());
+                        : (to - a.y()) / (b.y() - a.y());
       intervals.append({std::clamp(std::min(t0, t1), 0.0, 1.0),
                         std::clamp(std::max(t0, t1), 0.0, 1.0)});
     }

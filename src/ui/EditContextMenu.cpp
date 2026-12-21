@@ -40,7 +40,7 @@ template <typename Editor>
 EditState stateOf(Editor * edit)
 {
   EditState state;
-  if constexpr (std::is_same_v<Editor, QLineEdit>) {
+  if constexpr(std::is_same_v<Editor, QLineEdit>) {
     state.canUndo = edit->isUndoAvailable();
     state.canRedo = edit->isRedoAvailable();
     state.hasSelection = edit->hasSelectedText();
@@ -116,7 +116,7 @@ void runEditCommand(Editor * edit, const QString & command)
   else if(command == QLatin1String("paste"))
     edit->paste();
   else if(command == QLatin1String("delete")) {
-    if constexpr (std::is_same_v<Editor, QLineEdit>)
+    if constexpr(std::is_same_v<Editor, QLineEdit>)
       edit->del();
     else
       edit->textCursor().removeSelectedText();

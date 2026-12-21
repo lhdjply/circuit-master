@@ -448,7 +448,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
       case ComponentType::Switch:
       case ComponentType::PushButton: {
           const double r = comp.closed ? comp.effectiveSwitchOnResistance()
-                                       : comp.effectiveSwitchOffResistance();
+                           : comp.effectiveSwitchOffResistance();
           addG(a, n1, n2, 1.0 / r);
           break;
         }
@@ -718,7 +718,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
       case ComponentType::Switch:
       case ComponentType::PushButton:
         addG(a, n1, n2, Cx(1.0 / (comp.closed ? comp.effectiveSwitchOnResistance()
-                                              : comp.effectiveSwitchOffResistance()), 0.0));
+                                  : comp.effectiveSwitchOffResistance()), 0.0));
         break;
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);
