@@ -860,6 +860,34 @@ void WaveformWindow::rebuild()
   const double voltageScale = volts.valid() ? scaleFor(volts, &voltagePrefix) : 1.0;
   const double currentScale = amps.valid() ? scaleFor(amps, &currentPrefix) : 1.0;
 
+  // 电压 / 电流探针的列表标签要和各自坐标轴实际使用的单位一致。
+  // 两个轴分开算量程，所以这里按 unit 分别套用 V / A 的当前前缀。
+  QString voltageUnitLabel = CSM_TR("Voltage (%1V)").arg(voltagePrefix);
+  voltageUnitLabel.replace(QStringLiteral(" ("), QStringLiteral("("));
+  QString currentUnitLabel = CSM_TR("Current (%1A)").arg(currentPrefix);
+  currentUnitLabel.replace(QStringLiteral(" ("), QStringLiteral("("));
+  if(m_list) {
+    QSignalBlocker blocker(m_list);
+    for(int i = 0; i < m_result.waves.size(); ++i) {
+      Signal & wave = m_result.waves[i];
+      const QString unitLabel = wave.unit == QLatin1String("V") ? voltageUnitLabel
+                                : wave.unit == QLatin1String("A") ? currentUnitLabel
+                                : QString();
+      if(unitLabel.isEmpty())
+        continue;
+      const int bracket = wave.name.indexOf(QStringLiteral(" ["));
+      if(bracket < 0)
+        continue;
+      const QString name = wave.name.left(bracket) + QStringLiteral(" [")
+                           + unitLabel + QStringLiteral("]");
+      if(wave.name == name)
+        continue;
+      wave.name = name;
+      if(i < m_list->count())
+        m_list->item(i)->setText(name);
+    }
+  }
+
   auto * axisY = new QValueAxis();
   QString yTitle;
   if(frequencyDomain) {

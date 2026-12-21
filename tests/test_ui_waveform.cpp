@@ -51,6 +51,8 @@ class UiWaveformTest : public QObject
     void measureProbeIsNotListedInWaveforms();
     void waveformCsvUnitsFollowData();
     void liveExportButtonsEnabledOnlyWhenPaused();
+    void currentProbeLabelMatchesAxisUnit();
+    void voltageProbeLabelMatchesAxisUnit();
     void liveScopeKeepsManualScale();
     void autoScaleAlsoPicksTimeBase();
     void changingTimeBaseKeepsVoltageScale();
@@ -577,6 +579,129 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   QVERIFY2(!csvButton->isEnabled(), "继续运行后导出按钮应当重新禁用");
   QVERIFY2(!imageButton->isEnabled(), "继续运行后导出图片按钮应当重新禁用");
   QVERIFY2(live->csvText().isEmpty(), "继续运行后不应导出动态波形");
+}
+
+void UiWaveformTest::currentProbeLabelMatchesAxisUnit()
+{
+  // 与 11.csm 相同的串联回路：5 V / 11 kΩ ≈ 0.45 mA，
+  // 波形页的电流轴会选 mA，IP1 的标签也必须用 mA。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  auto * r1 = scene->placeComponent(ComponentType::Resistor, QPointF(440, 210));
+  Component c = r1->component();
+  c.value = 10000.0;
+  r1->setComponent(c);
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(440, 320));
+  c = source->component();
+  c.dcValue = 5.0;
+  source->setComponent(c);
+  auto * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(540, 210));
+  c = r2->component();
+  c.value = 1000.0;
+  r2->setComponent(c);
+  auto * ip = scene->placeComponent(ComponentType::CurrentProbe, QPointF(350, 270));
+  ip->setRotationAngle(270);
+  scene->placeComponent(ComponentType::Probe, QPointF(490, 210));
+  scene->placeComponent(ComponentType::Ground, QPointF(600, 320));
+
+  scene->addWire({QPointF(350, 240), QPointF(350, 210), QPointF(410, 210)});
+  scene->addWire({QPointF(410, 320), QPointF(350, 320), QPointF(350, 300)});
+  scene->addWire({QPointF(510, 210), QPointF(470, 210)});
+  scene->addWire({QPointF(470, 320), QPointF(610, 320), QPointF(610, 210), QPointF(570, 210)});
+  settle();
+
+  window.runSimulation();
+  settle();
+  openMonitor(window, 0);
+  settle();
+  auto * plot = plotPanel(window);
+  QVERIFY(plot);
+  auto * list = plot->findChild<QListWidget *>();
+  QVERIFY(list);
+
+  bool hasIp = false;
+  for(int i = 0; i < list->count(); ++i) {
+    const QString text = list->item(i)->text();
+    if(text.startsWith(QStringLiteral("IP1"))) {
+      QCOMPARE(text, QStringLiteral("IP1 [电流(mA)]"));
+      hasIp = true;
+    }
+  }
+  QVERIFY2(hasIp, "波形列表里应当有 IP1");
+
+  auto * view = plot->findChild<QChartView *>();
+  QVERIFY(view && view->chart());
+  QString currentTitle;
+  for(QAbstractAxis * axis : view->chart()->axes()) {
+    if(auto * value = qobject_cast<QValueAxis *>(axis)) {
+      const QString title = value->titleText();
+      if(title.contains(QStringLiteral("电流")))
+        currentTitle = title;
+    }
+  }
+  QVERIFY2(currentTitle.contains(QStringLiteral("mA")), qPrintable(currentTitle));
+}
+
+void UiWaveformTest::voltageProbeLabelMatchesAxisUnit()
+{
+  // 10 mV 的测试点：电压轴会选 mV，TP 标签也必须用 mV。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+  source->setRotationAngle(90);
+  Component src = source->component();
+  src.dcValue = 0.01;
+  source->setComponent(src);
+  scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
+  scene->placeComponent(ComponentType::Probe, QPointF(400, 250));
+  scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
+  scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
+  scene->addWire({QPointF(280, 200), QPointF(400, 200), QPointF(400, 250)});
+  scene->addWire({QPointF(100, 330), QPointF(100, 400)});
+  settle();
+
+  window.runSimulation();
+  settle();
+  openMonitor(window, 0);
+  settle();
+  auto * plot = plotPanel(window);
+  QVERIFY(plot);
+  auto * list = plot->findChild<QListWidget *>();
+  QVERIFY(list);
+
+  bool hasTp = false;
+  for(int i = 0; i < list->count(); ++i) {
+    const QString text = list->item(i)->text();
+    if(text.startsWith(QStringLiteral("TP1"))) {
+      QCOMPARE(text, QStringLiteral("TP1 [电压(mV)]"));
+      hasTp = true;
+    }
+  }
+  QVERIFY2(hasTp, "波形列表里应当有 TP1");
+
+  auto * view = plot->findChild<QChartView *>();
+  QVERIFY(view && view->chart());
+  QString voltageTitle;
+  for(QAbstractAxis * axis : view->chart()->axes()) {
+    if(auto * value = qobject_cast<QValueAxis *>(axis)) {
+      const QString title = value->titleText();
+      if(title.contains(QStringLiteral("电压")))
+        voltageTitle = title;
+    }
+  }
+  QVERIFY2(voltageTitle.contains(QStringLiteral("mV")), qPrintable(voltageTitle));
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()
@@ -1512,7 +1637,7 @@ void UiWaveformTest::captureOpAmp()
   QCOMPARE(list->item(0)->text(), QStringLiteral("TP1 [电压(V)]"));
   QCOMPARE(list->item(1)->text(), QStringLiteral("TP2 [电压(V)]"));
   QCOMPARE(list->item(2)->text(), QStringLiteral("TP3 [电压(V)]"));
-  QCOMPARE(list->item(3)->text(), QStringLiteral("IP1 [电流(A)]"));
+  QCOMPARE(list->item(3)->text(), QStringLiteral("IP1 [电流(mA)]"));
   for(int i = 0; i < list->count(); ++i) {
     QCOMPARE(list->item(i)->checkState(), Qt::Checked);
     QVERIFY2(!list->item(i)->text().startsWith(QStringLiteral("V(")),

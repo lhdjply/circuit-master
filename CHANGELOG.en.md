@@ -55,6 +55,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Voltage/current probe waveform labels now match the axis units**: TP/DP
+  labels used to say `Voltage(V)` and IP labels `Current(A)` while the axes
+  switched to mV / µV and mA / µA; labels now follow the selected voltage/current
+  signals' actual unit.
 - **Live-scope CSV and image export**: the live scope's export buttons still
   read the static result or stayed clickable while running; both are now disabled
   while running, export the current on-screen window's data (time starts at 0 for
