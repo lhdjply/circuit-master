@@ -55,6 +55,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Waveform CSV x column now includes the time/frequency unit**: the header
+  used to be just `x` with time in seconds; it now selects the unit from the
+  analysis type and data range (e.g. `Time(µs)`, `Time(ms)`, `Frequency(kHz)`)
+  and scales the values to match.
 - **Measurement probes no longer appear in static or live waveforms**:
   measurement probes show their readings in their own readout box; waveform
   monitoring now lists only voltage, current and differential test points, not

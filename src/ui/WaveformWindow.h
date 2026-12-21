@@ -26,6 +26,9 @@ QT_END_NAMESPACE
 namespace csm
 {
 
+/// 把静态波形结果导出成 CSV 文本；x 轴按分析类型和数据范围自动选单位并换算。
+QString waveformCsv(const SimulationResult & result, const QVector<int> & selected);
+
 /// 波形查看器：多信号叠加、缩放、CSV / 图片导出。
 class WaveformWindow : public QWidget
 {

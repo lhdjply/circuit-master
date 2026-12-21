@@ -49,6 +49,7 @@ class UiWaveformTest : public QObject
     void yAxisAlwaysCoversTheData();
     void meterIsNotListedInWaveformMonitor();
     void measureProbeIsNotListedInWaveforms();
+    void waveformCsvUnitsFollowData();
     void liveScopeKeepsManualScale();
     void autoScaleAlsoPicksTimeBase();
     void changingTimeBaseKeepsVoltageScale();
@@ -393,6 +394,88 @@ void UiWaveformTest::measureProbeIsNotListedInWaveforms()
   }
   QVERIFY2(liveHasProbe, "电压测试点应当出现在动态波形");
   QVERIFY2(liveHasTypedLabel, "动态波形标签应当显示类型和单位");
+}
+
+void UiWaveformTest::waveformCsvUnitsFollowData()
+{
+  // 瞬态时间：按数据范围自动选 µs / ms，列名和 x 值同步换算
+  {
+    SimulationResult result;
+    result.kind = AnalysisKind::Transient;
+    Signal a;
+    a.name = QStringLiteral("TP1 [电压(V)]");
+    a.x = {0.0, 1e-5, 2e-5, 1.3e-4};
+    a.y = {0.0, 5.0, 5.0, 5.0};
+    Signal b;
+    b.name = QStringLiteral("TP2 [电压(V)]");
+    b.x = a.x;
+    b.y = {0.0, 0.05, 0.05, 0.05};
+    result.waves = {a, b};
+
+    const QString csv = waveformCsv(result, {0, 1});
+    const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    QCOMPARE(lines.size(), 5);
+    QCOMPARE(lines.at(0), QStringLiteral("时间(µs),TP1 [电压(V)],TP2 [电压(V)]"));
+    QCOMPARE(lines.at(1).section(QLatin1Char(','), 0, 0), QStringLiteral("0"));
+    QCOMPARE(lines.at(2).section(QLatin1Char(','), 0, 0), QStringLiteral("10"));
+    QCOMPARE(lines.at(3).section(QLatin1Char(','), 0, 0), QStringLiteral("20"));
+    QCOMPARE(lines.at(4).section(QLatin1Char(','), 0, 0), QStringLiteral("130"));
+
+    const QString onlySecond = waveformCsv(result, {1});
+    QVERIFY(onlySecond.startsWith(QStringLiteral("时间(µs),TP2 [电压(V)]\n")));
+  }
+
+  // 毫秒范围
+  {
+    SimulationResult result;
+    result.kind = AnalysisKind::Transient;
+    Signal s;
+    s.name = QStringLiteral("TP1 [电压(V)]");
+    s.x = {0.0, 0.005};
+    s.y = {0.0, 1.0};
+    result.waves = {s};
+
+    const QString csv = waveformCsv(result, {0});
+    QVERIFY(csv.startsWith(QStringLiteral("时间(ms),TP1 [电压(V)]\n")));
+    const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    QCOMPARE(lines.at(2).section(QLatin1Char(','), 0, 0), QStringLiteral("5"));
+  }
+
+  // 傅里叶：频率按范围选 kHz，x 值同步换算
+  {
+    SimulationResult result;
+    result.kind = AnalysisKind::Fourier;
+    Signal s;
+    s.name = QStringLiteral("TP1 [电压(V)]");
+    s.x = {100.0, 1000.0};
+    s.y = {0.0, 1.0};
+    result.waves = {s};
+
+    const QString csv = waveformCsv(result, {0});
+    QVERIFY(csv.startsWith(QStringLiteral("频率(kHz),TP1 [电压(V)]\n")));
+    const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    QCOMPARE(lines.at(1).section(QLatin1Char(','), 0, 0), QStringLiteral("0.1"));
+    QCOMPARE(lines.at(2).section(QLatin1Char(','), 0, 0), QStringLiteral("1"));
+  }
+
+  // 交流：x 本来就是 Hz，不换算
+  {
+    SimulationResult result;
+    result.kind = AnalysisKind::AC;
+    Signal s;
+    s.name = QStringLiteral("TP1 [电压(V)]");
+    s.x = {10.0, 1000.0};
+    s.y = {0.0, 1.0};
+    result.waves = {s};
+
+    const QString csv = waveformCsv(result, {0});
+    QVERIFY(csv.startsWith(QStringLiteral("频率(Hz),TP1 [电压(V)]\n")));
+    const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    QCOMPARE(lines.at(1).section(QLatin1Char(','), 0, 0), QStringLiteral("10"));
+    QCOMPARE(lines.at(2).section(QLatin1Char(','), 0, 0), QStringLiteral("1000"));
+  }
+
+  QVERIFY(waveformCsv(SimulationResult(), {}).isEmpty());
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()

@@ -1593,6 +1593,90 @@ void WaveformWindow::selectAll(bool on)
     rebuild();
 }
 
+QString waveformCsv(const SimulationResult & result, const QVector<int> & selected)
+{
+  if(result.waves.isEmpty() || selected.isEmpty())
+    return QString();
+
+  const bool ac = result.kind == AnalysisKind::AC;
+  const bool fourier = result.kind == AnalysisKind::Fourier;
+  const Signal & first = result.waves.first();
+  double xmin = 0.0;
+  double xmax = 0.0;
+  if(!first.x.isEmpty()) {
+    xmin = first.x.first();
+    xmax = first.x.last();
+    for(const Signal & s : result.waves) {
+      if(s.x.isEmpty())
+        continue;
+      xmin = std::min(xmin, s.x.first());
+      xmax = std::max(xmax, s.x.last());
+    }
+  }
+
+  double xFactor = 1.0;
+  QString xUnit = QStringLiteral("s");
+  if(fourier) {
+    const double magnitude = std::max(std::abs(xmin), std::abs(xmax));
+    if(magnitude >= 1e6) {
+      xFactor = 1e-6;
+      xUnit = QStringLiteral("MHz");
+    }
+    else if(magnitude >= 1e3) {
+      xFactor = 1e-3;
+      xUnit = QStringLiteral("kHz");
+    }
+    else {
+      xUnit = QStringLiteral("Hz");
+    }
+  }
+  else if(ac) {
+    xUnit = QStringLiteral("Hz");
+  }
+  else {
+    const double magnitude = std::max(std::abs(xmin), std::abs(xmax));
+    if(magnitude < 1e-6) {
+      xFactor = 1e9;
+      xUnit = QStringLiteral("ns");
+    }
+    else if(magnitude < 1e-3) {
+      xFactor = 1e6;
+      xUnit = QStringLiteral("µs");
+    }
+    else if(magnitude < 1.0) {
+      xFactor = 1e3;
+      xUnit = QStringLiteral("ms");
+    }
+  }
+
+  QString header = (ac || fourier) ? CSM_TR("Frequency (%1)").arg(xUnit)
+                   : CSM_TR("Time (%1)").arg(xUnit);
+  header.replace(QStringLiteral(" ("), QStringLiteral("("));
+
+  QString csv;
+  QTextStream out(&csv);
+  out << header;
+  for(int index : selected) {
+    if(index >= 0 && index < result.waves.size())
+      out << "," << result.waves.at(index).name;
+  }
+  out << "\n";
+
+  const int count = first.x.size();
+  for(int row = 0; row < count; ++row) {
+    out << QString::number(first.x.at(row) * xFactor, 'g', 10);
+    for(int index : selected) {
+      if(index < 0 || index >= result.waves.size())
+        continue;
+      const Signal & s = result.waves.at(index);
+      out << "," << (row < s.y.size() ? QString::number(s.y.at(row), 'g', 10) : QString());
+    }
+    out << "\n";
+  }
+  out.flush();
+  return csv;
+}
+
 void WaveformWindow::exportCsv()
 {
   if(m_result.waves.isEmpty())
@@ -1613,23 +1697,9 @@ void WaveformWindow::exportCsv()
     return;
 
   // 先攒进字符串再原子落盘：直接写文件的话，写到一半失败就把原来那份也毁了
-  QString csv;
-  QTextStream out(&csv);
-  out << "x";
-  for(int index : selected)
-    out << "," << m_result.waves.at(index).name;
-  out << "\n";
-
-  const int count = m_result.waves.first().x.size();
-  for(int row = 0; row < count; ++row) {
-    out << QString::number(m_result.waves.first().x.at(row), 'g', 10);
-    for(int index : selected) {
-      const Signal & s = m_result.waves.at(index);
-      out << "," << (row < s.y.size() ? QString::number(s.y.at(row), 'g', 10) : QString());
-    }
-    out << "\n";
-  }
-  out.flush();
+  const QString csv = waveformCsv(m_result, selected);
+  if(csv.isEmpty())
+    return;
 
   QString error;
   if(!SafeWrite::text(path, csv, &error))
