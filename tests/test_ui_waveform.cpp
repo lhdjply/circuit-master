@@ -50,6 +50,7 @@ class UiWaveformTest : public QObject
     void meterIsNotListedInWaveformMonitor();
     void measureProbeIsNotListedInWaveforms();
     void waveformCsvUnitsFollowData();
+    void liveExportButtonsEnabledOnlyWhenPaused();
     void liveScopeKeepsManualScale();
     void autoScaleAlsoPicksTimeBase();
     void changingTimeBaseKeepsVoltageScale();
@@ -476,6 +477,106 @@ void UiWaveformTest::waveformCsvUnitsFollowData()
   }
 
   QVERIFY(waveformCsv(SimulationResult(), {}).isEmpty());
+}
+
+void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
+  source->setRotationAngle(90);
+  Component src = source->component();
+  src.dcValue = 5.0;
+  source->setComponent(src);
+  scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
+  scene->placeComponent(ComponentType::Probe, QPointF(150, 100));
+  scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
+  scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
+  scene->addWire({QPointF(280, 200), QPointF(330, 200), QPointF(330, 400), QPointF(100, 400)});
+  scene->addWire({QPointF(100, 330), QPointF(100, 400)});
+  scene->addWire({QPointF(150, 100), QPointF(150, 200)});
+  settle();
+
+  window.runSimulation();
+  settle();
+  auto * live = livePanel(window);
+  QVERIFY(live);
+  QTRY_VERIFY_WITH_TIMEOUT(live->isLive(), 20000);
+
+  QPushButton * csvButton = nullptr;
+  QPushButton * imageButton = nullptr;
+  QPushButton * pauseButton = nullptr;
+  for(QPushButton * button : live->findChildren<QPushButton * >()) {
+    if(button->text() == QStringLiteral("导出 CSV"))
+      csvButton = button;
+    else if(button->text() == QStringLiteral("导出图片"))
+      imageButton = button;
+    else if(button->text() == QStringLiteral("暂停"))
+      pauseButton = button;
+  }
+  QVERIFY2(csvButton, "找不到动态波形的导出 CSV 按钮");
+  QVERIFY2(imageButton, "找不到动态波形的导出图片按钮");
+  QVERIFY2(pauseButton, "找不到暂停按钮");
+
+  QVERIFY2(!csvButton->isEnabled(), "动态波形运行中导出按钮应当禁用");
+  QVERIFY2(!imageButton->isEnabled(), "动态波形运行中导出图片按钮应当禁用");
+  QVERIFY2(live->csvText().isEmpty(), "运行中不应导出动态波形");
+
+  const double liveWindow = live->liveTimeDiv() * 10.0;
+  QTRY_VERIFY_WITH_TIMEOUT(live->liveTime() > liveWindow * 1.5, 20000);
+
+  pauseButton->click();
+  settle();
+  QVERIFY2(csvButton->isEnabled(), "暂停后导出按钮应当可用");
+  QVERIFY2(imageButton->isEnabled(), "暂停后导出图片按钮应当可用");
+  const QString csv = live->csvText();
+  QVERIFY2(!csv.isEmpty(), "暂停后应当能导出动态波形");
+  QVERIFY(csv.startsWith(QStringLiteral("时间(")));
+  QVERIFY2(csv.contains(QStringLiteral("TP1 [电压(V)]")), qPrintable(csv));
+  const QStringList lines = csv.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+  const QString header = lines.value(0);
+  const int open = header.indexOf(QLatin1Char('('));
+  const int close = header.indexOf(QLatin1Char(')'));
+  QVERIFY(open > 0 && close > open);
+  const QString unit = header.mid(open + 1, close - open - 1);
+  double scale = 1.0;
+  if(unit == QStringLiteral("ns"))
+    scale = 1e9;
+  else if(unit == QStringLiteral("µs"))
+    scale = 1e6;
+  else if(unit == QStringLiteral("ms"))
+    scale = 1e3;
+  double maxX = 0.0;
+  for(int i = 1; i < lines.size(); ++i) {
+    bool ok = false;
+    const double x = lines.at(i).section(QLatin1Char(','), 0, 0).toDouble(&ok);
+    QVERIFY(ok);
+    maxX = std::max(maxX, x);
+  }
+  QVERIFY2(maxX <= liveWindow * scale + 1e-6,
+           qPrintable(QStringLiteral("动态导出应当只包含当前窗口，最大 x=%1").arg(maxX)));
+  // 暂停期间数据必须保持不动，导出的就是当前暂停状态的快照
+  QTest::qWait(200);
+  settle();
+  QCOMPARE(live->csvText(), csv);
+
+  QPushButton * resumeButton = nullptr;
+  for(QPushButton * button : live->findChildren<QPushButton * >()) {
+    if(button->text() == QStringLiteral("继续"))
+      resumeButton = button;
+  }
+  QVERIFY2(resumeButton, "暂停后应当出现继续按钮");
+  resumeButton->click();
+  settle();
+  QVERIFY2(!csvButton->isEnabled(), "继续运行后导出按钮应当重新禁用");
+  QVERIFY2(!imageButton->isEnabled(), "继续运行后导出图片按钮应当重新禁用");
+  QVERIFY2(live->csvText().isEmpty(), "继续运行后不应导出动态波形");
 }
 
 void UiWaveformTest::liveScopeKeepsManualScale()

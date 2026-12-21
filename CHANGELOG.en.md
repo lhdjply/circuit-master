@@ -55,6 +55,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Live-scope CSV and image export**: the live scope's export buttons still
+  read the static result or stayed clickable while running; both are now disabled
+  while running, export the current on-screen window's data (time starts at 0 for
+  that window) or image when paused, and disable again on resume.
 - **Waveform CSV x column now includes the time/frequency unit**: the header
   used to be just `x` with time in seconds; it now selects the unit from the
   analysis type and data range (e.g. `Time(µs)`, `Time(ms)`, `Frequency(kHz)`)

@@ -184,8 +184,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   toolbar->setContentsMargins(10, 8, 10, 8);
   // 静态页只留导出；「自动缩放」归到动态示波器那一栏
   //（静态图有框选放大 + 右键复位，本来也不需要它）
-  auto * csvButton = new QPushButton(CSM_TR("Export CSV"), chartSide);
-  auto * pngButton = new QPushButton(CSM_TR("Export Image"), chartSide);
+  m_csvButton = new QPushButton(CSM_TR("Export CSV"), chartSide);
+  m_pngButton = new QPushButton(CSM_TR("Export Image"), chartSide);
   toolbar->addSpacing(12);
   m_tipLabel = new QLabel(CSM_TR("Drag on the plot to zoom, right-click to reset"), chartSide);
   Theme::styleWidget(m_tipLabel, [] { return QStringLiteral("color:%1; font-size:11px;").arg(Theme::textMuted().name()); });
@@ -287,8 +287,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   m_liveControls->setVisible(false);
 
   toolbar->addWidget(m_liveControls);
-  toolbar->addWidget(csvButton);
-  toolbar->addWidget(pngButton);
+  toolbar->addWidget(m_csvButton);
+  toolbar->addWidget(m_pngButton);
   chartLayout->addLayout(toolbar);
 
   m_liveTimer = new QTimer(this);
@@ -423,8 +423,8 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   connect(m_allButton, &QPushButton::clicked, this, [this] { selectAll(true); });
   connect(m_noneButton, &QPushButton::clicked, this, [this] { selectAll(false); });
   connect(m_liveAutoButton, &QPushButton::clicked, this, &WaveformWindow::autoScale);
-  connect(csvButton, &QPushButton::clicked, this, &WaveformWindow::exportCsv);
-  connect(pngButton, &QPushButton::clicked, this, &WaveformWindow::exportImage);
+  connect(m_csvButton, &QPushButton::clicked, this, &WaveformWindow::exportCsv);
+  connect(m_pngButton, &QPushButton::clicked, this, &WaveformWindow::exportImage);
   m_view->installEventFilter(this);
 
   connect(m_list, &QListWidget::itemChanged, this, [this](QListWidgetItem *) {
@@ -438,6 +438,7 @@ WaveformWindow::WaveformWindow(QWidget * parent)
       rebuild();
   });
   updateAnalysisRows();
+  updateExportButtons();
 }
 
 void WaveformWindow::applyTheme()
@@ -648,6 +649,7 @@ void WaveformWindow::setResult(const SimulationResult & result)
   populateList();
   rebuild();
   setWindowTitle(CSM_TR("Waveform Viewer — %1 — Circuit Master").arg(kindName(result.kind)));
+  updateExportButtons();
 }
 
 void WaveformWindow::populateList()
@@ -1285,6 +1287,7 @@ void WaveformWindow::stopLive()
     m_analysisBar->setVisible(true);
   if(wasLive && !m_restartingLive)
     emit liveStateChanged(false);
+  updateExportButtons();
 }
 
 void WaveformWindow::setLivePlaying(bool playing)
@@ -1301,6 +1304,17 @@ void WaveformWindow::setLivePlaying(bool playing)
   else {
     m_liveTimer->stop();
   }
+  updateExportButtons();
+}
+
+void WaveformWindow::updateExportButtons()
+{
+  const bool live = isLive();
+  const bool liveReady = live && !m_livePlaying && !m_liveBuffers.isEmpty();
+  if(m_csvButton)
+    m_csvButton->setEnabled(live ? liveReady : !m_result.waves.isEmpty());
+  if(m_pngButton)
+    m_pngButton->setEnabled(live ? liveReady : true);
 }
 
 QHash<int, double> WaveformWindow::liveBlownCapacitors() const
@@ -1677,17 +1691,50 @@ QString waveformCsv(const SimulationResult & result, const QVector<int> & select
   return csv;
 }
 
-void WaveformWindow::exportCsv()
+QString WaveformWindow::csvText() const
 {
-  if(m_result.waves.isEmpty())
-    return;
-
   QVector<int> selected;
-  for(int i = 0; i < m_list->count(); ++i) {
-    if(m_list->item(i)->checkState() == Qt::Checked)
-      selected.append(i);
+  if(m_list) {
+    for(int i = 0; i < m_list->count(); ++i) {
+      if(m_list->item(i)->checkState() == Qt::Checked)
+        selected.append(i);
+    }
   }
   if(selected.isEmpty())
+    return QString();
+
+  if(isLive()) {
+    if(m_livePlaying || m_liveBuffers.isEmpty())
+      return QString();
+    SimulationResult liveResult;
+    liveResult.kind = AnalysisKind::Transient;
+    // 导出暂停时屏幕上这一段：与实时图一样从窗口起点重新计 0，
+    // 不把滚动窗口之前已经移出屏幕的数据也导出去。
+    const double windowEnd = m_live ? m_live->time() : 0.0;
+    const double windowStart = std::max(0.0, windowEnd - m_liveWindow);
+    for(const Signal & buffer : m_liveBuffers) {
+      Signal copy;
+      copy.name = buffer.name;
+      copy.unit = buffer.unit;
+      int start = 0;
+      while(start < buffer.x.size() && buffer.x.at(start) < windowStart)
+        ++start;
+      for(int i = start; i < buffer.x.size(); ++i) {
+        copy.x.append(buffer.x.at(i) - windowStart);
+        if(i < buffer.y.size())
+          copy.y.append(buffer.y.at(i));
+      }
+      liveResult.waves.append(copy);
+    }
+    return waveformCsv(liveResult, selected);
+  }
+  return waveformCsv(m_result, selected);
+}
+
+void WaveformWindow::exportCsv()
+{
+  const QString csv = csvText();
+  if(csv.isEmpty())
     return;
 
   const QString path = QFileDialog::getSaveFileName(this, CSM_TR("Export waveform data"),
@@ -1697,10 +1744,6 @@ void WaveformWindow::exportCsv()
     return;
 
   // 先攒进字符串再原子落盘：直接写文件的话，写到一半失败就把原来那份也毁了
-  const QString csv = waveformCsv(m_result, selected);
-  if(csv.isEmpty())
-    return;
-
   QString error;
   if(!SafeWrite::text(path, csv, &error))
     Dialogs::warn(this, CSM_TR("Export failed"),
@@ -1709,6 +1752,10 @@ void WaveformWindow::exportCsv()
 
 void WaveformWindow::exportImage()
 {
+  if(isLive() && (m_livePlaying || m_liveBuffers.isEmpty()))
+    return;
+  if(!m_view)
+    return;
   const QString path = QFileDialog::getSaveFileName(this, CSM_TR("Export Image"),
                                                     QStringLiteral("waveform.png"),
                                                     CSM_TR("PNG images (*.png)"));

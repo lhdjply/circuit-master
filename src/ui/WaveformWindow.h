@@ -95,6 +95,8 @@ class WaveformWindow : public QWidget
     QHash<int, double> liveBlownCapacitors() const;
     /// 端电压超过额定电压击穿的电容（元件 id → 最大端电压）
     QHash<int, double> liveOvervoltedCapacitors() const;
+    /// 当前可导出的 CSV 文本：静态波形导出 m_result，动态波形暂停时导出实时缓冲
+    QString csvText() const;
 
   signals:
     /// 用户在静态波形页改了参数并点了「重新仿真」
@@ -115,6 +117,7 @@ class WaveformWindow : public QWidget
     void liveTick();
     void stopLive();
     void setLivePlaying(bool playing);
+    void updateExportButtons();
     void exportCsv();
     void exportImage();
     void autoScale();
@@ -130,6 +133,8 @@ class WaveformWindow : public QWidget
     QListWidget * m_list = nullptr;
     QPushButton * m_allButton = nullptr;
     QPushButton * m_noneButton = nullptr;
+    QPushButton * m_csvButton = nullptr;
+    QPushButton * m_pngButton = nullptr;
     QLabel * m_info = nullptr;
     QPushButton * m_liveAutoButton = nullptr; // 动态示波器的「自动缩放」
     QWidget * m_analysisBar = nullptr;
