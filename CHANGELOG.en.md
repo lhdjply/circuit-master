@@ -52,6 +52,11 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Fixed a crash when closing a multi-tab window on macOS**: during window
+  destruction, `m_documents` was destroyed before child scenes; a
+  `selectionChanged` signal emitted while the scenes were being destroyed still
+  called back into the window and accessed `doc()`, causing a use-after-free.
+  All child-to-window connections are now disconnected before destruction.
 - **Ground symbol text could not be moved independently**: the ground label is
   drawn separately and the drag offset was not applied when painting; it now
   moves like other labels, with the hit area covering the whole text.

@@ -1688,6 +1688,12 @@ MainWindow::~MainWindow()
 {
   m_destroying = true;
 
+  // 子场景/控件在 ~QWidget() 里销毁时会发 selectionChanged 等信号，而此时
+  // m_documents 等成员已经析构；回调再访问 doc() 就是 use-after-free。
+  // 先把所有子对象到本窗口的连接断开，尤其是多标签页里非当前图纸的场景。
+  for(QObject * child : findChildren<QObject *>())
+    child->disconnect(this);
+
   // 子控件在 ~QWidget() 里被销毁时会失去焦点，QLineEdit 因此发出
   // editingFinished → PropertyPanel::changed → 本窗口的槽；此时 MainWindow
   // 的成员（doc()->history、m_scene…）已经析构，回调里访问它们就是 use-after-free。
