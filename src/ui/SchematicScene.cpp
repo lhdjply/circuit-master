@@ -128,6 +128,8 @@ void SchematicScene::load(const Circuit & circuit)
     if(wire.points.size() >= 2)
       addWire(wire.points);
   }
+  protectSplitJunctions();
+  adjustTjunctionBranches();
   for(const TextNote & note : circuit.texts)
     addText(note);
   for(const ShapeNote & shape : circuit.shapes)
@@ -970,6 +972,8 @@ void SchematicScene::pasteClipboard()
     if(item)
       item->setSelected(true);
   }
+  protectSplitJunctions();
+  adjustTjunctionBranches();
 
   for(const TextNote & note : clipboard.texts) {
     TextNote moved = note;
@@ -1087,7 +1091,11 @@ void SchematicScene::hookWire(WireItem * item)
     QPointer<WireItem> guard(item);
     QTimer::singleShot(0, this, [this, guard] {
       if(guard && guard->scene() == this)
+      {
         mergeWireWithNeighbors(guard.data());
+        if(guard->noAutoMerge())
+          adjustTjunctionBranches();
+      }
     });
   });
 }
@@ -1132,7 +1140,7 @@ bool SchematicScene::splitWireAt(WireItem * wire, const QPointF & point)
 
 void SchematicScene::splitWireAtJunctions(WireItem * wire,
                                           const QVector<QPointF> & joints,
-                                          const QPointF & delta)
+                                          const QPointF & delta, bool keepSeparate)
 {
   if(!wire || joints.isEmpty())
     return;
@@ -1232,8 +1240,195 @@ void SchematicScene::splitWireAtJunctions(WireItem * wire,
   }
 
   wire->setScenePoints(pieces.first());
-  for(int i = 1; i < pieces.size(); ++i)
-    addWireRaw(pieces.at(i));
+  if(keepSeparate)
+    wire->setNoAutoMerge(true);
+  for(int i = 1; i < pieces.size(); ++i) {
+    WireItem * piece = addWireRaw(pieces.at(i));
+    if(keepSeparate && piece)
+      piece->setNoAutoMerge(true);
+  }
+}
+
+void SchematicScene::protectSplitJunctions()
+{
+  // 三根及以上的导线在同一端点汇聚，说明这里已经是切开的 T 形接头：
+  // 保留各段独立，避免下一次拖动时又被自动合并/剪枝回一根线。
+  QHash<QPoint, QVector<WireItem *>> ends;
+  for(WireItem * wire : wireItems()) {
+    const QVector<QPointF> pts = wire->scenePoints();
+    if(pts.size() < 2)
+      continue;
+    ends[gridKey(pts.first())].append(wire);
+    ends[gridKey(pts.last())].append(wire);
+  }
+  for(auto it = ends.begin(); it != ends.end(); ++it) {
+    QVector<WireItem *> wires = it.value();
+    QVector<WireItem *> unique;
+    for(WireItem * wire : wires) {
+      if(!unique.contains(wire))
+        unique.append(wire);
+    }
+    if(unique.size() < 3)
+      continue;
+    QPointF joint;
+    bool haveJoint = false;
+    for(WireItem * wire : unique) {
+      const QVector<QPointF> pts = wire->scenePoints();
+      if(gridKey(pts.first()) == it.key()) {
+        joint = pts.first();
+        haveJoint = true;
+        break;
+      }
+      if(gridKey(pts.last()) == it.key()) {
+        joint = pts.last();
+        haveJoint = true;
+        break;
+      }
+    }
+    if(!haveJoint)
+      continue;
+    for(WireItem * wire : unique) {
+      const QVector<QPointF> pts = wire->scenePoints();
+      QPointF otherEnd;
+      bool haveOther = false;
+      if(QLineF(pts.first(), joint).length() <= 0.5
+         && QLineF(pts.last(), joint).length() > 0.5) {
+        otherEnd = pts.last();
+        haveOther = true;
+      }
+      else if(QLineF(pts.last(), joint).length() <= 0.5
+              && QLineF(pts.first(), joint).length() > 0.5) {
+        otherEnd = pts.first();
+        haveOther = true;
+      }
+      bool branch = false;
+      if(haveOther) {
+        for(WireItem * other : wireItems()) {
+          if(other == wire)
+            continue;
+          const QVector<QPointF> opts = other->scenePoints();
+          for(int k = 1; k < opts.size(); ++k) {
+            if(pointOnSegmentInterior(opts.at(k - 1), opts.at(k), otherEnd)) {
+              branch = true;
+              break;
+            }
+          }
+          if(branch)
+            break;
+        }
+      }
+      if(branch)
+        wire->addBranchJoint(joint);
+      else
+        wire->setNoAutoMerge(true);
+    }
+  }
+}
+
+void SchematicScene::updateTjunctionBranchesLive()
+{
+  adjustTjunctionBranches(true);
+  // 支路没变时也要重算交点圆点：拖动侧离开旧交点后，旧圆点要立即消失，
+  // 新位置要立即出现，不能等松手。
+  refresh();
+}
+
+void SchematicScene::adjustTjunctionBranches(bool live)
+{
+  bool anyChanged = false;
+  const QVector<WireItem *> wires = wireItems();
+  for(WireItem * branch : wires) {
+    if(!branch || branch->branchJoints().isEmpty())
+      continue;
+    QVector<QPointF> pts = branch->scenePoints();
+    if(pts.size() < 2)
+      continue;
+    bool branchChanged = false;
+    const QVector<QPointF> joints = branch->branchJoints();
+    for(const QPointF & joint : joints) {
+      int jointIndex = -1;
+      if(QLineF(pts.first(), joint).length() <= 0.5)
+        jointIndex = 0;
+      else if(QLineF(pts.last(), joint).length() <= 0.5)
+        jointIndex = int(pts.size()) - 1;
+      if(jointIndex < 0)
+        continue;
+      const int otherIndex = jointIndex == 0 ? int(pts.size()) - 1 : 0;
+      const QPointF other = pts.at(otherIndex);
+      const bool vertical = std::abs(joint.x() - other.x()) <= 0.5;
+      const bool horizontal = std::abs(joint.y() - other.y()) <= 0.5;
+      if(!vertical && !horizontal)
+        continue;
+      const bool jointIsStart = vertical ? (joint.y() < other.y()) : (joint.x() < other.x());
+      double best = 0.0;
+      bool found = false;
+      for(WireItem * main : wires) {
+        if(main == branch || !main->noAutoMerge())
+          continue;
+        for(const QPointF & p : main->scenePoints()) {
+          if(vertical) {
+            if(std::abs(p.x() - joint.x()) > 0.5)
+              continue;
+            if(jointIsStart) {
+              if(!found || p.y() < best) {
+                best = p.y();
+                found = true;
+              }
+            }
+            else if(!found || p.y() > best) {
+              best = p.y();
+              found = true;
+            }
+          }
+          else {
+            if(std::abs(p.y() - joint.y()) > 0.5)
+              continue;
+            if(jointIsStart) {
+              if(!found || p.x() < best) {
+                best = p.x();
+                found = true;
+              }
+            }
+            else if(!found || p.x() > best) {
+              best = p.x();
+              found = true;
+            }
+          }
+        }
+      }
+      if(!found)
+        continue;
+      const QPointF target = vertical ? QPointF(joint.x(), best) : QPointF(best, joint.y());
+      if(QLineF(target, other).length() <= 0.5)
+        continue;
+      if(vertical) {
+        if(jointIsStart && target.y() > other.y() + 0.5)
+          continue;
+        if(!jointIsStart && target.y() < other.y() - 0.5)
+          continue;
+      }
+      else {
+        if(jointIsStart && target.x() > other.x() + 0.5)
+          continue;
+        if(!jointIsStart && target.x() < other.x() - 0.5)
+          continue;
+      }
+      if(QLineF(pts.at(jointIndex), target).length() <= 0.5)
+        continue;
+      pts[jointIndex] = target;
+      branch->replaceBranchJoint(joint, target);
+      branchChanged = true;
+    }
+    if(branchChanged) {
+      branch->setScenePoints(pts);
+      anyChanged = true;
+    }
+  }
+  if(anyChanged) {
+    refresh();
+    if(!live)
+      emit circuitChanged();
+  }
 }
 
 QVector<QPair<double, double>> SchematicScene::collinearCoverage(
@@ -1423,6 +1618,9 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
 {
   if(!wire)
     return;
+  // T 形接头按下时切开的各段保持独立，不自动合并/剪枝回一根线。
+  if(wire->noAutoMerge())
+    return;
 
   // 整根线都已经被别的导线共线覆盖（例如把一根线拖到另一根线上）：
   // 它就是重复的线，直接并掉，不留下两根重叠的导线
@@ -1477,6 +1675,18 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
       }
     }
     if(!shared)
+      continue;
+
+    bool touchesProtected = false;
+    for(WireItem * other : wireItems()) {
+      if(other == wire || !other->noAutoMerge())
+        continue;
+      if(pointOnPolyline(other->scenePoints(), joint)) {
+        touchesProtected = true;
+        break;
+      }
+    }
+    if(touchesProtected)
       continue;
 
     // 这个点如果已经是「交点」（有线从中间穿过、或有第三条线/引脚搭上来），
@@ -1551,6 +1761,8 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
           WireItem * wb = ends.at(j).first;
           if(wa == wb)
             continue;
+          if(wa->noAutoMerge() || wb->noAutoMerge())
+            continue;
 
           QVector<QPointF> sa = wa->scenePoints();
           QVector<QPointF> sb = wb->scenePoints();
@@ -1566,6 +1778,23 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
           const double cross = d1.x() * d2.y() - d1.y() * d2.x();
           const bool collinear = std::abs(cross) < 1e-6
                                  && (d1.x() * d2.x() + d1.y() * d2.y()) > 0.0;
+          // 两根线除了当前连接点还在另一个点相接：合并会把那个点吞掉
+          // （例如 T 形接头两侧被切开后，顶边又折回交点），不能再并。
+          bool sharesOtherPoint = false;
+          for(const QPointF & pa : sa) {
+            if(QLineF(pa, joint).length() <= 0.5)
+              continue;
+            for(const QPointF & pb : sb) {
+              if(QLineF(pa, pb).length() <= 0.5) {
+                sharesOtherPoint = true;
+                break;
+              }
+            }
+            if(sharesOtherPoint)
+              break;
+          }
+          if(sharesOtherPoint)
+            continue;
           // 共线（直通）总并；只剩两段相接（拐角）也并成折线；
           // 还有支路时只并共线的那一对，支路保持独立
           if(!collinear && ends.size() > 2)
@@ -2164,14 +2393,8 @@ void SchematicScene::recomputeJunctions()
 
 void SchematicScene::mousePressEvent(QGraphicsSceneMouseEvent * event)
 {
-  if(m_pendingSplitWire)
-    m_pendingSplitWire->clearPressedSubSegment();
-  m_pendingSplitWire = nullptr;
-  m_pendingSplitJoints.clear();
-  m_pendingSplitPoints.clear();
-
-  // 主线上有 T 形支路时，整根主线可能还是一条折线；记下交点，等确认是
-  // 「点击」而不是「拖动」后再切开，让点击只选中交点这一侧的线段。
+  // 主线上有 T 形支路时，整根主线可能还是一条折线；按下时就在交点处切开，
+  // 让点击和拖动都只作用于交点这一侧的线段。
   if(event->button() == Qt::LeftButton && !drawingToolActive()
      && !(event->modifiers() & Qt::ControlModifier)) {
     const QList<QGraphicsItem *> hit = items(event->scenePos());
@@ -2210,82 +2433,26 @@ void SchematicScene::mousePressEvent(QGraphicsSceneMouseEvent * event)
           std::sort(joints.begin(), joints.end(), [a](const QPointF & lhs, const QPointF & rhs) {
             return QLineF(a, lhs).length() < QLineF(a, rhs).length();
           });
-          QVector<QPointF> bounds;
-          bounds.append(a);
-          for(const QPointF & joint : joints)
-            bounds.append(joint);
-          bounds.append(b);
-          const double clickDist = QLineF(a, event->scenePos()).length();
-          QPointF subFrom = a;
-          QPointF subTo = b;
-          for(int i = 0; i + 1 < bounds.size(); ++i) {
-            const double d0 = QLineF(a, bounds.at(i)).length();
-            const double d1 = QLineF(a, bounds.at(i + 1)).length();
-            if(clickDist >= d0 - 0.5 && clickDist <= d1 + 0.5) {
-              subFrom = bounds.at(i);
-              subTo = bounds.at(i + 1);
-              break;
+          for(const QPointF & joint : joints) {
+            for(WireItem * other : wireItems()) {
+              if(other == wire)
+                continue;
+              const QVector<QPointF> otherPoints = other->scenePoints();
+              if(otherPoints.size() < 2)
+                continue;
+              if(QLineF(otherPoints.first(), joint).length() <= 0.5
+                 || QLineF(otherPoints.last(), joint).length() <= 0.5)
+                other->addBranchJoint(joint);
             }
           }
-          wire->setPressedSubSegment(segment, subFrom, subTo);
-          m_pendingSplitWire = wire;
-          m_pendingSplitPressPos = event->scenePos();
-          m_pendingSplitJoints = joints;
-          m_pendingSplitPoints = points;
+          splitWireAtJunctions(wire, joints, QPointF(0.0, 0.0), true);
+          refresh();
+          emit circuitChanged();
         }
       }
     }
   }
   QGraphicsScene::mousePressEvent(event);
-}
-
-void SchematicScene::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
-{
-  QGraphicsScene::mouseReleaseEvent(event);
-  if(event->button() != Qt::LeftButton || !m_pendingSplitWire)
-    return;
-
-  QPointer<WireItem> wire = m_pendingSplitWire;
-  const QPointF pressPos = m_pendingSplitPressPos;
-  const QVector<QPointF> joints = m_pendingSplitJoints;
-  const QVector<QPointF> before = m_pendingSplitPoints;
-  m_pendingSplitWire = nullptr;
-  m_pendingSplitJoints.clear();
-  m_pendingSplitPoints.clear();
-
-  if(!wire || wire->scene() != this)
-    return;
-  wire->clearPressedSubSegment();
-  // 拖动过就保持整根线一起动，不在松手时拆线。
-  if(QLineF(pressPos, event->scenePos()).length() > 3.0)
-    return;
-  if(wire->scenePoints() != before)
-    return;
-
-  splitWireAtJunctions(wire, joints, QPointF(0.0, 0.0));
-  refresh();
-  emit circuitChanged();
-
-  // 切开后鼠标下面可能是新生成的右侧那段，选中它。
-  const QList<QGraphicsItem *> hit = items(event->scenePos());
-  if(!hit.isEmpty() && hit.first()->type() == WireItem::Type) {
-    auto * piece = static_cast<WireItem *>(hit.first());
-    const int segment = piece->segmentAtScene(event->scenePos());
-    if(segment >= 0) {
-      clearSelection();
-      piece->selectSegment(segment);
-    }
-  }
-}
-
-void SchematicScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
-{
-  if(m_pendingSplitWire)
-    m_pendingSplitWire->clearPressedSubSegment();
-  m_pendingSplitWire = nullptr;
-  m_pendingSplitJoints.clear();
-  m_pendingSplitPoints.clear();
-  QGraphicsScene::mouseDoubleClickEvent(event);
 }
 
 void SchematicScene::drawBackground(QPainter * painter, const QRectF & rect)

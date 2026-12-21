@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QGraphicsObject>
-#include <QPair>
 #include <QPainterPath>
 #include <QSet>
 
@@ -57,16 +56,22 @@ class WireItem : public QGraphicsObject
     {
       return endpointAt(mapFromScene(scenePos));
     }
-    /// 直接选中指定线段（场景在 T 形接头处切开后使用）
-    void selectSegment(int segment);
-    /// 按下时只高亮线段的一部分（T 形接头一侧）；松开后场景会真正切开
-    void setPressedSubSegment(int segment, const QPointF & sceneFrom, const QPointF & sceneTo);
-    void clearPressedSubSegment();
-    bool hasPressedSubSegment() const
+    /// T 形接头按下时切开的各段：不要被自动合并回一根线
+    void setNoAutoMerge(bool on)
     {
-      return m_pressedSegment >= 0;
+      m_noAutoMerge = on;
     }
-    QPair<QPointF, QPointF> pressedSubSegmentScene() const;
+    bool noAutoMerge() const
+    {
+      return m_noAutoMerge;
+    }
+    /// T 形接头处的支路：记录支路端点与主线的连接点，拖动主线时据此调整支路长度
+    void addBranchJoint(const QPointF & scenePoint);
+    void replaceBranchJoint(const QPointF & oldPoint, const QPointF & newPoint);
+    const QVector<QPointF> & branchJoints() const
+    {
+      return m_branchJoints;
+    }
     /// 当前选中的线段下标集合；空集合表示整条线都算选中（框选 / 整条选中）
     QSet<int> selectedSegments() const
     {
@@ -104,6 +109,7 @@ class WireItem : public QGraphicsObject
     void collectFollowers();
     void applyFollowers(const QPointF & delta);
     void releaseFollowers();
+    void updateTjunctionBranchesLive();
 
     QVector<QPointF> m_points;
     QPainterPath m_path;
@@ -114,9 +120,8 @@ class WireItem : public QGraphicsObject
     QPointF m_pressLocal;      // 最近一次按下的位置（图元坐标），按需换算成线段下标
     bool m_hasPress = false;
     QSet<int> m_selectedSegments;   // 选中的线段；空 = 整条线
-    int m_pressedSegment = -1;      // 按下时临时高亮的线段；-1 表示没有
-    QPointF m_pressedFrom;
-    QPointF m_pressedTo;
+    bool m_noAutoMerge = false;     // 按下切开后保留独立，不再自动合并
+    QVector<QPointF> m_branchJoints; // 支路与主线相接的 T 形接头点
     bool m_ctrlClick = false;       // 这次按下是 Ctrl+点线段（只选不拖）
     bool m_stepDrag = false;        // 拖动带一个引脚端点的线段：在抓取点折出直角
     int m_stepSegment = -1;         // 正在做台阶的线段下标

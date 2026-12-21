@@ -57,9 +57,13 @@ repository root (same form as the tag, e.g. `v0.4.0`).
   after the window was destroyed, it could dereference a dangling pointer. It now
   uses `QPointer`.
 - **Select one side of a T-junction wire**: when a branch meets the middle of a
-  main wire, pressing one side highlights only that side, and releasing splits
-  the wire at the junction and keeps it selected; dragging the whole wire still
-  works as before.
+  main wire, pressing one side splits the wire at the junction immediately, and
+  dragging that side moves only that side while the branch stays connected to the
+  other side and the moved side joins it at the new height. When both sides are
+  dragged to the same height, the branch is trimmed to the new top wire live
+  during the drag, not only on release; the old junction dot disappears and the
+  new one appears immediately, and no dangling segment appears above it. The
+  split pieces stay independent and are not automatically merged back.
 - **Net labels no longer show or store a designator**: a net label only has a net
   name; the panel title shows just "Net Label", `refdes` is no longer written on
   save, and legacy `refdes` values are dropped on load.

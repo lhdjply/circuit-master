@@ -160,6 +160,8 @@ class SchematicScene : public QGraphicsScene
     /// 这个点是否落在已有导线上（顶点或某段中间）——画线点到它也算接完这一笔
     bool isWirePoint(const QPointF & point, double tolerance = 0.5,
                      const WireItem * exclude = nullptr) const;
+    /// 拖动过程中即时调整 T 形支路长度（不触发 circuitChanged）
+    void updateTjunctionBranchesLive();
     /// 元件移动后，把连在它引脚上的导线顶点一起带过去
     void followComponent(ComponentItem * item, const QPointF & delta);
 
@@ -172,8 +174,6 @@ class SchematicScene : public QGraphicsScene
     void drawBackground(QPainter * painter, const QRectF & rect) override;
     void drawForeground(QPainter * painter, const QRectF & rect) override;
     void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-    void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
-    void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
 
   private:
     /// 只建图元、不发信号、不清理：给导线规范化时批量重建用
@@ -184,7 +184,11 @@ class SchematicScene : public QGraphicsScene
     bool splitWireAt(WireItem * wire, const QPointF & point);
     /// 在多个连接点处把一根导线切成多段
     void splitWireAtJunctions(WireItem * wire, const QVector<QPointF> & joints,
-                              const QPointF & delta);
+                              const QPointF & delta, bool keepSeparate = false);
+    /// 载入/粘贴后，把已经在 T 形接头处切开的各段标记为不自动合并
+    void protectSplitJunctions();
+    /// 主线拖动后，把支路端点调整到最高/最左（或最低/最右）的主线连接点
+    void adjustTjunctionBranches(bool live = false);
     /// 拖动端点前，把导线内部还挂着的支路连接点切成顶点
     void prepareDragWires(const QPointF & delta);
     /// 同步合并一根导线及其后续需要继续合并的线段（拖动松手时用）
@@ -202,10 +206,6 @@ class SchematicScene : public QGraphicsScene
     bool trimWireOverlaps(WireItem * wire, QVector<WireItem *> * followUpOut = nullptr);
     void recomputeJunctions();
     QVector<QPointF> m_junctions;
-    QPointer<WireItem> m_pendingSplitWire;
-    QPointF m_pendingSplitPressPos;
-    QVector<QPointF> m_pendingSplitJoints;
-    QVector<QPointF> m_pendingSplitPoints;
     std::shared_ptr<SchematicClipboard> m_clipboard;
     QPointF m_cursorScenePos;   // 最近的鼠标位置，粘贴时作为落点
     bool m_hasCursorPos = false;

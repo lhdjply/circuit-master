@@ -38,40 +38,6 @@ int WireItem::activeSegment() const
   return m_hasPress ? segmentAt(m_pressLocal) : -1;
 }
 
-void WireItem::selectSegment(int segment)
-{
-  if(segment < 0)
-    return;
-  m_selectedSegments.clear();
-  m_selectedSegments.insert(segment);
-  setSelected(true);
-  update();
-}
-
-void WireItem::setPressedSubSegment(int segment, const QPointF & sceneFrom,
-                                    const QPointF & sceneTo)
-{
-  m_pressedSegment = segment;
-  m_pressedFrom = mapFromScene(sceneFrom);
-  m_pressedTo = mapFromScene(sceneTo);
-  update();
-}
-
-void WireItem::clearPressedSubSegment()
-{
-  if(m_pressedSegment < 0)
-    return;
-  m_pressedSegment = -1;
-  m_pressedFrom = QPointF();
-  m_pressedTo = QPointF();
-  update();
-}
-
-QPair<QPointF, QPointF> WireItem::pressedSubSegmentScene() const
-{
-  return {mapToScene(m_pressedFrom), mapToScene(m_pressedTo)};
-}
-
 QVector<QVector<QPointF>> WireItem::runsForSegments(const QSet<int> & segments) const
 {
   QVector<QVector<QPointF>> runs;
@@ -326,6 +292,10 @@ static bool isAnchored(SchematicScene * scene, WireItem * self, const QPointF & 
   }
   // 接在别的导线上（T 形 / 拐角）也算锚住：拖这根线的身体应当延长 / 缩短，
   // 而不是把连接点一起拖走
+  // T 形接头按下切开的段是例外：拖动时允许连接点离开，支路跟着走，
+  // 不再把连接点钉在原处留下旧交点 / 悬空支路。
+  if(self->noAutoMerge())
+    return false;
   return scene->isWirePoint(scenePoint, 0.5, self);
 }
 
@@ -353,6 +323,8 @@ void WireItem::collectFollowers()
 {
   m_followers.clear();
   m_followersApplied = false;
+  if(noAutoMerge())
+    return;
   auto * sc = qobject_cast<SchematicScene *>(scene());
   if(!sc)
     return;
@@ -361,6 +333,8 @@ void WireItem::collectFollowers()
   for(WireItem * other : sc->wireItems()) {
     if(other == this)
       continue;
+    if(other->noAutoMerge())
+      continue; // T 形主线的另一侧不能被这条线拖走；支路没有这个标记
     const QVector<QPointF> pts = other->scenePoints();
     QVector<QPair<int, QPointF>> followed;
     for(int i = 0; i < pts.size(); ++i) {
@@ -390,6 +364,25 @@ void WireItem::applyFollowers(const QPointF & delta)
   m_followersApplied = true;
 }
 
+void WireItem::addBranchJoint(const QPointF & scenePoint)
+{
+  for(const QPointF & p : m_branchJoints) {
+    if(QLineF(p, scenePoint).length() <= 0.5)
+      return;
+  }
+  m_branchJoints.append(scenePoint);
+}
+
+void WireItem::replaceBranchJoint(const QPointF & oldPoint, const QPointF & newPoint)
+{
+  for(QPointF & p : m_branchJoints) {
+    if(QLineF(p, oldPoint).length() <= 0.5) {
+      p = newPoint;
+      return;
+    }
+  }
+}
+
 void WireItem::releaseFollowers()
 {
   if(!m_followersApplied) {
@@ -404,6 +397,14 @@ void WireItem::releaseFollowers()
   }
   m_followers.clear();
   m_followersApplied = false;
+}
+
+void WireItem::updateTjunctionBranchesLive()
+{
+  if(!noAutoMerge())
+    return;
+  if(auto * sc = qobject_cast<SchematicScene *>(scene()))
+    sc->updateTjunctionBranchesLive();
 }
 
 void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
@@ -430,9 +431,7 @@ void WireItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option
     hot.setCapStyle(Qt::RoundCap);
     painter->setPen(hot);
     for(int segment : m_selectedSegments) {
-      if(segment == m_pressedSegment)
-        painter->drawLine(m_pressedFrom, m_pressedTo);
-      else if(segment >= 0 && segment + 1 < m_points.size())
+      if(segment >= 0 && segment + 1 < m_points.size())
         painter->drawLine(m_points.at(segment), m_points.at(segment + 1));
     }
     painter->setPen(pen);
@@ -644,9 +643,6 @@ void WireItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
 
 void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
 {
-  if(m_bodyDrag || m_dragIndex >= 0)
-    clearPressedSubSegment();
-
   if(m_bodyDrag) {
     const QPointF raw = event->scenePos() - m_bodyStart;
     // 位移吸附到网格，保证顶点落在格点上
@@ -703,6 +699,7 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
         points.insert(i + 1, step);
       }
       setPoints(withRightAngles(points));
+      updateTjunctionBranchesLive();
       event->accept();
       return;
     }
@@ -712,6 +709,7 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
       const QPointF a = m_bodyOrigin.at(0);
       const QPointF b = m_bodyOrigin.at(1);
       setPoints(routedSpan(a, b, (a + b) / 2.0 + delta));
+      updateTjunctionBranchesLive();
       event->accept();
       return;
     }
@@ -725,6 +723,7 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
     // 整根线整体平移时，接在它上面的其它导线连接点跟着走，保持 T 形连接
     if(m_freeIndices.size() == m_bodyOrigin.size())
       applyFollowers(delta);
+    updateTjunctionBranchesLive();
     event->accept();
     return;
   }

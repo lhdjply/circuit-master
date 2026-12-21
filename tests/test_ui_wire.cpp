@@ -71,6 +71,7 @@ class UiWireTest : public QObject
     void draggingAnchoredWireStretchesInsteadOfDetaching();
     void clickingWireHighlightsOnlyThatSegment();
     void tJunctionSegmentSelectsOneSide();
+    void tJunctionSequentialDragTrimsBranch();
     void clickingWireKeepsItSelected();
     void drawnWireMergesWithNeighbour();
     void wireCanBeSelectedAndDeleted();
@@ -990,25 +991,9 @@ void UiWireTest::tJunctionSegmentSelectsOneSide()
   view->setTool(SchematicView::Tool::Select);
   settle();
 
-  // 点交点右侧的主线：按下时只高亮交点右侧这一块，不能把左侧一起选中。
+  // 点交点右侧的主线：按下时就在交点处切开，只选中右侧这一块。
   const QPoint clickPos = view->mapFromScene(QPointF(480, 160));
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
-  settle();
-  QCOMPARE(scene->wireItems().size(), 3);
-  WireItem * pressedWire = nullptr;
-  for(WireItem * wire : scene->wireItems()) {
-    if(wire->hasPressedSubSegment())
-      pressedWire = wire;
-  }
-  QVERIFY(pressedWire);
-  QVERIFY2(pressedWire->selectedSegments().contains(2),
-           "按下时应当选中交点所在的横段");
-  const QPair<QPointF, QPointF> sub = pressedWire->pressedSubSegmentScene();
-  QVERIFY2(QLineF(sub.first, QPointF(380, 160)).length() <= 0.5
-           && QLineF(sub.second, QPointF(570, 160)).length() <= 0.5,
-           "按下时高亮范围应当只有交点右侧");
-
-  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
   QCOMPARE(scene->wireItems().size(), 4);
 
@@ -1027,14 +1012,162 @@ void UiWireTest::tJunctionSegmentSelectsOneSide()
   QVERIFY2(QLineF(pts.last(), QPointF(490, 320)).length() <= 0.5,
            "选中的折线应当到右下端结束");
 
-  bool leftKept = false;
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+  settle();
+
+  WireItem * leftWire = nullptr;
   for(WireItem * wire : scene->wireItems()) {
     const QVector<QPointF> p = wire->scenePoints();
     if(p.size() >= 2 && QLineF(p.first(), QPointF(280, 320)).length() <= 0.5
        && QLineF(p.last(), QPointF(380, 160)).length() <= 0.5)
-      leftKept = true;
+      leftWire = wire;
   }
-  QVERIFY2(leftKept, "交点左侧的主线应当保留");
+  QVERIFY2(leftWire, "交点左侧的主线应当保留");
+
+  // 按住拖动右侧：只动右侧这一块，左侧留在交点。
+  const QVector<QPointF> leftBefore = leftWire->scenePoints();
+  const QVector<QPointF> rightBefore = selectedWire->scenePoints();
+  const QPoint dragTo = view->mapFromScene(QPointF(480, 120));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
+  QTest::mouseMove(view->viewport(), dragTo);
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, dragTo);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 4);
+  QCOMPARE(leftWire->scenePoints(), leftBefore);
+  QVERIFY2(selectedWire->scenePoints() != rightBefore,
+           "按住拖动时应当只拖动交点右侧这一块");
+}
+
+void UiWireTest::tJunctionSequentialDragTrimsBranch()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+  scene->addWire({QPointF(280, 320), QPointF(200, 320), QPointF(200, 160),
+                  QPointF(570, 160), QPointF(570, 320), QPointF(490, 320)});
+  scene->addWire({QPointF(430, 320), QPointF(340, 320)});
+  scene->addWire({QPointF(380, 320), QPointF(380, 160)});
+  settle();
+  scene->clearSelection();
+  view->setTool(SchematicView::Tool::Select);
+  settle();
+
+  QPoint from = view->mapFromScene(QPointF(300, 160));
+  QPoint to = view->mapFromScene(QPointF(300, 240));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  QTest::mouseMove(view->viewport(), to);
+  settle();
+  QVERIFY2(!scene->junctions().contains(QPointF(380, 160)),
+           "拖动过程中旧的高位交点圆点应当立即消失");
+  QVERIFY2(scene->junctions().contains(QPointF(380, 240)),
+           "拖动过程中新的低位交点圆点应当立即出现");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 4);
+
+  bool branchStillHigh = false;
+  bool leftMovedDown = false;
+  bool rightStillHigh = false;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p == QVector<QPointF>({QPointF(380, 320), QPointF(380, 160)})
+       || p == QVector<QPointF>({QPointF(380, 160), QPointF(380, 320)}))
+      branchStillHigh = true;
+    if(p == QVector<QPointF>({QPointF(280, 320), QPointF(200, 320),
+                              QPointF(200, 240), QPointF(380, 240)}))
+      leftMovedDown = true;
+    if(p == QVector<QPointF>({QPointF(380, 160), QPointF(570, 160),
+                              QPointF(570, 320), QPointF(490, 320)}))
+      rightStillHigh = true;
+  }
+  QVERIFY2(branchStillHigh, "拖左边后支路应当仍接在右边的高位");
+  QVERIFY2(leftMovedDown, "左边应当整体移到新的低位");
+  QVERIFY2(rightStillHigh, "右边应当还在原来的高度");
+  QVERIFY2(scene->junctions().contains(QPointF(380, 240)),
+           "左边的新位置应当和支路形成 T 形交点");
+
+  from = view->mapFromScene(QPointF(480, 160));
+  to = view->mapFromScene(QPointF(480, 240));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  QTest::mouseMove(view->viewport(), to);
+  settle();
+  bool branchTrimmedLive = false;
+  bool stubAboveLive = false;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p == QVector<QPointF>({QPointF(380, 320), QPointF(380, 240)})
+       || p == QVector<QPointF>({QPointF(380, 240), QPointF(380, 320)}))
+      branchTrimmedLive = true;
+    for(const QPointF & point : p) {
+      if(point.y() < 240.0 - 0.5)
+        stubAboveLive = true;
+    }
+  }
+  QVERIFY2(branchTrimmedLive, "拖动过程中支路就应当已经裁到新顶边");
+  QVERIFY2(!stubAboveLive, "拖动过程中不应生成顶边上方的支路");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 4);
+
+  bool branchTrimmed = false;
+  bool leftMoved = false;
+  bool rightMoved = false;
+  bool oldJunction = false;
+  bool stubAbove = false;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p == QVector<QPointF>({QPointF(380, 320), QPointF(380, 240)})
+       || p == QVector<QPointF>({QPointF(380, 240), QPointF(380, 320)}))
+      branchTrimmed = true;
+    if(p == QVector<QPointF>({QPointF(280, 320), QPointF(200, 320),
+                              QPointF(200, 240), QPointF(380, 240)}))
+      leftMoved = true;
+    if(p == QVector<QPointF>({QPointF(380, 240), QPointF(570, 240),
+                              QPointF(570, 320), QPointF(490, 320)}))
+      rightMoved = true;
+    for(const QPointF & point : p) {
+      if(QLineF(point, QPointF(380, 160)).length() <= 0.5)
+        oldJunction = true;
+      if(point.y() < 240.0 - 0.5)
+        stubAbove = true;
+    }
+  }
+  QVERIFY2(branchTrimmed, "两边都拖下来后，支路应当裁到新顶边 (380, 240)");
+  QVERIFY2(leftMoved, "左侧应当整体移到新高度");
+  QVERIFY2(rightMoved, "右侧应当整体移到新高度");
+  QVERIFY2(!oldJunction, "旧的 T 形交点 (380, 160) 不应再保留");
+  QVERIFY2(!stubAbove, "新顶边上方不应再留下支路线段");
+  QVERIFY2(scene->junctions().contains(QPointF(380, 240)),
+           "两边和支路应当在 (380, 240) 形成 T 形交点");
+
+  // 存盘再载入后，切开的各段仍应保持独立，不能被自动合并回去。
+  const Circuit saved = scene->toCircuit();
+  scene->load(saved);
+  settle();
+  WireItem * rightAfterLoad = nullptr;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p.size() == 4 && QLineF(p.first(), QPointF(380, 240)).length() <= 0.5
+       && QLineF(p.last(), QPointF(490, 320)).length() <= 0.5)
+      rightAfterLoad = wire;
+  }
+  QVERIFY(rightAfterLoad);
+  scene->mergeWireWithNeighbors(rightAfterLoad);
+  settle();
+  QCOMPARE(scene->wireItems().size(), 4);
+  bool branchAfterLoad = false;
+  for(WireItem * wire : scene->wireItems()) {
+    const QVector<QPointF> p = wire->scenePoints();
+    if(p == QVector<QPointF>({QPointF(380, 320), QPointF(380, 240)})
+       || p == QVector<QPointF>({QPointF(380, 240), QPointF(380, 320)}))
+      branchAfterLoad = true;
+  }
+  QVERIFY2(branchAfterLoad, "重新载入后支路仍应接在新顶边");
 }
 
 void UiWireTest::clickingWireKeepsItSelected()
@@ -2789,11 +2922,16 @@ void UiWireTest::draggingWireKeepsConnections()
                         view->mapFromScene(QPointF(360, 400)));
     settle();
 
-    QCOMPARE(scene->wireItems().size(), 2);
-    QCOMPARE(vertical->scenePoints(), QVector<QPointF>({QPointF(360, 270), QPointF(360, 590)}));
-    QCOMPARE(branch->scenePoints(), QVector<QPointF>({QPointF(360, 510), QPointF(420, 510)}));
-    QVERIFY2(scene->junctions().contains(QPointF(360, 510)),
-             "横线接在竖线上的端点应当跟着走，交点还在");
+    // 按下时在交点处切开：被按住的上面一侧移到右边，支路仍接在下面一侧。
+    QCOMPARE(scene->wireItems().size(), 3);
+    QCOMPARE(vertical->scenePoints(), QVector<QPointF>({QPointF(360, 270), QPointF(360, 510)}));
+    QCOMPARE(branch->scenePoints(), QVector<QPointF>({QPointF(310, 510), QPointF(420, 510)}));
+    bool lowerKept = false;
+    for(WireItem * wire : scene->wireItems()) {
+      if(wire->scenePoints() == QVector<QPointF>({QPointF(310, 510), QPointF(310, 590)}))
+        lowerKept = true;
+    }
+    QVERIFY2(lowerKept, "交点下面那一侧应当留在原处");
   }
 }
 
