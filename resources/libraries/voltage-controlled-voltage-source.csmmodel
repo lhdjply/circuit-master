@@ -1,0 +1,207 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 30,
+  "type": "E",
+  "prefix": "SRC",
+  "name": "Voltage-controlled voltage source",
+  "category": "Sources",
+  "unit": "V/V",
+  "defaultValue": 1.0,
+  "pins": [
+    {
+      "x": 20,
+      "y": -20
+    },
+    {
+      "x": 20,
+      "y": 20
+    },
+    {
+      "x": -20,
+      "y": -20
+    },
+    {
+      "x": -20,
+      "y": 20
+    }
+  ],
+  "symbol": [
+    {
+      "type": "path",
+      "commands": [
+        [
+          "M",
+          20,
+          -20
+        ],
+        [
+          "L",
+          10,
+          -20
+        ],
+        [
+          "L",
+          10,
+          -8
+        ],
+        [
+          "M",
+          10,
+          8
+        ],
+        [
+          "L",
+          10,
+          20
+        ],
+        [
+          "L",
+          20,
+          20
+        ]
+      ]
+    },
+    {
+      "type": "path",
+      "commands": [
+        [
+          "M",
+          -20,
+          -20
+        ],
+        [
+          "L",
+          -10,
+          -20
+        ],
+        [
+          "L",
+          -10,
+          20
+        ],
+        [
+          "L",
+          -20,
+          20
+        ]
+      ]
+    },
+    {
+      "type": "circle",
+      "x": 10,
+      "y": 0,
+      "r": 8,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "text",
+      "x": -22,
+      "y": -33,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": -22,
+      "y": 19,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 8,
+      "y": -33,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 8,
+      "y": 19,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          -10,
+          12
+        ],
+        [
+          -13.4,
+          6.4
+        ],
+        [
+          -6.6,
+          6.4
+        ]
+      ],
+      "filled": true
+    }
+  ],
+  "label": {
+    "top": -52,
+    "bottom": 34
+  },
+  "saveFields": [
+    "value"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "gain",
+      "label": "Gain",
+      "placeholder": "e.g. 2 or 0.001",
+      "type": "number",
+      "target": "value",
+      "unit": "none",
+      "format": "number"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "K = "
+      },
+      {
+        "value": "value",
+        "format": "number",
+        "precision": 4
+      }
+    ]
+  },
+  "properties": {
+    "closed": true
+  }
+}

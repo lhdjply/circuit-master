@@ -25,7 +25,7 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
   Component c;
   c.type = type;
   c.pos = pos;
-  c.value = value;
+  c.number("value") = value;
   c.rotation = rotation;
   return c;
 }
@@ -33,8 +33,8 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 void addComponent(Circuit & circuit, Component c)
 {
   c.id = circuit.components.size() + 1;
-  if(c.refdes.isEmpty())
-    c.refdes = circuit.nextRefdes(c.type);
+  if(c.text("refdes").isEmpty())
+    c.text("refdes") = circuit.nextRefdes(c.type);
   circuit.components.append(c);
 }
 
@@ -44,8 +44,8 @@ Circuit loopCircuit(ComponentType typeA, double valueA, ComponentType typeB, dou
   Circuit circuit;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = sourceValue;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = sourceValue;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(typeA, QPointF(200, 200), valueA));
@@ -96,19 +96,19 @@ void CoreMeasureTest::liveScopeSignalsLineUpWithValues()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Sine;
-  v.amplitude = 10.0 / std::sqrt(2.0);
-  v.frequency = 1000.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 10.0 / std::sqrt(2.0);
+  v.number("frequency") = 1000.0;
   c.components.append(v);
 
   Component t;
   t.id = 2;
   t.type = ComponentType::Transformer;
   t.pos = QPointF(300, 300);
-  t.refdes = QStringLiteral("T1");
-  t.value = 1.0;
-  t.lpri = 1.0;
+  t.text("refdes") = QStringLiteral("T1");
+  t.number("value") = 1.0;
+  t.number("lpri") = 1.0;
   c.components.append(t);
 
   Component r;
@@ -116,15 +116,15 @@ void CoreMeasureTest::liveScopeSignalsLineUpWithValues()
   r.type = ComponentType::Resistor;
   r.pos = QPointF(450, 300);
   r.rotation = 90;
-  r.refdes = QStringLiteral("RL");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("RL");
+  r.number("value") = 1000.0;
   c.components.append(r);
 
   Component g;
   g.id = 4;
   g.type = ComponentType::Ground;
   g.pos = QPointF(100, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
   int id = 5;
   for(const QPointF & pos : {
@@ -174,32 +174,32 @@ void CoreMeasureTest::pushButtonContactsFollowState()
     src.type = ComponentType::VoltageSource;
     src.pos = QPointF(150, 300);
     src.rotation = 90;
-    src.refdes = QStringLiteral("V1");
-    src.dcValue = 5.0;
+    src.text("refdes") = QStringLiteral("V1");
+    src.number("dcValue") = 5.0;
     c.components.append(src);
 
     Component button;
     button.id = 2;
     button.type = ComponentType::PushButton;
     button.pos = QPointF(300, 200);
-    button.refdes = QStringLiteral("SB1");
-    button.normallyClosed = normallyClosed;
-    button.closed = closed;
+    button.text("refdes") = QStringLiteral("SB1");
+    button.flag("normallyClosed") = normallyClosed;
+    button.flag("closed") = closed;
     c.components.append(button);
 
     Component load;
     load.id = 3;
     load.type = ComponentType::Resistor;
     load.pos = QPointF(450, 200);
-    load.refdes = QStringLiteral("R1");
-    load.value = 1000.0;
+    load.text("refdes") = QStringLiteral("R1");
+    load.number("value") = 1000.0;
     c.components.append(load);
 
     Component gnd;
     gnd.id = 4;
     gnd.type = ComponentType::Ground;
     gnd.pos = QPointF(150, 500);
-    gnd.refdes = QStringLiteral("GND1");
+    gnd.text("refdes") = QStringLiteral("GND1");
     c.components.append(gnd);
 
     // V1+ → 按钮 → R1 → 地；测按钮与 R1 之间那一点
@@ -252,28 +252,28 @@ void CoreMeasureTest::multimeter()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.dcValue = 5.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.number("dcValue") = 5.0;
     c.components.append(v);
     Component r1;
     r1.id = 2;
     r1.type = ComponentType::Resistor;
     r1.pos = QPointF(220, 200);
-    r1.refdes = QStringLiteral("R1");
-    r1.value = 1000.0;
+    r1.text("refdes") = QStringLiteral("R1");
+    r1.number("value") = 1000.0;
     c.components.append(r1);
     Component mm;
     mm.id = 3;
     mm.type = ComponentType::Multimeter;
     mm.pos = QPointF(300, 300);
-    mm.refdes = QStringLiteral("XMM1");
-    mm.multimeterMode = mode;
+    mm.text("refdes") = QStringLiteral("XMM1");
+    mm.enumRef<MultimeterMode>("multimeterMode") = mode;
     c.components.append(mm);
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 480);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     // 引脚都在 ±30：XMM 的两个引脚是 (270,300) 与 (330,300)
     c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(190, 200)}});
@@ -309,7 +309,7 @@ void CoreMeasureTest::multimeter()
   // 电阻档：同一条回路里量 R1，注入 1 A 读 V/I = 1000 Ω
   // （档位独立成一条支路时读的是「从引脚看进去」的电阻）
   Circuit ohm = makeMeter(MultimeterMode::Resistance);
-  ohm.components[1].value = 1000.0;
+  ohm.components[1].number("value") = 1000.0;
   double ohms = 0.0;
   readMeter(ohm, &ohms);
   QVERIFY2(near(ohms, 1000.0, 5.0), qPrintable(QString::number(ohms)));
@@ -323,7 +323,7 @@ void CoreMeasureTest::multimeter()
   QString error;
   const Circuit back = Circuit::fromJson(json, &error);
   QVERIFY2(error.isEmpty(), qPrintable(error));
-  QCOMPARE(back.components.at(2).multimeterMode, MultimeterMode::Resistance);
+  QCOMPARE(back.components.at(2).enumRef<MultimeterMode>("multimeterMode"), MultimeterMode::Resistance);
 
   // 交流档：220 V 有效值 50 Hz 正弦，电压档并联、电流档串进 1 kΩ 回路。
   // 读数应分别是 220 V 与 220 mA（交流档按一个 50 Hz 周期算有效值）。
@@ -333,10 +333,10 @@ void CoreMeasureTest::multimeter()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 350);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Sine;
-  v.amplitude = 220.0;
-  v.frequency = 50.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 220.0;
+  v.number("frequency") = 50.0;
   c.components.append(v);
 
   Component mmV;
@@ -344,16 +344,16 @@ void CoreMeasureTest::multimeter()
   mmV.type = ComponentType::Multimeter;
   mmV.pos = QPointF(250, 350);
   mmV.rotation = 90;
-  mmV.refdes = QStringLiteral("XMM1");
-  mmV.multimeterMode = MultimeterMode::AcVoltage;
+  mmV.text("refdes") = QStringLiteral("XMM1");
+  mmV.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::AcVoltage;
   c.components.append(mmV);
 
   Component r;
   r.id = 3;
   r.type = ComponentType::Resistor;
   r.pos = QPointF(350, 200);
-  r.refdes = QStringLiteral("R1");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("R1");
+  r.number("value") = 1000.0;
   c.components.append(r);
 
   Component mmA;
@@ -361,15 +361,15 @@ void CoreMeasureTest::multimeter()
   mmA.type = ComponentType::Multimeter;
   mmA.pos = QPointF(400, 350);
   mmA.rotation = 90;
-  mmA.refdes = QStringLiteral("XMM2");
-  mmA.multimeterMode = MultimeterMode::AcCurrent;
+  mmA.text("refdes") = QStringLiteral("XMM2");
+  mmA.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::AcCurrent;
   c.components.append(mmA);
 
   Component g;
   g.id = 5;
   g.type = ComponentType::Ground;
   g.pos = QPointF(100, 500);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
 
   c.wires.append(Wire{{QPointF(100, 320), QPointF(100, 200), QPointF(320, 200)}});
@@ -434,7 +434,7 @@ void CoreMeasureTest::multimeter()
 
   // 直流电压档读的是瞬时值（正弦的平均值为 0）
   Circuit dc = c;
-  dc.components[1].multimeterMode = MultimeterMode::Voltage;
+  dc.components[1].enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::Voltage;
   const SimulationResult r3 = Simulator::run(dc, op);
   QVERIFY2(r3.ok, qPrintable(r3.error));
 
@@ -448,10 +448,10 @@ void CoreMeasureTest::multimeter()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 350);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = SourceFunction::Sine;
-    v.amplitude = 220.0;
-    v.frequency = signalHz;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+    v.number("amplitude") = 220.0;
+    v.number("frequency") = signalHz;
     c.components.append(v);
 
     Component mm;
@@ -459,24 +459,24 @@ void CoreMeasureTest::multimeter()
     mm.type = ComponentType::Multimeter;
     mm.pos = QPointF(250, 350);
     mm.rotation = 90;
-    mm.refdes = QStringLiteral("XMM1");
-    mm.multimeterMode = MultimeterMode::AcVoltage;
-    mm.acFrequency = meterHz;
+    mm.text("refdes") = QStringLiteral("XMM1");
+    mm.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::AcVoltage;
+    mm.number("acFrequency") = meterHz;
     c.components.append(mm);
 
     Component r;
     r.id = 3;
     r.type = ComponentType::Resistor;
     r.pos = QPointF(350, 200);
-    r.refdes = QStringLiteral("R1");
-    r.value = 1000.0;
+    r.text("refdes") = QStringLiteral("R1");
+    r.number("value") = 1000.0;
     c.components.append(r);
 
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 500);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
 
     c.wires.append(Wire{{QPointF(100, 320), QPointF(100, 200), QPointF(320, 200)}});
@@ -544,22 +544,22 @@ void CoreMeasureTest::multimeter()
   // 频率范围 20~500 Hz：越界按边界算，没填按 50 Hz
   Component meter;
   meter.type = ComponentType::Multimeter;
-  meter.multimeterMode = MultimeterMode::AcVoltage;
-  meter.acFrequency = 0.0;
+  meter.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::AcVoltage;
+  meter.number("acFrequency") = 0.0;
   QCOMPARE(meter.acMeterFrequency(), 50.0);
-  meter.acFrequency = 5.0;
+  meter.number("acFrequency") = 5.0;
   QCOMPARE(meter.acMeterFrequency(), Component::kAcFrequencyMin);
-  meter.acFrequency = 1000.0;
+  meter.number("acFrequency") = 1000.0;
   QCOMPARE(meter.acMeterFrequency(), Component::kAcFrequencyMax);
-  meter.acFrequency = 300.0;
+  meter.number("acFrequency") = 300.0;
   QCOMPARE(meter.acMeterFrequency(), 300.0);
 
   // 存盘往返：这个值以前写出去却从来不读回来，存一次就退回 50 Hz
-  meter.acFrequency = 400.0;
+  meter.number("acFrequency") = 400.0;
   Circuit savedAc;
   savedAc.components.append(meter);
   const Circuit backAc = Circuit::fromJson(savedAc.toJson());
-  QCOMPARE(backAc.components.first().acFrequency, 400.0);
+  QCOMPARE(backAc.components.first().number("acFrequency"), 400.0);
 
   // 读盘时越界值也要钳住
   QJsonObject raw = savedAc.toJson();
@@ -568,7 +568,7 @@ void CoreMeasureTest::multimeter()
   first.insert(QStringLiteral("acFrequency"), 5000.0);
   comps.replace(0, first);
   raw.insert(QStringLiteral("components"), comps);
-  QCOMPARE(Circuit::fromJson(raw).components.first().acFrequency,
+  QCOMPARE(Circuit::fromJson(raw).components.first().number("acFrequency"),
            Component::kAcFrequencyMax);
 }
 
@@ -580,8 +580,8 @@ namespace
 Component & appendComponent(Circuit & circuit, Component c)
 {
   c.id = circuit.components.size() + 1;
-  if(c.refdes.isEmpty())
-    c.refdes = circuit.nextRefdes(c.type);
+  if(c.text("refdes").isEmpty())
+    c.text("refdes") = circuit.nextRefdes(c.type);
   circuit.components.append(c);
   return circuit.components.last();
 }
@@ -602,17 +602,17 @@ void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
     Component v;
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 100);
-    v.dcValue = 1.0;
+    v.number("dcValue") = 1.0;
     Component & src = appendComponent(c, v);
     Component e;
     e.type = ComponentType::Vcvs;
     e.pos = QPointF(300, 200);
-    e.value = 2.0;
+    e.number("value") = 2.0;
     Component & vcvs = appendComponent(c, e);
     Component r;
     r.type = ComponentType::Resistor;
     r.pos = QPointF(460, 200);
-    r.value = 1000;
+    r.number("value") = 1000;
     Component & load = appendComponent(c, r);
     const int loadId = load.id;
     Component g;
@@ -654,17 +654,17 @@ void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
     Component v;
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 100);
-    v.dcValue = 1.0;
+    v.number("dcValue") = 1.0;
     Component & src = appendComponent(c, v);
     Component gsrc;
     gsrc.type = ComponentType::Vccs;
     gsrc.pos = QPointF(300, 200);
-    gsrc.value = 1e-3;
+    gsrc.number("value") = 1e-3;
     Component & vccs = appendComponent(c, gsrc);
     Component r;
     r.type = ComponentType::Resistor;
     r.pos = QPointF(460, 200);
-    r.value = 1000;
+    r.number("value") = 1000;
     Component & load = appendComponent(c, r);
     const int loadId = load.id;
     Component g;
@@ -708,23 +708,23 @@ void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.dcValue = 5.0;
+    v.number("dcValue") = 5.0;
     Component & src = appendComponent(c, v);
     Component r1;
     r1.type = ComponentType::Resistor;
     r1.pos = QPointF(100, 180);
     r1.rotation = 90;
-    r1.value = 1000;
+    r1.number("value") = 1000;
     Component & rseries = appendComponent(c, r1);
     Component h;
     h.type = ComponentType::Ccvs;
     h.pos = QPointF(300, 180);
-    h.value = 200.0;
+    h.number("value") = 200.0;
     Component & ccvs = appendComponent(c, h);
     Component rl;
     rl.type = ComponentType::Resistor;
     rl.pos = QPointF(480, 170);
-    rl.value = 1000;
+    rl.number("value") = 1000;
     Component & load = appendComponent(c, rl);
     const int loadId = load.id;
     Component g;
@@ -766,7 +766,7 @@ void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
       if(comp.type == ComponentType::Ccvs)
         reloaded = &comp;
     QVERIFY(reloaded);
-    QCOMPARE(reloaded->value, 200.0);
+    QCOMPARE(reloaded->number("value"), 200.0);
   }
 
   // ④ F（CCCS）：同一条回路上取样 5 mA，增益 2 → 10 mA 灌进 1 kΩ
@@ -776,23 +776,23 @@ void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.dcValue = 5.0;
+    v.number("dcValue") = 5.0;
     Component & src = appendComponent(c, v);
     Component r1;
     r1.type = ComponentType::Resistor;
     r1.pos = QPointF(100, 180);
     r1.rotation = 90;
-    r1.value = 1000;
+    r1.number("value") = 1000;
     Component & rseries = appendComponent(c, r1);
     Component f;
     f.type = ComponentType::Cccs;
     f.pos = QPointF(300, 180);
-    f.value = 2.0;
+    f.number("value") = 2.0;
     Component & cccs = appendComponent(c, f);
     Component rl;
     rl.type = ComponentType::Resistor;
     rl.pos = QPointF(480, 170);
-    rl.value = 1000;
+    rl.number("value") = 1000;
     Component & load = appendComponent(c, rl);
     const int loadId = load.id;
     Component g;
@@ -836,7 +836,7 @@ void CoreMeasureTest::controlledSourcesBehaveLikeSpice()
     Component h;
     h.type = ComponentType::Ccvs;
     h.pos = QPointF(0, 0);
-    h.value = 1.0;
+    h.number("value") = 1.0;
     appendComponent(c, h);
     Component g;
     g.type = ComponentType::Ground;
@@ -854,19 +854,19 @@ void CoreMeasureTest::differentialProbeReportsNodeDifference()
   Component v;
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 100);
-  v.dcValue = 5.0;
+  v.number("dcValue") = 5.0;
   Component & src = appendComponent(c, v);
   Component r1;
   r1.type = ComponentType::Resistor;
   r1.pos = QPointF(250, 100);
   r1.rotation = 90;
-  r1.value = 1000;
+  r1.number("value") = 1000;
   Component & upper = appendComponent(c, r1);
   Component r2;
   r2.type = ComponentType::Resistor;
   r2.pos = QPointF(250, 260);
   r2.rotation = 90;
-  r2.value = 1000;
+  r2.number("value") = 1000;
   Component & lower = appendComponent(c, r2);
   const int lowerId = lower.id;
   Component p;
@@ -942,13 +942,13 @@ void CoreMeasureTest::potentiometerSplitsByWiperPosition()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.dcValue = 10.0;
+  v.number("dcValue") = 10.0;
   Component & src = appendComponent(c, v);
   Component pot;
   pot.type = ComponentType::Potentiometer;
   pot.pos = QPointF(250, 200);
-  pot.value = 10000.0;
-  pot.wiper = 0.25;
+  pot.number("value") = 10000.0;
+  pot.number("wiper") = 0.25;
   Component & rv = appendComponent(c, pot);
   const int potId = rv.id;
   Component g;
@@ -977,7 +977,7 @@ void CoreMeasureTest::potentiometerSplitsByWiperPosition()
     Circuit copy = c;
     for(Component & comp : copy.components)
       if(comp.id == potId)
-        comp.wiper = wiper;
+        comp.number("wiper") = wiper;
     SimulationOptions opt;
     opt.kind = AnalysisKind::Transient;
     opt.tStop = 5e-4;
@@ -1010,47 +1010,47 @@ void CoreMeasureTest::groundKindsAreSeparateNets()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.dcValue = 10.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.number("dcValue") = 10.0;
   c.components.append(v);
 
   Component r1;
   r1.id = 2;
   r1.type = ComponentType::Resistor;
   r1.pos = QPointF(200, 200);
-  r1.refdes = QStringLiteral("R1");
-  r1.value = 1000.0;
+  r1.text("refdes") = QStringLiteral("R1");
+  r1.number("value") = 1000.0;
   c.components.append(r1);
 
   Component r2;
   r2.id = 3;
   r2.type = ComponentType::Resistor;
   r2.pos = QPointF(400, 200);
-  r2.refdes = QStringLiteral("R2");
-  r2.value = 1000.0;
+  r2.text("refdes") = QStringLiteral("R2");
+  r2.number("value") = 1000.0;
   c.components.append(r2);
 
   Component gnd;
   gnd.id = 4;
   gnd.type = ComponentType::Ground;
   gnd.pos = QPointF(100, 400);
-  gnd.refdes = QStringLiteral("GND");
+  gnd.text("refdes") = QStringLiteral("GND");
   c.components.append(gnd);
 
   Component agnd;
   agnd.id = 5;
   agnd.type = ComponentType::Ground;
   agnd.pos = QPointF(500, 400);
-  agnd.refdes = QStringLiteral("AGND");
-  agnd.groundKind = GroundKind::Agnd;
+  agnd.text("refdes") = QStringLiteral("AGND");
+  agnd.enumRef<GroundKind>("groundKind") = GroundKind::Agnd;
   c.components.append(agnd);
 
   Component tp;
   tp.id = 6;
   tp.type = ComponentType::Probe;
   tp.pos = QPointF(300, 200);
-  tp.refdes = QStringLiteral("TP1");
-  tp.groundKind = GroundKind::Agnd;
+  tp.text("refdes") = QStringLiteral("TP1");
+  tp.enumRef<GroundKind>("groundKind") = GroundKind::Agnd;
   c.components.append(tp);
 
   // V1 → R1 → R2 → AGND
@@ -1086,64 +1086,64 @@ void CoreMeasureTest::signalGenerator()
 {
   Component sg;
   sg.type = ComponentType::SignalGenerator;
-  sg.refdes = QStringLiteral("FG1");
-  sg.amplitude = 2.0;    // 峰值
-  sg.frequency = 1000.0;
-  sg.offset = 0.0;
-  const double period = 1.0 / sg.frequency;
+  sg.text("refdes") = QStringLiteral("FG1");
+  sg.number("amplitude") = 2.0;    // 峰值
+  sg.number("frequency") = 1000.0;
+  sg.number("offset") = 0.0;
+  const double period = 1.0 / sg.number("frequency");
   const auto at = [&](double fraction) {
     return sg.signalValueAt(period * fraction);
   };
 
   // 正弦：1/4 周期到正峰、3/4 周期到负峰
-  sg.waveform = Waveform::Sine;
+  sg.enumRef<Waveform>("waveform") = Waveform::Sine;
   QVERIFY(std::abs(at(0.25) - 2.0) < 1e-9);
   QVERIFY(std::abs(at(0.75) + 2.0) < 1e-9);
 
   // 方波：占空比 25 %，前四分之一高、其余低
-  sg.waveform = Waveform::Square;
-  sg.duty = 0.25;
+  sg.enumRef<Waveform>("waveform") = Waveform::Square;
+  sg.number("duty") = 0.25;
   QCOMPARE(at(0.10), 2.0);
   QCOMPARE(at(0.50), -2.0);
   QCOMPARE(at(0.90), -2.0);
 
   // 三角波：0 → +峰 → 0 → −峰
-  sg.waveform = Waveform::Triangle;
+  sg.enumRef<Waveform>("waveform") = Waveform::Triangle;
   QVERIFY(std::abs(at(0.0)) < 1e-9);
   QVERIFY(std::abs(at(0.25) - 2.0) < 1e-9);
   QVERIFY(std::abs(at(0.50)) < 1e-9);
   QVERIFY(std::abs(at(0.75) + 2.0) < 1e-9);
 
   // 锯齿波：从 −峰 线性升到 +峰
-  sg.waveform = Waveform::Sawtooth;
+  sg.enumRef<Waveform>("waveform") = Waveform::Sawtooth;
   QVERIFY(std::abs(at(0.0001) + 2.0) < 1e-3);
   QVERIFY(std::abs(at(0.9999) - 2.0) < 1e-3);
 
   // 相位：正弦超前 90° 时 t=0 就是正峰；方波移相 180° 时高低对调
-  sg.waveform = Waveform::Sine;
-  sg.phaseDeg = 90.0;
+  sg.enumRef<Waveform>("waveform") = Waveform::Sine;
+  sg.number("phaseDeg") = 90.0;
   QVERIFY(std::abs(at(0.0) - 2.0) < 1e-9);
 
-  sg.waveform = Waveform::Square;
-  sg.duty = 0.25;
-  sg.phaseDeg = 180.0;
+  sg.enumRef<Waveform>("waveform") = Waveform::Square;
+  sg.number("duty") = 0.25;
+  sg.number("phaseDeg") = 180.0;
   QCOMPARE(at(0.10), -2.0);
   QCOMPARE(at(0.60), 2.0);
-  sg.phaseDeg = 0.0;
+  sg.number("phaseDeg") = 0.0;
 
   // 直流偏置整体抬升
-  sg.offset = 1.5;
-  sg.waveform = Waveform::Square;
+  sg.number("offset") = 1.5;
+  sg.enumRef<Waveform>("waveform") = Waveform::Square;
   QCOMPARE(at(0.10), 3.5);
   QCOMPARE(at(0.50), -0.5);
 
   // SPWM：频率是调制频率，载波频率和调制指数控制脉冲宽度
-  sg.waveform = Waveform::Spwm;
-  sg.offset = 0.0;
-  sg.phaseDeg = 0.0;
-  sg.frequency = 50.0;
-  sg.carrierFrequency = 1000.0;
-  sg.modulationIndex = 1.0;
+  sg.enumRef<Waveform>("waveform") = Waveform::Spwm;
+  sg.number("offset") = 0.0;
+  sg.number("phaseDeg") = 0.0;
+  sg.number("frequency") = 50.0;
+  sg.number("carrierFrequency") = 1000.0;
+  sg.number("modulationIndex") = 1.0;
   QCOMPARE(sg.signalValueAt(0.0), 2.0);
   QCOMPARE(sg.signalValueAt(0.0005), -2.0);
   QCOMPARE(sg.signalValueAt(0.001), 2.0);
@@ -1151,11 +1151,11 @@ void CoreMeasureTest::signalGenerator()
   QCOMPARE(sg.signalValueAt(0.00525), 2.0);
   QCOMPARE(sg.signalValueAt(0.01525), -2.0);
   // 载波频率变化后，同一时刻的脉冲状态跟着变
-  sg.carrierFrequency = 2000.0;
+  sg.number("carrierFrequency") = 2000.0;
   QCOMPARE(sg.signalValueAt(0.0005), 2.0);
   // 调制指数 0：退化成载波频率上的 50% 方波
-  sg.carrierFrequency = 1000.0;
-  sg.modulationIndex = 0.0;
+  sg.number("carrierFrequency") = 1000.0;
+  sg.number("modulationIndex") = 0.0;
   QCOMPARE(sg.signalValueAt(0.0), 2.0);
   QCOMPARE(sg.signalValueAt(0.0005), -2.0);
   QCOMPARE(sg.signalValueAt(0.001), 2.0);
@@ -1163,9 +1163,9 @@ void CoreMeasureTest::signalGenerator()
   Circuit stepCircuit;
   Component spwmGen;
   spwmGen.type = ComponentType::SignalGenerator;
-  spwmGen.waveform = Waveform::Spwm;
-  spwmGen.frequency = 50.0;
-  spwmGen.carrierFrequency = 10000.0;
+  spwmGen.enumRef<Waveform>("waveform") = Waveform::Spwm;
+  spwmGen.number("frequency") = 50.0;
+  spwmGen.number("carrierFrequency") = 10000.0;
   stepCircuit.components.append(spwmGen);
   QVERIFY(stepCircuit.suggestedMaxStep() <= 1.0 / (10000.0 * 50.0) + 1e-12);
 
@@ -1174,21 +1174,21 @@ void CoreMeasureTest::signalGenerator()
   Component sg2;
   sg2.type = ComponentType::SignalGenerator;
   sg2.id = 1;
-  sg2.refdes = QStringLiteral("FG1");
-  sg2.waveform = Waveform::Sine;
-  sg2.amplitude = 2.0;
-  sg2.frequency = 1000.0;
+  sg2.text("refdes") = QStringLiteral("FG1");
+  sg2.enumRef<Waveform>("waveform") = Waveform::Sine;
+  sg2.number("amplitude") = 2.0;
+  sg2.number("frequency") = 1000.0;
   sg2.pos = QPointF(100.0, 200.0);
   Component r;
   r.type = ComponentType::Resistor;
   r.id = 2;
-  r.refdes = QStringLiteral("R1");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("R1");
+  r.number("value") = 1000.0;
   r.pos = QPointF(300.0, 200.0);
   Component gnd;
   gnd.type = ComponentType::Ground;
   gnd.id = 3;
-  gnd.refdes = QStringLiteral("GND");
+  gnd.text("refdes") = QStringLiteral("GND");
   gnd.pos = QPointF(100.0, 300.0);
   circuit.components = {sg2, r, gnd};
   Wire w1;
@@ -1224,27 +1224,27 @@ void CoreMeasureTest::signalGenerator()
   Circuit back = Circuit::fromJson(circuit.toJson());
   const Component * reloaded = nullptr;
   for(const Component & c : back.components) {
-    if(c.refdes == QLatin1String("FG1"))
+    if(c.text("refdes") == QLatin1String("FG1"))
       reloaded = &c;
   }
   QVERIFY(reloaded);
   QCOMPARE(reloaded->type, ComponentType::SignalGenerator);
-  QCOMPARE(reloaded->waveform, Waveform::Sine);
-  QVERIFY(std::abs(reloaded->amplitude - 2.0) < 1e-12);
-  QVERIFY(std::abs(reloaded->duty - 0.5) < 1e-12);
+  QCOMPARE(reloaded->enumRef<Waveform>("waveform"), Waveform::Sine);
+  QVERIFY(std::abs(reloaded->number("amplitude") - 2.0) < 1e-12);
+  QVERIFY(std::abs(reloaded->number("duty") - 0.5) < 1e-12);
 
   Circuit spwm;
   Component generator;
   generator.type = ComponentType::SignalGenerator;
-  generator.waveform = Waveform::Spwm;
-  generator.frequency = 50.0;
-  generator.carrierFrequency = 2000.0;
-  generator.modulationIndex = 0.6;
+  generator.enumRef<Waveform>("waveform") = Waveform::Spwm;
+  generator.number("frequency") = 50.0;
+  generator.number("carrierFrequency") = 2000.0;
+  generator.number("modulationIndex") = 0.6;
   spwm.components.append(generator);
   const Circuit spwmBack = Circuit::fromJson(spwm.toJson());
-  QCOMPARE(spwmBack.components.first().waveform, Waveform::Spwm);
-  QCOMPARE(spwmBack.components.first().carrierFrequency, 2000.0);
-  QCOMPARE(spwmBack.components.first().modulationIndex, 0.6);
+  QCOMPARE(spwmBack.components.first().enumRef<Waveform>("waveform"), Waveform::Spwm);
+  QCOMPARE(spwmBack.components.first().number("carrierFrequency"), 2000.0);
+  QCOMPARE(spwmBack.components.first().number("modulationIndex"), 0.6);
 }
 
 int main(int argc, char ** argv)

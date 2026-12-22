@@ -1,0 +1,162 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 42,
+  "type": "XMM",
+  "prefix": "XMM",
+  "name": "Multimeter",
+  "category": "Measurement",
+  "unit": "",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 14,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 15,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 12,
+      "penWidth": 1.0
+    },
+    {
+      "type": "text",
+      "x": -11,
+      "y": -9,
+      "w": 22,
+      "h": 18,
+      "variable": "multimeterModeLetter",
+      "shrinkForLongText": true,
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 8.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": -28,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 14,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    }
+  ],
+  "label": {
+    "top": -34,
+    "bottom": 21
+  },
+  "saveFields": [
+    "multimeterMode",
+    "acFrequency"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "meterMode",
+      "label": "Range",
+      "type": "enum",
+      "options": [
+        {
+          "value": 0,
+          "label": "DC volts"
+        },
+        {
+          "value": 1,
+          "label": "DC amps"
+        },
+        {
+          "value": 2,
+          "label": "Resistance"
+        },
+        {
+          "value": 3,
+          "label": "AC volts"
+        },
+        {
+          "value": 4,
+          "label": "AC amps"
+        }
+      ],
+      "target": "multimeterMode"
+    },
+    {
+      "key": "acFrequency",
+      "label": "AC frequency",
+      "placeholder": "e.g. 50Hz",
+      "when": {
+        "multimeterMode": [
+          3,
+          4
+        ]
+      },
+      "type": "number",
+      "target": "acFrequency",
+      "unit": "hertz",
+      "format": "eng",
+      "min": 20,
+      "max": 500
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "multimeterModeLetter"
+      }
+    ]
+  },
+  "properties": {
+    "acFrequency": 50.0,
+    "closed": true
+  }
+}

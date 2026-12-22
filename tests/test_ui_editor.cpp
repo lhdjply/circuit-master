@@ -1,4 +1,5 @@
 #include "core/Circuit.h"
+#include "core/ComponentLibrary.h"
 #include "core/PageSetup.h"
 
 #include "core/Language.h"
@@ -32,6 +33,7 @@
 #include <QTextCursor>
 #include <QGraphicsSceneMouseEvent>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QImage>
 #include <QLayout>
 #include <QMenu>
@@ -39,6 +41,7 @@
 #include <QToolButton>
 #include <QMouseEvent>
 #include <QScrollBar>
+#include <QSettings>
 #include <QMimeData>
 #include <QSet>
 #include <QTabWidget>
@@ -46,6 +49,7 @@
 #include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QPainter>
+#include <QPushButton>
 #include <QTest>
 #include <QTimer>
 #include <QWidget>
@@ -92,6 +96,13 @@ class UiEditorTest : public QObject
     void rightButtonDragPansTheCanvas();
     void rotatedLabelsSitCloseToTheSymbol();
     void zoomHudUsesResourceIcons();
+    void customComponentLibraryDefinition();
+    void customLibraryAppearsInLibrary();
+    void builtinSymbolsComeFromJson();
+    void builtinDefaultsComeFromJson();
+    void allBuiltinComponentsHaveJsonSymbols();
+    void componentTypeTagsComeFromJson();
+    void labelLayoutComesFromJson();
 
   private:
 
@@ -314,7 +325,7 @@ void UiEditorTest::logicGatePinsStayOnGrid()
                                         QPointF(200 + index * 120, 200));
     QVERIFY(item);
     Component comp = item->component();
-    comp.gateKind = entry.first;
+    comp.enumRef<GateKind>("gateKind") = entry.first;
     QCOMPARE(gateInputCount(entry.first) + 1, entry.second);
     item->setComponent(comp);
     settle();
@@ -388,7 +399,7 @@ void UiEditorTest::alignAndDistributeDoTheExpectedThing()
   for(ComponentItem * item : items)
     QVERIFY2(std::abs(item->symbolRect().left() - left) < 0.01,
              qPrintable(QStringLiteral("%1 的左缘 %2 ≠ %3")
-                        .arg(item->component().refdes)
+                        .arg(item->component().text("refdes"))
                         .arg(item->symbolRect().left())
                         .arg(left)));
 
@@ -578,7 +589,7 @@ void UiEditorTest::switchTogglesOnClickOnlyWhileSimulating()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(150, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
@@ -594,13 +605,13 @@ void UiEditorTest::switchTogglesOnClickOnlyWhileSimulating()
   scene->addWire({QPointF(150, 330), QPointF(150, 500)});
   settle();
 
-  QVERIFY(toggle->component().closed);
+  QVERIFY(toggle->component().flag("closed"));
   const QPoint clickPos = view->mapFromScene(toggle->pos());
 
   // 1) 没跑仿真：点一下不拨动
   QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(toggle->component().closed, "没在仿真时点开关不该拨动它");
+  QVERIFY2(toggle->component().flag("closed"), "没在仿真时点开关不该拨动它");
 
   // 2) 跑起来：点一下拨动
   const int node = scene->toCircuit().buildNetlist().nodeOf(toggle->component().id, 0);
@@ -614,7 +625,7 @@ void UiEditorTest::switchTogglesOnClickOnlyWhileSimulating()
 
   QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(!toggle->component().closed, "仿真运行中点开关应当把它断开");
+  QVERIFY2(!toggle->component().flag("closed"), "仿真运行中点开关应当把它断开");
 
   // 3) 实时引擎要跟着换拓扑：等去抖定时器（200 ms）过去
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
@@ -622,7 +633,7 @@ void UiEditorTest::switchTogglesOnClickOnlyWhileSimulating()
   // 4) 再点一次，闭合回去
   QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY(toggle->component().closed);
+  QVERIFY(toggle->component().flag("closed"));
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
 }
 
@@ -643,7 +654,7 @@ void UiEditorTest::pushButtonActsOnlyWhileHeld()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(150, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
@@ -660,7 +671,7 @@ void UiEditorTest::pushButtonActsOnlyWhileHeld()
   settle();
 
   // 常开：放下来就不通
-  QVERIFY(!button->component().closed);
+  QVERIFY(!button->component().flag("closed"));
   QCOMPARE(button->component().displayValue(), QStringLiteral("常开"));
 
   const QPoint clickPos = view->mapFromScene(button->pos());
@@ -668,7 +679,7 @@ void UiEditorTest::pushButtonActsOnlyWhileHeld()
   // 没跑仿真：按住也不动作
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(!button->component().closed, "没在仿真时按住按钮不该接通");
+  QVERIFY2(!button->component().flag("closed"), "没在仿真时按住按钮不该接通");
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
 
@@ -689,19 +700,19 @@ void UiEditorTest::pushButtonActsOnlyWhileHeld()
   // 按住 → 接通 → 测点被拉到 0 V
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(button->component().closed, "仿真中按住按钮应当接通");
+  QVERIFY2(button->component().flag("closed"), "仿真中按住按钮应当接通");
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
 
   // 松手 → 回到常开状态 → 恢复 5 V
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(!button->component().closed, "松手后按钮应当回到常开状态");
+  QVERIFY2(!button->component().flag("closed"), "松手后按钮应当回到常开状态");
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
 
   // 常闭型：静止就通，按住才断开
   Component comp = button->component();
-  comp.normallyClosed = true;
-  comp.closed = true;
+  comp.flag("normallyClosed") = true;
+  comp.flag("closed") = true;
   button->setComponent(comp);
   settle();
   QCOMPARE(button->component().displayValue(), QStringLiteral("常闭"));
@@ -710,12 +721,12 @@ void UiEditorTest::pushButtonActsOnlyWhileHeld()
 
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(!button->component().closed, "常闭型按住应当断开");
+  QVERIFY2(!button->component().flag("closed"), "常闭型按住应当断开");
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) > 4.0, 3000);
 
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, clickPos);
   settle();
-  QVERIFY2(button->component().closed, "常闭型松手应当恢复接通");
+  QVERIFY2(button->component().flag("closed"), "常闭型松手应当恢复接通");
   QTRY_VERIFY_WITH_TIMEOUT(live->liveValue(QStringLiteral("V(%1)").arg(node)) < 0.5, 3000);
 }
 
@@ -738,7 +749,7 @@ void UiEditorTest::rotationHitArea()
   QVERIFY(item);
   item->setComponent([&] {
     Component c = item->component();
-    c.refdes = QStringLiteral("TP1");
+    c.text("refdes") = QStringLiteral("TP1");
     return c;
   }());
   settle();
@@ -1005,7 +1016,7 @@ void UiEditorTest::copyPasteAndMirror()
 
   ComponentItem * resistor = nullptr;
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       resistor = item;
   }
   QVERIFY(resistor);
@@ -1020,11 +1031,11 @@ void UiEditorTest::copyPasteAndMirror()
   QCOMPARE(scene->componentItems().size(), before + 1);
   ComponentItem * pasted = nullptr;
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("R2"))
+    if(item->component().text("refdes") == QLatin1String("R2"))
       pasted = item;
   }
   QVERIFY(pasted);
-  QCOMPARE(pasted->component().value, 1000.0);
+  QCOMPARE(pasted->component().number("value"), 1000.0);
   // 按相对位置断言：示例里的坐标以后还会调（改纸张时整张图会重新摆），
   // 写死绝对坐标的话每挪一次示例就要改一次测试
   const QPointF origin = resistor->pos();
@@ -1071,9 +1082,9 @@ void UiEditorTest::multiSelectionDrag()
   ComponentItem * r1 = nullptr;
   ComponentItem * c1 = nullptr;
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       r1 = item;
-    if(item->component().refdes == QLatin1String("C1"))
+    if(item->component().text("refdes") == QLatin1String("C1"))
       c1 = item;
   }
   QVERIFY(r1 && c1);
@@ -1236,7 +1247,7 @@ void UiEditorTest::copyPasteAcrossTabs()
   settle();
   QCOMPARE(secondScene->componentItems().size(), 1);
   QCOMPARE(secondScene->componentItems().first()->component().type, ComponentType::Resistor);
-  QCOMPARE(secondScene->componentItems().first()->component().value, 1000.0);
+  QCOMPARE(secondScene->componentItems().first()->component().number("value"), 1000.0);
   QCOMPARE(firstScene->componentItems().size(), 1);
 }
 
@@ -1287,9 +1298,10 @@ void UiEditorTest::everyComponentTypeHasASymbol()
     Component comp;
     comp.id = 1;
     comp.type = entry.first;
-    comp.value = 1000.0;
-    comp.refdes = QStringLiteral("X1");
-    comp.netLabel = QStringLiteral("NET");
+    applyBuiltinDefaults(&comp);
+    comp.number("value") = 1000.0;
+    comp.text("refdes") = QStringLiteral("X1");
+    comp.text("netLabel") = QStringLiteral("NET");
 
     QImage image(240, 240, QImage::Format_ARGB32);
     image.fill(Qt::white);
@@ -1320,7 +1332,7 @@ void UiEditorTest::currentSourceShowsItsWaveformMark()
     Component comp;
     comp.id = 1;
     comp.type = ComponentType::CurrentSource;
-    comp.function = fn;
+    comp.enumRef<SourceFunction>("function") = fn;
     QImage image(240, 240, QImage::Format_ARGB32);
     image.fill(Qt::white);
     QPainter painter(&image);
@@ -1430,7 +1442,7 @@ void UiEditorTest::rotatedNetLabelHitArea()
   Component comp;
   comp.type = ComponentType::NetLabel;
   comp.pos = QPointF(300, 300);
-  comp.netLabel = QStringLiteral("VCC_12V");
+  comp.text("netLabel") = QStringLiteral("VCC_12V");
   comp.rotation = 0;
   ComponentItem * item = scene.addComponent(comp);
   QVERIFY(item);
@@ -1454,7 +1466,7 @@ void UiEditorTest::rotatedNetLabelHitArea()
 
   // 旗标末端之外的空位不应被命中：按字符数粗估会让命中区比可见旗标长一截
   const QString narrow = QStringLiteral("IIIIII");
-  comp.netLabel = narrow;
+  comp.text("netLabel") = narrow;
   comp.rotation = 0;
   item->setComponent(comp);
   QFont font = scene.font();
@@ -1479,7 +1491,7 @@ void UiEditorTest::probeCirclesMatchVoltageSource()
     Component comp;
     comp.id = 1;
     comp.type = type;
-    comp.function = function;
+    comp.enumRef<SourceFunction>("function") = function;
     paintSymbol(&painter, comp, false, false);
     return image;
   };
@@ -1687,7 +1699,7 @@ void UiEditorTest::potentiometerSliderChangesWiper()
   ComponentItem * pot = scene->placeComponent(ComponentType::Potentiometer, QPointF(200, 200));
   QVERIFY(pot);
   settle();
-  QCOMPARE(pot->component().wiper, 0.5);
+  QCOMPARE(pot->component().number("wiper"), 0.5);
   const QPointF origin = pot->pos();
 
   // 点滑臂条 3/4 处（滑臂条在符号下方 y≈36，x = +10）
@@ -1695,8 +1707,8 @@ void UiEditorTest::potentiometerSliderChangesWiper()
   QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                     view->mapFromScene(spot));
   settle();
-  QVERIFY2(std::abs(pot->component().wiper - 0.75) < 0.05,
-           qPrintable(QStringLiteral("点击后滑臂 %1").arg(pot->component().wiper)));
+  QVERIFY2(std::abs(pot->component().number("wiper") - 0.75) < 0.05,
+           qPrintable(QStringLiteral("点击后滑臂 %1").arg(pot->component().number("wiper"))));
 
   // 拖到最左端
   QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
@@ -1705,7 +1717,7 @@ void UiEditorTest::potentiometerSliderChangesWiper()
   QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
                       view->mapFromScene(origin + QPointF(-40.0, 36.0)));
   settle();
-  QCOMPARE(pot->component().wiper, 0.0);
+  QCOMPARE(pot->component().number("wiper"), 0.0);
   QCOMPARE(pot->pos(), origin);   // 元件本身没被拖走
 }
 
@@ -1773,7 +1785,7 @@ void UiEditorTest::measureProbeReadsTheWire()
   // 不写死坐标（示例换纸张时会整体平移）
   ComponentItem * r1 = nullptr;
   for(ComponentItem * candidate : scene->componentItems())
-    if(candidate->component().refdes == QLatin1String("R1"))
+    if(candidate->component().text("refdes") == QLatin1String("R1"))
       r1 = candidate;
   QVERIFY(r1);
 
@@ -1799,7 +1811,7 @@ void UiEditorTest::measureProbeReadsTheWire()
 
   Component probe;
   probe.type = ComponentType::MeasureProbe;
-  probe.refdes = scene->nextRefdes(ComponentType::MeasureProbe);
+  probe.text("refdes") = scene->nextRefdes(ComponentType::MeasureProbe);
   probe.pos = onWire;
   ComponentItem * item = scene->addComponent(probe);
   QVERIFY(item);
@@ -1844,17 +1856,17 @@ void UiEditorTest::measureProbeUsesTheNearerWireEnd()
   Component v;
   v.type = ComponentType::VoltageSource;
   v.id = 1;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Constant;
-  v.value = 10.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("value") = 10.0;
   v.pos = QPointF(100.0, 300.0);
   QVERIFY(scene->addComponent(v));
 
   Component r1;
   r1.type = ComponentType::Resistor;
   r1.id = 2;
-  r1.refdes = QStringLiteral("R1");
-  r1.value = 1000.0;
+  r1.text("refdes") = QStringLiteral("R1");
+  r1.number("value") = 1000.0;
   r1.pos = QPointF(600.0, 300.0);
   QVERIFY(scene->addComponent(r1));
 
@@ -1869,13 +1881,13 @@ void UiEditorTest::measureProbeUsesTheNearerWireEnd()
   // 靠 V1 一侧 → 读 V1
   Component nearSource;
   nearSource.type = ComponentType::MeasureProbe;
-  nearSource.refdes = QStringLiteral("MP1");
+  nearSource.text("refdes") = QStringLiteral("MP1");
   nearSource.pos = QPointF(plus.x(), 260.0);
   ComponentItem * mp1 = scene->addComponent(nearSource);
   // 靠 R1 一侧 → 读 R1
   Component nearLoad;
   nearLoad.type = ComponentType::MeasureProbe;
-  nearLoad.refdes = QStringLiteral("MP2");
+  nearLoad.text("refdes") = QStringLiteral("MP2");
   nearLoad.pos = QPointF(left.x(), 260.0);
   ComponentItem * mp2 = scene->addComponent(nearLoad);
   QVERIFY(mp1 && mp2);
@@ -1902,9 +1914,9 @@ void UiEditorTest::measureProbeSumsTheSegmentCurrent()
   Component v;
   v.type = ComponentType::VoltageSource;
   v.id = 1;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Constant;
-  v.value = 10.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("value") = 10.0;
   v.pos = QPointF(100.0, 300.0);
   QVERIFY(scene->addComponent(v));
 
@@ -1912,8 +1924,8 @@ void UiEditorTest::measureProbeSumsTheSegmentCurrent()
     Component r;
     r.type = ComponentType::Resistor;
     r.id = id;
-    r.refdes = QString::fromLatin1(refdes);
-    r.value = 1000.0;
+    r.text("refdes") = QString::fromLatin1(refdes);
+    r.number("value") = 1000.0;
     r.pos = pos;
     QVERIFY(scene->addComponent(r));
   };
@@ -1931,7 +1943,7 @@ void UiEditorTest::measureProbeSumsTheSegmentCurrent()
 
   Component probe;
   probe.type = ComponentType::MeasureProbe;
-  probe.refdes = QStringLiteral("MP1");
+  probe.text("refdes") = QStringLiteral("MP1");
   probe.pos = QPointF(400.0, 430.0);   // R2 抽头与 R3 抽头之间
   ComponentItem * mp = scene->addComponent(probe);
   QVERIFY(mp);
@@ -1971,7 +1983,7 @@ void UiEditorTest::measureProbeBoxStaysReadableWhenRotated()
   // 标号不能被框压住 —— 90° / 270° 时曾经整个被盖掉
   Component probe;
   probe.type = ComponentType::MeasureProbe;
-  probe.refdes = QStringLiteral("MP1");
+  probe.text("refdes") = QStringLiteral("MP1");
   probe.pos = QPointF(400.0, 300.0);
   for(int angle : {
     0, 90, 180, 270
@@ -2213,6 +2225,509 @@ void UiEditorTest::zoomHudUsesResourceIcons()
   QTest::keyClick(zoomEdit, Qt::Key_Return);
   QVERIFY2(std::abs(view->transform().m11() - 1.5) < 1e-6,
            qPrintable(QStringLiteral("输入 150%% 后缩放是 %1").arg(view->transform().m11())));
+}
+
+void UiEditorTest::customComponentLibraryDefinition()
+{
+  const QByteArray json = R"JSON({
+    "format": "circuit-master-library",
+    "version": 1,
+    "components": [{
+      "id": "my_sensor",
+      "name": "My Sensor",
+      "category": "Custom",
+      "prefix": "S",
+      "model": "resistor",
+      "defaultValue": 1000,
+      "pins": [
+        {"x": -30, "y": 0},
+        {"x": 30, "y": 0}
+      ],
+      "symbol": [
+        {"type": "rect", "x": -20, "y": -12, "w": 40, "h": 24},
+        {"type": "line", "x1": -30, "y1": 0, "x2": -20, "y2": 0},
+        {"type": "line", "x1": 20, "y1": 0, "x2": 30, "y2": 0},
+        {"type": "text", "x": 0, "y": 0, "text": "SENSOR"}
+      ]
+    }]
+  })JSON";
+  QJsonParseError parseError;
+  const QJsonObject root = QJsonDocument::fromJson(json, &parseError).object();
+  QVERIFY(parseError.error == QJsonParseError::NoError);
+
+  QVector<ComponentDefinition> definitions;
+  QString error;
+  QVERIFY2(parseComponentLibrary(root, &definitions, &error), qPrintable(error));
+  QCOMPARE(definitions.size(), 1);
+  const ComponentDefinition & definition = definitions.first();
+  QCOMPARE(definition.id, QStringLiteral("my_sensor"));
+  QCOMPARE(definition.modelType, ComponentType::Resistor);
+  QCOMPARE(definition.pins.size(), 2);
+  QVector<ComponentDefinition> exported;
+  QVERIFY2(parseComponentLibrary(
+             QJsonObject{{QStringLiteral("components"),
+                          QJsonArray{componentDefinitionToJson(definition)}
+                         }},
+             &exported, &error),
+           qPrintable(error));
+  QCOMPARE(exported.size(), 1);
+  QCOMPARE(exported.first().id, QStringLiteral("my_sensor"));
+  QCOMPARE(exported.first().symbol.size(), definition.symbol.size());
+
+  SchematicScene scene;
+  ComponentItem * item =
+    scene.placeComponent(componentFromDefinition(definition), QPointF(100, 100));
+  QVERIFY(item);
+  QCOMPARE(item->component().customId, QStringLiteral("my_sensor"));
+  QCOMPARE(item->component().number("value"), 1000.0);
+  QCOMPARE(pinCount(item->component()), 2);
+  QCOMPARE(pinOffsets(item->component()).at(0), QPointF(-30.0, 0.0));
+  QCOMPARE(pinOffsets(item->component()).at(1), QPointF(30.0, 0.0));
+
+  const Circuit circuit = scene.toCircuit();
+  SchematicScene loaded;
+  loaded.load(circuit);
+  QCOMPARE(loaded.componentItems().size(), 1);
+  const Component loadedComponent = loaded.componentItems().first()->component();
+  QCOMPARE(loadedComponent.customId, QStringLiteral("my_sensor"));
+  QCOMPARE(loadedComponent.customPins.size(), 2);
+  QCOMPARE(loadedComponent.customSymbol.size(), 4);
+
+  QImage image(120, 120, QImage::Format_ARGB32);
+  image.fill(Qt::white);
+  QPainter painter(&image);
+  painter.setRenderHint(QPainter::Antialiasing, true);
+  painter.translate(60.0, 60.0);
+  paintSymbol(&painter, loadedComponent, false, false);
+  painter.end();
+  int ink = 0;
+  for(int y = 0; y < image.height(); ++y)
+    for(int x = 0; x < image.width(); ++x)
+      if(image.pixelColor(x, y) != QColor(Qt::white))
+        ++ink;
+  QVERIFY2(ink > 20, qPrintable(QStringLiteral("自定义符号没有画出来，非白像素 %1").arg(ink)));
+}
+
+void UiEditorTest::customLibraryAppearsInLibrary()
+{
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("custom.csmmodel"));
+  QFile file(path);
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  file.write(R"JSON({
+    "format": "circuit-master-component",
+    "version": 1,
+    "id": "my_sensor",
+    "name": "My Sensor",
+    "category": "Custom",
+    "prefix": "S",
+    "model": "resistor",
+    "defaultValue": 1000,
+    "pins": [{"x": -30, "y": 0}, {"x": 30, "y": 0}],
+    "symbol": [
+      {"type": "rect", "x": -20, "y": -12, "w": 40, "h": 24},
+      {"type": "text", "x": 0, "y": 0, "text": "SENSOR"}
+    ]
+  })JSON");
+  file.close();
+
+  QSettings settings;
+  const QVariant previous = settings.value(QStringLiteral("componentLibraries"));
+  settings.setValue(QStringLiteral("componentLibraries"), QStringList{path});
+
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  if(previous.isValid())
+    settings.setValue(QStringLiteral("componentLibraries"), previous);
+  else
+    settings.remove(QStringLiteral("componentLibraries"));
+
+  QPushButton * importButton =
+    window.findChild<QPushButton *>(QStringLiteral("libraryImportButton"));
+  QVERIFY(importButton);
+
+  bool found = false;
+  for(QListWidget * list : window.findChildren<QListWidget *>()) {
+    for(int i = 0; i < list->count(); ++i) {
+      if(list->item(i)->text() == QStringLiteral("My Sensor")) {
+        found = true;
+        break;
+      }
+    }
+    if(found)
+      break;
+  }
+  QVERIFY2(found, "导入的 JSON 元件应当出现在元件库列表里");
+}
+
+void UiEditorTest::builtinSymbolsComeFromJson()
+{
+  const BuiltinSymbolDefinition * resistor = builtinSymbolFor(ComponentType::Resistor);
+  QVERIFY(resistor);
+  QVERIFY(!resistor->symbol.isEmpty());
+  QCOMPARE(resistor->pins.size(), 2);
+  QCOMPARE(pinOffsets(ComponentType::Resistor).size(), 2);
+
+  const BuiltinSymbolDefinition * diode = builtinSymbolFor(ComponentType::Diode);
+  QVERIFY(diode);
+  QVERIFY(!diode->symbol.isEmpty());
+
+  Component plainCapacitor;
+  plainCapacitor.type = ComponentType::Capacitor;
+  applyBuiltinDefaults(&plainCapacitor);
+  Component polarizedCapacitor;
+  polarizedCapacitor.type = ComponentType::Capacitor;
+  polarizedCapacitor.flag("polarized") = true;
+  applyBuiltinDefaults(&polarizedCapacitor);
+  const BuiltinSymbolDefinition * plainSymbol = builtinSymbolFor(plainCapacitor);
+  const BuiltinSymbolDefinition * polarizedSymbol = builtinSymbolFor(polarizedCapacitor);
+  QVERIFY(plainSymbol);
+  QVERIFY(polarizedSymbol);
+  QVERIFY(plainSymbol != polarizedSymbol);
+  QVERIFY(plainSymbol->symbol != polarizedSymbol->symbol);
+
+  Component andGate;
+  andGate.type = ComponentType::LogicGate;
+  andGate.enumRef<GateKind>("gateKind") = GateKind::And;
+  applyBuiltinDefaults(&andGate);
+  Component orGate;
+  orGate.type = ComponentType::LogicGate;
+  orGate.enumRef<GateKind>("gateKind") = GateKind::Or;
+  applyBuiltinDefaults(&orGate);
+  const BuiltinSymbolDefinition * andSymbol = builtinSymbolFor(andGate);
+  const BuiltinSymbolDefinition * orSymbol = builtinSymbolFor(orGate);
+  QVERIFY(andSymbol);
+  QVERIFY(orSymbol);
+  QVERIFY(andSymbol != orSymbol);
+  QVERIFY(andSymbol->symbol != orSymbol->symbol);
+
+  for(ComponentType type : {ComponentType::Npn, ComponentType::Pnp, ComponentType::Nmos,
+                            ComponentType::Pmos, ComponentType::Igbt
+                           }) {
+    const BuiltinSymbolDefinition * transistorSymbol = builtinSymbolFor(type);
+    QVERIFY(transistorSymbol);
+    QVERIFY(!transistorSymbol->symbol.isEmpty());
+    QCOMPARE(transistorSymbol->pins.size(), 3);
+  }
+  for(ComponentType type : {ComponentType::Potentiometer, ComponentType::Tl431}) {
+    const BuiltinSymbolDefinition * threePinSymbol = builtinSymbolFor(type);
+    QVERIFY(threePinSymbol);
+    QVERIFY(!threePinSymbol->symbol.isEmpty());
+    QCOMPARE(threePinSymbol->pins.size(), 3);
+  }
+
+  const BuiltinSymbolDefinition * opampSymbol = builtinSymbolFor(ComponentType::OpAmp);
+  QVERIFY(opampSymbol);
+  QCOMPARE(opampSymbol->pins.size(), 3);
+  Component poweredOpamp;
+  poweredOpamp.type = ComponentType::OpAmp;
+  poweredOpamp.flag("opampPowerPins") = true;
+  applyBuiltinDefaults(&poweredOpamp);
+  const BuiltinSymbolDefinition * poweredOpampSymbol = builtinSymbolFor(poweredOpamp);
+  QVERIFY(poweredOpampSymbol);
+  QCOMPARE(poweredOpampSymbol->pins.size(), 5);
+
+  for(ComponentType type : {ComponentType::Vcvs, ComponentType::Vccs,
+                            ComponentType::Ccvs, ComponentType::Cccs
+                           }) {
+    const BuiltinSymbolDefinition * controlledSymbol = builtinSymbolFor(type);
+    QVERIFY(controlledSymbol);
+    QCOMPARE(controlledSymbol->pins.size(), 4);
+  }
+
+  const BuiltinSymbolDefinition * optocouplerSymbol =
+    builtinSymbolFor(ComponentType::Optocoupler);
+  QVERIFY(optocouplerSymbol);
+  QCOMPARE(optocouplerSymbol->pins.size(), 4);
+
+  for(ComponentType type : {ComponentType::Switch, ComponentType::PushButton}) {
+    Component closedSwitch;
+    closedSwitch.type = type;
+    closedSwitch.flag("closed") = true;
+    Component openSwitch;
+    openSwitch.type = type;
+    openSwitch.flag("closed") = false;
+    const BuiltinSymbolDefinition * closedSymbol = builtinSymbolFor(closedSwitch);
+    const BuiltinSymbolDefinition * openSymbol = builtinSymbolFor(openSwitch);
+    QVERIFY(closedSymbol);
+    QVERIFY(openSymbol);
+    QVERIFY(closedSymbol != openSymbol);
+    QVERIFY(closedSymbol->symbol != openSymbol->symbol);
+  }
+  for(ComponentType type : {ComponentType::SpdtSwitch, ComponentType::DpdtSwitch}) {
+    Component closedSwitch;
+    closedSwitch.type = type;
+    closedSwitch.flag("closed") = true;
+    Component openSwitch;
+    openSwitch.type = type;
+    openSwitch.flag("closed") = false;
+    QVERIFY(builtinSymbolFor(closedSwitch));
+    QVERIFY(builtinSymbolFor(openSwitch));
+    QVERIFY(builtinSymbolFor(closedSwitch) != builtinSymbolFor(openSwitch));
+  }
+
+  Component dcSource;
+  dcSource.type = ComponentType::VoltageSource;
+  dcSource.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  applyBuiltinDefaults(&dcSource);
+  Component acSource;
+  acSource.type = ComponentType::VoltageSource;
+  acSource.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  applyBuiltinDefaults(&acSource);
+  QVERIFY(builtinSymbolFor(dcSource));
+  QVERIFY(builtinSymbolFor(acSource));
+  QVERIFY(builtinSymbolFor(dcSource) != builtinSymbolFor(acSource));
+  QVERIFY(builtinSymbolFor(ComponentType::SignalGenerator));
+
+  const BuiltinSymbolDefinition * ob2362Symbol =
+    builtinSymbolFor(ComponentType::Ob2362);
+  QVERIFY(ob2362Symbol);
+  QCOMPARE(ob2362Symbol->pins.size(), 6);
+
+  const BuiltinSymbolDefinition * voltageProbe = builtinSymbolFor(ComponentType::Probe);
+  QVERIFY(voltageProbe);
+  QCOMPARE(voltageProbe->pins.size(), 1);
+  const BuiltinSymbolDefinition * measurementProbe =
+    builtinSymbolFor(ComponentType::MeasureProbe);
+  QVERIFY(measurementProbe);
+  QCOMPARE(measurementProbe->pins.size(), 1);
+  for(ComponentType type : {ComponentType::CurrentProbe, ComponentType::DiffProbe}) {
+    const BuiltinSymbolDefinition * twoPinProbe = builtinSymbolFor(type);
+    QVERIFY(twoPinProbe);
+    QCOMPARE(twoPinProbe->pins.size(), 2);
+  }
+
+  QVERIFY(builtinSymbolFor(ComponentType::Led));
+  QVERIFY(builtinSymbolFor(ComponentType::Multimeter));
+
+  Component singleTransformer;
+  singleTransformer.type = ComponentType::Transformer;
+  singleTransformer.enumRef<TransformerKind>("transformerKind") = TransformerKind::Single;
+  applyBuiltinDefaults(&singleTransformer);
+  Component dualTransformer;
+  dualTransformer.type = ComponentType::Transformer;
+  dualTransformer.enumRef<TransformerKind>("transformerKind") = TransformerKind::PrimaryAuxSecondary;
+  applyBuiltinDefaults(&dualTransformer);
+  Component invertedTransformer = singleTransformer;
+  invertedTransformer.integer("secondaryInverted") = true;
+  const BuiltinSymbolDefinition * singleSymbol = builtinSymbolFor(singleTransformer);
+  const BuiltinSymbolDefinition * dualSymbol = builtinSymbolFor(dualTransformer);
+  const BuiltinSymbolDefinition * invertedSymbol = builtinSymbolFor(invertedTransformer);
+  QVERIFY(singleSymbol);
+  QVERIFY(dualSymbol);
+  QVERIFY(invertedSymbol);
+  QCOMPARE(singleSymbol->pins.size(), 4);
+  QCOMPARE(dualSymbol->pins.size(), 6);
+  QVERIFY(singleSymbol != dualSymbol);
+  QVERIFY(singleSymbol->symbol != invertedSymbol->symbol);
+
+  QImage image(120, 120, QImage::Format_ARGB32);
+  image.fill(Qt::white);
+  QPainter painter(&image);
+  painter.setRenderHint(QPainter::Antialiasing, true);
+  painter.translate(60.0, 60.0);
+  Component component;
+  component.type = ComponentType::Diode;
+  applyBuiltinDefaults(&component);
+  component.number("value") = 0.7;
+  paintSymbol(&painter, component, false, false);
+  painter.end();
+  int ink = 0;
+  for(int y = 0; y < image.height(); ++y)
+    for(int x = 0; x < image.width(); ++x)
+      if(image.pixelColor(x, y) != QColor(Qt::white))
+        ++ink;
+  QVERIFY2(ink > 20, qPrintable(QStringLiteral("JSON 内置符号没有画出来，非白像素 %1").arg(ink)));
+}
+
+void UiEditorTest::builtinDefaultsComeFromJson()
+{
+  SchematicScene scene;
+  ComponentItem * resistor = scene.placeComponent(ComponentType::Resistor, QPointF(100, 100));
+  QVERIFY(resistor);
+  QCOMPARE(resistor->component().number("value"), 1000.0);
+
+  ComponentItem * igbt = scene.placeComponent(ComponentType::Igbt, QPointF(200, 100));
+  QVERIFY(igbt);
+  QCOMPARE(igbt->component().number("vth"), 5.0);
+  QCOMPARE(igbt->component().number("k"), 0.05);
+  QCOMPARE(igbt->component().number("vf"), 0.7);
+
+  ComponentItem * mosfet = scene.placeComponent(ComponentType::Nmos, QPointF(300, 100));
+  QVERIFY(mosfet);
+  QCOMPARE(mosfet->component().number("vth"), 2.0);
+  QCOMPARE(mosfet->component().number("rdsOn"), 0.1);
+
+  ComponentItem * signal = scene.placeComponent(ComponentType::SignalGenerator,
+                                                QPointF(400, 100));
+  QVERIFY(signal);
+  QCOMPARE(signal->component().enumRef<Waveform>("waveform"), Waveform::Sine);
+  QCOMPARE(signal->component().number("amplitude"), 1.0);
+  QCOMPARE(signal->component().number("frequency"), 1000.0);
+  QCOMPARE(signal->component().number("duty"), 0.5);
+
+  ComponentItem * voltageSource = scene.placeComponent(ComponentType::VoltageSource,
+                                                       QPointF(500, 100));
+  QVERIFY(voltageSource);
+  QCOMPARE(voltageSource->component().enumRef<SourceFunction>("function"), SourceFunction::Constant);
+  QCOMPARE(voltageSource->component().number("dcValue"), 5.0);
+
+  ComponentItem * pushButton = scene.placeComponent(ComponentType::PushButton,
+                                                    QPointF(600, 100));
+  QVERIFY(pushButton);
+  QCOMPARE(pushButton->component().flag("closed"), pushButton->component().flag("normallyClosed"));
+}
+
+void UiEditorTest::allBuiltinComponentsHaveJsonSymbols()
+{
+  QVector<BuiltinComponentEntry> entries;
+  QString error;
+  QVERIFY2(loadBuiltinComponentsDirectory(QStringLiteral(":/libraries"), &entries, &error),
+           qPrintable(error));
+  QCOMPARE(entries.size(), 43);
+  for(const BuiltinComponentEntry & entry : entries) {
+    Component component;
+    component.type = entry.type;
+    component.flag("polarized") = entry.polarized;
+    component.enumRef<GateKind>("gateKind") = entry.gateKind;
+    component.enumRef<SourceFunction>("function") = entry.function;
+    component.enumRef<TransformerKind>("transformerKind") = entry.transformerKind;
+    component.integer("secondaryInverted") = entry.secondaryInverted;
+    component.flag("opampPowerPins") = entry.opampPowerPins;
+    applyBuiltinDefaults(&component);
+    const BuiltinSymbolDefinition * symbol = builtinSymbolFor(component);
+    QVERIFY2(symbol, qPrintable(QStringLiteral("%1 没有 JSON 符号").arg(entry.name)));
+    QVERIFY2(!symbol->symbol.isEmpty(),
+             qPrintable(QStringLiteral("%1 的 JSON 符号为空").arg(entry.name)));
+    QVERIFY2(!symbol->pins.isEmpty(),
+             qPrintable(QStringLiteral("%1 的 JSON 引脚为空").arg(entry.name)));
+  }
+}
+
+void UiEditorTest::componentTypeTagsComeFromJson()
+{
+  QCOMPARE(componentTypeTag(ComponentType::Resistor), QStringLiteral("R"));
+  QCOMPARE(componentTypeTag(ComponentType::Ground), QStringLiteral("GND"));
+  QCOMPARE(componentTypeTag(ComponentType::NetLabel), QStringLiteral("NET"));
+
+  bool known = false;
+  QCOMPARE(componentTypeForTag(QStringLiteral("NET"), &known), ComponentType::NetLabel);
+  QVERIFY(known);
+  QCOMPARE(componentTypeForTag(QStringLiteral("VCVS"), &known), ComponentType::Vcvs);
+  QVERIFY(known);
+  known = true;
+  QCOMPARE(componentTypeForTag(QStringLiteral("NOT_A_TYPE"), &known), ComponentType::Resistor);
+  QVERIFY(!known);
+
+  QCOMPARE(componentTypeName(ComponentType::Resistor), QStringLiteral("Resistor"));
+  QCOMPARE(componentTypeName(ComponentType::Nmos), QStringLiteral("N-MOSFET"));
+  QVERIFY(!typeName(ComponentType::Ground).isEmpty());
+  QVERIFY(!typeName(ComponentType::NetLabel).isEmpty());
+  QCOMPARE(componentTypeName(ComponentType::Vcvs),
+           QStringLiteral("Voltage-controlled voltage source"));
+
+  Component xnorGate;
+  xnorGate.type = ComponentType::LogicGate;
+  xnorGate.enumRef<GateKind>("gateKind") = GateKind::Xnor;
+  QCOMPARE(componentTypeName(xnorGate), QStringLiteral("XNOR gate"));
+
+  Component dcSource;
+  dcSource.type = ComponentType::VoltageSource;
+  dcSource.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  QCOMPARE(componentTypeName(dcSource), QStringLiteral("DC voltage source"));
+  Component acCurrent;
+  acCurrent.type = ComponentType::CurrentSource;
+  acCurrent.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  QCOMPARE(componentTypeName(acCurrent), QStringLiteral("AC current source"));
+
+  Component vcvsComponent;
+  vcvsComponent.type = ComponentType::Vcvs;
+  QCOMPARE(componentTypeName(vcvsComponent),
+           QStringLiteral("Voltage-controlled voltage source"));
+
+  Component resistor;
+  resistor.type = ComponentType::Resistor;
+  QCOMPARE(resistor.unitName(), QStringLiteral("Ω"));
+  Component npn;
+  npn.type = ComponentType::Npn;
+  QCOMPARE(npn.unitName(), QStringLiteral("A/A"));
+  Component vcvs;
+  vcvs.type = ComponentType::Vcvs;
+  QCOMPARE(vcvs.unitName(), QStringLiteral("V/V"));
+  Component opamp;
+  opamp.type = ComponentType::OpAmp;
+  QVERIFY(opamp.unitName().isEmpty());
+
+  QVERIFY(componentSaveFields(resistor).contains(QJsonValue(QStringLiteral("value"))));
+  QVERIFY(componentSaveFields(opamp).contains(QJsonValue(QStringLiteral("gbw"))));
+  const QJsonArray resistorFields = componentFields(resistor);
+  QVERIFY(!resistorFields.isEmpty());
+  QCOMPARE(resistorFields.first().toObject().value(QStringLiteral("key")).toString(),
+           QStringLiteral("refdes"));
+  QVERIFY(!componentFieldDefinitions().isEmpty());
+  QCOMPARE(componentFieldDefinitions().value(QStringLiteral("value")).toObject()
+           .value(QStringLiteral("type")).toString(),
+           QStringLiteral("number"));
+  Component pushButton;
+  pushButton.type = ComponentType::PushButton;
+  for(const QJsonValue & field : componentFields(pushButton))
+    QVERIFY(field.toObject().value(QStringLiteral("key")).toString()
+            != QStringLiteral("closed"));
+
+  applyBuiltinDefaults(&npn);
+  QCOMPARE(npn.number("beta"), 100.0);
+  Component nmos;
+  nmos.type = ComponentType::Nmos;
+  applyBuiltinDefaults(&nmos);
+  QCOMPARE(nmos.number("vth"), 2.0);
+  QCOMPARE(nmos.number("rdsOn"), 0.1);
+  Component diode;
+  diode.type = ComponentType::Diode;
+  applyBuiltinDefaults(&diode);
+  QCOMPARE(diode.number("vf"), 0.7);
+  Component opto;
+  opto.type = ComponentType::Optocoupler;
+  applyBuiltinDefaults(&opto);
+  QCOMPARE(opto.number("ctr"), 3.0);
+  QCOMPARE(opto.number("vceSat"), 0.2);
+}
+
+void UiEditorTest::labelLayoutComesFromJson()
+{
+  Component tl431;
+  tl431.type = ComponentType::Tl431;
+  applyBuiltinDefaults(&tl431);
+  const BuiltinSymbolDefinition * tl431Symbol = builtinSymbolFor(tl431);
+  QVERIFY(tl431Symbol);
+  QVERIFY(tl431Symbol->hasLabelTopBottom);
+  QCOMPARE(tl431Symbol->labelTop, -54.0);
+  QCOMPARE(tl431Symbol->labelBottom, 40.0);
+  QVERIFY(tl431Symbol->hasVerticalLabel);
+  QCOMPARE(tl431Symbol->verticalLabelLeft, 36.0);
+
+  Component singleTransformer;
+  singleTransformer.type = ComponentType::Transformer;
+  applyBuiltinDefaults(&singleTransformer);
+  const BuiltinSymbolDefinition * singleSymbol = builtinSymbolFor(singleTransformer);
+  QVERIFY(singleSymbol);
+  QVERIFY(!singleSymbol->hasLabelTopBottom);
+  QVERIFY(singleSymbol->hasVerticalLabel);
+  QCOMPARE(singleSymbol->verticalLabelLeft, 28.0);
+
+  Component dualTransformer;
+  dualTransformer.type = ComponentType::Transformer;
+  dualTransformer.enumRef<TransformerKind>("transformerKind") = TransformerKind::PrimaryAuxSecondary;
+  applyBuiltinDefaults(&dualTransformer);
+  const BuiltinSymbolDefinition * dualSymbol = builtinSymbolFor(dualTransformer);
+  QVERIFY(dualSymbol);
+  QVERIFY(dualSymbol->hasLabelTopBottom);
+  QCOMPARE(dualSymbol->labelTop, -76.0);
+  QCOMPARE(dualSymbol->labelBottom, 62.0);
+  QCOMPARE(dualSymbol->verticalLabelLeft, 66.0);
 }
 
 int main(int argc, char * argv[])

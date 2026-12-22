@@ -5,6 +5,49 @@
 版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 版本号的唯一来源是仓库根目录的 `VERSION` 文件（写法与 tag 一致，如 `v0.4.0`）。
 
+## [未发布]
+
+### 新增
+
+- **CSM 模型库**：元件库面板增加「打开 / 保存」按钮，可以从 `.csmmodel` 文件导入
+  自定义元件（一个 `.csmmodel` 文件一个元件；名称、分类、引脚、符号和默认参数，仿真
+  复用现有模型），也可以把导入的自定义元件导出到文件夹；内置元件改为每个元件
+  一个 `.csmmodel`，元件库里的全部内置元件（包括 LED、万用表、变压器、探针、受控源等）
+  的符号和引脚都写在各自的 `.csmmodel` 里；这些元件的默认参数也改为从 `.csmmodel` 的
+  `defaultValue` / `properties` 读取。
+
+### 变更
+
+- **元件定义合并为 `.csmmodel`**：每个元件的元数据和 solver 模型文本合并到一个
+  `.csmmodel` 文件；`resources/libraries/` 下不再有 `.json`，自定义元件导入 / 导出
+  也改用 `.csmmodel` 扩展名。线性元件的求解器模型已写入 `solver` 文本，由
+  `ModelLibrary` 从元件文件加载。
+- **删除已迁移线性元件的 C++ 求解分支**：电阻、电容、电感、独立源、开关的
+  `SimulatorAssemble` 装配分支和 `SimulatorSolver` 电流计算分支已经删除，统一由
+  `.csmmodel` 的 `solver` 模型执行。
+- **优化 `.csmmodel` 求解器性能**：表达式在模型加载时编译成 AST，元件模型指针在
+  构建 `Problem` 时缓存，按模型实际使用的变量按需填充上下文；热循环里不再反复
+  解析表达式字符串。
+- **属性面板完全由 `.csmmodel` 驱动**：每个元件 `.csmmodel` 增加 `fields`，定义显示哪些字段、
+  字段类型、单位、格式、选项、显示条件和校验规则；属性面板不再保留固定的控件
+  成员，也不再按元件类型分支读写，字段通过通用读写器写回 `Component`。
+- **按钮开关不再显示「开关闭合」**：按钮的静止状态由「常闭」决定，按下 / 松开
+  由仿真过程控制，属性面板只保留常开 / 常闭和导通 / 断开电阻。
+- **属性面板字段顺序由 `.csmmodel` 决定**：字段在面板里的上下顺序按元件 `.csmmodel` 的
+  `fields` 数组排列，不再依赖 C++ 里的固定顺序。
+- **画布数值显示改由 `.csmmodel` 配置**：删除 `Component::displayValue()` 的按元件类型
+  switch，元件 `.csmmodel` 增加 `display.parts`，用文本片段和数值片段描述画在原理图上的
+  数值；支持单位、工程记数 / 普通数字 / 百分比、精度和缩放。
+- **半导体参数默认值改由 `.csmmodel` 提供**：`beta`、`vth`、`k`、`rdsOn`、`vf`、`ctr`、
+  `vceSat` 的 C++ 默认值移除，新放置元件、加载 `.csm` 和导入自定义元件时从 `.csmmodel`
+  的 `properties` 读取默认值。
+- **元件参数改为通用属性包**：`Component` 不再定义数值、布尔、枚举、字符串模型
+  成员，也不再维护参数访问器表；数值、布尔、枚举、字符串分别存入 `QHash` 属性包，
+  通过 `number()` / `flag()` / `integer()` / `text()` / `enumRef()` 通用访问器读写。
+  求解器、属性面板、显示文本和序列化都走这些通用访问器，默认值来自 `.csmmodel`。
+  属性面板的 `componentTargetValue` / `setComponentTargetValue` 按 `.csmmodel` 的 `type`
+  通用读写，不再维护 target 列表。
+
 ## [v1.0.0] - 2026-12-21
 
 ### 新增

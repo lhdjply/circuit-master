@@ -1,0 +1,124 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 23,
+  "type": "V",
+  "prefix": "V",
+  "name": "DC voltage source",
+  "category": "Sources",
+  "unit": "V",
+  "function": "constant",
+  "properties": {
+    "dcValue": 5.0,
+    "amplitude": 1.0,
+    "offset": 0.0,
+    "frequency": 1000.0,
+    "phaseDeg": 0.0,
+    "delayTime": 0.0,
+    "damping": 0.0,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -3.5,
+      "y2": 0,
+      "penWidth": 1.6
+    },
+    {
+      "type": "line",
+      "x1": 3.5,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0,
+      "penWidth": 1.6
+    },
+    {
+      "type": "line",
+      "x1": -3.5,
+      "y1": -11,
+      "x2": -3.5,
+      "y2": 11,
+      "penWidth": 1.8
+    },
+    {
+      "type": "line",
+      "x1": 3.5,
+      "y1": -6,
+      "x2": 3.5,
+      "y2": 6,
+      "penWidth": 4.0
+    },
+    {
+      "type": "text",
+      "x": -28,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 14,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    }
+  ],
+  "saveFields": [
+    "function",
+    "dcValue"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "dc",
+      "label": "DC value",
+      "type": "number",
+      "target": "dcValue",
+      "unit": "volt",
+      "format": "eng",
+      "placeholder": "e.g. 5V",
+      "translatePlaceholder": false
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "dcValue",
+        "unit": "component",
+        "format": "eng"
+      }
+    ]
+  },
+  "solver": "model voltage-source {\n  pins 2\n\n  dc {\n    branch 0 1 0 | source\n  }\n\n  transient {\n    branch 0 1 0 | source\n  }\n\n  ac {\n    branch 0 1 0 | 0 | 1 | 0\n  }\n}\n",
+  "solverModel": "voltage-source"
+}

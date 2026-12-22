@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -26,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 TS_DIR = ROOT / "resources" / "translations"
+BUILTIN_LIBRARY_DIR = ROOT / "resources" / "libraries"
 CONTEXT = "csm"
 
 # CSM_TR("a") / CSM_TR("a" "b" "c") —— 相邻字面量在预处理阶段会拼成一个
@@ -59,6 +61,29 @@ def collect() -> dict[str, list[str]]:
                 continue
             source = "".join(parts)
             found.setdefault(source, []).append(str(path.relative_to(ROOT)))
+    # 内置元件库已经迁到「一个元件一个 JSON」，名称和分类也要纳入翻译抽取。
+    if BUILTIN_LIBRARY_DIR.exists():
+        for path in sorted(BUILTIN_LIBRARY_DIR.glob("*.csmmodel")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            for key in ("name", "category"):
+                source = data.get(key)
+                if isinstance(source, str) and source:
+                    found.setdefault(source, []).append(str(path.relative_to(ROOT)))
+            for field in data.get("fields", []):
+                if not isinstance(field, dict) or field.get("translate") is False:
+                    continue
+                for key in ("label", "placeholder", "text", "tooltip"):
+                    if key == "placeholder" and field.get("translatePlaceholder") is False:
+                        continue
+                    source = field.get(key)
+                    if isinstance(source, str) and source:
+                        found.setdefault(source, []).append(str(path.relative_to(ROOT)))
+                for option in field.get("options", []):
+                    if not isinstance(option, dict) or option.get("translate") is False:
+                        continue
+                    source = option.get("label")
+                    if isinstance(source, str) and source:
+                        found.setdefault(source, []).append(str(path.relative_to(ROOT)))
     return found
 
 

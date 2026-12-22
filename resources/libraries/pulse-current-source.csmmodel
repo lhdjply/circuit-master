@@ -1,0 +1,183 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 28,
+  "type": "I",
+  "prefix": "I",
+  "name": "Pulse current source",
+  "category": "Sources",
+  "unit": "A",
+  "function": "pulse",
+  "properties": {
+    "dcValue": 0.001,
+    "amplitude": 1.0,
+    "offset": 0.0,
+    "frequency": 1000.0,
+    "phaseDeg": 0.0,
+    "delayTime": 0.0,
+    "damping": 0.0,
+    "pulseV1": 0.0,
+    "pulseV2": 5.0,
+    "pulseRise": 1e-06,
+    "pulseFall": 1e-06,
+    "pulseWidth": 0.0005,
+    "pulsePeriod": 0.001,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 14,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 14,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "line",
+      "x1": -7.5,
+      "y1": 0,
+      "x2": 1.0,
+      "y2": 0,
+      "penWidth": 2.2
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          10,
+          0
+        ],
+        [
+          1,
+          -5.2
+        ],
+        [
+          1,
+          5.2
+        ]
+      ],
+      "filled": true
+    }
+  ],
+  "saveFields": [
+    "function",
+    "dcValue",
+    "pulseV1",
+    "pulseV2",
+    "pulseRise",
+    "pulseFall",
+    "pulseWidth",
+    "pulsePeriod",
+    "delayTime"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "pulseV1",
+      "label": "Initial value",
+      "type": "number",
+      "target": "pulseV1",
+      "unit": "ampere",
+      "format": "eng",
+      "placeholder": "e.g. 0A",
+      "translatePlaceholder": false
+    },
+    {
+      "key": "pulseV2",
+      "label": "Pulse value",
+      "type": "number",
+      "target": "pulseV2",
+      "unit": "ampere",
+      "format": "eng",
+      "placeholder": "e.g. 5A",
+      "translatePlaceholder": false
+    },
+    {
+      "key": "rise",
+      "label": "Rise time",
+      "placeholder": "e.g. 1ms",
+      "type": "number",
+      "target": "pulseRise",
+      "unit": "second",
+      "format": "eng"
+    },
+    {
+      "key": "fall",
+      "label": "Fall time",
+      "placeholder": "e.g. 1ms",
+      "type": "number",
+      "target": "pulseFall",
+      "unit": "second",
+      "format": "eng"
+    },
+    {
+      "key": "width",
+      "label": "Pulse width",
+      "placeholder": "e.g. 1ms",
+      "type": "number",
+      "target": "pulseWidth",
+      "unit": "second",
+      "format": "eng"
+    },
+    {
+      "key": "period",
+      "label": "Period",
+      "placeholder": "e.g. 1ms",
+      "type": "number",
+      "target": "pulsePeriod",
+      "unit": "second",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "PULSE "
+      },
+      {
+        "value": "pulseV1",
+        "unit": "none",
+        "format": "eng"
+      },
+      {
+        "text": "→"
+      },
+      {
+        "value": "pulseV2",
+        "unit": "component",
+        "format": "eng"
+      }
+    ]
+  },
+  "solver": "model current-source {\n  pins 2\n\n  dc {\n    current 0 1 source\n  }\n\n  transient {\n    current 0 1 source\n  }\n\n  ac {\n    current 0 1 1 | 0\n  }\n}\n",
+  "solverModel": "current-source"
+}

@@ -133,8 +133,8 @@ void UiMeterTest::multimeterModeFromPanel()
   QVERIFY(item);
   item->setSelected(true); // 属性面板跟随选中项
   settle();
-  QCOMPARE(item->component().refdes, QStringLiteral("XMM1"));
-  QCOMPARE(item->component().multimeterMode, MultimeterMode::Voltage);
+  QCOMPARE(item->component().text("refdes"), QStringLiteral("XMM1"));
+  QCOMPARE(item->component().enumRef<MultimeterMode>("multimeterMode"), MultimeterMode::Voltage);
 
   auto * panel = window.findChild<PropertyPanel *>();
   QVERIFY(panel);
@@ -150,12 +150,12 @@ void UiMeterTest::multimeterModeFromPanel()
 
   mode->setCurrentIndex(mode->findData(int(MultimeterMode::Current)));
   settle();
-  QCOMPARE(item->component().multimeterMode, MultimeterMode::Current);
+  QCOMPARE(item->component().enumRef<MultimeterMode>("multimeterMode"), MultimeterMode::Current);
 
   // 电流档串进回路后，工作点应当测到电流（波形页会有 XMM1 信号）
   mode->setCurrentIndex(mode->findData(int(MultimeterMode::Resistance)));
   settle();
-  QCOMPARE(item->component().multimeterMode, MultimeterMode::Resistance);
+  QCOMPARE(item->component().enumRef<MultimeterMode>("multimeterMode"), MultimeterMode::Resistance);
 }
 
 void UiMeterTest::multimeterReadoutWindowOpensOnClick()
@@ -407,7 +407,7 @@ void UiMeterTest::meterWindowFollowsMode()
   // 改成电阻档
   Component c = item->component();
   QCOMPARE(c.type, ComponentType::Multimeter);
-  c.multimeterMode = MultimeterMode::Resistance;
+  c.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::Resistance;
   item->setComponent(c);
   settle();
   QCOMPARE(meter->mode(), MultimeterMode::Resistance);
@@ -419,7 +419,7 @@ void UiMeterTest::meterWindowFollowsMode()
            qPrintable(display->displayedUnit()));
 
   // 改回电压档，单位跟着回去
-  c.multimeterMode = MultimeterMode::Voltage;
+  c.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::Voltage;
   item->setComponent(c);
   settle();
   QCOMPARE(meter->mode(), MultimeterMode::Voltage);
@@ -474,13 +474,13 @@ void UiMeterTest::netLabelFromPanel()
   auto * first = scene->placeComponent(ComponentType::NetLabel, QPointF(300, 300));
   QVERIFY(first);
   QCOMPARE(first->component().type, ComponentType::NetLabel);
-  QVERIFY2(first->component().refdes.isEmpty(), "网络标签不该有编号");
-  QCOMPARE(first->component().netLabel, QStringLiteral("N1"));
+  QVERIFY2(first->component().text("refdes").isEmpty(), "网络标签不该有编号");
+  QCOMPARE(first->component().text("netLabel"), QStringLiteral("N1"));
 
   // 再放一个，默认名字不能撞车（撞了会直接并成一个网络）
   auto * second = scene->placeComponent(ComponentType::NetLabel, QPointF(500, 300));
   QVERIFY(second);
-  QCOMPARE(second->component().netLabel, QStringLiteral("N2"));
+  QCOMPARE(second->component().text("netLabel"), QStringLiteral("N2"));
 
   // 属性面板改名
   first->setSelected(true);
@@ -491,7 +491,7 @@ void UiMeterTest::netLabelFromPanel()
   labelEdit->setText(QStringLiteral("VCC"));
   emit labelEdit->editingFinished();
   settle();
-  QCOMPARE(first->component().netLabel, QStringLiteral("VCC"));
+  QCOMPARE(first->component().text("netLabel"), QStringLiteral("VCC"));
 }
 
 void UiMeterTest::netLabelFollowsRotation()
@@ -538,7 +538,7 @@ void UiMeterTest::netLabelFollowsRotation()
                                         QPointF(300 + rot * 2, 300));
     QVERIFY(item);
     Component c = item->component();
-    c.netLabel = QStringLiteral("VCC");
+    c.text("netLabel") = QStringLiteral("VCC");
     c.rotation = rot;
     item->setComponent(c);
     settle();

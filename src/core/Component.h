@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QPointF>
+#include <QHash>
+#include <QJsonArray>
 #include <QString>
 #include <QVector>
 
@@ -119,6 +121,7 @@ QVector<QPointF> pinOffsets(const struct Component & comp);
 int pinCount(const struct Component & comp);
 
 QString typeName(ComponentType type);      // 中文显示名
+QString typeName(const Component & component); // 带变体的显示名
 /// 接地种类的显示名（GND / AGND / DGND / PGND / EARTH）
 QString groundKindName(GroundKind kind);
 QString gateKindName(GateKind kind);
@@ -132,7 +135,6 @@ QString multimeterModeLetter(MultimeterMode mode);
 QString multimeterModeUnit(MultimeterMode mode);
 /// 是否是需要按周期算有效值的交流档
 bool isAcMeterMode(MultimeterMode mode);
-QString typeSymbol(ComponentType type);    // R / C / L / D / S / V / I / GND
 QString refPrefix(ComponentType type);     // 参考编号前缀
 bool isTwoTerminal(ComponentType type);
 bool isSource(ComponentType type);
@@ -156,46 +158,17 @@ struct Component {
   bool mirrorX = false; // 水平镜像（屏幕左右翻转）
   bool mirrorY = false; // 垂直镜像（屏幕上下翻转）
 
-  QString refdes;   // 例如 R1
-  double value = 0.0;
+  // 从 JSON 元件库导入的自定义元件；为空时就是普通内置元件
+  QString customId;
+  QString customName;
+  QString customPrefix;
+  QVector<QPointF> customPins;
+  QJsonArray customSymbol;
 
-  // 电容：有极性（电解/钽电容）时符号带「+」，负极接在引脚 1 一侧
-  bool polarized = false;
-  /// 电容额定电压（V）：端电压的绝对值超过它就击穿冒蘑菇云；默认 16 V。
-  /// 属性面板里必须填正值（0 表示不限，仅兼容旧数据）
-  double ratedVoltage = 16.0;
-
-  // 三端半导体器件的模型参数（不使用 value）
-  double beta = 100.0;  // NPN 直流电流放大系数 hFE
-  double vth = 2.0;     // MOSFET / IGBT 开启电压 (V)
-  double k = 2e-3;      // IGBT 跨导参数 (A/V²)
-  double rdsOn = 0.1;   // MOSFET 导通电阻 (Ω)
-  double vf = 0.7;      // IGBT 输出侧导通压降 (V) / 光耦输入侧 LED 的正向压降
-  /// 光耦电流传输比：Ic = CTR · If。
-  /// 默认按 LTV-817S-TA1-C（CTR 档位 C，200~400%，典型 300%）
-  double ctr = 3.0;
-  /// 光耦输出侧饱和压降：Vce 低于此值时输出按电阻性收窄（LTV-817 max 0.2 V）
-  double vceSat = 0.2;
-  /// 变压器初级电感（H）；次级电感 = lpri · n²，耦合系数按理想 1 处理
-  double lpri = 1.0;
-  /// 接地符号的种类（Ground）；测试点的参考地也用它（Probe）
-  GroundKind groundKind = GroundKind::Gnd;
-  /// 网络标签的名字（NetLabel）：同名标签在网表里并成一个网络
-  QString netLabel;
-  /// 逻辑门的种类（LogicGate）
-  GateKind gateKind = GateKind::And;
-  /// 逻辑门输出的高电平（V）；低电平固定 0 V，输入阈值取它的一半
-  double logicHigh = 3.3;
   /// 标号 / 数值标签相对默认位置的偏移（画布上拖动标签时写入）
   QPointF refLabelOffset;
   QPointF valueLabelOffset;
-  /// 万用表的档位（Multimeter）
-  MultimeterMode multimeterMode = MultimeterMode::Voltage;
-  /// 交流档算有效值用的频率（Hz）：测量窗口取一个周期。
-  /// 默认 50 Hz（市电）；被测信号不是 50 Hz 时必须跟着改，
-  /// 否则窗口里装不下一个完整周期，读数会随时间乱跳。
-  /// 可用范围 20~500 Hz —— 见 acMeterFrequency()。
-  double acFrequency = 50.0;
+
   /// 交流档测量频率的下限 / 上限（Hz）。下限压着「窗口别长到几十秒」，
   /// 上限压着「窗口里的采样点别太少」。
   static constexpr double kAcFrequencyMin = 20.0;
@@ -203,83 +176,21 @@ struct Component {
   /// 实际生效的测量频率：没填（<= 0）时按 50 Hz，再夹到合法范围
   double acMeterFrequency() const
   {
-    const double f = acFrequency > 0.0 ? acFrequency : 50.0;
+    const double f = number(QStringLiteral("acFrequency")) > 0.0
+                     ? number(QStringLiteral("acFrequency")) : 50.0;
     if(f < kAcFrequencyMin)
       return kAcFrequencyMin;
     if(f > kAcFrequencyMax)
       return kAcFrequencyMax;
     return f;
   }
-  /// 变压器的绕组形式（单绕组 / 初级 + 辅助 + 次级）
-  TransformerKind transformerKind = TransformerKind::Single;
-  /// 次级同名端画在下方（反相）：耦合系数取负，次级电压反 180°
-  bool secondaryInverted = false;
-  /// 辅助绕组的匝数比（相对初级）；三绕组变压器才有意义
-  double auxRatio = 1.0;
-  /// 初级匝数：只用于显示 —— 比值仍按「相对初级」存（value = N次/N初），
-  /// 但用户填 2:1 时应当原样显示 2:1，而不是归一化成 1:0.5
-  double turnsPrimary = 1.0;
 
-  // 运放（OpAmp）：value 是开环增益 A0，其余是让它不再「理想」的参数
-  /// 输出上限 / 下限（V）。真实运放撞到电源轨就压不动了
-  double vSatHigh = 15.0;
-  double vSatLow = -15.0;
-  /// 增益带宽积（Hz）：主极点 ωp = 2π·GBW / A0，交流增益随频率滚降。
-  /// 0 表示不限带宽（理想）
-  double gbw = 1e6;
-  /// 压摆率（V/s）：输出最多按这个速率变化。0 表示不限
-  double slewRate = 0.5e6;
-  /// 输入失调电压（V）：等效成 v+ − v− 上的固定偏差
-  double vos = 0.0;
-  /// 输入偏置电流（A）：两个输入端各自流进器件的电流
-  double ibias = 0.0;
-  /// 输入电阻（Ω）：每个输入端对地各一个。默认按通用型运放取 2 MΩ ——
-  /// 高阻信号源（MΩ 级）串在输入端时能看到明显的分压
-  double rin = 2e6;
-  /// 输出电阻（Ω）：输出端等效串联电阻，带载时输出电压会掉
-  double rout = 50.0;
-  /// 是否画 / 接 V+ / V− 电源引脚（引脚 3 = V+、4 = V−）。
-  /// 打开后输出摆幅改由这两条实际电源轨决定，vSatHigh/vSatLow 不再生效。
-  bool opampPowerPins = false;
   /// 有电源引脚时，输出轨距电源轨的余量（V）：真实运放输出到不了轨
   static constexpr double kOpampRailHeadroom = 1.5;
 
-  // 独立源参数
-  SourceFunction function = SourceFunction::Constant;
-  double dcValue = 0.0;
-  /// 正弦源的有效值（RMS）。峰值 = 有效值 × √2
-  double amplitude = 1.0;
-  double offset = 0.0;
-  double frequency = 1000.0; // Hz
-  double phaseDeg = 0.0;
-  double delayTime = 0.0;
-  double damping = 0.0;      // 1/s，SIN 的衰减因子
-  double pulseV1 = 0.0;
-  double pulseV2 = 5.0;
-  double pulseRise = 1e-6;
-  double pulseFall = 1e-6;
-  double pulseWidth = 5e-4;
-  double pulsePeriod = 1e-3;
-
-  // 信号发生器：waveform 选波形，amplitude 存**峰值**（不像 SIN 那样存有效值），
-  // offset 是直流偏置，duty 是方波的占空比（0..1）。
-  Waveform waveform = Waveform::Sine;
-  double duty = 0.5;
-  /// SPWM 的载波频率（Hz）与调制指数（0..1）；频率字段是调制频率
-  double carrierFrequency = 10000.0;
-  double modulationIndex = 0.8;
-
-  /// 电位器的滑臂位置（0 = 滑到左端，1 = 滑到右端）
-  double wiper = 0.5;
-
-  bool closed = true; // 开关 / 按钮（按钮：按住时与静止状态相反）
-  /// 按钮开关的静止状态：false = 常开（按下才接通），true = 常闭（按下才断开）
-  bool normallyClosed = false;
-  /// 开关 / 按钮的导通 / 断开电阻（Ω）。默认 1 mΩ / 1 GΩ
+  /// 开关 / 按钮的导通 / 断开电阻回退值（Ω）
   static constexpr double kDefaultSwitchOnResistance = 1e-3;
   static constexpr double kDefaultSwitchOffResistance = 1e9;
-  double switchOnResistance = kDefaultSwitchOnResistance;
-  double switchOffResistance = kDefaultSwitchOffResistance;
   /// 仿真实际使用的导通 / 断开电阻：非正数回退默认值；
   /// 断开电阻不大于导通电阻时，按导通电阻的 1000 倍兜底
   double effectiveSwitchOnResistance() const;
@@ -302,6 +213,68 @@ struct Component {
   QString displayName() const;    // 例如 "R1"
   QString unitName() const;
 
+  // 元件参数统一存在通用属性包里；下面的方法只是带类型的访问器。
+  QHash<QString, double> m_numbers;
+  QHash<QString, bool> m_flags;
+  QHash<QString, int> m_enums;
+  QHash<QString, QString> m_strings;
+
+  double number(const QString & key) const
+  {
+    return m_numbers.value(key);
+  }
+  double & number(const QString & key)
+  {
+    return m_numbers[key];
+  }
+  bool flag(const QString & key) const
+  {
+    return m_flags.value(key);
+  }
+  bool & flag(const QString & key)
+  {
+    return m_flags[key];
+  }
+  int integer(const QString & key) const
+  {
+    return m_enums.value(key);
+  }
+  int & integer(const QString & key)
+  {
+    return m_enums[key];
+  }
+  QString text(const QString & key) const
+  {
+    return m_strings.value(key);
+  }
+  QString & text(const QString & key)
+  {
+    return m_strings[key];
+  }
+
+  template<typename T>
+  struct EnumRef {
+    int * value;
+    operator T() const
+    {
+      return static_cast<T>(*value);
+    }
+    EnumRef & operator=(T v)
+    {
+      *value = int(v);
+      return *this;
+    }
+  };
+  template<typename T>
+  T enumRef(const QString & key) const
+  {
+    return static_cast<T>(m_enums.value(key));
+  }
+  template<typename T>
+  EnumRef<T> enumRef(const QString & key)
+  {
+    return EnumRef<T> {&m_enums[key]};
+  }
 };
 
 } // namespace csm

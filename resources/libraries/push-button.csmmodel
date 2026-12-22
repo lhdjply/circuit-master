@@ -1,0 +1,194 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 35,
+  "type": "PB",
+  "prefix": "SB",
+  "name": "Push button",
+  "category": "Switches",
+  "unit": "Ω",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbols": [
+    {
+      "closed": true,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 0,
+          "x2": -12,
+          "y2": 0
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 0,
+          "x2": 30,
+          "y2": 0
+        },
+        {
+          "type": "circle",
+          "x": -12,
+          "y": 0,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 0,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": 0.0,
+          "x2": 13,
+          "y2": 0.0,
+          "penWidth": 2.6
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": 0.0,
+          "x2": 0,
+          "y2": -22,
+          "penWidth": 2.6
+        },
+        {
+          "type": "line",
+          "x1": -8,
+          "y1": -22,
+          "x2": 8,
+          "y2": -22,
+          "penWidth": 2.4
+        }
+      ]
+    },
+    {
+      "closed": false,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 0,
+          "x2": -12,
+          "y2": 0
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 0,
+          "x2": 30,
+          "y2": 0
+        },
+        {
+          "type": "circle",
+          "x": -12,
+          "y": 0,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 0,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": -9.0,
+          "x2": 13,
+          "y2": -9.0,
+          "penWidth": 2.6
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -9.0,
+          "x2": 0,
+          "y2": -22,
+          "penWidth": 2.6
+        },
+        {
+          "type": "line",
+          "x1": -8,
+          "y1": -22,
+          "x2": 8,
+          "y2": -22,
+          "penWidth": 2.4
+        }
+      ]
+    }
+  ],
+  "saveFields": [
+    "closed",
+    "normallyClosed",
+    "switchOnResistance",
+    "switchOffResistance"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "switchOnResistance",
+      "label": "On resistance (Ω)",
+      "placeholder": "e.g. 1m",
+      "type": "number",
+      "tooltip": "Resistance between the switch terminals when it is closed",
+      "target": "switchOnResistance",
+      "unit": "ohm",
+      "format": "eng",
+      "minExclusive": 0,
+      "lessThan": "switchOffResistance"
+    },
+    {
+      "key": "switchOffResistance",
+      "label": "Off resistance (Ω)",
+      "placeholder": "e.g. 1G",
+      "type": "number",
+      "tooltip": "Resistance between the switch terminals when it is open",
+      "target": "switchOffResistance",
+      "unit": "ohm",
+      "format": "eng",
+      "minExclusive": 0,
+      "greaterThan": "switchOnResistance"
+    },
+    {
+      "key": "normallyClosed",
+      "label": "",
+      "text": "Normally closed (conducts while released)",
+      "type": "bool",
+      "target": "normallyClosed"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "pushButtonStateText"
+      }
+    ]
+  },
+  "properties": {
+    "switchOnResistance": 0.001,
+    "switchOffResistance": 1000000000.0
+  },
+  "solver": "model switch {\n  pins 2\n\n  dc {\n    conductance 0 1 1 / (closed ? switchOn : switchOff)\n  }\n\n  transient {\n    conductance 0 1 1 / (closed ? switchOn : switchOff)\n  }\n\n  ac {\n    conductance 0 1 1 / (closed ? switchOn : switchOff) | 0\n  }\n}\n",
+  "solverModel": "switch"
+}

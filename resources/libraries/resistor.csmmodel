@@ -1,0 +1,100 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 0,
+  "type": "R",
+  "prefix": "R",
+  "name": "Resistor",
+  "category": "Basic",
+  "unit": "Ω",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -20,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 20,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -20,
+          0
+        ],
+        [
+          -15,
+          -8
+        ],
+        [
+          -5,
+          8
+        ],
+        [
+          5,
+          -8
+        ],
+        [
+          15,
+          8
+        ],
+        [
+          20,
+          0
+        ]
+      ]
+    }
+  ],
+  "defaultValue": 1000,
+  "saveFields": [
+    "value"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Value (Ω)",
+      "placeholder": "e.g. 10kΩ / 4.7k",
+      "type": "number",
+      "target": "value",
+      "unit": "ohm",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "value",
+        "unit": "component",
+        "format": "eng"
+      }
+    ]
+  },
+  "properties": {
+    "closed": true
+  },
+  "solver": "model resistor {\n  pins 2\n\n  dc {\n    conductance 0 1 1 / max(value, 1e-9)\n  }\n\n  transient {\n    conductance 0 1 1 / max(value, 1e-9)\n  }\n\n  ac {\n    conductance 0 1 1 / max(value, 1e-9) | 0\n  }\n}\n",
+  "solverModel": "resistor"
+}

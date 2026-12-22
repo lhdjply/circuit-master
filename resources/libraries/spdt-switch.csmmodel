@@ -1,0 +1,190 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 36,
+  "type": "SPDT",
+  "prefix": "S",
+  "name": "SPDT switch",
+  "category": "Switches",
+  "unit": "Ω",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": -20
+    },
+    {
+      "x": 30,
+      "y": 20
+    }
+  ],
+  "symbols": [
+    {
+      "closed": true,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 0,
+          "x2": -10,
+          "y2": 0
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": -20,
+          "x2": 30,
+          "y2": -20
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 20,
+          "x2": 30,
+          "y2": 20
+        },
+        {
+          "type": "circle",
+          "x": -10,
+          "y": 0,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": -20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": 0,
+          "x2": 12,
+          "y2": -20
+        }
+      ]
+    },
+    {
+      "closed": false,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 0,
+          "x2": -10,
+          "y2": 0
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": -20,
+          "x2": 30,
+          "y2": -20
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 20,
+          "x2": 30,
+          "y2": 20
+        },
+        {
+          "type": "circle",
+          "x": -10,
+          "y": 0,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": -20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": 0,
+          "x2": 12,
+          "y2": 20
+        }
+      ]
+    }
+  ],
+  "saveFields": [
+    "closed",
+    "switchOnResistance",
+    "switchOffResistance"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "switchOnResistance",
+      "label": "On resistance (Ω)",
+      "placeholder": "e.g. 1m",
+      "type": "number",
+      "tooltip": "Resistance between the switch terminals when it is closed",
+      "target": "switchOnResistance",
+      "unit": "ohm",
+      "format": "eng",
+      "minExclusive": 0,
+      "lessThan": "switchOffResistance"
+    },
+    {
+      "key": "switchOffResistance",
+      "label": "Off resistance (Ω)",
+      "placeholder": "e.g. 1G",
+      "type": "number",
+      "tooltip": "Resistance between the switch terminals when it is open",
+      "target": "switchOffResistance",
+      "unit": "ohm",
+      "format": "eng",
+      "minExclusive": 0,
+      "greaterThan": "switchOnResistance"
+    },
+    {
+      "key": "closed",
+      "label": "",
+      "text": "Switch in position 1",
+      "type": "bool",
+      "target": "closed"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "switchPositionText"
+      }
+    ]
+  },
+  "properties": {
+    "switchOnResistance": 0.001,
+    "switchOffResistance": 1000000000.0,
+    "closed": true
+  }
+}

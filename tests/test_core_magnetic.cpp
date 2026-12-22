@@ -25,7 +25,7 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
   Component c;
   c.type = type;
   c.pos = pos;
-  c.value = value;
+  c.number("value") = value;
   c.rotation = rotation;
   return c;
 }
@@ -33,8 +33,8 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 void addComponent(Circuit & circuit, Component c)
 {
   c.id = circuit.components.size() + 1;
-  if(c.refdes.isEmpty())
-    c.refdes = circuit.nextRefdes(c.type);
+  if(c.text("refdes").isEmpty())
+    c.text("refdes") = circuit.nextRefdes(c.type);
   circuit.components.append(c);
 }
 
@@ -44,8 +44,8 @@ Circuit loopCircuit(ComponentType typeA, double valueA, ComponentType typeB, dou
   Circuit circuit;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = sourceValue;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = sourceValue;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(typeA, QPointF(200, 200), valueA));
@@ -95,19 +95,19 @@ void CoreMagneticTest::transformerStepsVoltageByTurnsRatio()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = SourceFunction::Sine;
-    v.amplitude = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
-    v.frequency = 1000.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+    v.number("amplitude") = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
+    v.number("frequency") = 1000.0;
     c.components.append(v);
 
     Component t;
     t.id = 2;
     t.type = ComponentType::Transformer;
     t.pos = QPointF(300, 300);
-    t.refdes = QStringLiteral("T1");
-    t.value = ratio;
-    t.lpri = 1.0;
+    t.text("refdes") = QStringLiteral("T1");
+    t.number("value") = ratio;
+    t.number("lpri") = 1.0;
     c.components.append(t);
 
     Component r;
@@ -115,15 +115,15 @@ void CoreMagneticTest::transformerStepsVoltageByTurnsRatio()
     r.type = ComponentType::Resistor;
     r.pos = QPointF(450, 300);
     r.rotation = 90;
-    r.refdes = QStringLiteral("RL");
-    r.value = 1000.0;
+    r.text("refdes") = QStringLiteral("RL");
+    r.number("value") = 1000.0;
     c.components.append(r);
 
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
       QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
@@ -196,20 +196,20 @@ void CoreMagneticTest::primaryAuxTransformerWindings()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Sine;
-  v.amplitude = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
-  v.frequency = 1000.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
+  v.number("frequency") = 1000.0;
   c.components.append(v);
 
   Component t;
   t.id = 2;
   t.type = ComponentType::Transformer;
   t.pos = QPointF(300, 300);
-  t.refdes = QStringLiteral("T1");
-  t.value = 1.0;
-  t.lpri = 1.0;
-  t.transformerKind = TransformerKind::PrimaryAuxSecondary;
+  t.text("refdes") = QStringLiteral("T1");
+  t.number("value") = 1.0;
+  t.number("lpri") = 1.0;
+  t.enumRef<TransformerKind>("transformerKind") = TransformerKind::PrimaryAuxSecondary;
   c.components.append(t);
 
   Component r;
@@ -217,15 +217,15 @@ void CoreMagneticTest::primaryAuxTransformerWindings()
   r.type = ComponentType::Resistor;
   r.pos = QPointF(450, 300);
   r.rotation = 90;
-  r.refdes = QStringLiteral("RL");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("RL");
+  r.number("value") = 1000.0;
   c.components.append(r);
 
   Component g;
   g.id = 4;
   g.type = ComponentType::Ground;
   g.pos = QPointF(100, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
     QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
@@ -279,44 +279,44 @@ void CoreMagneticTest::transformerThreeWindingsHaveOwnRatios()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Sine;
-  v.amplitude = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
-  v.frequency = 1000.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
+  v.number("frequency") = 1000.0;
   c.components.append(v);
 
   Component t;
   t.id = 2;
   t.type = ComponentType::Transformer;
   t.pos = QPointF(300, 300);
-  t.refdes = QStringLiteral("T1");
-  t.value = 2.0;      // 次级 2:1
-  t.auxRatio = 1.0;   // 辅助 1:1
-  t.lpri = 1.0;
-  t.transformerKind = TransformerKind::PrimaryAuxSecondary;
+  t.text("refdes") = QStringLiteral("T1");
+  t.number("value") = 2.0;      // 次级 2:1
+  t.number("auxRatio") = 1.0;   // 辅助 1:1
+  t.number("lpri") = 1.0;
+  t.enumRef<TransformerKind>("transformerKind") = TransformerKind::PrimaryAuxSecondary;
   c.components.append(t);
 
   Component ra;
   ra.id = 3;
   ra.type = ComponentType::Resistor;
   ra.pos = QPointF(430, 320);
-  ra.refdes = QStringLiteral("RA");
-  ra.value = 1000.0;
+  ra.text("refdes") = QStringLiteral("RA");
+  ra.number("value") = 1000.0;
   c.components.append(ra);
 
   Component rs;
   rs.id = 4;
   rs.type = ComponentType::Resistor;
   rs.pos = QPointF(520, 250);
-  rs.refdes = QStringLiteral("RS");
-  rs.value = 1000.0;
+  rs.text("refdes") = QStringLiteral("RS");
+  rs.number("value") = 1000.0;
   c.components.append(rs);
 
   Component g;
   g.id = 5;
   g.type = ComponentType::Ground;
   g.pos = QPointF(100, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
     QPointF(240, 400), QPointF(270, 400), QPointF(330, 400),
@@ -381,20 +381,20 @@ void CoreMagneticTest::transformerPolarityFlipsPhase()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = SourceFunction::Sine;
-    v.amplitude = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
-    v.frequency = 1000.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+    v.number("amplitude") = 10.0 / std::sqrt(2.0); // 峰值 10.0 V
+    v.number("frequency") = 1000.0;
     c.components.append(v);
 
     Component t;
     t.id = 2;
     t.type = ComponentType::Transformer;
     t.pos = QPointF(300, 300);
-    t.refdes = QStringLiteral("T1");
-    t.value = 2.0;
-    t.lpri = 1.0;
-    t.secondaryInverted = inverted;
+    t.text("refdes") = QStringLiteral("T1");
+    t.number("value") = 2.0;
+    t.number("lpri") = 1.0;
+    t.integer("secondaryInverted") = inverted;
     c.components.append(t);
 
     Component r;
@@ -402,15 +402,15 @@ void CoreMagneticTest::transformerPolarityFlipsPhase()
     r.type = ComponentType::Resistor;
     r.pos = QPointF(450, 300);
     r.rotation = 90;
-    r.refdes = QStringLiteral("RL");
-    r.value = 1000.0;
+    r.text("refdes") = QStringLiteral("RL");
+    r.number("value") = 1000.0;
     c.components.append(r);
 
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
       QPointF(270, 400), QPointF(330, 400), QPointF(450, 400)
@@ -484,20 +484,20 @@ void CoreMagneticTest::transformerCurrentIsReported()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = fn;
-    v.dcValue = 12.0;
-    v.amplitude = 10.0 / std::sqrt(2.0);
-    v.frequency = 1000.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = fn;
+    v.number("dcValue") = 12.0;
+    v.number("amplitude") = 10.0 / std::sqrt(2.0);
+    v.number("frequency") = 1000.0;
     c.components.append(v);
 
     Component t;
     t.id = 2;
     t.type = ComponentType::Transformer;
     t.pos = QPointF(300, 300);
-    t.refdes = QStringLiteral("T1");
-    t.value = 1.0;
-    t.lpri = 1.0;
+    t.text("refdes") = QStringLiteral("T1");
+    t.number("value") = 1.0;
+    t.number("lpri") = 1.0;
     c.components.append(t);
 
     Component r;
@@ -505,15 +505,15 @@ void CoreMagneticTest::transformerCurrentIsReported()
     r.type = ComponentType::Resistor;
     r.pos = QPointF(450, 300);
     r.rotation = 90;
-    r.refdes = QStringLiteral("RL");
-    r.value = 1000.0;
+    r.text("refdes") = QStringLiteral("RL");
+    r.number("value") = 1000.0;
     c.components.append(r);
 
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     int id = 5;
     for(const QPointF & pos : {
@@ -594,7 +594,7 @@ void CoreMagneticTest::transformerCurrentIsReported()
   Circuit three = build(SourceFunction::Sine);
   for(Component & comp : three.components) {
     if(comp.type == ComponentType::Transformer)
-      comp.transformerKind = TransformerKind::PrimaryAuxSecondary;
+      comp.enumRef<TransformerKind>("transformerKind") = TransformerKind::PrimaryAuxSecondary;
   }
   const SimulationResult tri = Simulator::run(three, tr);
   QVERIFY2(tri.ok, qPrintable(tri.error));
@@ -614,17 +614,17 @@ void CoreMagneticTest::ob2362()
   vcc.type = ComponentType::VoltageSource;
   vcc.pos = QPointF(300, 300);
   vcc.rotation = 90;
-  vcc.refdes = QStringLiteral("V1");
-  vcc.dcValue = 20.0;
+  vcc.text("refdes") = QStringLiteral("V1");
+  vcc.number("dcValue") = 20.0;
   c.components.append(vcc);
 
   Component ctl;
   ctl.id = 2;
   ctl.type = ComponentType::Ob2362;
   ctl.pos = QPointF(500, 300);
-  ctl.refdes = QStringLiteral("U1");
-  ctl.frequency = 65000.0;
-  ctl.value = 0.72;
+  ctl.text("refdes") = QStringLiteral("U1");
+  ctl.number("frequency") = 65000.0;
+  ctl.number("value") = 0.72;
   c.components.append(ctl);
 
   Component fb;
@@ -632,23 +632,23 @@ void CoreMagneticTest::ob2362()
   fb.type = ComponentType::VoltageSource;
   fb.pos = QPointF(400, 360);
   fb.rotation = 90;
-  fb.refdes = QStringLiteral("VFB");
-  fb.dcValue = 3.0; // 使 CS 目标 ≈ (3−0.5)/3.5 ≈ 0.71 V
+  fb.text("refdes") = QStringLiteral("VFB");
+  fb.number("dcValue") = 3.0; // 使 CS 目标 ≈ (3−0.5)/3.5 ≈ 0.71 V
   c.components.append(fb);
 
   Component rcs;
   rcs.id = 4;
   rcs.type = ComponentType::Resistor;
   rcs.pos = QPointF(590, 310);
-  rcs.refdes = QStringLiteral("RCS");
-  rcs.value = 0.5;
+  rcs.text("refdes") = QStringLiteral("RCS");
+  rcs.number("value") = 0.5;
   c.components.append(rcs);
 
   Component g;
   g.id = 5;
   g.type = ComponentType::Ground;
   g.pos = QPointF(300, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
     QPointF(500, 400), QPointF(400, 420), QPointF(620, 400)
@@ -704,24 +704,24 @@ void CoreMagneticTest::ob2362()
     vcc.type = ComponentType::VoltageSource;
     vcc.pos = QPointF(300, 300);
     vcc.rotation = 90;
-    vcc.refdes = QStringLiteral("V1");
-    vcc.dcValue = vccSource;
+    vcc.text("refdes") = QStringLiteral("V1");
+    vcc.number("dcValue") = vccSource;
     c.components.append(vcc);
 
     Component ctl;
     ctl.id = 2;
     ctl.type = ComponentType::Ob2362;
     ctl.pos = QPointF(500, 300);
-    ctl.refdes = QStringLiteral("U1");
-    ctl.frequency = 65000.0;
-    ctl.value = 0.72;
+    ctl.text("refdes") = QStringLiteral("U1");
+    ctl.number("frequency") = 65000.0;
+    ctl.number("value") = 0.72;
     c.components.append(ctl);
 
     Component g;
     g.id = 3;
     g.type = ComponentType::Ground;
     g.pos = QPointF(300, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
       QPointF(500, 400), QPointF(620, 400)
@@ -736,8 +736,8 @@ void CoreMagneticTest::ob2362()
     r.id = 9;
     r.type = ComponentType::Resistor;
     r.pos = QPointF(400, 270);
-    r.refdes = QStringLiteral("R1");
-    r.value = 500.0; // 20 V 经 500 Ω，扣掉 2.5 mA 工作电流后仍有 ~18.8 V
+    r.text("refdes") = QStringLiteral("R1");
+    r.number("value") = 500.0; // 20 V 经 500 Ω，扣掉 2.5 mA 工作电流后仍有 ~18.8 V
     c.components.append(r);
 
     // 电源 + → R1 → U1 的 VCC 脚（pin4 = 500,270）
@@ -808,8 +808,8 @@ void CoreMagneticTest::switchingControllerSuggestsFineStep()
   ctl.id = 1;
   ctl.type = ComponentType::Ob2362;
   ctl.pos = QPointF(100, 100);
-  ctl.refdes = QStringLiteral("U1");
-  ctl.frequency = 65000.0;
+  ctl.text("refdes") = QStringLiteral("U1");
+  ctl.number("frequency") = 65000.0;
   c.components.append(ctl);
   const double suggested = c.suggestedMaxStep();
   QVERIFY2(suggested > 0.0 && suggested < 1e-6,
@@ -820,9 +820,9 @@ void CoreMagneticTest::switchingControllerSuggestsFineStep()
   src.id = 2;
   src.type = ComponentType::VoltageSource;
   src.pos = QPointF(200, 100);
-  src.refdes = QStringLiteral("V1");
-  src.function = SourceFunction::Sine;
-  src.frequency = 50.0;
+  src.text("refdes") = QStringLiteral("V1");
+  src.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  src.number("frequency") = 50.0;
   c.components.append(src);
   QCOMPARE(c.suggestedMaxStep(), suggested);
 }
@@ -838,32 +838,32 @@ void CoreMagneticTest::tl431RegulatesToReference()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(60, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = SourceFunction::Constant;
-    v.dcValue = 5.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    v.number("dcValue") = 5.0;
     c.components.append(v);
 
     Component r;
     r.id = 2;
     r.type = ComponentType::Resistor;
     r.pos = QPointF(180, 200);
-    r.refdes = QStringLiteral("R1");
-    r.value = 1000.0;
+    r.text("refdes") = QStringLiteral("R1");
+    r.number("value") = 1000.0;
     c.components.append(r);
 
     Component tl;
     tl.id = 3;
     tl.type = ComponentType::Tl431;
     tl.pos = QPointF(320, 300);
-    tl.refdes = QStringLiteral("VR1");
-    tl.value = 2.495;
+    tl.text("refdes") = QStringLiteral("VR1");
+    tl.number("value") = 2.495;
     c.components.append(tl);
 
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(320, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     Component g2 = g;
     g2.id = 5;

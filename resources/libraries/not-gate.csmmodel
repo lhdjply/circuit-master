@@ -1,0 +1,103 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 20,
+  "type": "GATE",
+  "prefix": "U",
+  "name": "NOT gate",
+  "category": "Digital logic",
+  "unit": "V",
+  "gateKind": "not",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -18,
+      "y2": 0
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          -18,
+          15
+        ],
+        [
+          -18,
+          -15
+        ],
+        [
+          14,
+          0
+        ]
+      ],
+      "fill": "symbolFill"
+    },
+    {
+      "type": "circle",
+      "x": 18,
+      "y": 0,
+      "r": 4
+    },
+    {
+      "type": "line",
+      "x1": 22,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    }
+  ],
+  "saveFields": [
+    "gateKind",
+    "logicHigh"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "logicHigh",
+      "label": "High level (V)",
+      "placeholder": "e.g. 3.3",
+      "type": "number",
+      "target": "logicHigh",
+      "unit": "volt",
+      "format": "eng",
+      "minExclusive": 0
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "gateKindName"
+      },
+      {
+        "text": "  "
+      },
+      {
+        "value": "logicHigh",
+        "unit": "V",
+        "format": "eng",
+        "precision": 2
+      }
+    ]
+  },
+  "properties": {
+    "logicHigh": 3.3,
+    "closed": true
+  }
+}

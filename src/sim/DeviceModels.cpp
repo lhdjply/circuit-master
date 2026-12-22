@@ -45,16 +45,16 @@ DiodeModel pnModel(double vf, double vt)
 ZenerModel zenerModel(const Component & comp, double vt)
 {
   ZenerModel m;
-  m.fwd = pnModel(comp.vf, vt);
-  m.rev = pnModel(std::max(comp.value, 0.5), vt);
+  m.fwd = pnModel(comp.number("vf"), vt);
+  m.rev = pnModel(std::max(comp.number("value"), 0.5), vt);
   return m;
 }
 
 DiodeModel diodeModelFor(const Component & comp, double vt)
 {
   if(comp.type == ComponentType::Diode)
-    return pnModel(comp.vf, vt);
-  return ledModel(comp.vf, vt);
+    return pnModel(comp.number("vf"), vt);
+  return ledModel(comp.number("vf"), vt);
 }
 
 /// NPN 的 Ebers-Moll 方程与线性化系数

@@ -1,9 +1,14 @@
 #include "ui/Symbols.h"
 #include "ui/ComponentItem.h"
+#include "core/ComponentLibrary.h"
 
 #include <QFont>
+#include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QPainter>
 #include <QPixmap>
 #include <QtSvg/QSvgRenderer>
@@ -23,30 +28,6 @@ QPen symbolPen(const QColor & color, qreal width = 2.0)
   pen.setCapStyle(Qt::RoundCap);
   pen.setJoinStyle(Qt::RoundJoin);
   return pen;
-}
-
-/// 引脚极性标记：0 号引脚是「+」、1 号是「−」。
-/// 万用表与电压源共用同一套位置，免得同一个极性在两处画得高低不一。
-/// 调用时画笔已处在「符号被旋转过」的坐标系里，文字再反着转回来，
-/// 保证转到哪个角度都正着读。
-void drawPinPolarity(QPainter * p, int rotation, bool mirrorX, bool mirrorY)
-{
-  QFont font = p->font();
-  font.setPointSizeF(7.0);
-  font.setBold(true);
-  p->save();
-  p->setFont(font);
-  const auto mark = [&](const QPointF & at, const QString & text) {
-    p->save();
-    p->translate(at);
-    p->rotate(-double(rotation));
-    p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-    p->drawText(QRectF(-7.0, -7.0, 14.0, 14.0), Qt::AlignCenter, text);
-    p->restore();
-  };
-  mark(QPointF(-21.0, -8.0), QStringLiteral("+"));
-  mark(QPointF(21.0, -8.0), QStringLiteral("−"));
-  p->restore();
 }
 
 void drawPinDots(QPainter * p, const Component & comp, bool selected)
@@ -73,13 +54,13 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
   // 交流 / 脉冲电流源：圆圈里已经有一支箭头，波形图案放不进圆心 —— 挪到
   // 圆圈右上方的外面，照样保持正立（和常见的 AC / 脉冲电流源画法一致）
   if(currentSource) {
-    if(comp.function == SourceFunction::Constant)
+    if(comp.enumRef<SourceFunction>("function") == SourceFunction::Constant)
       return;
     p->save();
     p->setPen(symbolPen(color, 1.8));
     p->setBrush(Qt::NoBrush);
     QPainterPath wave;
-    if(comp.function == SourceFunction::Sine) {
+    if(comp.enumRef<SourceFunction>("function") == SourceFunction::Sine) {
       p->translate(11.4, -16.2);
       wave.moveTo(-5.8, 0.0);
       wave.cubicTo(-4.1, -4.07, -1.7, -4.07, 0.0, 0.0);
@@ -99,7 +80,7 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
     return;
   }
 
-  const bool centred = generator || (comp.function != SourceFunction::Constant);
+  const bool centred = generator || (comp.enumRef<SourceFunction>("function") != SourceFunction::Constant);
 
   // 波形图案：画在圆心，保持正立
   if(centred) {
@@ -109,7 +90,7 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
     if(generator) {
       // 四种波形各画一个小图案，一眼能认出是哪种
       QPainterPath wave;
-      switch(comp.waveform) {
+      switch(comp.enumRef<Waveform>("waveform")) {
         case Waveform::Sine:
           wave.moveTo(-7.0, 0.0);
           wave.cubicTo(-5.0, -7.0, -2.0, -7.0, 0.0, 0.0);
@@ -157,7 +138,7 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
       }
       p->drawPath(wave);
     }
-    else if(comp.function == SourceFunction::Sine) {
+    else if(comp.enumRef<SourceFunction>("function") == SourceFunction::Sine) {
       QPainterPath wave;
       wave.moveTo(-7.0, 0.0);
       wave.cubicTo(-5.0, -7.0, -2.0, -7.0, 0.0, 0.0);
@@ -181,6 +162,8 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
 
 QRectF symbolBounds(const Component & comp)
 {
+  if(!comp.customSymbol.isEmpty())
+    return componentSymbolShape(comp).boundingRect().adjusted(-4.0, -4.0, 4.0, 4.0);
   QRectF bounds(-42.0, -27.0, 84.0, 54.0);
   if(comp.type == ComponentType::MeasureProbe)
     bounds = bounds.united(probeReadoutBox());
@@ -372,6 +355,297 @@ QPainterPath symbolShape(ComponentType type)
   return path;
 }
 
+namespace
+{
+
+QPolygonF jsonPolygon(const QJsonArray & points)
+{
+  QPolygonF polygon;
+  for(const QJsonValue & value : points) {
+    QPointF point;
+    if(value.isArray()) {
+      const QJsonArray pair = value.toArray();
+      if(pair.size() >= 2)
+        point = QPointF(pair.at(0).toDouble(), pair.at(1).toDouble());
+    }
+    else if(value.isObject()) {
+      const QJsonObject object = value.toObject();
+      point = QPointF(object.value(QStringLiteral("x")).toDouble(),
+                      object.value(QStringLiteral("y")).toDouble());
+    }
+    polygon.append(point);
+  }
+  return polygon;
+}
+
+QPainterPath pathFromCommands(const QJsonArray & commands)
+{
+  QPainterPath path;
+  for(const QJsonValue & value : commands) {
+    const QJsonArray command = value.toArray();
+    if(command.isEmpty())
+      continue;
+    const QString op = command.at(0).toString().toUpper();
+    const auto number = [&command](int index) {
+      return index < command.size() ? command.at(index).toDouble() : 0.0;
+    };
+    if(op == QLatin1String("M")) {
+      path.moveTo(number(1), number(2));
+    }
+    else if(op == QLatin1String("L")) {
+      path.lineTo(number(1), number(2));
+    }
+    else if(op == QLatin1String("Q")) {
+      path.quadTo(number(1), number(2), number(3), number(4));
+    }
+    else if(op == QLatin1String("C")) {
+      path.cubicTo(number(1), number(2), number(3), number(4), number(5), number(6));
+    }
+    else if(op == QLatin1String("Z")) {
+      path.closeSubpath();
+    }
+  }
+  return path;
+}
+
+QColor glowColor(const QColor & base, double glow)
+{
+  if(glow <= 0.01)
+    return base;
+  const QColor hot(255, 72, 24);
+  const double amount = std::min(1.0, glow);
+  return QColor(int(base.red() + (hot.red() - base.red()) * amount),
+                int(base.green() + (hot.green() - base.green()) * amount),
+                int(base.blue() + (hot.blue() - base.blue()) * amount));
+}
+
+QPainterPath customSymbolPath(const QJsonArray & symbol)
+{
+  QPainterPath path;
+  for(const QJsonValue & value : symbol) {
+    const QJsonObject object = value.toObject();
+    const QString type = object.value(QStringLiteral("type")).toString();
+    if(type == QLatin1String("line")) {
+      path.moveTo(object.value(QStringLiteral("x1")).toDouble(),
+                  object.value(QStringLiteral("y1")).toDouble());
+      path.lineTo(object.value(QStringLiteral("x2")).toDouble(),
+                  object.value(QStringLiteral("y2")).toDouble());
+    }
+    else if(type == QLatin1String("polyline")) {
+      const QPolygonF polygon = jsonPolygon(object.value(QStringLiteral("points")).toArray());
+      if(!polygon.isEmpty()) {
+        path.moveTo(polygon.first());
+        for(int i = 1; i < polygon.size(); ++i)
+          path.lineTo(polygon.at(i));
+      }
+    }
+    else if(type == QLatin1String("polygon")) {
+      const QPolygonF polygon = jsonPolygon(object.value(QStringLiteral("points")).toArray());
+      if(!polygon.isEmpty()) {
+        path.addPolygon(polygon);
+        path.closeSubpath();
+      }
+    }
+    else if(type == QLatin1String("path")) {
+      path.addPath(pathFromCommands(object.value(QStringLiteral("commands")).toArray()));
+    }
+    else if(type == QLatin1String("arc")) {
+      const QRectF rect(object.value(QStringLiteral("x")).toDouble(),
+                        object.value(QStringLiteral("y")).toDouble(),
+                        object.value(QStringLiteral("w")).toDouble(),
+                        object.value(QStringLiteral("h")).toDouble());
+      const double start = object.value(QStringLiteral("start")).toDouble(90.0);
+      const double span = object.value(QStringLiteral("span")).toDouble(180.0);
+      path.arcMoveTo(rect, start);
+      path.arcTo(rect, start, span);
+    }
+    else if(type == QLatin1String("rect")) {
+      const QRectF rect(object.value(QStringLiteral("x")).toDouble(),
+                        object.value(QStringLiteral("y")).toDouble(),
+                        object.value(QStringLiteral("w")).toDouble(),
+                        object.value(QStringLiteral("h")).toDouble());
+      const double radius = object.value(QStringLiteral("radius")).toDouble(0.0);
+      if(radius > 0.0)
+        path.addRoundedRect(rect, radius, radius);
+      else
+        path.addRect(rect);
+    }
+    else if(type == QLatin1String("circle")) {
+      const double radius = object.value(QStringLiteral("r")).toDouble();
+      path.addEllipse(QPointF(object.value(QStringLiteral("x")).toDouble(),
+                              object.value(QStringLiteral("y")).toDouble()),
+                      radius, radius);
+    }
+    else if(type == QLatin1String("ellipse")) {
+      path.addEllipse(QPointF(object.value(QStringLiteral("x")).toDouble(),
+                              object.value(QStringLiteral("y")).toDouble()),
+                      object.value(QStringLiteral("rx")).toDouble(),
+                      object.value(QStringLiteral("ry")).toDouble());
+    }
+    else if(type == QLatin1String("text")) {
+      QFont font;
+      font.setPointSizeF(8.5);
+      const QString text = object.value(QStringLiteral("text")).toString();
+      const double w = object.value(QStringLiteral("w")).toDouble(0.0);
+      const double h = object.value(QStringLiteral("h")).toDouble(0.0);
+      if(w > 0.0 && h > 0.0) {
+        path.addRect(QRectF(object.value(QStringLiteral("x")).toDouble(),
+                            object.value(QStringLiteral("y")).toDouble(), w, h));
+      }
+      else {
+        const double width = QFontMetricsF(font).horizontalAdvance(text) + 8.0;
+        path.addRect(QRectF(object.value(QStringLiteral("x")).toDouble() - width / 2.0,
+                            object.value(QStringLiteral("y")).toDouble() - 9.0,
+                            width, 18.0));
+      }
+    }
+  }
+  return path;
+}
+
+void paintCustomSymbol(QPainter * painter, const QJsonArray & symbol,
+                       int rotation = 0, bool mirrorX = false, bool mirrorY = false,
+                       const Component * component = nullptr, double glow = 0.0)
+{
+  for(const QJsonValue & value : symbol) {
+    const QJsonObject object = value.toObject();
+    const QString type = object.value(QStringLiteral("type")).toString();
+    painter->save();
+    QPen pen = painter->pen();
+    if(object.contains(QStringLiteral("penWidth")))
+      pen.setWidthF(object.value(QStringLiteral("penWidth")).toDouble(pen.widthF()));
+    if(object.value(QStringLiteral("dash")).toBool(false))
+      pen.setStyle(Qt::DashLine);
+    if(object.value(QStringLiteral("glowStroke")).toBool(false))
+      pen.setColor(glowColor(pen.color(), glow));
+    painter->setPen(pen);
+    const QString fill = object.value(QStringLiteral("fill")).toString();
+    if(fill == QLatin1String("symbolFill"))
+      painter->setBrush(Theme::symbolFill());
+    else if(fill == QLatin1String("ledGlow"))
+      painter->setBrush(glowColor(pen.color(), glow));
+    else if(object.value(QStringLiteral("filled")).toBool(false))
+      painter->setBrush(pen.color());
+    else
+      painter->setBrush(Qt::NoBrush);
+    if(type == QLatin1String("line")) {
+      painter->drawLine(QPointF(object.value(QStringLiteral("x1")).toDouble(),
+                                object.value(QStringLiteral("y1")).toDouble()),
+                        QPointF(object.value(QStringLiteral("x2")).toDouble(),
+                                object.value(QStringLiteral("y2")).toDouble()));
+    }
+    else if(type == QLatin1String("polyline")) {
+      const QPolygonF polygon = jsonPolygon(object.value(QStringLiteral("points")).toArray());
+      if(!polygon.isEmpty())
+        painter->drawPolyline(polygon);
+    }
+    else if(type == QLatin1String("polygon")) {
+      const QPolygonF polygon = jsonPolygon(object.value(QStringLiteral("points")).toArray());
+      if(!polygon.isEmpty())
+        painter->drawPolygon(polygon);
+    }
+    else if(type == QLatin1String("path")) {
+      painter->drawPath(pathFromCommands(object.value(QStringLiteral("commands")).toArray()));
+    }
+    else if(type == QLatin1String("arc")) {
+      const QRectF rect(object.value(QStringLiteral("x")).toDouble(),
+                        object.value(QStringLiteral("y")).toDouble(),
+                        object.value(QStringLiteral("w")).toDouble(),
+                        object.value(QStringLiteral("h")).toDouble());
+      const double start = object.value(QStringLiteral("start")).toDouble(90.0);
+      const double span = object.value(QStringLiteral("span")).toDouble(180.0);
+      painter->drawArc(rect, int(start * 16.0), int(span * 16.0));
+    }
+    else if(type == QLatin1String("rect")) {
+      const QRectF rect(object.value(QStringLiteral("x")).toDouble(),
+                        object.value(QStringLiteral("y")).toDouble(),
+                        object.value(QStringLiteral("w")).toDouble(),
+                        object.value(QStringLiteral("h")).toDouble());
+      const double radius = object.value(QStringLiteral("radius")).toDouble(0.0);
+      if(radius > 0.0)
+        painter->drawRoundedRect(rect, radius, radius);
+      else
+        painter->drawRect(rect);
+    }
+    else if(type == QLatin1String("circle")) {
+      const double radius = object.value(QStringLiteral("r")).toDouble();
+      painter->drawEllipse(QPointF(object.value(QStringLiteral("x")).toDouble(),
+                                   object.value(QStringLiteral("y")).toDouble()),
+                           radius, radius);
+    }
+    else if(type == QLatin1String("ellipse")) {
+      painter->drawEllipse(QPointF(object.value(QStringLiteral("x")).toDouble(),
+                                   object.value(QStringLiteral("y")).toDouble()),
+                           object.value(QStringLiteral("rx")).toDouble(),
+                           object.value(QStringLiteral("ry")).toDouble());
+    }
+    else if(type == QLatin1String("text")) {
+      QString text = object.value(QStringLiteral("text")).toString();
+      if(text.isEmpty() && component
+         && object.value(QStringLiteral("variable")).toString()
+         == QLatin1String("multimeterModeLetter"))
+        text = multimeterModeLetter(component->enumRef<MultimeterMode>("multimeterMode"));
+      QFont font = painter->font();
+      font.setPointSizeF(object.value(QStringLiteral("fontSize")).toDouble(8.5));
+      if(object.value(QStringLiteral("shrinkForLongText")).toBool(false) && text.size() > 1)
+        font.setPointSizeF(6.5);
+      font.setBold(object.value(QStringLiteral("bold")).toBool(false));
+      painter->setFont(font);
+      const double x = object.value(QStringLiteral("x")).toDouble();
+      const double y = object.value(QStringLiteral("y")).toDouble();
+      const double w = object.value(QStringLiteral("w")).toDouble(0.0);
+      const double h = object.value(QStringLiteral("h")).toDouble(0.0);
+      QRectF rect;
+      if(w > 0.0 && h > 0.0) {
+        rect = QRectF(x, y, w, h);
+      }
+      else {
+        const double width = QFontMetricsF(font).horizontalAdvance(text) + 8.0;
+        rect = QRectF(x - width / 2.0, y - 9.0, width, 18.0);
+      }
+      const QString halign = object.value(QStringLiteral("align")).toString().toLower();
+      const QString valign = object.value(QStringLiteral("valign")).toString().toLower();
+      Qt::Alignment align = Qt::AlignHCenter;
+      if(halign == QLatin1String("left"))
+        align = Qt::AlignLeft;
+      else if(halign == QLatin1String("right"))
+        align = Qt::AlignRight;
+      if(valign == QLatin1String("top"))
+        align |= Qt::AlignTop;
+      else if(valign == QLatin1String("bottom"))
+        align |= Qt::AlignBottom;
+      else
+        align |= Qt::AlignVCenter;
+      if(object.value(QStringLiteral("counterRotate")).toBool(false)) {
+        painter->save();
+        painter->translate(rect.center());
+        painter->rotate(-double(rotation));
+        painter->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
+        painter->drawText(QRectF(-rect.width() / 2.0, -rect.height() / 2.0,
+                                 rect.width(), rect.height()),
+                          align, text);
+        painter->restore();
+      }
+      else {
+        painter->drawText(rect, align, text);
+      }
+    }
+    painter->restore();
+  }
+}
+
+} // namespace
+
+QPainterPath componentSymbolShape(const Component & comp)
+{
+  if(comp.customSymbol.isEmpty())
+    return symbolShape(comp.type);
+  QPainterPath path = customSymbolPath(comp.customSymbol);
+  for(const QPointF & pin : pinOffsets(comp))
+    path.addEllipse(pin, 5.0, 5.0);
+  return path;
+}
+
 void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showPins, int rotation,
                  bool mirrorX, bool mirrorY, double glow, double heat)
 {
@@ -390,956 +664,25 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
   p->setPen(pen);
   p->setBrush(Qt::NoBrush);
 
+  if(!comp.customSymbol.isEmpty()) {
+    paintCustomSymbol(p, comp.customSymbol, rotation, mirrorX, mirrorY, &comp, glow);
+    p->restore();
+    return;
+  }
+  if(const BuiltinSymbolDefinition * definition = builtinSymbolFor(comp)) {
+    paintCustomSymbol(p, definition->symbol, rotation, mirrorX, mirrorY, &comp, glow);
+    p->restore();
+    return;
+  }
+
   switch(comp.type) {
-    case ComponentType::Potentiometer: {
-        // 和电阻一样的折线本体，滑臂从上方箭头指到本体中间 —— 一眼能认出「可调」
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-20.0, 0.0));
-        p->drawLine(QPointF(20.0, 0.0), QPointF(30.0, 0.0));
-        QPolygonF zigzag;
-        zigzag << QPointF(-20.0, 0.0) << QPointF(-15.0, -8.0) << QPointF(-5.0, 8.0)
-               << QPointF(5.0, -8.0) << QPointF(15.0, 8.0) << QPointF(20.0, 0.0);
-        p->drawPolyline(zigzag);
-
-        // 滑臂：引线 + 向下的实心箭头，箭尖落在本体上
-        p->drawLine(QPointF(0.0, -30.0), QPointF(0.0, -14.0));
-        p->setPen(Qt::NoPen);
-        p->setBrush(color);
-        QPolygonF head;
-        head << QPointF(0.0, -7.0) << QPointF(-4.5, -14.0) << QPointF(4.5, -14.0);
-        p->drawPolygon(head);
-        p->setBrush(Qt::NoBrush);
-        p->setPen(symbolPen(color, selected ? 2.4 : 2.0));
-        break;
-      }
-
-    case ComponentType::Resistor: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-20.0, 0.0));
-        p->drawLine(QPointF(20.0, 0.0), QPointF(30.0, 0.0));
-        QPolygonF zigzag;
-        zigzag << QPointF(-20.0, 0.0) << QPointF(-15.0, -8.0) << QPointF(-5.0, 8.0)
-               << QPointF(5.0, -8.0) << QPointF(15.0, 8.0) << QPointF(20.0, 0.0);
-        p->drawPolyline(zigzag);
-        break;
-      }
-
-    case ComponentType::Capacitor: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-5.0, 0.0));
-        p->drawLine(QPointF(6.0, 0.0), QPointF(30.0, 0.0));
-        p->setPen(symbolPen(color, 2.8));
-
-        if(comp.polarized) {
-          // 电解电容：正极是直板（引脚 0），负极是弯板（引脚 1）
-          p->drawLine(QPointF(-5.0, -13.0), QPointF(-5.0, 13.0));
-          QPainterPath arc;
-          arc.moveTo(6.0, -13.0);
-          arc.quadTo(-1.0, 0.0, 6.0, 13.0);
-          p->setBrush(Qt::NoBrush);
-          p->drawPath(arc);
-          p->setPen(symbolPen(color, 1.8));
-          // 正极标记
-          p->drawLine(QPointF(-19.0, -18.0), QPointF(-11.0, -18.0));
-          p->drawLine(QPointF(-15.0, -22.0), QPointF(-15.0, -14.0));
-        }
-        else {
-          p->drawLine(QPointF(-5.0, -13.0), QPointF(-5.0, 13.0));
-          p->drawLine(QPointF(5.0, -13.0), QPointF(5.0, 13.0));
-        }
-        break;
-      }
-
-    case ComponentType::Inductor: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-20.0, 0.0));
-        p->drawLine(QPointF(20.0, 0.0), QPointF(30.0, 0.0));
-        QPainterPath coil;
-        coil.moveTo(-20.0, 0.0);
-        for(int i = 0; i < 4; ++i) {
-          const qreal x = -20.0 + i * 10.0;
-          coil.cubicTo(x + 2.5, -10.0, x + 7.5, -10.0, x + 10.0, 0.0);
-        }
-        p->drawPath(coil);
-        break;
-      }
-
-    case ComponentType::Led: {
-        // 和普通二极管完全一致的画法：实心三角形朝右 + 右侧阴极竖条
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-8.0, 0.0));
-        p->drawLine(QPointF(8.0, 0.0), QPointF(30.0, 0.0));
-        QPolygonF triangle;
-        triangle << QPointF(-8.0, -11.0) << QPointF(-8.0, 11.0) << QPointF(8.0, 0.0);
-
-        // 点亮时三角形从主题色过渡到暖红，亮度越高越红
-        QColor fill = color;
-        QColor stroke = color;
-        if(glow > 0.01) {
-          const QColor hot(255, 72, 24);
-          fill = QColor(int(color.red() + (hot.red() - color.red()) * glow),
-                        int(color.green() + (hot.green() - color.green()) * glow),
-                        int(color.blue() + (hot.blue() - color.blue()) * glow));
-          stroke = fill;
-        }
-        p->setBrush(fill);
-        p->drawPolygon(triangle);
-        p->setBrush(Qt::NoBrush);
-        p->setPen(symbolPen(stroke, 2.8));
-        p->drawLine(QPointF(8.0, -11.0), QPointF(8.0, 11.0));
-
-        // 两个 45° 斜向右上的箭头，表示发光
-        p->setPen(symbolPen(color, 1.6));
-        for(int i = 0; i < 2; ++i) {
-          const double dy = i * 7.0;
-          p->drawLine(QPointF(12.0, -12.0 - dy), QPointF(22.0, -20.0 - dy));
-          QPolygonF head;
-          head << QPointF(22.0, -20.0 - dy) << QPointF(16.0, -18.0 - dy)
-               << QPointF(20.0, -14.0 - dy);
-          p->setBrush(color);
-          p->drawPolygon(head);
-          p->setBrush(Qt::NoBrush);
-        }
-        p->setPen(pen);
-        break;
-      }
-
-    case ComponentType::Diode: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-8.0, 0.0));
-        p->drawLine(QPointF(8.0, 0.0), QPointF(30.0, 0.0));
-        QPolygonF triangle;
-        triangle << QPointF(-8.0, -11.0) << QPointF(-8.0, 11.0) << QPointF(8.0, 0.0);
-        p->setBrush(color);
-        p->drawPolygon(triangle);
-        p->setBrush(Qt::NoBrush);
-        p->setPen(symbolPen(color, 2.8));
-        p->drawLine(QPointF(8.0, -11.0), QPointF(8.0, 11.0));
-        break;
-      }
-
-    case ComponentType::Zener: {
-        // 与普通二极管相同，只是阴极横线两端折出稳压管的「Z」形
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-8.0, 0.0));
-        p->drawLine(QPointF(8.0, 0.0), QPointF(30.0, 0.0));
-        QPolygonF triangle;
-        triangle << QPointF(-8.0, -11.0) << QPointF(-8.0, 11.0) << QPointF(8.0, 0.0);
-        p->setBrush(color);
-        p->drawPolygon(triangle);
-        p->setBrush(Qt::NoBrush);
-        p->setPen(symbolPen(color, 2.8));
-        QPolygonF bar;
-        bar << QPointF(3.0, 11.0) << QPointF(8.0, 11.0) << QPointF(8.0, -11.0)
-            << QPointF(13.0, -11.0);
-        p->drawPolyline(bar);
-        break;
-      }
-
-    case ComponentType::OpAmp: {
-        p->drawLine(QPointF(-30.0, -20.0), QPointF(-18.0, -20.0));
-        p->drawLine(QPointF(-30.0, 20.0), QPointF(-18.0, 20.0));
-        p->drawLine(QPointF(18.0, 0.0), QPointF(30.0, 0.0));
-        QPolygonF triangle;
-        triangle << QPointF(-18.0, -22.0) << QPointF(-18.0, 22.0) << QPointF(18.0, 0.0);
-        p->setBrush(Theme::symbolFill());
-        p->drawPolygon(triangle);
-        p->setBrush(Qt::NoBrush);
-        // 同相输入 +
-        p->drawLine(QPointF(-13.0, -12.0), QPointF(-7.0, -12.0));
-        p->drawLine(QPointF(-10.0, -15.0), QPointF(-10.0, -9.0));
-        // 反相输入 −
-        p->drawLine(QPointF(-13.0, 12.0), QPointF(-7.0, 12.0));
-        // 电源引脚：从三角形上／下边引到 ±30，和引脚坐标一致
-        if(comp.opampPowerPins) {
-          p->drawLine(QPointF(0.0, -30.0), QPointF(0.0, -11.0));
-          p->drawLine(QPointF(0.0, 30.0), QPointF(0.0, 11.0));
-          // 小字标注，否则两个光秃秃的引脚分不清正负
-          QFont small = p->font();
-          small.setPointSizeF(6.0);
-          p->save();
-          p->setFont(small);
-          p->drawText(QRectF(-18.0, -30.0, 16.0, 12.0), Qt::AlignRight | Qt::AlignVCenter,
-                      QStringLiteral("V+"));
-          p->drawText(QRectF(-18.0, 18.0, 16.0, 12.0), Qt::AlignRight | Qt::AlignVCenter,
-                      QStringLiteral("V−"));
-          p->restore();
-        }
-        break;
-      }
-
-    case ComponentType::LogicGate: {
-        const GateKind kind = comp.gateKind;
-        const int inputs = gateInputCount(kind);
-        const bool curved = kind == GateKind::Or || kind == GateKind::Xor
-                            || kind == GateKind::Xnor;
-
-        // 输入 / 输出引线
-        const double bodyLeft = (kind == GateKind::Xor || kind == GateKind::Xnor) ? -27.0 : -18.0;
-        if(inputs == 1) {
-          p->drawLine(QPointF(-30.0, 0.0), QPointF(bodyLeft, 0.0));
-        }
-        else {
-          p->drawLine(QPointF(-30.0, -10.0), QPointF(bodyLeft, -10.0));
-          p->drawLine(QPointF(-30.0, 10.0), QPointF(bodyLeft, 10.0));
-        }
-
-        QPainterPath body;
-        if(kind == GateKind::Not) {
-          QPolygonF tri;
-          tri << QPointF(-18.0, 15.0) << QPointF(-18.0, -15.0) << QPointF(14.0, 0.0);
-          body.addPolygon(tri);
-          body.closeSubpath();
-        }
-        else if(!curved) {
-          // 与门：左直边 + 右半圆。用三次贝塞尔画那半个圆 ——
-          // arcTo 的扫掠方向在屏幕坐标系里容易画反，写死曲线更稳
-          body.moveTo(-18.0, 16.0);
-          body.lineTo(-2.0, 16.0);
-          body.cubicTo(QPointF(17.0, 16.0), QPointF(17.0, -16.0), QPointF(-2.0, -16.0));
-          body.lineTo(-18.0, -16.0);
-          body.closeSubpath();
-        }
-        else {
-          // 或门：右侧收成尖角，后沿内凹
-          body.moveTo(-20.0, 16.0);
-          body.quadTo(-8.0, 16.0, 18.0, 0.0);
-          body.quadTo(-8.0, -16.0, -20.0, -16.0);
-          body.quadTo(-12.0, 0.0, -20.0, 16.0);
-          body.closeSubpath();
-        }
-
-        p->setBrush(Theme::symbolFill());
-        p->drawPath(body);
-        p->setBrush(Qt::NoBrush);
-
-        // 异或 / 同或：后沿外面再加一条弧
-        if(kind == GateKind::Xor || kind == GateKind::Xnor) {
-          QPainterPath back;
-          back.moveTo(-27.0, 16.0);
-          back.quadTo(-19.0, 0.0, -27.0, -16.0);
-          p->drawPath(back);
-        }
-
-        // 非门 / 同或门：输出端的小圆圈，再补一截引线到引脚
-        if(kind == GateKind::Not) {
-          p->drawEllipse(QPointF(18.0, 0.0), 4.0, 4.0);
-          p->drawLine(QPointF(22.0, 0.0), QPointF(30.0, 0.0));
-        }
-        else if(kind == GateKind::Xnor) {
-          p->drawEllipse(QPointF(22.0, 0.0), 4.0, 4.0);
-          p->drawLine(QPointF(26.0, 0.0), QPointF(30.0, 0.0));
-        }
-        else {
-          // 与门 / 或门 / 异或门的输出引脚从符号最右端算起
-          // 与门的右缘在 x≈16，或门 / 异或门的尖角在 18
-          p->drawLine(QPointF(kind == GateKind::And ? 16.0 : 18.0, 0.0),
-                      QPointF(30.0, 0.0));
-        }
-        break;
-      }
-
-    case ComponentType::Npn:
-    case ComponentType::Pnp: {
-        const bool pnp = comp.type == ComponentType::Pnp;
-        // 基极引线 + 竖条
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-8.0, 0.0));
-        p->setPen(symbolPen(color, 3.0));
-        p->drawLine(QPointF(-8.0, -15.0), QPointF(-8.0, 15.0));
-        p->setPen(pen);
-        // 集电极 / 发射极引线
-        p->drawLine(QPointF(30.0, -30.0), QPointF(30.0, -14.0));
-        p->drawLine(QPointF(30.0, -14.0), QPointF(-8.0, -7.0));
-        p->drawLine(QPointF(30.0, 30.0), QPointF(30.0, 14.0));
-        p->drawLine(QPointF(30.0, 14.0), QPointF(-8.0, 7.0));
-
-        // 箭头：NPN 指向发射极（朝外），PNP 指向基极（朝内）
-        QPolygonF arrow;
-        if(pnp) {
-          arrow << QPointF(-8.0, 7.0) << QPointF(6.0, 3.4) << QPointF(6.0, 10.6);
-        }
-        else {
-          arrow << QPointF(30.0, 14.0) << QPointF(16.0, 7.4) << QPointF(16.0, 14.6);
-        }
-        p->setBrush(color);
-        p->drawPolygon(arrow);
-        p->setBrush(Qt::NoBrush);
-        break;
-      }
-
-    case ComponentType::Igbt: {
-        // 按常见 IGBT 符号画：栅极板 + 沟道板，集电极 / 发射极从沟道板斜着接到
-        // 右侧竖线，体二极管画在那条竖线上（三角形朝下 = 集电极到发射极导通）。
-        // 引脚：0 = 集电极（右上）、1 = 栅极（左）、2 = 发射极（右下）。
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));   // 栅极引线
-        p->setPen(symbolPen(color, 2.6));
-        p->drawLine(QPointF(-14.0, -18.0), QPointF(-14.0, 18.0)); // 栅极板
-        p->setPen(symbolPen(color, 3.0));
-        p->drawLine(QPointF(-7.0, -18.0), QPointF(-7.0, 18.0));   // 沟道板
-        p->setPen(pen);
-
-        // 集电极 / 发射极：斜线 + 右侧竖线
-        p->drawLine(QPointF(-7.0, -12.0), QPointF(30.0, -20.0));
-        p->drawLine(QPointF(30.0, -20.0), QPointF(30.0, -30.0));
-        p->drawLine(QPointF(-7.0, 12.0), QPointF(30.0, 20.0));
-        p->drawLine(QPointF(30.0, 20.0), QPointF(30.0, 30.0));
-
-        // 发射极箭头：尖端朝右下（指向发射极那一端）
-        QPolygonF arrow;
-        arrow << QPointF(27.0, 19.4) << QPointF(14.7, 22.3) << QPointF(17.1, 11.6);
-        p->setBrush(color);
-        p->drawPolygon(arrow);
-        p->setBrush(Qt::NoBrush);
-
-        // 体二极管：串在右侧竖线上，三角形朝上（阴极横线在上）
-        p->drawLine(QPointF(30.0, -20.0), QPointF(30.0, -5.0));
-        p->drawLine(QPointF(25.0, -5.0), QPointF(35.0, -5.0));
-        QPolygonF diode;
-        diode << QPointF(30.0, -5.0) << QPointF(25.0, 5.0) << QPointF(35.0, 5.0);
-        p->setBrush(color);
-        p->drawPolygon(diode);
-        p->setBrush(Qt::NoBrush);
-        p->drawLine(QPointF(30.0, 5.0), QPointF(30.0, 20.0));
-        break;
-      }
-
-    case ComponentType::Nmos:
-    case ComponentType::Pmos: {
-        // 按常见画法：栅极板 + 三段**分开**的沟道，漏极 / 源极从上下两段横着接
-        // 出去，中间那段（衬底）接到源极，体二极管单独挂在右边。
-        // 引脚：0 = 漏极（右上）、1 = 栅极（左）、2 = 源极（右下）。
-        const bool pChannel = comp.type == ComponentType::Pmos;
-
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-18.0, 0.0));    // 栅极引线
-        p->setPen(symbolPen(color, 2.6));
-        p->drawLine(QPointF(-18.0, -18.0), QPointF(-18.0, 18.0)); // 栅极板
-        p->setPen(symbolPen(color, 3.0));
-        for(int i = -1; i <= 1; ++i) {                            // 三段沟道（中间留缝）
-          const double y = i * 14.0;
-          p->drawLine(QPointF(-10.0, y - 4.0), QPointF(-10.0, y + 4.0));
-        }
-        p->setPen(pen);
-
-        // 漏极 / 源极：从上下两段横着接出去
-        p->drawLine(QPointF(-10.0, -14.0), QPointF(30.0, -14.0));
-        p->drawLine(QPointF(30.0, -14.0), QPointF(30.0, -30.0));
-        p->drawLine(QPointF(-10.0, 14.0), QPointF(30.0, 14.0));
-        p->drawLine(QPointF(30.0, 14.0), QPointF(30.0, 30.0));
-
-        // 衬底：中间那段接到源极
-        p->drawLine(QPointF(-10.0, 0.0), QPointF(14.0, 0.0));
-        p->drawLine(QPointF(14.0, 0.0), QPointF(14.0, 14.0));
-
-        // 箭头：贴着沟道画。N 沟道指向沟道（朝左），P 沟道背离沟道（朝右）
-        QPolygonF arrow;
-        if(pChannel)
-          arrow << QPointF(6.0, 0.0) << QPointF(-8.0, -5.0) << QPointF(-8.0, 5.0);
-        else
-          arrow << QPointF(-8.0, 0.0) << QPointF(6.0, -5.0) << QPointF(6.0, 5.0);
-        p->setBrush(color);
-        p->drawPolygon(arrow);
-        p->setBrush(Qt::NoBrush);
-
-        // 体二极管：串在漏极 / 源极那条竖线上（2、3 之间），和 IGBT 的画法一致
-        const double dx = 30.0;
-        p->drawLine(QPointF(dx, -14.0), QPointF(dx, -6.0));
-        p->drawLine(QPointF(dx, 4.0), QPointF(dx, 14.0));
-        if(pChannel) {
-          // P 沟道：阳极在上，三角形朝下
-          p->drawLine(QPointF(dx - 5.0, 4.0), QPointF(dx + 5.0, 4.0));
-          QPolygonF diode;
-          diode << QPointF(dx, 4.0) << QPointF(dx - 5.0, -6.0) << QPointF(dx + 5.0, -6.0);
-          p->setBrush(color);
-          p->drawPolygon(diode);
-          p->setBrush(Qt::NoBrush);
-        }
-        else {
-          // N 沟道：阴极在上，三角形朝上
-          p->drawLine(QPointF(dx - 5.0, -6.0), QPointF(dx + 5.0, -6.0));
-          QPolygonF diode;
-          diode << QPointF(dx, -6.0) << QPointF(dx - 5.0, 4.0) << QPointF(dx + 5.0, 4.0);
-          p->setBrush(color);
-          p->drawPolygon(diode);
-          p->setBrush(Qt::NoBrush);
-        }
-        break;
-      }
-
-    case ComponentType::Transformer: {
-        // 三绕组：左边初级（1、2）与辅助绕组（4、5），右边次级（8、6）；单绕组只有一组
-        const bool dual = comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-        p->setPen(symbolPen(color, 1.4));
-
-        const auto lead = [&](const QPointF & from, const QPointF & to) {
-          p->drawLine(from, to);
-        };
-
-        if(dual) {
-          // 初级（y −50 … −20）
-          lead(QPointF(-30.0, -50.0), QPointF(-16.0, -50.0));
-          lead(QPointF(-16.0, -50.0), QPointF(-16.0, -20.0));
-          lead(QPointF(-16.0, -20.0), QPointF(-30.0, -20.0));
-          // 辅助绕组（y 20 … 50）
-          lead(QPointF(-30.0, 20.0), QPointF(-16.0, 20.0));
-          lead(QPointF(-16.0, 20.0), QPointF(-16.0, 50.0));
-          lead(QPointF(-16.0, 50.0), QPointF(-30.0, 50.0));
-          // 次级（y −50 … 50）
-          lead(QPointF(30.0, -50.0), QPointF(16.0, -50.0));
-          lead(QPointF(16.0, -50.0), QPointF(16.0, 50.0));
-          lead(QPointF(16.0, 50.0), QPointF(30.0, 50.0));
-
-          p->setPen(symbolPen(color, 2.0));
-          for(int i = 0; i < 5; ++i) {
-            p->drawArc(QRectF(-16.0, -50.0 + i * 6.0, 8.0, 6.0), 90 * 16, 180 * 16);
-            p->drawArc(QRectF(-16.0, 20.0 + i * 6.0, 8.0, 6.0), 90 * 16, 180 * 16);
-          }
-          for(int i = 0; i < 10; ++i)
-            p->drawArc(QRectF(8.0, -50.0 + i * 10.0, 8.0, 10.0), 90 * 16, 180 * 16);
-
-          // 铁芯：两组绕组各一对，次级整条
-          p->setPen(symbolPen(color, 2.4));
-          for(const double top : {
-            -50.0, 20.0
-          }) {
-            p->drawLine(QPointF(-2.0, top), QPointF(-2.0, top + 30.0));
-            p->drawLine(QPointF(2.0, top), QPointF(2.0, top + 30.0));
-          }
-        }
-        else {
-          p->drawLine(QPointF(-30.0, -10.0), QPointF(-16.0, -10.0));
-          p->drawLine(QPointF(-16.0, -10.0), QPointF(-16.0, 10.0));
-          p->drawLine(QPointF(-16.0, 10.0), QPointF(-30.0, 10.0));
-          p->drawLine(QPointF(30.0, -10.0), QPointF(16.0, -10.0));
-          p->drawLine(QPointF(16.0, -10.0), QPointF(16.0, 10.0));
-          p->drawLine(QPointF(16.0, 10.0), QPointF(30.0, 10.0));
-
-          p->setPen(symbolPen(color, 2.0));
-          for(int i = 0; i < 3; ++i) {
-            const double y = -9.0 + i * 6.0;
-            p->drawArc(QRectF(-16.0, y, 8.0, 6.0), 90 * 16, 180 * 16);
-            p->drawArc(QRectF(8.0, y, 8.0, 6.0), 90 * 16, 180 * 16);
-          }
-          p->setPen(symbolPen(color, 2.4));
-          p->drawLine(QPointF(-2.0, -12.0), QPointF(-2.0, 12.0));
-          p->drawLine(QPointF(2.0, -12.0), QPointF(2.0, 12.0));
-        }
-
-        // 同名端圆点 + 绕组编号（数字要抵消旋转与镜像，始终正着写）
-        // 次级同名端在下方时，圆点画到下端（文字仍放在上端，避免压住符号）
-        const bool inverted = comp.secondaryInverted;
-        QVector<QPair<QPointF, QString>> marks;
-        QVector<QPointF> dots;
-        if(dual) {
-          // 编号与属性面板的 N1 / N2 / N3 对应
-          marks = {{QPointF(-22.0, -60.0), QStringLiteral("1")},
-            {QPointF(-22.0, 10.0), QStringLiteral("2")},
-            {QPointF(22.0, -60.0), QStringLiteral("3")}
-          };
-          // 初级 1 的同名端在下端（与辅助绕组反相）
-          dots = {QPointF(-22.0, -20.0), QPointF(-22.0, 20.0),
-                  inverted ? QPointF(22.0, 50.0) : QPointF(22.0, -50.0)
-                 };
-        }
-        else {
-          marks = {{QPointF(-22.0, -21.0), QStringLiteral("1")},
-            {QPointF(22.0, -21.0), QStringLiteral("2")}
-          };
-          dots = {QPointF(-22.0, -10.0),
-                  inverted ? QPointF(22.0, 10.0) : QPointF(22.0, -10.0)
-                 };
-        }
-        p->setPen(Qt::NoPen);
-        p->setBrush(color);
-        for(const QPointF & dot : dots)
-          p->drawEllipse(dot, 2.4, 2.4);
-        p->setBrush(Qt::NoBrush);
-
-        QFont f = p->font();
-        f.setPointSizeF(6.0);
-        f.setBold(true);
-        p->setFont(f);
-        p->setPen(color);
-        for(const auto & mark : marks) {
-          p->save();
-          p->translate(mark.first);
-          p->rotate(-double(rotation));
-          p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-          p->drawText(QRectF(-8.0, -5.0, 16.0, 10.0), Qt::AlignCenter, mark.second);
-          p->restore();
-        }
-        break;
-      }
-
-    case ComponentType::Ob2362: {
-        // SOT23-6：上 VCC、下 GND、左 FB/PRT、右 GATE/CS
-        p->setPen(symbolPen(color, 1.5));
-        p->setBrush(Qt::NoBrush);
-        p->drawRect(QRectF(-22.0, -26.0, 44.0, 52.0));
-
-        p->setPen(pen);
-        p->drawLine(QPointF(0.0, -30.0), QPointF(0.0, -26.0));   // VCC
-        p->drawLine(QPointF(0.0, 26.0), QPointF(0.0, 30.0));     // GND
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-22.0, 0.0));   // FB
-        p->drawLine(QPointF(-30.0, 20.0), QPointF(-22.0, 20.0)); // PRT
-        p->drawLine(QPointF(22.0, -10.0), QPointF(30.0, -10.0)); // GATE
-        p->drawLine(QPointF(22.0, 10.0), QPointF(30.0, 10.0));   // CS
-
-        QFont f = p->font();
-        f.setPointSizeF(5.0);
-        f.setBold(false);
-        p->setFont(f);
-        p->setPen(color);
-        p->drawText(QRectF(-20.0, -24.0, 40.0, 8.0), Qt::AlignHCenter | Qt::AlignTop,
-                    QStringLiteral("VCC"));
-        p->drawText(QRectF(-20.0, 18.0, 40.0, 7.0), Qt::AlignHCenter | Qt::AlignBottom,
-                    QStringLiteral("GND"));
-        p->drawText(QRectF(-20.0, -6.0, 18.0, 8.0), Qt::AlignLeft | Qt::AlignVCenter,
-                    QStringLiteral("FB"));
-        p->drawText(QRectF(-20.0, 6.0, 18.0, 8.0), Qt::AlignLeft | Qt::AlignVCenter,
-                    QStringLiteral("PRT"));
-        p->drawText(QRectF(2.0, -16.0, 19.0, 8.0), Qt::AlignRight | Qt::AlignVCenter,
-                    QStringLiteral("GATE"));
-        p->drawText(QRectF(2.0, 4.0, 19.0, 8.0), Qt::AlignRight | Qt::AlignVCenter,
-                    QStringLiteral("CS"));
-        break;
-      }
-
-    case ComponentType::Tl431: {
-        // 可调基准：三角形（阴极朝上）+ 阴极横杠 + 左侧参考端
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0)); // 参考端引线
-        p->setPen(pen);
-        p->drawLine(QPointF(0.0, -30.0), QPointF(0.0, -12.0)); // 阴极
-        p->drawLine(QPointF(0.0, 12.0), QPointF(0.0, 30.0));   // 阳极
-        QPolygonF tri;
-        tri << QPointF(-11.0, 10.0) << QPointF(11.0, 10.0) << QPointF(0.0, -10.0);
-        p->setBrush(Qt::NoBrush);
-        p->drawPolygon(tri);
-        p->setPen(symbolPen(color, 2.6));
-        p->drawLine(QPointF(-11.0, -10.0), QPointF(11.0, -10.0)); // 阴极横杠
-        // 参考端接到三角形侧边，末端画一个小折角表示「取样」
-        p->setPen(pen);
-        p->drawLine(QPointF(-14.0, 0.0), QPointF(-14.0, 0.0));
-        QPolygonF ref;
-        ref << QPointF(-14.0, 0.0) << QPointF(-6.0, -3.0) << QPointF(-6.0, 3.0);
-        p->setBrush(color);
-        p->drawPolygon(ref);
-        p->setBrush(Qt::NoBrush);
-        break;
-      }
-
-    case ComponentType::Optocoupler: {
-        // 参考常见画法：外框 + 左侧输入 LED + 两支斜向箭头 + 右侧光敏三极管
-        p->setPen(symbolPen(color, 1.4));
-        p->setBrush(Qt::NoBrush);
-        p->drawRect(QRectF(-24.0, -19.0, 48.0, 38.0));
-
-        // 输入侧 LED：阳极在上（引脚 0），阴极在下（引脚 1），三角形朝下
-        p->setPen(pen);
-        p->drawLine(QPointF(-30.0, -10.0), QPointF(-16.0, -10.0));
-        p->drawLine(QPointF(-16.0, -10.0), QPointF(-16.0, -5.0));
-        p->drawLine(QPointF(-16.0, 5.0), QPointF(-16.0, 10.0));
-        p->drawLine(QPointF(-16.0, 10.0), QPointF(-30.0, 10.0));
-        QPolygonF led;
-        led << QPointF(-21.0, -5.0) << QPointF(-11.0, -5.0) << QPointF(-16.0, 5.0);
-        p->setBrush(color);
-        p->drawPolygon(led);
-        p->setBrush(Qt::NoBrush);
-        p->setPen(symbolPen(color, 2.2));
-        p->drawLine(QPointF(-21.0, 5.0), QPointF(-11.0, 5.0));
-
-        // 两支斜向右下的箭头：光从 LED 射向三极管
-        p->setPen(symbolPen(color, 1.5));
-        for(int i = 0; i < 2; ++i) {
-          const QPointF from(-6.0 + i * 1.5, -7.0 + i * 7.0);
-          const QPointF to(5.0 + i * 1.5, 1.0 + i * 7.0);
-          p->drawLine(from, to);
-          const QPointF dir = to - from;
-          const double len = std::hypot(dir.x(), dir.y());
-          if(len > 0.1) {
-            const QPointF unit = dir / len;
-            const QPointF normal(-unit.y(), unit.x());
-            QPolygonF head;
-            head << to << (to - unit * 4.2 + normal * 2.4)
-                 << (to - unit * 4.2 - normal * 2.4);
-            p->setBrush(color);
-            p->drawPolygon(head);
-            p->setBrush(Qt::NoBrush);
-          }
-        }
-
-        // 输出侧光敏三极管：集电极在上（引脚 2），发射极在下（引脚 3）
-        p->setPen(symbolPen(color, 2.4));
-        p->drawLine(QPointF(12.0, -8.0), QPointF(12.0, 8.0)); // 基极板（光照射到这里）
-        p->setPen(pen);
-        p->drawLine(QPointF(30.0, -10.0), QPointF(22.0, -10.0));
-        p->drawLine(QPointF(22.0, -10.0), QPointF(12.0, -5.0));
-        p->drawLine(QPointF(30.0, 10.0), QPointF(22.0, 10.0));
-        p->drawLine(QPointF(22.0, 10.0), QPointF(12.0, 5.0));
-        // 发射极箭头：指向外（朝引脚 3）
-        QPolygonF arrow;
-        arrow << QPointF(22.0, 10.0) << QPointF(14.0, 9.0) << QPointF(18.0, 4.0);
-        p->setBrush(color);
-        p->drawPolygon(arrow);
-        p->setBrush(Qt::NoBrush);
-        break;
-      }
-
-    case ComponentType::Switch: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-12.0, 0.0));
-        p->drawLine(QPointF(12.0, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(color);
-        p->drawEllipse(QPointF(-12.0, 0.0), 2.6, 2.6);
-        p->drawEllipse(QPointF(12.0, 0.0), 2.6, 2.6);
-        p->setBrush(Qt::NoBrush);
-        if(comp.closed)
-          p->drawLine(QPointF(-12.0, 0.0), QPointF(12.0, 0.0));
-        else
-          p->drawLine(QPointF(-12.0, 0.0), QPointF(9.0, -12.0));
-        break;
-      }
-
-    case ComponentType::PushButton: {
-        // 两个触点 + 一根横杠（按下去才搭上）+ 顶上的按杆
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-12.0, 0.0));
-        p->drawLine(QPointF(12.0, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(color);
-        p->drawEllipse(QPointF(-12.0, 0.0), 2.6, 2.6);
-        p->drawEllipse(QPointF(12.0, 0.0), 2.6, 2.6);
-        p->setBrush(Qt::NoBrush);
-
-        // 横杠的位置直接反映当前通断：搭在触点上 = 导通，抬起来 = 断开
-        const double barY = comp.closed ? 0.0 : -9.0;
-        p->setPen(symbolPen(color, 2.6));
-        p->drawLine(QPointF(-13.0, barY), QPointF(13.0, barY));
-        // 按杆：从横杠中间往上，顶端一小段横杠表示手指按的地方
-        p->drawLine(QPointF(0.0, barY), QPointF(0.0, -22.0));
-        p->setPen(symbolPen(color, 2.4));
-        p->drawLine(QPointF(-8.0, -22.0), QPointF(8.0, -22.0));
-        break;
-      }
-
-    case ComponentType::SpdtSwitch: {
-        // 公共端在左，两个掷在右；动臂指向当前接通的那一掷
-        const QPointF pivot(-10.0, 0.0);
-        const QPointF throw1(12.0, -20.0);
-        const QPointF throw2(12.0, 20.0);
-        p->drawLine(QPointF(-30.0, 0.0), pivot);
-        p->drawLine(throw1, QPointF(30.0, -20.0));
-        p->drawLine(throw2, QPointF(30.0, 20.0));
-        p->setBrush(color);
-        p->drawEllipse(pivot, 2.6, 2.6);
-        p->drawEllipse(throw1, 2.6, 2.6);
-        p->drawEllipse(throw2, 2.6, 2.6);
-        p->setBrush(Qt::NoBrush);
-        p->drawLine(pivot, comp.closed ? throw1 : throw2);
-        break;
-      }
-
-    case ComponentType::DpdtSwitch: {
-        // 两组单刀双掷上下叠放，两刀共用连通状态，虚线表示机械联动
-        const QPointF pivots[2] = {QPointF(-10.0, -20.0), QPointF(-10.0, 20.0)};
-        const QPointF throws[2][2] = {
-          {QPointF(12.0, -30.0), QPointF(12.0, -10.0)},
-          {QPointF(12.0, 10.0), QPointF(12.0, 30.0)},
-        };
-        const QPointF active[2] = {
-          throws[0][comp.closed ? 0 : 1],
-          throws[1][comp.closed ? 0 : 1],
-        };
-        for(int pole = 0; pole < 2; ++pole) {
-          p->drawLine(QPointF(-30.0, pivots[pole].y()), pivots[pole]);
-          for(int i = 0; i < 2; ++i)
-            p->drawLine(throws[pole][i], QPointF(30.0, throws[pole][i].y()));
-          p->setBrush(color);
-          p->drawEllipse(pivots[pole], 2.6, 2.6);
-          for(int i = 0; i < 2; ++i)
-            p->drawEllipse(throws[pole][i], 2.6, 2.6);
-          p->setBrush(Qt::NoBrush);
-          p->drawLine(pivots[pole], active[pole]);
-        }
-        const QPointF mid0((pivots[0].x() + active[0].x()) / 2.0,
-                           (pivots[0].y() + active[0].y()) / 2.0);
-        const QPointF mid1((pivots[1].x() + active[1].x()) / 2.0,
-                           (pivots[1].y() + active[1].y()) / 2.0);
-        p->save();
-        p->setPen(QPen(color, 1.2, Qt::DashLine));
-        p->drawLine(mid0, mid1);
-        p->restore();
-        break;
-      }
-
-    case ComponentType::VoltageSource: {
-        if(comp.function == SourceFunction::Constant) {
-          // 直流：画电池（长片为正、短片为负），再配 + / −
-          p->setPen(symbolPen(color, 1.6));
-          p->drawLine(QPointF(-30.0, 0.0), QPointF(-3.5, 0.0));
-          p->drawLine(QPointF(3.5, 0.0), QPointF(30.0, 0.0));
-          p->setPen(symbolPen(color, 1.8));
-          p->drawLine(QPointF(-3.5, -11.0), QPointF(-3.5, 11.0));   // 长片：正极
-          p->setPen(symbolPen(color, 4.0));
-          p->drawLine(QPointF(3.5, -6.0), QPointF(3.5, 6.0));       // 短片：负极
-        }
-        else {
-          // 正弦 / 脉冲：只画引线与圆圈，波形图案由 overlay 画（保持正立）
-          p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
-          p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
-          p->setBrush(Theme::symbolFill());
-          p->drawEllipse(QPointF(0.0, 0.0), 14.0, 14.0);
-          p->setBrush(Qt::NoBrush);
-        }
-        // 极性标记与万用表共用同一套位置
-        drawPinPolarity(p, rotation, mirrorX, mirrorY);
-        break;
-      }
-
-    case ComponentType::SignalGenerator: {
-        // 仪器外观：圆角矩形机身 + 圈内波形。用方形而不是圆圈，
-        // 是为了和正弦电压源（同样的圆圈 + 正弦）一眼分开。
-        // 机身宽度收到 ±13.5：极性标记画在 ±21（文字宽 14，从 14 起），
-        // 机身再宽就会把 + / − 压住
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-13.5, 0.0));
-        p->drawLine(QPointF(13.5, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(Theme::symbolFill());
-        p->drawRoundedRect(QRectF(-13.5, -12.0, 27.0, 24.0), 5.0, 5.0);
-        p->setBrush(Qt::NoBrush);
-        drawPinPolarity(p, rotation, mirrorX, mirrorY);
-        break;
-      }
-
-    case ComponentType::Vcvs:
-    case ComponentType::Vccs:
-    case ComponentType::Ccvs:
-    case ComponentType::Cccs: {
-        // 参照常见画法：不画外框，四条引线进来，中间并排两支路 ——
-        // 右边是「输出」（电压型画圆圈、电流型圈里画箭头），
-        // 左边是「控制」（电压型画向下的箭头并标 +/−，电流型用虚线表示测的是电流）
-        const bool voltageControlled = isVoltageControlledSource(comp.type);
-        const bool voltageOutput = comp.type == ComponentType::Vcvs
-                                   || comp.type == ComponentType::Ccvs;
-
-        // 不画外框：左右各一条「横—竖—横」的连续折线，箭头 / 圆圈另画
-        // 引脚在正方形四角（±20,±20）：宽高一致。引线横着进来，两支路竖着并排
-        QPainterPath rightBranch;
-        rightBranch.moveTo(20.0, -20.0);
-        rightBranch.lineTo(10.0, -20.0);
-        rightBranch.lineTo(10.0, -8.0);
-        rightBranch.moveTo(10.0, 8.0);
-        rightBranch.lineTo(10.0, 20.0);
-        rightBranch.lineTo(20.0, 20.0);
-
-        QPainterPath leftBranch;
-        leftBranch.moveTo(-20.0, -20.0);
-        leftBranch.lineTo(-10.0, -20.0);
-        leftBranch.lineTo(-10.0, 20.0);
-        leftBranch.lineTo(-20.0, 20.0);
-
-        p->setBrush(Qt::NoBrush);
-        p->drawPath(rightBranch);
-        p->drawPath(leftBranch);
-
-        // 极性标记像电压源那样画在引线上（引脚旁边），不画在方框里
-        const auto mark = [&](double x, double y, const QString & text) {
-          QFont font = p->font();
-          font.setPointSizeF(7.0);
-          font.setBold(true);
-          p->save();
-          p->setFont(font);
-          p->translate(x, y);
-          p->rotate(-double(rotation));
-          p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-          p->drawText(QRectF(-7.0, -7.0, 14.0, 14.0), Qt::AlignCenter, text);
-          p->restore();
-        };
-        // 输出支路（右）：竖线上骑一个圆圈，电压型留空、电流型圈里画箭头
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(10.0, 0.0), 8.0, 8.0);
-        p->setBrush(Qt::NoBrush);
-        if(!voltageOutput) {
-          p->drawLine(QPointF(10.0, -4.5), QPointF(10.0, 0.6));
-          QPolygonF head;
-          head << QPointF(10.0, 4.6) << QPointF(7.2, 0.2) << QPointF(12.8, 0.2);
-          p->setPen(Qt::NoPen);
-          p->setBrush(color);
-          p->drawPolygon(head);
-          p->setBrush(Qt::NoBrush);
-          p->setPen(symbolPen(color, 2.0));
-        }
-
-        // 引脚旁边的 + / −（和电压源同一套画法）。
-        // 只有「电压」侧才标极性：电流源 / 电流控制端靠箭头表示方向，没有正负
-        if(voltageControlled) {
-          mark(-15.0, -26.0, QStringLiteral("+"));
-          mark(-15.0, 26.0, QStringLiteral("−"));
-        }
-        if(voltageOutput) {
-          mark(15.0, -26.0, QStringLiteral("+"));
-          mark(15.0, 26.0, QStringLiteral("−"));
-        }
-
-        // 控制支路（左）：箭头单独画在竖线上，箭尖稍微离底边远一点
-        if(voltageControlled) {
-          QPolygonF head;
-          head << QPointF(-10.0, 12.0) << QPointF(-13.4, 6.4) << QPointF(-6.6, 6.4);
-          p->setPen(Qt::NoPen);
-          p->setBrush(color);
-          p->drawPolygon(head);
-          p->setBrush(Qt::NoBrush);
-          p->setPen(pen);
-        }
-        else {
-          QPolygonF head;
-          head << QPointF(-10.0, 12.0) << QPointF(-13.4, 6.4) << QPointF(-6.6, 6.4);
-          p->setPen(Qt::NoPen);
-          p->setBrush(color);
-          p->drawPolygon(head);
-          p->setBrush(Qt::NoBrush);
-          p->setPen(pen);
-        }
-
-        break;
-      }
-
-    case ComponentType::CurrentSource: {
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
-        p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 14.0, 14.0);
-        p->setBrush(Qt::NoBrush);
-
-        // 圈里画一支「顺着导线」的实心箭头：箭头指向就是电流的参考方向
-        // （求解器里电流从引脚 0 经元件流向引脚 1，所以 0° 时朝右）
-        p->setPen(symbolPen(color, 2.2));
-        p->drawLine(QPointF(-7.5, 0.0), QPointF(1.0, 0.0));
-        QPolygonF head;
-        head << QPointF(10.0, 0.0) << QPointF(1.0, -5.2) << QPointF(1.0, 5.2);
-        p->setPen(Qt::NoPen);
-        p->setBrush(color);
-        p->drawPolygon(head);
-        p->setBrush(Qt::NoBrush);
-        break;
-      }
-
-    case ComponentType::MeasureProbe: {
-        // 测量探针 = 读数框 + 下面一个小圆球（接点）。不再画圆圈字母 ——
-        // 框本身就是它的样子，多一个圈反而抢眼
-        // 只有接点小球：引线与读数框由调用方在「未旋转」的坐标系里画，
-        // 否则框转了、字还是正的，就错位了
-        p->setPen(symbolPen(color, 1.6));
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 3.5, 3.5);
-        p->setBrush(Qt::NoBrush);
-        break;
-      }
-
-    case ComponentType::DiffProbe: {
-        // 两端测试点：两根引线各接一个端子，中间一个带「V」的圆圈 ——
-        // 和单端测试点（只有一根引线）一眼分开。
-        // 笔画用默认线宽（和电压源、其它元件一样，选中时更粗）
-        // 圆圈和电压源（交流）一样大：半径 14，引线接到圆边
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
-        p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 14.0, 14.0);
-        p->setBrush(Qt::NoBrush);
-        QFont font = p->font();
-        font.setPointSizeF(8.0);
-        font.setBold(true);
-        p->setFont(font);
-        p->save();
-        p->translate(0.0, 0.0);
-        p->rotate(-double(rotation));
-        p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-        p->drawText(QRectF(-11.0, -9.0, 22.0, 18.0), Qt::AlignCenter, QStringLiteral("V"));
-        p->restore();
-
-        // 两端各一个小「+」「−」，一眼看出量的是哪一个方向
-        QFont tiny = p->font();
-        tiny.setPointSizeF(7.0);
-        p->setFont(tiny);
-        const auto mark = [&](double x, const QString & text) {
-          p->save();
-          p->translate(x, -8.0);
-          p->rotate(-double(rotation));
-          p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-          p->drawText(QRectF(-7.0, -7.0, 14.0, 14.0), Qt::AlignCenter, text);
-          p->restore();
-        };
-        mark(-20.0, QStringLiteral("+"));
-        mark(20.0, QStringLiteral("−"));
-        break;
-      }
-
-    case ComponentType::Probe: {
-        p->setPen(symbolPen(color, 1.6));
-        p->drawLine(QPointF(0.0, 0.0), QPointF(0.0, -8.0));
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, -16.0), 7.0, 7.0);
-        p->setBrush(Qt::NoBrush);
-        QFont font = p->font();
-        font.setPointSizeF(7.0);
-        font.setBold(true);
-        p->setFont(font);
-        p->save();
-        p->translate(0.0, -16.0);
-        p->rotate(-double(rotation));
-        p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-        p->drawText(QRectF(-7.0, -6.0, 14.0, 12.0), Qt::AlignCenter, QStringLiteral("V"));
-        p->restore();
-        break;
-      }
-
-    case ComponentType::CurrentProbe: {
-        // 圆圈和电压源（交流）一样大：半径 14，引线接到圆边
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
-        p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 14.0, 14.0);
-        p->setBrush(Qt::NoBrush);
-        QFont font = p->font();
-        font.setPointSizeF(8.0);
-        font.setBold(true);
-        p->setFont(font);
-        p->save();
-        p->translate(0.0, 0.0);
-        p->rotate(-double(rotation));
-        p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-        p->drawText(QRectF(-11.0, -9.0, 22.0, 18.0), Qt::AlignCenter, QStringLiteral("A"));
-        p->restore();
-        // 极性：0 号引脚是「+」，电流沿 + → − 为正（与万用表、电压源同一套位置）
-        drawPinPolarity(p, rotation, mirrorX, mirrorY);
-        break;
-      }
-
-    case ComponentType::Multimeter: {
-        // 圆形表盘（双圈，与电压/电流测试点区分），中间是档位字母
-        p->drawLine(QPointF(-30.0, 0.0), QPointF(-14.0, 0.0));
-        p->drawLine(QPointF(14.0, 0.0), QPointF(30.0, 0.0));
-        p->setBrush(Theme::symbolFill());
-        p->drawEllipse(QPointF(0.0, 0.0), 15.0, 15.0);
-        p->setBrush(Qt::NoBrush);
-        p->setPen(symbolPen(color, 1.0));
-        p->drawEllipse(QPointF(0.0, 0.0), 12.0, 12.0);
-        p->setPen(symbolPen(color, 1.8));
-
-        const QString letter = multimeterModeLetter(comp.multimeterMode);
-        QFont font = p->font();
-        // 交流档的 "V~" / "A~" 是两个字符，字号收小一点才塞得进表盘
-        font.setPointSizeF(letter.size() > 1 ? 6.5 : 8.0);
-        font.setBold(true);
-        p->setFont(font);
-
-        // 表盘里的档位字母：逆着旋转摆正
-        p->save();
-        p->rotate(-double(rotation));
-        p->scale(mirrorX ? -1.0 : 1.0, mirrorY ? -1.0 : 1.0);
-        p->drawText(QRectF(-11.0, -9.0, 22.0, 18.0), Qt::AlignCenter, letter);
-        p->restore();
-
-        // 引脚极性：0 号引脚是「+」（红表笔），1 号是「−」（COM / 黑表笔）
-        drawPinPolarity(p, rotation, mirrorX, mirrorY);
-        break;
-      }
-
     case ComponentType::NetLabel: {
         // 网络标签的旗标跟着元件转，但文字永远不倒着写：
         //   0°   旗标向右、文字横排
         //   90°  旗标向上、文字竖排（自下而上）
         //   180° 旗标向左、文字仍然横排（只翻位置不翻字）
         //   270° 旗标向下、文字竖排
-        const QString name = comp.netLabel.isEmpty() ? QStringLiteral("NET") : comp.netLabel;
+        const QString name = comp.text("netLabel").isEmpty() ? QStringLiteral("NET") : comp.text("netLabel");
         QFont font = p->font();
         font.setPointSizeF(7.5);
         font.setBold(true);
@@ -1382,7 +725,7 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
 
     case ComponentType::Ground: {
         p->drawLine(QPointF(0.0, 0.0), QPointF(0.0, 13.0));
-        if(comp.groundKind == GroundKind::Earth) {
+        if(comp.enumRef<GroundKind>("groundKind") == GroundKind::Earth) {
           // 保护地/大地：一条横杠 + 三道斜线
           p->setPen(symbolPen(color, 2.6));
           p->drawLine(QPointF(-11.0, 13.0), QPointF(11.0, 13.0));
@@ -1395,7 +738,7 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         }
         p->setPen(symbolPen(color, 2.6));
         p->drawLine(QPointF(-11.0, 13.0), QPointF(11.0, 13.0));
-        if(comp.groundKind == GroundKind::Agnd) {
+        if(comp.enumRef<GroundKind>("groundKind") == GroundKind::Agnd) {
           // 模拟地：两横杠 + 一个小三角（空心）
           p->drawLine(QPointF(-7.0, 18.0), QPointF(7.0, 18.0));
           QPolygonF tri;
@@ -1403,13 +746,13 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
           p->setBrush(Qt::NoBrush);
           p->drawPolygon(tri);
         }
-        else if(comp.groundKind == GroundKind::Dgnd) {
+        else if(comp.enumRef<GroundKind>("groundKind") == GroundKind::Dgnd) {
           // 数字地：三横杠，最下面一杠画成虚线状（两段）
           p->drawLine(QPointF(-7.0, 18.0), QPointF(7.0, 18.0));
           p->drawLine(QPointF(-5.0, 23.0), QPointF(-1.0, 23.0));
           p->drawLine(QPointF(1.0, 23.0), QPointF(5.0, 23.0));
         }
-        else if(comp.groundKind == GroundKind::Pgnd) {
+        else if(comp.enumRef<GroundKind>("groundKind") == GroundKind::Pgnd) {
           // 功率地：三横杠加粗
           p->setPen(symbolPen(color, 3.4));
           p->drawLine(QPointF(-7.0, 18.0), QPointF(7.0, 18.0));
@@ -1421,6 +764,8 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         }
         break;
       }
+    default:
+      break;
   }
 
   if(showPins)
@@ -1542,9 +887,9 @@ QIcon componentIcon(ComponentType type, const QSize & size)
 {
   Component comp;
   comp.type = type;
-  comp.value = 1000.0;
-  comp.function = SourceFunction::Sine;
-  comp.closed = true;
+  comp.number("value") = 1000.0;
+  comp.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  comp.flag("closed") = true;
   return componentIcon(comp, size);
 }
 
@@ -1556,8 +901,9 @@ namespace
 void paintIconArt(QPainter * p, const Component & comp)
 {
   paintSymbol(p, comp, false, false);
-  paintVoltageSourceOverlay(p, comp, Theme::symbol());
-  if(comp.type == ComponentType::MeasureProbe) {
+  if(comp.customSymbol.isEmpty())
+    paintVoltageSourceOverlay(p, comp, Theme::symbol());
+  if(comp.type == ComponentType::MeasureProbe && comp.customSymbol.isEmpty()) {
     // 读数框、接到接点的小引线、框里的读数占位文字：画布上有的这里也画
     const QRectF box = probeReadoutBox();
     paintProbeLead(p, box, Theme::symbol(), 2.0);

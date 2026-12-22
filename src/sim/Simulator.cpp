@@ -187,7 +187,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
     // 交流万用表要攒满一个整周期才有读数：停止时间比一个周期还短时
     // 读数会一直显示横杠，这里明确告诉用户该把停止时间放长到多少
     for(const Component & comp : circuit.components) {
-      if(comp.type != ComponentType::Multimeter || !isAcMeterMode(comp.multimeterMode))
+      if(comp.type != ComponentType::Multimeter || !isAcMeterMode(comp.enumRef<MultimeterMode>("multimeterMode")))
         continue;
       const double freq = comp.acMeterFrequency();
       const double period = 1.0 / freq;
@@ -195,7 +195,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
         result.log << CSM_TR("Tip: %1 is an AC range and needs one full period (%2 Hz → %3) "
                              "before it reads; the current stop time %4 is too short, "
                              "readings will show dashes.")
-                   .arg(comp.refdes)
+                   .arg(comp.text("refdes"))
                    .arg(freq, 0, 'g', 4)
                    .arg(formatEng(period, QStringLiteral("s"), 3),
                         formatEng(tStop, QStringLiteral("s"), 3));
@@ -254,7 +254,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
     if(br < 0)
       continue;
     Signal s;
-    s.name = QStringLiteral("I(%1)").arg(comp.refdes);
+    s.name = QStringLiteral("I(%1)").arg(comp.text("refdes"));
     s.unit = QStringLiteral("dB");
     s.x.reserve(points);
     s.y.reserve(points);
@@ -270,7 +270,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
     if(comp.type != ComponentType::Multimeter)
       continue;
     Signal s;
-    s.name = comp.refdes;
+    s.name = comp.text("refdes");
     s.unit = QStringLiteral("dB");
     s.x.reserve(points);
     s.y.reserve(points);
@@ -320,7 +320,7 @@ SimulationResult Simulator::run(const Circuit & circuit, const SimulationOptions
     for(int k = 0; k < meterBranches.size(); ++k) {
       const Component & comp = *meterComps.at(k);
       double mag = 0.0;
-      if(comp.multimeterMode == MultimeterMode::Current) {
+      if(comp.enumRef<MultimeterMode>("multimeterMode") == MultimeterMode::Current) {
         const int br = meterBranches.at(k);
         mag = br >= 0 ? std::abs(xc[size_t(p.nNodes + br)]) : 0.0;
       }

@@ -52,6 +52,8 @@ QRectF symbolBounds(const Component & comp);
 
 /// 元件的可点击区域（局部坐标）。
 QPainterPath symbolShape(ComponentType type);
+/// 元件实际使用的符号区域；自定义元件按 JSON 图元计算。
+QPainterPath componentSymbolShape(const Component & comp);
 
 /// 在局部坐标系中绘制元件符号（调用者负责旋转/平移）。
 /// glow：发光二极管的亮度（0 = 灭，1 = 最亮），其它元件忽略

@@ -1235,10 +1235,10 @@ void WaveformWindow::autoPickLiveTimeBase()
   for(const Component & comp : m_liveCircuit.components) {
     if(!isSource(comp.type))
       continue;
-    if(comp.function == SourceFunction::Sine && comp.frequency > 0.0)
-      fmax = std::max(fmax, comp.frequency);
-    else if(comp.function == SourceFunction::Pulse && comp.pulsePeriod > 0.0)
-      fmax = std::max(fmax, 1.0 / comp.pulsePeriod);
+    if(comp.enumRef<SourceFunction>("function") == SourceFunction::Sine && comp.number("frequency") > 0.0)
+      fmax = std::max(fmax, comp.number("frequency"));
+    else if(comp.enumRef<SourceFunction>("function") == SourceFunction::Pulse && comp.number("pulsePeriod") > 0.0)
+      fmax = std::max(fmax, 1.0 / comp.number("pulsePeriod"));
   }
   if(fmax <= 0.0)
     return;
@@ -1687,10 +1687,10 @@ double WaveformWindow::estimateLivePeriod() const
     if(!isSource(comp.type))
       continue;
     double period = 0.0;
-    if(comp.function == SourceFunction::Pulse && comp.pulsePeriod > 0.0)
-      period = comp.pulsePeriod;
-    else if(comp.function == SourceFunction::Sine && comp.frequency > 0.0)
-      period = 1.0 / comp.frequency;
+    if(comp.enumRef<SourceFunction>("function") == SourceFunction::Pulse && comp.number("pulsePeriod") > 0.0)
+      period = comp.number("pulsePeriod");
+    else if(comp.enumRef<SourceFunction>("function") == SourceFunction::Sine && comp.number("frequency") > 0.0)
+      period = 1.0 / comp.number("frequency");
     if(period > 0.0)
       fromSource = std::max(fromSource, period); // 取最慢的那路，看整体形状
   }

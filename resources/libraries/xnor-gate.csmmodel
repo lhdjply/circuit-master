@@ -1,0 +1,148 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 22,
+  "type": "GATE",
+  "prefix": "U",
+  "name": "XNOR gate",
+  "category": "Digital logic",
+  "unit": "V",
+  "gateKind": "xnor",
+  "pins": [
+    {
+      "x": -30,
+      "y": -10
+    },
+    {
+      "x": -30,
+      "y": 10
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": -10,
+      "x2": -27,
+      "y2": -10
+    },
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 10,
+      "x2": -27,
+      "y2": 10
+    },
+    {
+      "type": "line",
+      "x1": 26,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "path",
+      "commands": [
+        [
+          "M",
+          -20,
+          16
+        ],
+        [
+          "Q",
+          -8,
+          16,
+          18,
+          0
+        ],
+        [
+          "Q",
+          -8,
+          -16,
+          -20,
+          -16
+        ],
+        [
+          "Q",
+          -12,
+          0,
+          -20,
+          16
+        ],
+        [
+          "Z"
+        ]
+      ],
+      "fill": "symbolFill"
+    },
+    {
+      "type": "path",
+      "commands": [
+        [
+          "M",
+          -27,
+          16
+        ],
+        [
+          "Q",
+          -19,
+          0,
+          -27,
+          -16
+        ]
+      ]
+    },
+    {
+      "type": "circle",
+      "x": 22,
+      "y": 0,
+      "r": 4
+    }
+  ],
+  "saveFields": [
+    "gateKind",
+    "logicHigh"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "logicHigh",
+      "label": "High level (V)",
+      "placeholder": "e.g. 3.3",
+      "type": "number",
+      "target": "logicHigh",
+      "unit": "volt",
+      "format": "eng",
+      "minExclusive": 0
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "gateKindName"
+      },
+      {
+        "text": "  "
+      },
+      {
+        "value": "logicHigh",
+        "unit": "V",
+        "format": "eng",
+        "precision": 2
+      }
+    ]
+  },
+  "properties": {
+    "logicHigh": 3.3,
+    "closed": true
+  }
+}

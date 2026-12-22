@@ -1,0 +1,166 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 24,
+  "type": "V",
+  "prefix": "V",
+  "name": "AC voltage source",
+  "category": "Sources",
+  "unit": "V",
+  "function": "sine",
+  "properties": {
+    "dcValue": 5.0,
+    "amplitude": 1.0,
+    "offset": 0.0,
+    "frequency": 1000.0,
+    "phaseDeg": 0.0,
+    "delayTime": 0.0,
+    "damping": 0.0,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 14,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 14,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "text",
+      "x": -28,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 14,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    }
+  ],
+  "saveFields": [
+    "function",
+    "dcValue",
+    "amplitude",
+    "offset",
+    "frequency",
+    "phaseDeg",
+    "delayTime",
+    "damping"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "amplitude",
+      "label": "RMS",
+      "type": "number",
+      "target": "amplitude",
+      "unit": "volt",
+      "format": "eng",
+      "placeholder": "e.g. 220V",
+      "translatePlaceholder": false
+    },
+    {
+      "key": "frequency",
+      "label": "Frequency",
+      "placeholder": "e.g. 1kHz",
+      "type": "number",
+      "target": "frequency",
+      "unit": "hertz",
+      "format": "eng"
+    },
+    {
+      "key": "phase",
+      "label": "Phase °",
+      "type": "number",
+      "target": "phaseDeg",
+      "unit": "degree",
+      "format": "eng"
+    },
+    {
+      "key": "offset",
+      "label": "Offset",
+      "type": "number",
+      "target": "offset",
+      "unit": "volt",
+      "format": "eng",
+      "placeholder": "e.g. 0V",
+      "translatePlaceholder": false
+    },
+    {
+      "key": "delay",
+      "label": "Delay",
+      "placeholder": "e.g. 1ms",
+      "type": "number",
+      "target": "delayTime",
+      "unit": "second",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "SIN "
+      },
+      {
+        "value": "amplitude",
+        "unit": "component",
+        "format": "eng"
+      },
+      {
+        "text": " / "
+      },
+      {
+        "value": "frequency",
+        "unit": "Hz",
+        "format": "eng"
+      }
+    ]
+  },
+  "solver": "model voltage-source {\n  pins 2\n\n  dc {\n    branch 0 1 0 | source\n  }\n\n  transient {\n    branch 0 1 0 | source\n  }\n\n  ac {\n    branch 0 1 0 | 0 | 1 | 0\n  }\n}\n",
+  "solverModel": "voltage-source"
+}

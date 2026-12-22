@@ -1,0 +1,193 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 17,
+  "type": "OB2362",
+  "prefix": "U",
+  "name": "OB2362 controller",
+  "category": "Analog ICs",
+  "unit": "V",
+  "defaultValue": 0.8,
+  "properties": {
+    "frequency": 65000,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": 0,
+      "y": 30
+    },
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": -30,
+      "y": 20
+    },
+    {
+      "x": 30,
+      "y": 10
+    },
+    {
+      "x": 0,
+      "y": -30
+    },
+    {
+      "x": 30,
+      "y": -10
+    }
+  ],
+  "symbol": [
+    {
+      "type": "rect",
+      "x": -22,
+      "y": -26,
+      "w": 44,
+      "h": 52,
+      "penWidth": 1.5
+    },
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": -30,
+      "x2": 0,
+      "y2": -26
+    },
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": 26,
+      "x2": 0,
+      "y2": 30
+    },
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -22,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 20,
+      "x2": -22,
+      "y2": 20
+    },
+    {
+      "type": "line",
+      "x1": 22,
+      "y1": -10,
+      "x2": 30,
+      "y2": -10
+    },
+    {
+      "type": "line",
+      "x1": 22,
+      "y1": 10,
+      "x2": 30,
+      "y2": 10
+    },
+    {
+      "type": "text",
+      "x": -20,
+      "y": -24,
+      "w": 40,
+      "h": 8,
+      "text": "VCC",
+      "align": "center",
+      "valign": "top",
+      "fontSize": 5.0,
+      "bold": false
+    },
+    {
+      "type": "text",
+      "x": -20,
+      "y": 18,
+      "w": 40,
+      "h": 7,
+      "text": "GND",
+      "align": "center",
+      "valign": "bottom",
+      "fontSize": 5.0,
+      "bold": false
+    },
+    {
+      "type": "text",
+      "x": -20,
+      "y": -6,
+      "w": 18,
+      "h": 8,
+      "text": "FB",
+      "align": "left",
+      "valign": "vcenter",
+      "fontSize": 5.0,
+      "bold": false
+    },
+    {
+      "type": "text",
+      "x": -20,
+      "y": 6,
+      "w": 18,
+      "h": 8,
+      "text": "PRT",
+      "align": "left",
+      "valign": "vcenter",
+      "fontSize": 5.0,
+      "bold": false
+    },
+    {
+      "type": "text",
+      "x": 2,
+      "y": -16,
+      "w": 19,
+      "h": 8,
+      "text": "GATE",
+      "align": "right",
+      "valign": "vcenter",
+      "fontSize": 5.0,
+      "bold": false
+    },
+    {
+      "type": "text",
+      "x": 2,
+      "y": 4,
+      "w": 19,
+      "h": 8,
+      "text": "CS",
+      "align": "right",
+      "valign": "vcenter",
+      "fontSize": 5.0,
+      "bold": false
+    }
+  ],
+  "label": {
+    "top": -52,
+    "bottom": 40,
+    "verticalLeft": 34,
+    "verticalRight": 34
+  },
+  "saveFields": [
+    "value",
+    "frequency"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "frequency",
+        "unit": "Hz",
+        "format": "eng",
+        "precision": 3
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 #include "sim/SimulatorCore.h"
+#include "sim/ModelLibrary.h"
 
 #include "core/Language.h"
 
@@ -10,47 +11,196 @@
 namespace csm
 {
 
+namespace
+{
+
+void applyCachedModelReal(const QVector<CachedModelStamp> & stamps,
+                          const Component & component, const Problem & p,
+                          Matrix<double> & a, std::vector<double> & b)
+{
+  for(const CachedModelStamp & stamp : stamps) {
+    switch(static_cast<ModelStatement::Kind>(stamp.kind)) {
+      case ModelStatement::Conductance:
+        addG(a, p.nodeOf(component.id, stamp.a), p.nodeOf(component.id, stamp.b), stamp.real);
+        break;
+      case ModelStatement::Current:
+        addI(b, p.nodeOf(component.id, stamp.a), p.nodeOf(component.id, stamp.b), stamp.real);
+        break;
+      case ModelStatement::Branch:
+        addBranch(a, b, p, component.id, stamp.real, stamp.realVoltage);
+        break;
+      case ModelStatement::Open:
+        break;
+    }
+  }
+}
+
+void applyCachedModelAc(const QVector<CachedModelStamp> & stamps,
+                        const Component & component, const Problem & p,
+                        Matrix<Cx> & a, std::vector<Cx> & b)
+{
+  for(const CachedModelStamp & stamp : stamps) {
+    switch(static_cast<ModelStatement::Kind>(stamp.kind)) {
+      case ModelStatement::Conductance:
+        addG(a, p.nodeOf(component.id, stamp.a), p.nodeOf(component.id, stamp.b),
+             Cx(stamp.real, stamp.imag));
+        break;
+      case ModelStatement::Current:
+        addI(b, p.nodeOf(component.id, stamp.a), p.nodeOf(component.id, stamp.b),
+             Cx(stamp.real, stamp.imag));
+        break;
+      case ModelStatement::Branch:
+        addBranch(a, b, p, component.id, Cx(stamp.real, stamp.imag),
+                  Cx(stamp.realVoltage, stamp.imagVoltage));
+        break;
+      case ModelStatement::Open:
+        break;
+    }
+  }
+}
+
+bool assembleModelReal(const Model & model, const Component & component, const Problem & p,
+                       const ElementState & st, bool transient, double h, double t,
+                       int elementIndex, Matrix<double> & a, std::vector<double> & b)
+{
+  const QVector<ModelStatement> & block = transient
+                                          ? (model.transient.isEmpty() ? model.dc : model.transient) : model.dc;
+  if(block.isEmpty())
+    return false;
+
+  ModelEvalContext context;
+  context.component = &component;
+  context.h = h;
+  context.t = t;
+  if(model.usesValue)
+    context.value = p.elementValues.at(elementIndex);
+  if(model.usesClosed)
+    context.closed = p.elementClosed.at(elementIndex);
+  if(model.usesSource)
+    context.source = component.sourceValueAt(t);
+  if(model.usesCapV)
+    context.capV = st.capV.value(component.id, 0.0);
+  if(model.usesIndI)
+    context.indI = st.indI.value(component.id, 0.0);
+  if(model.usesSwitch) {
+    context.switchOn = p.elementSwitchOn.at(elementIndex);
+    context.switchOff = p.elementSwitchOff.at(elementIndex);
+  }
+
+  for(const ModelStatement & statement : block) {
+    if(statement.kind == ModelStatement::Open)
+      continue;
+    if(statement.expressions.isEmpty() || !statement.expressions.at(0).valid)
+      return false;
+    const double first = statement.expressions.at(0).evaluate(context);
+    if(statement.kind == ModelStatement::Branch) {
+      if(statement.expressions.size() < 2 || !statement.expressions.at(1).valid)
+        return false;
+      addBranch(a, b, p, component.id, first,
+                statement.expressions.at(1).evaluate(context));
+      continue;
+    }
+    const int n1 = p.nodeOf(component.id, statement.a);
+    const int n2 = p.nodeOf(component.id, statement.b);
+    if(statement.kind == ModelStatement::Conductance)
+      addG(a, n1, n2, first);
+    else if(statement.kind == ModelStatement::Current)
+      addI(b, n1, n2, first);
+  }
+  return true;
+}
+
+bool assembleModelAc(const Model & model, const Component & component, const Problem & p,
+                     double omega, int elementIndex, Matrix<Cx> & a, std::vector<Cx> & b)
+{
+  const QVector<ModelStatement> & block = model.ac;
+  if(block.isEmpty())
+    return false;
+
+  ModelEvalContext context;
+  context.component = &component;
+  context.omega = omega;
+  if(model.usesValue)
+    context.value = p.elementValues.at(elementIndex);
+  if(model.usesClosed)
+    context.closed = p.elementClosed.at(elementIndex);
+  if(model.usesSource)
+    context.source = component.sourceValueAt(0.0);
+  if(model.usesSwitch) {
+    context.switchOn = p.elementSwitchOn.at(elementIndex);
+    context.switchOff = p.elementSwitchOff.at(elementIndex);
+  }
+
+  for(const ModelStatement & statement : block) {
+    if(statement.kind == ModelStatement::Open)
+      continue;
+    if(statement.kind == ModelStatement::Branch) {
+      if(statement.expressions.size() < 4)
+        return false;
+      for(const ModelExpression & expression : statement.expressions) {
+        if(!expression.valid)
+          return false;
+      }
+      addBranch(a, b, p, component.id,
+                Cx(statement.expressions.at(0).evaluate(context),
+                   statement.expressions.at(1).evaluate(context)),
+                Cx(statement.expressions.at(2).evaluate(context),
+                   statement.expressions.at(3).evaluate(context)));
+      continue;
+    }
+    if(statement.expressions.size() < 2
+       || !statement.expressions.at(0).valid || !statement.expressions.at(1).valid)
+      return false;
+    const Cx value(statement.expressions.at(0).evaluate(context),
+                   statement.expressions.at(1).evaluate(context));
+    const int n1 = p.nodeOf(component.id, statement.a);
+    const int n2 = p.nodeOf(component.id, statement.b);
+    if(statement.kind == ModelStatement::Conductance)
+      addG(a, n1, n2, value);
+    else if(statement.kind == ModelStatement::Current)
+      addI(b, n1, n2, value);
+  }
+  return true;
+}
+
+} // namespace
+
 // ---------------------------------------------------------------- 直流 / 瞬态装配
 void assembleReal(const Problem & p, const ElementState & st, bool transient, double h, double t,
                   Matrix<double> & a, std::vector<double> & b, const DiodeModel & dm,
                   const std::vector<double> & x)
 {
-  for(const Component * cp : p.elements) {
-    const Component & comp = *cp;
+  ensureModelStepCache(p, st, transient, h, t);
+  for(int elementIndex = 0; elementIndex < p.elements.size(); ++elementIndex) {
+    const Component & comp = *p.elements.at(elementIndex);
+    const Model * elementModel = p.elementModels.value(elementIndex, nullptr);
     const int n1 = p.nodeOf(comp.id, 0);
     const int n2 = p.nodeOf(comp.id, 1);
+    if(elementModel) {
+      const QVector<CachedModelStamp> & cached = transient
+                                                 ? p.elementStaticTransient.at(elementIndex) : p.elementStaticDc.at(elementIndex);
+      if(!cached.isEmpty()) {
+        applyCachedModelReal(cached, comp, p, a, b);
+        continue;
+      }
+      const QVector<CachedModelStamp> & stepCached = p.elementStepModels.at(elementIndex);
+      if(!stepCached.isEmpty()) {
+        applyCachedModelReal(stepCached, comp, p, a, b);
+        continue;
+      }
+      if(assembleModelReal(*elementModel, comp, p, st, transient, h, t, elementIndex, a, b))
+        continue;
+    }
 
     switch(comp.type) {
       case ComponentType::LogicGate: {
           // 输出端：戴维南等效「电平源 + 100 Ω 内阻」，输入引脚是高阻（不贡献矩阵）
-          const int outPin = gateInputCount(comp.gateKind);
+          const int outPin = gateInputCount(comp.enumRef<GateKind>("gateKind"));
           const int nout = p.nodeOf(comp.id, outPin);
           const double g = 1.0 / kGateRout;
           const double level = st.gateLevel.value(comp.id, 0.0);
           addG(a, nout, 0, g);
           addI(b, nout, 0, -g * level);
-          break;
-        }
-      case ComponentType::Resistor: {
-          const double r = std::max(comp.value, 1e-9);
-          addG(a, n1, n2, 1.0 / r);
-          break;
-        }
-      case ComponentType::Capacitor: {
-          if(!transient)
-            break; // 直流下电容开路
-          const double c = std::max(comp.value, 1e-15);
-          const double g = c / h;
-          addG(a, n1, n2, g);
-          // 后向欧拉伴随电流源：等效为自 n2 向 n1 注入 g*v(t-h)
-          addI(b, n1, n2, -g * st.capV.value(comp.id, 0.0));
-          break;
-        }
-      case ComponentType::Inductor: {
-          const double l = std::max(comp.value, 1e-12);
-          const double r = transient ? l / h : 0.0;
-          const double v = transient ? -r * st.indI.value(comp.id, 0.0) : 0.0;
-          addBranch(a, b, p, comp.id, r, v);
           break;
         }
       case ComponentType::Transformer: {
@@ -101,10 +251,6 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           break;
         }
 
-      case ComponentType::VoltageSource:
-        addBranch(a, b, p, comp.id, 0.0, comp.sourceValueAt(t));
-        break;
-
       case ComponentType::Vcvs:
       case ComponentType::Ccvs:
       case ComponentType::Vccs:
@@ -114,7 +260,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
 
       case ComponentType::SignalGenerator:
         // 和电压源一样是理想电压支路，只是波形由 waveform 决定
-        addBranch(a, b, p, comp.id, 0.0, comp.signalValueAt(t));
+        addBranch(a, b, p, comp.id, 0.0, p.elementSourceValues.at(elementIndex));
         break;
 
       case ComponentType::CurrentProbe:
@@ -129,7 +275,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
         //
         // 交流档不做真正的隔直电容：仿真里串一个 20 ms 级的电容会拖慢收敛，
         // 隔直放到读数环节做（扣掉窗口均值），效果与真表一致。
-        switch(comp.multimeterMode) {
+        switch(comp.enumRef<MultimeterMode>("multimeterMode")) {
           case MultimeterMode::Voltage:
           case MultimeterMode::AcVoltage:
             addG(a, n1, n2, 1.0 / 10e6);
@@ -142,10 +288,6 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
             addI(b, n2, n1, 1.0);
             break;
         }
-        break;
-
-      case ComponentType::CurrentSource:
-        addI(b, n1, n2, comp.sourceValueAt(t));
         break;
 
       case ComponentType::Diode:
@@ -173,7 +315,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int nr = n1;
           const int na = n2;
           const int nk = p.nodeOf(comp.id, 2);
-          const double vref0 = comp.value > 0.5 ? comp.value : 2.495;
+          const double vref0 = comp.number("value") > 0.5 ? comp.number("value") : 2.495;
 
           // 参考端电压（相对阳极）驱动一只「分流管」：Vref 高于基准时阴极开始吸电流，
           // 指数特性让电流随过驱动电压快速上升，宏观上就是 Vka 被稳在设定值附近
@@ -207,12 +349,12 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int nk = n2;
           const int nc = p.nodeOf(comp.id, 2);
           const int ne = p.nodeOf(comp.id, 3);
-          const DiodeModel model = ledModel(comp.vf, dm.vt);
+          const DiodeModel model = ledModel(comp.number("vf"), dm.vt);
           const double vd = st.diodeV.value(comp.id, 0.0);
           const double g = model.conductance(vd);
           const double if0 = model.current(vd);
-          const double ctr = std::max(comp.ctr, 0.0);
-          const double vceSat = std::max(comp.vceSat, 1e-3);
+          const double ctr = std::max(comp.number("ctr"), 0.0);
+          const double vceSat = std::max(comp.number("vceSat"), 1e-3);
 
           // 输入 LED
           addG(a, na, nk, g);
@@ -251,7 +393,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int ne = p.nodeOf(comp.id, 2);
           const double vbe = st.bjtVbe.value(comp.id, 0.0); // 已按 sign 归一化
           const double vbc = st.bjtVbc.value(comp.id, 0.0);
-          const BjtOp op = bjtOperating(vbe, vbc, comp.beta, dm.vt);
+          const BjtOp op = bjtOperating(vbe, vbc, comp.number("beta"), dm.vt);
 
           // 集电极电流 C→E = alphaF·If(vbe) − Ir(vbc)
           addVccs(a, nc, ne, nb, ne, op.alphaF * op.gf);
@@ -275,7 +417,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int ns = p.nodeOf(comp.id, 2);
           const double vgs = st.mosVgs.value(comp.id, 0.0);
           const double vds = st.mosVds.value(comp.id, 0.0);
-          const MosOp op = mosSwitchOperating(vgs, vds, comp.vth, comp.rdsOn);
+          const MosOp op = mosSwitchOperating(vgs, vds, comp.number("vth"), comp.number("rdsOn"));
 
           const double sign = isPType(comp.type) ? -1.0 : 1.0;
           addVccs(a, nd, ns, ng, ns, op.gm);  // 控制 vgs = Vg − Vs
@@ -291,8 +433,8 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int ne = p.nodeOf(comp.id, 2);
           const double vge = st.mosVgs.value(comp.id, 0.0);
           const double vce = st.mosVds.value(comp.id, 0.0);
-          const double vf = std::max(comp.vf, 0.0);
-          const MosOp op = mosOperating(vge, vce - vf, comp.vth, comp.k);
+          const double vf = std::max(comp.number("vf"), 0.0);
+          const MosOp op = mosOperating(vge, vce - vf, comp.number("vth"), comp.number("k"));
 
           addVccs(a, nc, ne, ng, ne, op.gm);
           addVccs(a, nc, ne, nc, ne, op.gds);
@@ -335,11 +477,11 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           }
 
           // GATE：FB 决定占空比，CS 达阈值则提前关断
-          const double fsw = comp.frequency > 1.0 ? comp.frequency : 65000.0;
+          const double fsw = comp.number("frequency") > 1.0 ? comp.number("frequency") : 65000.0;
           const double period = 1.0 / fsw;
           const double phase = period > 0.0 ? std::fmod(t, period) / period : 0.0;
           const double dutyMax = std::clamp((vfb - 0.8) / 2.0, 0.0, 0.8);
-          const double vlimit = comp.value > 0.01 ? comp.value : 0.72;
+          const double vlimit = comp.number("value") > 0.01 ? comp.number("value") : 0.72;
           const bool cycleOn = phase < dutyMax && vcs < vlimit;
           const double gate = (uvloOn && cycleOn) ? 11.0 : 0.0;
           addBranch(a, b, p, comp.id, 0.0, gate);
@@ -356,26 +498,26 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           const int br = p.branchOf.value(comp.id, -1);
           if(br < 0)
             break;
-          const double a0 = comp.value > 1.0 ? comp.value : 1e5;
-          addBranch(a, b, p, comp.id, comp.rout > 0.0 ? comp.rout : 0.0, 0.0);
+          const double a0 = comp.number("value") > 1.0 ? comp.number("value") : 1e5;
+          addBranch(a, b, p, comp.id, comp.number("rout") > 0.0 ? comp.number("rout") : 0.0, 0.0);
           const int ib = p.nNodes + br;
           const int inP = p.nodeOf(comp.id, 0);
           const int inM = p.nodeOf(comp.id, 1);
 
           // 输入电阻：每个输入端对地各一个。跟随器里 +IN 与 −IN 几乎等电位，
           // 差模电阻根本不取电流，只有共模（对地）电阻才会真正加载信号源
-          if(comp.rin > 0.0) {
-            addG(a, inP, 0, 1.0 / comp.rin);
-            addG(a, inM, 0, 1.0 / comp.rin);
+          if(comp.number("rin") > 0.0) {
+            addG(a, inP, 0, 1.0 / comp.number("rin"));
+            addG(a, inM, 0, 1.0 / comp.number("rin"));
           }
 
           // 压摆率受限：本步输出被钉在「上一步 ± SR·h」上，与 vd 无关
           if(st.opampSlew.contains(comp.id)) {
             // opampSlew 存的就是「输出电压」（已经限速、已经饱和），直接写
             b[size_t(ib)] += st.opampSlew.value(comp.id);
-            if(comp.ibias != 0.0) {
-              addI(b, inP, 0, comp.ibias);
-              addI(b, inM, 0, comp.ibias);
+            if(comp.number("ibias") != 0.0) {
+              addI(b, inP, 0, comp.number("ibias"));
+              addI(b, inM, 0, comp.number("ibias"));
             }
             break;
           }
@@ -383,8 +525,8 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           // 一阶极点：把 y 写成 vd 的线性函数 y = α·A0·vd + β
           double alpha = 1.0;
           double beta = 0.0;
-          if(transient && comp.gbw > 0.0) {
-            const double tau = a0 / (2.0 * kPi * comp.gbw);
+          if(transient && comp.number("gbw") > 0.0) {
+            const double tau = a0 / (2.0 * kPi * comp.number("gbw"));
             const double hOverTau = h / std::max(tau, 1e-18);
             alpha = hOverTau / (1.0 + hOverTau);
             beta = st.opampY.value(comp.id, 0.0) / (1.0 + hOverTau);   // 上一步提交值
@@ -393,9 +535,9 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           // 电源引脚：输出摆幅由实际电源轨决定，比 vSatHigh/vSatLow 更贴近现实
           // （同一个运放换 ±5 V 供电，摆幅自然变小，不用手改参数）。
           // 轨距用当前迭代解算，第一次迭代还是上一时刻的值，牛顿会收敛过去。
-          double vHi = std::max(comp.vSatHigh, comp.vSatLow);
-          double vLo = std::min(comp.vSatHigh, comp.vSatLow);
-          if(comp.opampPowerPins) {
+          double vHi = std::max(comp.number("vSatHigh"), comp.number("vSatLow"));
+          double vLo = std::min(comp.number("vSatHigh"), comp.number("vSatLow"));
+          if(comp.flag("opampPowerPins")) {
             const int nVp = p.nodeOf(comp.id, 3);
             const int nVn = p.nodeOf(comp.id, 4);
             // 注意 V− 接地时节点号就是 0，不能拿 "> 0" 当「引脚存在」用
@@ -436,26 +578,19 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
             a(ib, inP - 1) -= k;
           if(inM > 0)
             a(ib, inM - 1) += k;
-          b[size_t(ib)] += slope * beta + offset - k * comp.vos;
+          b[size_t(ib)] += slope * beta + offset - k * comp.number("vos");
 
           // 输入偏置电流：两个输入端各自流进器件
-          if(comp.ibias != 0.0) {
-            addI(b, inP, 0, comp.ibias);
-            addI(b, inM, 0, comp.ibias);
+          if(comp.number("ibias") != 0.0) {
+            addI(b, inP, 0, comp.number("ibias"));
+            addI(b, inM, 0, comp.number("ibias"));
           }
-          break;
-        }
-      case ComponentType::Switch:
-      case ComponentType::PushButton: {
-          const double r = comp.closed ? comp.effectiveSwitchOnResistance()
-                           : comp.effectiveSwitchOffResistance();
-          addG(a, n1, n2, 1.0 / r);
           break;
         }
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);
-          const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
-          const int idle = p.nodeOf(comp.id, comp.closed ? 2 : 1);
+          const int active = p.nodeOf(comp.id, comp.flag("closed") ? 1 : 2);
+          const int idle = p.nodeOf(comp.id, comp.flag("closed") ? 2 : 1);
           addG(a, common, active, 1.0 / comp.effectiveSwitchOnResistance());
           addG(a, common, idle, 1.0 / comp.effectiveSwitchOffResistance());
           break;
@@ -464,8 +599,8 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           // 两刀联动：两组都是闭合时接第 1 掷，否则接第 2 掷
           for(const int base : {0, 3}) {
             const int common = p.nodeOf(comp.id, base);
-            const int active = p.nodeOf(comp.id, base + (comp.closed ? 1 : 2));
-            const int idle = p.nodeOf(comp.id, base + (comp.closed ? 2 : 1));
+            const int active = p.nodeOf(comp.id, base + (comp.flag("closed") ? 1 : 2));
+            const int idle = p.nodeOf(comp.id, base + (comp.flag("closed") ? 2 : 1));
             addG(a, common, active, 1.0 / comp.effectiveSwitchOnResistance());
             addG(a, common, idle, 1.0 / comp.effectiveSwitchOffResistance());
           }
@@ -476,9 +611,9 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           // 滑到端点时那一段是 0 Ω，用 1 mΩ 兜住（和开关的默认导通电阻一致），
           // 否则矩阵会奇异
           const int wiper = p.nodeOf(comp.id, 2);
-          const double total = std::max(comp.value, 1e-3);
-          const double left = std::max(total * comp.wiper, 1e-3);
-          const double right = std::max(total * (1.0 - comp.wiper), 1e-3);
+          const double total = std::max(comp.number("value"), 1e-3);
+          const double left = std::max(total * comp.number("wiper"), 1e-3);
+          const double right = std::max(total * (1.0 - comp.number("wiper")), 1e-3);
           addG(a, n1, wiper, 1.0 / left);
           addG(a, n2, wiper, 1.0 / right);
           break;
@@ -488,7 +623,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           // 各自成网，只通过 1 MΩ 漏电阻接到主地（数值上保证矩阵不奇异，
           // 物理上相当于断路：300 V 下漏电也只有 0.3 mA）。
           // 需要把它们连起来时，直接在画布上拉一根线即可。
-          if(comp.groundKind != GroundKind::Gnd)
+          if(comp.enumRef<GroundKind>("groundKind") != GroundKind::Gnd)
             addG(a, n1, 0, 1e-6);
           break;
         }
@@ -510,34 +645,34 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
 void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix<Cx> & a,
                 std::vector<Cx> & b, const DiodeModel & dm)
 {
-  for(const Component * cp : p.elements) {
-    const Component & comp = *cp;
+  for(int elementIndex = 0; elementIndex < p.elements.size(); ++elementIndex) {
+    const Component & comp = *p.elements.at(elementIndex);
+    const Model * elementModel = p.elementModels.value(elementIndex, nullptr);
     const int n1 = p.nodeOf(comp.id, 0);
     const int n2 = p.nodeOf(comp.id, 1);
+    if(elementModel) {
+      const QVector<CachedModelStamp> & cached = p.elementStaticAc.at(elementIndex);
+      if(!cached.isEmpty()) {
+        applyCachedModelAc(cached, comp, p, a, b);
+        continue;
+      }
+      if(assembleModelAc(*elementModel, comp, p, omega, elementIndex, a, b))
+        continue;
+    }
 
     switch(comp.type) {
       case ComponentType::LogicGate: {
           // 小信号下门的输出电平是固定的（对交流就是地），只有内阻在矩阵里
-          const int outPin = gateInputCount(comp.gateKind);
+          const int outPin = gateInputCount(comp.enumRef<GateKind>("gateKind"));
           const int nout = p.nodeOf(comp.id, outPin);
           addG(a, nout, 0, Cx(1.0 / kGateRout, 0.0));
           break;
         }
-      case ComponentType::Resistor:
-        addG(a, n1, n2, Cx(1.0 / std::max(comp.value, 1e-9), 0.0));
-        break;
-
       case ComponentType::Vcvs:
       case ComponentType::Ccvs:
       case ComponentType::Vccs:
       case ComponentType::Cccs:
         stampControlledSource(p, comp, a, b);
-        break;
-      case ComponentType::Capacitor:
-        addG(a, n1, n2, Cx(0.0, omega * std::max(comp.value, 1e-15)));
-        break;
-      case ComponentType::Inductor:
-        addBranch(a, b, p, comp.id, Cx(0.0, omega * std::max(comp.value, 1e-12)), Cx(0.0, 0.0));
         break;
       case ComponentType::Transformer: {
           const QVector<int> branches = p.windingBranches.value(comp.id);
@@ -566,7 +701,6 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
       case ComponentType::Ob2362:
         addBranch(a, b, p, comp.id, Cx(0.0, 0.0), Cx(0.0, 0.0));
         break;
-      case ComponentType::VoltageSource:
       case ComponentType::SignalGenerator:
         addBranch(a, b, p, comp.id, Cx(0.0, 0.0), Cx(1.0, 0.0));
         break;
@@ -576,7 +710,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
       case ComponentType::Multimeter:
         // 电压档：10 MΩ 并联；电流档：0 V 支路；电阻档：1 A 测试电流源
         // （交流下源幅度按 1 处理，V/I 的比值即阻抗，dB 读数是 20·log10|Z|）
-        switch(comp.multimeterMode) {
+        switch(comp.enumRef<MultimeterMode>("multimeterMode")) {
           case MultimeterMode::Voltage:
           case MultimeterMode::AcVoltage:
             addG(a, n1, n2, Cx(1.0 / 10e6, 0.0));
@@ -589,9 +723,6 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
             addI(b, n2, n1, Cx(1.0, 0.0));
             break;
         }
-        break;
-      case ComponentType::CurrentSource:
-        addI(b, n1, n2, Cx(1.0, 0.0));
         break;
       case ComponentType::Diode:
       case ComponentType::Led: {
@@ -609,7 +740,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           const int nr = n1;
           const int na = n2;
           const int nk = p.nodeOf(comp.id, 2);
-          const double vref0 = comp.value > 0.5 ? comp.value : 2.495;
+          const double vref0 = comp.number("value") > 0.5 ? comp.number("value") : 2.495;
           const double vref = st.tlVref.value(comp.id, 0.0);
           constexpr double kTlGain = 100.0;
           const double g = vref > vref0 ? kTlGain : 0.0;
@@ -619,14 +750,14 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
         }
 
       case ComponentType::Optocoupler: {
-          const DiodeModel model = ledModel(comp.vf, dm.vt);
+          const DiodeModel model = ledModel(comp.number("vf"), dm.vt);
           const double vd = st.diodeV.value(comp.id, 0.6);
           const double g = model.conductance(vd);
           const double if0 = model.current(vd);
           const int nc = p.nodeOf(comp.id, 2);
           const int ne = p.nodeOf(comp.id, 3);
-          const double ctr = std::max(comp.ctr, 0.0);
-          const double vceSat = std::max(comp.vceSat, 1e-3);
+          const double ctr = std::max(comp.number("ctr"), 0.0);
+          const double vceSat = std::max(comp.number("vceSat"), 1e-3);
           // 饱和收窄必须与瞬态/工作点用同一个函数：Ic = CTR·If·x/(1+x)，
           // x = Vce/VceSat。原来这里用的是 1−exp(−x)，在 x≈1…10 的区间与小信号
           // 增益都差 10–30%（反激环路里就是几十个百分点的幅值偏差），
@@ -650,7 +781,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           const int ne = p.nodeOf(comp.id, 2);
           const double vbe = st.bjtVbe.value(comp.id, 0.0);
           const double vbc = st.bjtVbc.value(comp.id, 0.0);
-          const BjtOp op = bjtOperating(vbe, vbc, comp.beta, dm.vt);
+          const BjtOp op = bjtOperating(vbe, vbc, comp.number("beta"), dm.vt);
 
           // 交流分析只保留工作点处的小信号跨导
           addVccs(a, nc, ne, nb, ne, Cx(op.alphaF * op.gf, 0.0));
@@ -667,7 +798,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           const int ns = p.nodeOf(comp.id, 2);
           const double vgs = st.mosVgs.value(comp.id, 0.0);
           const double vds = st.mosVds.value(comp.id, 0.0);
-          const MosOp op = mosSwitchOperating(vgs, vds, comp.vth, comp.rdsOn);
+          const MosOp op = mosSwitchOperating(vgs, vds, comp.number("vth"), comp.number("rdsOn"));
 
           addVccs(a, nd, ns, ng, ns, Cx(op.gm, 0.0));
           addVccs(a, nd, ns, nd, ns, Cx(op.gds, 0.0));
@@ -680,8 +811,8 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           const int ne = p.nodeOf(comp.id, 2);
           const double vge = st.mosVgs.value(comp.id, 0.0);
           const double vce = st.mosVds.value(comp.id, 0.0);
-          const double vf = std::max(comp.vf, 0.0);
-          const MosOp op = mosOperating(vge, vce - vf, comp.vth, comp.k);
+          const double vf = std::max(comp.number("vf"), 0.0);
+          const MosOp op = mosOperating(vge, vce - vf, comp.number("vth"), comp.number("k"));
 
           addVccs(a, nc, ne, ng, ne, Cx(op.gm, 0.0));
           addVccs(a, nc, ne, nc, ne, Cx(op.gds, 0.0));
@@ -692,22 +823,22 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           const int br = p.branchOf.value(comp.id, -1);
           if(br < 0)
             break;
-          const double a0 = comp.value > 1.0 ? comp.value : 1e5;
+          const double a0 = comp.number("value") > 1.0 ? comp.number("value") : 1e5;
           // 主极点：A(jω) = A0 / (1 + jω/ωp)，ωp = 2π·GBW / A0。
           // 与瞬态那条一阶极点用的是同一个 τ，两边滚降点一致。
           Cx gain(a0, 0.0);
-          if(comp.gbw > 0.0) {
-            const double wp = 2.0 * kPi * comp.gbw / a0;
+          if(comp.number("gbw") > 0.0) {
+            const double wp = 2.0 * kPi * comp.number("gbw") / a0;
             gain = Cx(a0, 0.0) / (Cx(1.0, 0.0) + Cx(0.0, omega / wp));
           }
           addBranch(a, b, p, comp.id,
-                    Cx(comp.rout > 0.0 ? comp.rout : 0.0, 0.0), Cx(0.0, 0.0));
+                    Cx(comp.number("rout") > 0.0 ? comp.number("rout") : 0.0, 0.0), Cx(0.0, 0.0));
           const int ib = p.nNodes + br;
           const int inP = p.nodeOf(comp.id, 0);
           const int inM = p.nodeOf(comp.id, 1);
-          if(comp.rin > 0.0) {
-            addG(a, inP, 0, Cx(1.0 / comp.rin, 0.0));
-            addG(a, inM, 0, Cx(1.0 / comp.rin, 0.0));
+          if(comp.number("rin") > 0.0) {
+            addG(a, inP, 0, Cx(1.0 / comp.number("rin"), 0.0));
+            addG(a, inM, 0, Cx(1.0 / comp.number("rin"), 0.0));
           }
           if(inP > 0)
             a(ib, inP - 1) -= gain;
@@ -715,15 +846,10 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
             a(ib, inM - 1) += gain;
           break;
         }
-      case ComponentType::Switch:
-      case ComponentType::PushButton:
-        addG(a, n1, n2, Cx(1.0 / (comp.closed ? comp.effectiveSwitchOnResistance()
-                                  : comp.effectiveSwitchOffResistance()), 0.0));
-        break;
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);
-          const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
-          const int idle = p.nodeOf(comp.id, comp.closed ? 2 : 1);
+          const int active = p.nodeOf(comp.id, comp.flag("closed") ? 1 : 2);
+          const int idle = p.nodeOf(comp.id, comp.flag("closed") ? 2 : 1);
           addG(a, common, active, Cx(1.0 / comp.effectiveSwitchOnResistance(), 0.0));
           addG(a, common, idle, Cx(1.0 / comp.effectiveSwitchOffResistance(), 0.0));
           break;
@@ -731,8 +857,8 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
       case ComponentType::DpdtSwitch: {
           for(const int base : {0, 3}) {
             const int common = p.nodeOf(comp.id, base);
-            const int active = p.nodeOf(comp.id, base + (comp.closed ? 1 : 2));
-            const int idle = p.nodeOf(comp.id, base + (comp.closed ? 2 : 1));
+            const int active = p.nodeOf(comp.id, base + (comp.flag("closed") ? 1 : 2));
+            const int idle = p.nodeOf(comp.id, base + (comp.flag("closed") ? 2 : 1));
             addG(a, common, active, Cx(1.0 / comp.effectiveSwitchOnResistance(), 0.0));
             addG(a, common, idle, Cx(1.0 / comp.effectiveSwitchOffResistance(), 0.0));
           }
@@ -740,16 +866,16 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
         }
       case ComponentType::Potentiometer: {
           const int wiper = p.nodeOf(comp.id, 2);
-          const double total = std::max(comp.value, 1e-3);
-          const double left = std::max(total * comp.wiper, 1e-3);
-          const double right = std::max(total * (1.0 - comp.wiper), 1e-3);
+          const double total = std::max(comp.number("value"), 1e-3);
+          const double left = std::max(total * comp.number("wiper"), 1e-3);
+          const double right = std::max(total * (1.0 - comp.number("wiper")), 1e-3);
           addG(a, n1, wiper, Cx(1.0 / left, 0.0));
           addG(a, n2, wiper, Cx(1.0 / right, 0.0));
           break;
         }
       case ComponentType::Ground: {
           // 非主地只通过 1 MΩ 漏电阻接主地（相当于隔离）
-          if(comp.groundKind != GroundKind::Gnd)
+          if(comp.enumRef<GroundKind>("groundKind") != GroundKind::Gnd)
             addG(a, n1, 0, Cx(1e-6, 0.0));
           break;
         }

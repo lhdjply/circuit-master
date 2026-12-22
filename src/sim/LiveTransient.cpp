@@ -139,10 +139,10 @@ bool LiveTransient::updateCircuit(const Circuit & circuit, QString * error)
   }
   // 带参考地的测试点：与 sample()/makeSignals() 一致，补一条差分信号
   for(const Component * comp : d.problem.elements) {
-    if(!isVoltageTap(comp->type) || comp->groundKind == GroundKind::Gnd)
+    if(!isVoltageTap(comp->type) || comp->enumRef<GroundKind>("groundKind") == GroundKind::Gnd)
       continue;
     const int a = d.problem.nodeOf(comp->id, 0);
-    const int b = d.problem.referenceNode.value(int(comp->groundKind), 0);
+    const int b = d.problem.referenceNode.value(int(comp->enumRef<GroundKind>("groundKind")), 0);
     if(a > 0)
       d.names << QStringLiteral("V(%1,%2)").arg(a).arg(b);
   }
@@ -158,7 +158,7 @@ bool LiveTransient::updateCircuit(const Circuit & circuit, QString * error)
   // 万用表：与 makeSignals 的末尾顺序一致（名字就是参考编号，单位随档位）
   for(const Component * comp : d.problem.elements) {
     if(comp->type == ComponentType::Multimeter)
-      d.names << comp->refdes;
+      d.names << comp->text("refdes");
   }
   return true;
 }

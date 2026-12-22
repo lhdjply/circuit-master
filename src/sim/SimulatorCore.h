@@ -44,6 +44,18 @@ QVector<QPair<int, int>> transformerWindings(const Component & comp);
 QVector<double> transformerPolarities(const Component & comp);
 QVector<double> transformerInductances(const Component & comp);
 
+struct Model;
+
+struct CachedModelStamp {
+  int kind = 0;
+  int a = 0;
+  int b = 0;
+  double real = 0.0;
+  double imag = 0.0;
+  double realVoltage = 0.0;
+  double imagVoltage = 0.0;
+};
+
 struct Problem {
   const Circuit * circuit = nullptr;
   const Netlist * net = nullptr;
@@ -55,6 +67,23 @@ struct Problem {
   QHash<int, int> referenceNode;             // GroundKind → 该地网络的节点号
   QVector<QPair<int, int>> branchNodes;
   QVector<const Component *> elements; // 除接地符号外的所有元件
+  QHash<int, const Model *> models;    // 元件 id → .csmmodel 求解器模型
+  QVector<const Model *> elementModels; // 与 elements 一一对应的模型指针
+  QVector<double> elementValues;
+  QVector<bool> elementClosed;
+  QVector<double> elementSwitchOn;
+  QVector<double> elementSwitchOff;
+  QVector<QVector<CachedModelStamp>> elementStaticDc;
+  QVector<QVector<CachedModelStamp>> elementStaticTransient;
+  QVector<QVector<CachedModelStamp>> elementStaticAc;
+  QVector<int> dynamicModelElements;
+  QVector<int> sourceElements;
+  mutable bool modelStepCacheValid = false;
+  mutable bool modelStepCacheTransient = false;
+  mutable double modelStepCacheH = 0.0;
+  mutable double modelStepCacheT = 0.0;
+  mutable QVector<QVector<CachedModelStamp>> elementStepModels;
+  mutable QVector<double> elementSourceValues;
 
   int nodeOf(int compId, int pin) const
   {
@@ -248,16 +277,16 @@ bool stampControlledSource(const Problem & p, const Component & comp, Matrix<T> 
           const int cp = p.nodeOf(comp.id, 2);
           const int cn = p.nodeOf(comp.id, 3);
           if(cp > 0)
-            a(row, cp - 1) -= T(comp.value);
+            a(row, cp - 1) -= T(comp.number("value"));
           if(cn > 0)
-            a(row, cn - 1) += T(comp.value);
+            a(row, cn - 1) += T(comp.number("value"));
         }
         else {
           // 取样支路是控制端那对引脚上的 0 V 支路，先把它建出来
           addBranch(a, b, p, senseKey(comp), T(0), T(0));
           const int sense = p.senseBranch.value(comp.id, -1);
           if(sense >= 0)
-            a(row, p.nNodes + sense) -= T(comp.value);
+            a(row, p.nNodes + sense) -= T(comp.number("value"));
         }
         return true;
       }
@@ -268,7 +297,7 @@ bool stampControlledSource(const Problem & p, const Component & comp, Matrix<T> 
         const int n2o = p.nodeOf(comp.id, 1);
         const int cp = p.nodeOf(comp.id, 2);
         const int cn = p.nodeOf(comp.id, 3);
-        addVccs(a, n1o, n2o, cp, cn, T(comp.value));
+        addVccs(a, n1o, n2o, cp, cn, T(comp.number("value")));
         return true;
       }
 
@@ -281,9 +310,9 @@ bool stampControlledSource(const Problem & p, const Component & comp, Matrix<T> 
         if(sense >= 0) {
           const int column = p.nNodes + sense;
           if(n1o > 0)
-            a(n1o - 1, column) += T(comp.value);
+            a(n1o - 1, column) += T(comp.number("value"));
           if(n2o > 0)
-            a(n2o - 1, column) -= T(comp.value);
+            a(n2o - 1, column) -= T(comp.number("value"));
         }
         return true;
       }
@@ -311,6 +340,8 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
                   const std::vector<double> & x);
 void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix<Cx> & a,
                 std::vector<Cx> & b, const DiodeModel & dm);
+void ensureModelStepCache(const Problem & p, const ElementState & st, bool transient,
+                          double h, double t);
 bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h, double t,
                  std::vector<double> & x, const DiodeModel & dm, QString * error);
 void sample(const Problem & p, const std::vector<double> & x, const ElementState & st,

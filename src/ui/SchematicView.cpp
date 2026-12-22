@@ -2,6 +2,7 @@
 
 #include "core/Grid.h"
 #include "core/Language.h"
+#include "core/ComponentLibrary.h"
 
 #include "ui/ComponentItem.h"
 #include "ui/SchematicScene.h"
@@ -16,6 +17,7 @@
 #include <QHBoxLayout>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QJsonDocument>
 #include <QFocusEvent>
 #include <QLineEdit>
 #include <QMimeData>
@@ -330,7 +332,7 @@ void SchematicView::drawForeground(QPainter * painter, const QRectF & rect)
   comp.type = m_tool == Tool::PlaceGround ? ComponentType::Ground
               : ComponentType::NetLabel;
   if(comp.type == ComponentType::NetLabel)
-    comp.netLabel = QStringLiteral("NET");
+    comp.text("netLabel") = QStringLiteral("NET");
   painter->save();
   painter->setOpacity(0.55);
   painter->translate(m_scene->snap(m_lastCursorScenePos));
@@ -723,7 +725,8 @@ void SchematicView::wheelEvent(QWheelEvent * event)
 
 void SchematicView::dragEnterEvent(QDragEnterEvent * event)
 {
-  if(event->mimeData()->hasFormat(QStringLiteral("application/x-csm-component"))) {
+  if(event->mimeData()->hasFormat(QStringLiteral("application/x-csm-component"))
+     || event->mimeData()->hasFormat(QStringLiteral("application/x-csm-custom-component"))) {
     event->acceptProposedAction();
     viewport()->setCursor(Qt::DragCopyCursor);
   }
@@ -734,7 +737,8 @@ void SchematicView::dragEnterEvent(QDragEnterEvent * event)
 
 void SchematicView::dragMoveEvent(QDragMoveEvent * event)
 {
-  if(event->mimeData()->hasFormat(QStringLiteral("application/x-csm-component")))
+  if(event->mimeData()->hasFormat(QStringLiteral("application/x-csm-component"))
+     || event->mimeData()->hasFormat(QStringLiteral("application/x-csm-custom-component")))
     event->acceptProposedAction();
   else
     event->ignore();
@@ -742,6 +746,32 @@ void SchematicView::dragMoveEvent(QDragMoveEvent * event)
 
 void SchematicView::dropEvent(QDropEvent * event)
 {
+  if(event->mimeData()->hasFormat(QStringLiteral("application/x-csm-custom-component"))) {
+    QJsonParseError parseError;
+    const QJsonDocument document = QJsonDocument::fromJson(
+                                     event->mimeData()->data(QStringLiteral("application/x-csm-custom-component")),
+                                     &parseError);
+    ComponentDefinition definition;
+    QString error;
+    if(parseError.error != QJsonParseError::NoError || !document.isObject()
+       || !parseComponentDefinition(document.object(), &definition, &error)) {
+      event->ignore();
+      return;
+    }
+    cancelWire();
+    const QPointF scenePos = m_scene->snap(mapToScene(event->position().toPoint()));
+    ComponentItem * item =
+      m_scene->placeComponent(componentFromDefinition(definition), scenePos);
+    if(item) {
+      m_scene->clearSelection();
+      item->setSelected(true);
+      setFocus();
+      emit componentPlaced(item);
+    }
+    updateCursorAndHint();
+    event->acceptProposedAction();
+    return;
+  }
   if(!event->mimeData()->hasFormat(QStringLiteral("application/x-csm-component"))) {
     event->ignore();
     return;
@@ -768,24 +798,24 @@ void SchematicView::dropEvent(QDropEvent * event)
     if(item->component().type == ComponentType::Ground
        && groundKind != int(GroundKind::Gnd)) {
       Component comp = item->component();
-      comp.groundKind = static_cast<GroundKind>(groundKind);
+      comp.enumRef<GroundKind>("groundKind") = static_cast<GroundKind>(groundKind);
       item->setComponent(comp);
     }
     if(item->component().type == ComponentType::LogicGate) {
       Component comp = item->component();
-      comp.gateKind = static_cast<GateKind>(gateKind);
+      comp.enumRef<GateKind>("gateKind") = static_cast<GateKind>(gateKind);
       item->setComponent(comp);
     }
     if(item->component().type == ComponentType::Capacitor && polarized != 0) {
       Component comp = item->component();
-      comp.polarized = true;
+      comp.flag("polarized") = true;
       item->setComponent(comp);
     }
     if((item->component().type == ComponentType::VoltageSource
         || item->component().type == ComponentType::CurrentSource)
        && function != int(SourceFunction::Constant)) {
       Component comp = item->component();
-      comp.function = static_cast<SourceFunction>(function);
+      comp.enumRef<SourceFunction>("function") = static_cast<SourceFunction>(function);
       item->setComponent(comp);
     }
     m_scene->clearSelection();

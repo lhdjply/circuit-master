@@ -289,6 +289,78 @@ git tag v1.0.0 && git push origin v1.0.0      # 打 tag 触发发布
 
 未打 tag 的推送会生成 `continuous_build` 预发布，方便随时下载最新构建。
 
+### 元件库 .csmmodel
+
+元件库面板底部的「打开 / 保存」按钮可以导入 / 导出自定义元件。一个 `.csmmodel` 文件
+就是一个元件：文件主体是 JSON 结构，另可带 `solver` 模型文本；导入时可以一次选多个文件，导出时把每个自定义元件写成一个文件。
+也兼容旧的 `components` 数组格式。文件结构：
+
+```json
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "id": "my_sensor",
+  "name": "My Sensor",
+  "category": "Custom",
+  "prefix": "S",
+  "model": "resistor",
+  "defaultValue": 1000,
+  "pins": [
+    {"x": -30, "y": 0},
+    {"x": 30, "y": 0}
+  ],
+  "symbol": [
+    {"type": "rect", "x": -20, "y": -12, "w": 40, "h": 24},
+    {"type": "text", "x": 0, "y": 0, "text": "SENSOR"}
+  ]
+}
+```
+
+- `model` 是自定义元件使用的仿真模型名（`resistor`、`capacitor`、`inductor`、
+  `diode`、`voltage_source` 等）；自定义元件描述符号、引脚和默认参数，`pins`
+  数量必须和该模型的引脚数一致。
+- `symbol` 支持 `line`、`polyline`、`polygon`、`path`（M / L / Q / C / Z）、`arc`、
+  `rect`、`circle`、`ellipse`、`text` 图元；可用 `filled`、`fill: "symbolFill"`、
+  `fill: "ledGlow"` 和 `penWidth` 控制填充与线宽，`dash: true` 画虚线。
+- `rect` 可用 `radius` 画圆角；`text` 支持 `w` / `h`、`align`（left / center / right）、
+  `valign`（top / vcenter / bottom）、`fontSize`、`bold`、`counterRotate`、
+  `variable: "multimeterModeLetter"` 和 `shrinkForLongText`。
+- `properties` 可覆盖模型参数，例如 `value`、`vth`、`rdsOn`、`vf`。
+- 导入的文件会记在设置里，下次启动自动加载；导出会为当前导入的每个自定义元件
+  写一个 `<id>.csmmodel`。
+- 内置元件放在 `resources/libraries/`，每个元件一个 `.csmmodel`；元件库里全部
+  43 个内置元件的符号、引脚和属性都已经写在各自的文件里。线性元件（电阻、电容、
+  电感、独立源、开关）的求解器模型写在文件的 `solver` 文本中；非线性器件、运放、
+  变压器等仍由 C++ 模型处理，后续阶段继续迁移。
+- 带变体的元件用 `"symbols": [...]` 描述多个符号，例如开关的 `closed`、运放的
+  `opampPowerPins`、变压器的 `transformerKind` / `secondaryInverted`。
+- 每个元件 `.csmmodel` 的 `type` 就是 `.csm` 里保存的型号标签（如 `R`、`C`、`U`）；
+  接地和网络标签不在元件库文件里，它们的 `GND` / `NET` 标签仍由 C++ 提供。
+- `name` 同时用作元件库名称、属性面板标题和报错信息里的显示名；同一型号有多个
+  变体时（如直流 / 交流电压源、五种逻辑门），每个 `.csmmodel` 的 `name` 就是该变体的名称。
+- `prefix` 是位号前缀（如 `R`、`C`、`U`），放在 `type` 后面。
+- `unit` 是数值标签使用的单位（如 `Ω`、`F`、`H`、`V`、`A`、`V/V`）。
+- `label` 可选，用来配置元件旋转后的标签位置：`top` / `bottom` 是水平放置时
+  位号和数值的上下位置，`verticalLeft` / `verticalRight` 是竖放时两侧让开的距离。
+- `saveFields` 是保存到 `.csm` 的字段列表；字符串直接写字段名，对象可用 `when`
+  / `whenNot` 条件，例如变压器只在双绕组时保存 `auxRatio`。
+- `fields` 定义属性面板动态生成的字段：`key`、`label`、`type`（`number` / `string` /
+  `bool` / `enum`）、`target`（写入的 Component 属性名）、`unit`、`format`、`scale`、
+  `options`、`when` / `whenNot`，以及 `min` / `max` / `minExclusive` / `lessThan` /
+  `greaterThan` / `clamp` 等校验条件。
+- `display` 定义画在原理图上的数值文本，由 `parts` 数组组成：`text` 是固定文字，
+  `value` 是数值字段；数值片段可配置 `unit`（`component` / `none` / 单位字符串）、
+  `format`（`eng` / `number` / `percent`）、`precision` 和 `scale`。
+- `Component` 不再列出模型参数表：数值、布尔、枚举、字符串参数分别存在 `QHash`
+  属性包里，通过 `number("value")`、`flag("closed")`、`integer("waveform")`、
+  `text("refdes")`、`enumRef<Waveform>("waveform")` 这类通用访问器读写；属性面板
+  按 `.csmmodel` 的 `fields` 动态创建字段，默认值由 `.csmmodel` 的 `properties` 提供。
+- 内置元件的 `defaultValue` / `properties` 会用于新放置元件的初始参数，例如电阻
+  的默认阻值、MOSFET 的 `vth` / `rdsOn`、IGBT 的 `vth` / `k` / `vf` 等。
+- `solverModel` 指定 `solver` 文本里的模型名；`solver` 使用 `.csmmodel` 表达式语言，
+  支持 `dc` / `transient` / `ac` 三个块，以及 `conductance`、`current`、`branch`、
+  `open` 语句；交流表达式用 `|` 分隔实部和虚部。
+
 ## 开发约定
 
 - 界面文案写英文，中文进 `.ts`；改完跑 `python3 scripts/update-translations.py`，

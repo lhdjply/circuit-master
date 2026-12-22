@@ -1,0 +1,121 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 7,
+  "type": "DZ",
+  "prefix": "DZ",
+  "name": "Zener diode",
+  "category": "Semiconductors",
+  "unit": "V",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -8,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 8,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          -8,
+          -11
+        ],
+        [
+          -8,
+          11
+        ],
+        [
+          8,
+          0
+        ]
+      ],
+      "filled": true
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          3,
+          11
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          8,
+          -11
+        ],
+        [
+          13,
+          -11
+        ]
+      ],
+      "penWidth": 2.8
+    }
+  ],
+  "defaultValue": 5.1,
+  "properties": {
+    "vf": 0.7,
+    "closed": true
+  },
+  "saveFields": [
+    "value",
+    "vf"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Breakdown Vz",
+      "placeholder": "e.g. 5.1",
+      "type": "number",
+      "target": "value",
+      "unit": "volt",
+      "format": "eng"
+    },
+    {
+      "key": "vf",
+      "label": "On-state drop Vf",
+      "placeholder": "e.g. 0.7",
+      "type": "number",
+      "target": "vf",
+      "unit": "volt",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "value",
+        "unit": "V",
+        "format": "eng",
+        "precision": 3
+      }
+    ]
+  }
+}

@@ -146,7 +146,7 @@ Netlist Netlist::build(const Circuit & circuit)
     for(const Component & comp : circuit.components) {
       if(comp.type != ComponentType::NetLabel)
         continue;
-      const QString name = comp.netLabel.trimmed();
+      const QString name = comp.text("netLabel").trimmed();
       if(name.isEmpty())
         continue;
       const int root = dsu.find(dsu.add(toKey(comp.pinPosition(0), grid)));
@@ -166,10 +166,10 @@ Netlist Netlist::build(const Circuit & circuit)
     if(comp.type != ComponentType::Ground)
       continue;
     const int root = dsu.find(dsu.add(toKey(comp.pinPosition(0), grid)));
-    QVector<int> & roots = kindRoots[int(comp.groundKind)];
+    QVector<int> & roots = kindRoots[int(comp.enumRef<GroundKind>("groundKind"))];
     if(!roots.contains(root))
       roots.append(root);
-    if(comp.groundKind == GroundKind::Gnd) {
+    if(comp.enumRef<GroundKind>("groundKind") == GroundKind::Gnd) {
       hasGround = true;
       if(!groundRoots.contains(root))
         groundRoots.append(root);
@@ -192,7 +192,7 @@ Netlist Netlist::build(const Circuit & circuit)
       if(!groundRoots.contains(root))
         groundRoots.append(root);
       net.warnings << CSM_TR("No GND in the circuit; %1 is used as the reference node (0 V).")
-                   .arg(groundKindName(groundReference->groundKind));
+                   .arg(groundKindName(groundReference->enumRef<GroundKind>("groundKind")));
       hasGround = true;
     }
   }
@@ -213,7 +213,7 @@ Netlist Netlist::build(const Circuit & circuit)
       if(!groundRoots.contains(root))
         groundRoots.append(root);
       net.warnings << CSM_TR("No GND in the circuit; the negative terminal of multimeter %1 is used as the reference (0 V).")
-                   .arg(reference->refdes);
+                   .arg(reference->text("refdes"));
     }
     else {
       net.valid = false;
@@ -283,12 +283,12 @@ Netlist Netlist::build(const Circuit & circuit)
       net.error = CSM_TR(
                     "%1 (%2): both control pins sit on the same net, so the control quantity "
                     "is always zero. Wire the control pair to the sensing points.")
-                  .arg(comp.refdes, typeName(comp.type));
+                  .arg(comp.text("refdes"), typeName(comp));
       return net;
     }
     if(isCurrentControlledSource(comp.type) && outP == outN) {
       // 电流控制型的控制端是「串进去」的取样支路；输出端被短接则没有意义
-      net.warnings << CSM_TR("%1: output pins are shorted.").arg(comp.refdes);
+      net.warnings << CSM_TR("%1: output pins are shorted.").arg(comp.text("refdes"));
     }
   }
 
@@ -298,7 +298,7 @@ Netlist Netlist::build(const Circuit & circuit)
       continue;
     if(net.nodeOf(comp.id, 0) == net.nodeOf(comp.id, 1))
       net.warnings << CSM_TR("%1: both ends sit on the same net, so the reading is 0 V.")
-                   .arg(comp.refdes);
+                   .arg(comp.text("refdes"));
   }
 
   net.nodeCount = nextNode - 1;
@@ -309,7 +309,7 @@ Netlist Netlist::build(const Circuit & circuit)
   for(const Component & comp : circuit.components) {
     if(comp.type != ComponentType::NetLabel)
       continue;
-    const QString name = comp.netLabel.trimmed();
+    const QString name = comp.text("netLabel").trimmed();
     if(name.isEmpty())
       continue;
     const int node = net.compPins.value(comp.id).value(0);
@@ -331,12 +331,12 @@ Netlist Netlist::build(const Circuit & circuit)
     for(int i = 0; i < nodes.size(); ++i) {
       if(nodes.at(i) != 0 && pinCountByNode.value(nodes.at(i)) <= 1) {
         net.warnings << CSM_TR("Pin %2 of %1 is floating, not connected to anything.")
-                     .arg(comp.refdes)
+                     .arg(comp.text("refdes"))
                      .arg(i + 1);
       }
     }
     if(nodes.size() == 2 && nodes.at(0) == nodes.at(1)) {
-      net.warnings << CSM_TR("Both pins of %1 are shorted together.").arg(comp.refdes);
+      net.warnings << CSM_TR("Both pins of %1 are shorted together.").arg(comp.text("refdes"));
     }
   }
 

@@ -1,0 +1,123 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 18,
+  "type": "GATE",
+  "prefix": "U",
+  "name": "AND gate",
+  "category": "Digital logic",
+  "unit": "V",
+  "gateKind": "and",
+  "pins": [
+    {
+      "x": -30,
+      "y": -10
+    },
+    {
+      "x": -30,
+      "y": 10
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": -10,
+      "x2": -18,
+      "y2": -10
+    },
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 10,
+      "x2": -18,
+      "y2": 10
+    },
+    {
+      "type": "line",
+      "x1": 16,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "path",
+      "commands": [
+        [
+          "M",
+          -18,
+          16
+        ],
+        [
+          "L",
+          -2,
+          16
+        ],
+        [
+          "C",
+          17,
+          16,
+          17,
+          -16,
+          -2,
+          -16
+        ],
+        [
+          "L",
+          -18,
+          -16
+        ],
+        [
+          "Z"
+        ]
+      ],
+      "fill": "symbolFill"
+    }
+  ],
+  "saveFields": [
+    "gateKind",
+    "logicHigh"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "logicHigh",
+      "label": "High level (V)",
+      "placeholder": "e.g. 3.3",
+      "type": "number",
+      "target": "logicHigh",
+      "unit": "volt",
+      "format": "eng",
+      "minExclusive": 0
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "gateKindName"
+      },
+      {
+        "text": "  "
+      },
+      {
+        "value": "logicHigh",
+        "unit": "V",
+        "format": "eng",
+        "precision": 2
+      }
+    ]
+  },
+  "properties": {
+    "logicHigh": 3.3,
+    "closed": true
+  }
+}

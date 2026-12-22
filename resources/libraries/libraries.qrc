@@ -1,0 +1,47 @@
+<RCC>
+  <qresource prefix="/libraries">
+    <file alias="ac-current-source.csmmodel">ac-current-source.csmmodel</file>
+    <file alias="ac-voltage-source.csmmodel">ac-voltage-source.csmmodel</file>
+    <file alias="and-gate.csmmodel">and-gate.csmmodel</file>
+    <file alias="current-controlled-current-source.csmmodel">current-controlled-current-source.csmmodel</file>
+    <file alias="current-controlled-voltage-source.csmmodel">current-controlled-voltage-source.csmmodel</file>
+    <file alias="current-probe.csmmodel">current-probe.csmmodel</file>
+    <file alias="dc-current-source.csmmodel">dc-current-source.csmmodel</file>
+    <file alias="dc-voltage-source.csmmodel">dc-voltage-source.csmmodel</file>
+    <file alias="differential-voltage-probe.csmmodel">differential-voltage-probe.csmmodel</file>
+    <file alias="diode.csmmodel">diode.csmmodel</file>
+    <file alias="dpdt-switch.csmmodel">dpdt-switch.csmmodel</file>
+    <file alias="igbt.csmmodel">igbt.csmmodel</file>
+    <file alias="inductor.csmmodel">inductor.csmmodel</file>
+    <file alias="led.csmmodel">led.csmmodel</file>
+    <file alias="measurement-probe.csmmodel">measurement-probe.csmmodel</file>
+    <file alias="multimeter.csmmodel">multimeter.csmmodel</file>
+    <file alias="n-mosfet.csmmodel">n-mosfet.csmmodel</file>
+    <file alias="non-polarized-capacitor.csmmodel">non-polarized-capacitor.csmmodel</file>
+    <file alias="not-gate.csmmodel">not-gate.csmmodel</file>
+    <file alias="npn-transistor.csmmodel">npn-transistor.csmmodel</file>
+    <file alias="ob2362-controller.csmmodel">ob2362-controller.csmmodel</file>
+    <file alias="op-amp.csmmodel">op-amp.csmmodel</file>
+    <file alias="optocoupler.csmmodel">optocoupler.csmmodel</file>
+    <file alias="or-gate.csmmodel">or-gate.csmmodel</file>
+    <file alias="p-mosfet.csmmodel">p-mosfet.csmmodel</file>
+    <file alias="pnp-transistor.csmmodel">pnp-transistor.csmmodel</file>
+    <file alias="polarized-capacitor.csmmodel">polarized-capacitor.csmmodel</file>
+    <file alias="potentiometer.csmmodel">potentiometer.csmmodel</file>
+    <file alias="pulse-current-source.csmmodel">pulse-current-source.csmmodel</file>
+    <file alias="pulse-voltage-source.csmmodel">pulse-voltage-source.csmmodel</file>
+    <file alias="push-button.csmmodel">push-button.csmmodel</file>
+    <file alias="resistor.csmmodel">resistor.csmmodel</file>
+    <file alias="signal-generator.csmmodel">signal-generator.csmmodel</file>
+    <file alias="spdt-switch.csmmodel">spdt-switch.csmmodel</file>
+    <file alias="switch.csmmodel">switch.csmmodel</file>
+    <file alias="tl431-reference.csmmodel">tl431-reference.csmmodel</file>
+    <file alias="transformer.csmmodel">transformer.csmmodel</file>
+    <file alias="voltage-controlled-current-source.csmmodel">voltage-controlled-current-source.csmmodel</file>
+    <file alias="voltage-controlled-voltage-source.csmmodel">voltage-controlled-voltage-source.csmmodel</file>
+    <file alias="voltage-probe.csmmodel">voltage-probe.csmmodel</file>
+    <file alias="xnor-gate.csmmodel">xnor-gate.csmmodel</file>
+    <file alias="xor-gate.csmmodel">xor-gate.csmmodel</file>
+    <file alias="zener-diode.csmmodel">zener-diode.csmmodel</file>
+  </qresource>
+</RCC>

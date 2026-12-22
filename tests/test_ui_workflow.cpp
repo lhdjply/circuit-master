@@ -670,8 +670,8 @@ void UiWorkflowTest::opensFileFromCommandLinePath()
   r.id = 1;
   r.type = ComponentType::Resistor;
   r.pos = QPointF(200, 200);
-  r.refdes = QStringLiteral("R1");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("R1");
+  r.number("value") = 1000.0;
   circuit.components.append(r);
   {
     QFile file(path);
@@ -682,7 +682,7 @@ void UiWorkflowTest::opensFileFromCommandLinePath()
   QVERIFY2(window.openPath(path), "存在的 .csm 应当能打开");
   settle();
   QCOMPARE(scene->componentItems().size(), 1);
-  QCOMPARE(scene->componentItems().first()->component().refdes, QStringLiteral("R1"));
+  QCOMPARE(scene->componentItems().first()->component().text("refdes"), QStringLiteral("R1"));
 }
 
 void UiWorkflowTest::tl431ExampleRunsWithOperatingPoint()
@@ -783,7 +783,7 @@ void UiWorkflowTest::runningOperatingPointStillEntersRunState()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(300, 250));
   QVERIFY(probe);
@@ -975,7 +975,7 @@ void UiWorkflowTest::closingLastTabThenDrawingStillRuns()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
@@ -1072,11 +1072,11 @@ void UiWorkflowTest::runWithoutProbesStillRuns()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
   scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
   scene->placeComponent(ComponentType::Ground, QPointF(300, 400));
@@ -1140,13 +1140,13 @@ void UiWorkflowTest::buildAndSimulate()
   scene->placeComponent(ComponentType::Ground, QPointF(200, 400));
 
   Component sourceComponent = source->component();
-  sourceComponent.function = SourceFunction::Pulse;
-  sourceComponent.pulseV1 = 0.0;
-  sourceComponent.pulseV2 = 5.0;
-  sourceComponent.pulseRise = 1e-6;
-  sourceComponent.pulseFall = 1e-6;
-  sourceComponent.pulseWidth = 4e-3;
-  sourceComponent.pulsePeriod = 10e-3;
+  sourceComponent.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  sourceComponent.number("pulseV1") = 0.0;
+  sourceComponent.number("pulseV2") = 5.0;
+  sourceComponent.number("pulseRise") = 1e-6;
+  sourceComponent.number("pulseFall") = 1e-6;
+  sourceComponent.number("pulseWidth") = 4e-3;
+  sourceComponent.number("pulsePeriod") = 10e-3;
   source->setComponent(sourceComponent);
 
   scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)});
@@ -1243,8 +1243,8 @@ void UiWorkflowTest::multipleDocumentsInTabs()
   resistor.id = 1;
   resistor.type = ComponentType::Resistor;
   resistor.pos = QPointF(300, 300);
-  resistor.refdes = QStringLiteral("R1");
-  resistor.value = 1000.0;
+  resistor.text("refdes") = QStringLiteral("R1");
+  resistor.number("value") = 1000.0;
   circuit.components.append(resistor);
   {
     QFile file(path);
@@ -1375,8 +1375,8 @@ void UiWorkflowTest::secondLaunchOpensInExistingWindow()
   resistor.id = 1;
   resistor.type = ComponentType::Resistor;
   resistor.pos = QPointF(300, 300);
-  resistor.refdes = QStringLiteral("R1");
-  resistor.value = 1000.0;
+  resistor.text("refdes") = QStringLiteral("R1");
+  resistor.number("value") = 1000.0;
   circuit.components.append(resistor);
   {
     QFile file(path);
@@ -1420,13 +1420,13 @@ void UiWorkflowTest::ledLightsUpAfterSimulation()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.function = SourceFunction::Constant;
-  src.dcValue = 5.0;
+  src.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
 
   auto * led = scene->placeComponent(ComponentType::Led, QPointF(400, 300));
@@ -1479,17 +1479,17 @@ void UiWorkflowTest::switchToggleUpdatesLedWhileRunning()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   auto * sw = scene->placeComponent(ComponentType::Switch, QPointF(200, 200));
   Component swc = sw->component();
-  swc.closed = true;
+  swc.flag("closed") = true;
   sw->setComponent(swc);
 
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
 
   auto * led = scene->placeComponent(ComponentType::Led, QPointF(400, 300));
@@ -1548,14 +1548,14 @@ void UiWorkflowTest::reversedPolarizedCapacitorExplodes()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   auto * cap = scene->placeComponent(ComponentType::Capacitor, QPointF(300, 300));
   cap->setRotationAngle(90);
   Component cc = cap->component();
-  cc.value = 100e-6;
-  cc.polarized = true;
+  cc.number("value") = 100e-6;
+  cc.flag("polarized") = true;
   cap->setComponent(cc);
 
   scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
@@ -1606,14 +1606,14 @@ void UiWorkflowTest::overvoltedCapacitorExplodes()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 10.0;
+  src.number("dcValue") = 10.0;
   source->setComponent(src);
 
   auto * cap = scene->placeComponent(ComponentType::Capacitor, QPointF(300, 300));
   cap->setRotationAngle(90);
   Component cc = cap->component();
-  cc.value = 100e-6;
-  cc.ratedVoltage = 5.0;
+  cc.number("value") = 100e-6;
+  cc.number("ratedVoltage") = 5.0;
   cap->setComponent(cc);
 
   scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
@@ -1682,7 +1682,7 @@ void UiWorkflowTest::captureMainWindow()
 
   // 选中 R1，检查属性面板
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("R1")) {
+    if(item->component().text("refdes") == QLatin1String("R1")) {
       item->setSelected(true);
       break;
     }

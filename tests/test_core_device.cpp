@@ -1,4 +1,5 @@
 #include "core/Circuit.h"
+#include "core/ComponentLibrary.h"
 
 #include "core/Language.h"
 #include "core/Units.h"
@@ -24,8 +25,9 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 {
   Component c;
   c.type = type;
+  applyBuiltinDefaults(&c);
   c.pos = pos;
-  c.value = value;
+  c.number("value") = value;
   c.rotation = rotation;
   return c;
 }
@@ -33,8 +35,8 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 void addComponent(Circuit & circuit, Component c)
 {
   c.id = circuit.components.size() + 1;
-  if(c.refdes.isEmpty())
-    c.refdes = circuit.nextRefdes(c.type);
+  if(c.text("refdes").isEmpty())
+    c.text("refdes") = circuit.nextRefdes(c.type);
   circuit.components.append(c);
 }
 
@@ -44,8 +46,8 @@ Circuit loopCircuit(ComponentType typeA, double valueA, ComponentType typeB, dou
   Circuit circuit;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = sourceValue;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = sourceValue;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(typeA, QPointF(200, 200), valueA));
@@ -98,41 +100,41 @@ void CoreDeviceTest::bipolarTransistorAmplifies()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Constant;
-  v.dcValue = 12.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 12.0;
   c.components.append(v);
 
   Component rc;
   rc.id = 2;
   rc.type = ComponentType::Resistor;
   rc.pos = QPointF(200, 200);
-  rc.refdes = QStringLiteral("RC");
-  rc.value = 1000.0;
+  rc.text("refdes") = QStringLiteral("RC");
+  rc.number("value") = 1000.0;
   c.components.append(rc);
 
   Component q;
   q.id = 3;
   q.type = ComponentType::Npn;
   q.pos = QPointF(400, 300);
-  q.refdes = QStringLiteral("Q1");
-  q.beta = 100.0;
+  q.text("refdes") = QStringLiteral("Q1");
+  q.number("beta") = 100.0;
   c.components.append(q);
 
   Component ib;
   ib.id = 4;
   ib.type = ComponentType::CurrentSource;
   ib.pos = QPointF(300, 400);
-  ib.refdes = QStringLiteral("IB");
-  ib.function = SourceFunction::Constant;
-  ib.dcValue = 10e-6;
+  ib.text("refdes") = QStringLiteral("IB");
+  ib.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  ib.number("dcValue") = 10e-6;
   c.components.append(ib);
 
   Component g1;
   g1.id = 5;
   g1.type = ComponentType::Ground;
   g1.pos = QPointF(100, 400);
-  g1.refdes = QStringLiteral("GND");
+  g1.text("refdes") = QStringLiteral("GND");
   c.components.append(g1);
 
   Component g2 = g1;
@@ -192,26 +194,27 @@ void CoreDeviceTest::capacitorFailures()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = SourceFunction::Constant;
-    v.dcValue = 5.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    v.number("dcValue") = 5.0;
     c.components.append(v);
 
     Component cap;
     cap.id = 2;
     cap.type = ComponentType::Capacitor;
+    applyBuiltinDefaults(&cap);
     cap.pos = QPointF(300, 300);
     cap.rotation = 90;
-    cap.refdes = QStringLiteral("C1");
-    cap.value = 100e-6;
-    cap.polarized = true;
+    cap.text("refdes") = QStringLiteral("C1");
+    cap.number("value") = 100e-6;
+    cap.flag("polarized") = true;
     c.components.append(cap);
 
     Component g;
     g.id = 3;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     Component g2 = g;
     g2.id = 4;
@@ -266,7 +269,7 @@ void CoreDeviceTest::capacitorFailures()
   Circuit plain = buildReverse(true);
   for(Component & comp : plain.components) {
     if(comp.type == ComponentType::Capacitor)
-      comp.polarized = false;
+      comp.flag("polarized") = false;
   }
   const SimulationResult none = Simulator::run(plain, tr);
   QVERIFY2(none.ok, qPrintable(none.error));
@@ -280,9 +283,9 @@ void CoreDeviceTest::capacitorFailures()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.function = SourceFunction::Constant;
-    v.dcValue = sourceVolts;
+    v.text("refdes") = QStringLiteral("V1");
+    v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    v.number("dcValue") = sourceVolts;
     c.components.append(v);
 
     Component cap;
@@ -290,16 +293,16 @@ void CoreDeviceTest::capacitorFailures()
     cap.type = ComponentType::Capacitor;
     cap.pos = QPointF(300, 300);
     cap.rotation = 90;
-    cap.refdes = QStringLiteral("C1");
-    cap.value = 100e-6;
-    cap.ratedVoltage = rating;
+    cap.text("refdes") = QStringLiteral("C1");
+    cap.number("value") = 100e-6;
+    cap.number("ratedVoltage") = rating;
     c.components.append(cap);
 
     Component g;
     g.id = 3;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     Component g2 = g;
     g2.id = 4;
@@ -346,16 +349,19 @@ void CoreDeviceTest::capacitorFailures()
   QVERIFY2(opOver.overvoltedCapacitors.contains(2), "工作点分析也应检出超压");
 
   // 新放的电容默认额定电压 16 V
-  QCOMPARE(Component().ratedVoltage, 16.0);
+  Component defaultCap;
+  defaultCap.type = ComponentType::Capacitor;
+  applyBuiltinDefaults(&defaultCap);
+  QCOMPARE(defaultCap.number("ratedVoltage"), 16.0);
 
   // 存盘往返：额定电压要跟着文件走（用非默认值验证）
   Circuit saved;
   Component savedCap;
   savedCap.type = ComponentType::Capacitor;
-  savedCap.ratedVoltage = 25.0;
+  savedCap.number("ratedVoltage") = 25.0;
   saved.components.append(savedCap);
   const Circuit back = Circuit::fromJson(saved.toJson());
-  QCOMPARE(back.components.first().ratedVoltage, 25.0);
+  QCOMPARE(back.components.first().number("ratedVoltage"), 25.0);
 }
 
 void CoreDeviceTest::ledForwardVoltage()
@@ -369,17 +375,17 @@ void CoreDeviceTest::ledForwardVoltage()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Constant;
-  v.dcValue = 5.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 5.0;
   c.components.append(v);
 
   Component r;
   r.id = 2;
   r.type = ComponentType::Resistor;
   r.pos = QPointF(250, 200);
-  r.refdes = QStringLiteral("R1");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("R1");
+  r.number("value") = 1000.0;
   c.components.append(r);
 
   Component led;
@@ -387,15 +393,15 @@ void CoreDeviceTest::ledForwardVoltage()
   led.type = ComponentType::Led;
   led.pos = QPointF(400, 300);
   led.rotation = 90;
-  led.refdes = QStringLiteral("D1");
-  led.vf = 2.0;
+  led.text("refdes") = QStringLiteral("D1");
+  led.number("vf") = 2.0;
   c.components.append(led);
 
   Component g;
   g.id = 4;
   g.type = ComponentType::Ground;
   g.pos = QPointF(100, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
   Component g2 = g;
   g2.id = 5;
@@ -449,41 +455,41 @@ void CoreDeviceTest::pnpTransistorMirrorsNpn()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Constant;
-  v.dcValue = 12.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 12.0;
   c.components.append(v);
 
   Component rc;
   rc.id = 2;
   rc.type = ComponentType::Resistor;
   rc.pos = QPointF(250, 150);
-  rc.refdes = QStringLiteral("RC");
-  rc.value = 1000.0;
+  rc.text("refdes") = QStringLiteral("RC");
+  rc.number("value") = 1000.0;
   c.components.append(rc);
 
   Component q;
   q.id = 3;
   q.type = ComponentType::Pnp;
   q.pos = QPointF(400, 300);
-  q.refdes = QStringLiteral("Q1");
-  q.beta = 100.0;
+  q.text("refdes") = QStringLiteral("Q1");
+  q.number("beta") = 100.0;
   c.components.append(q);
 
   Component ib;
   ib.id = 4;
   ib.type = ComponentType::CurrentSource;
   ib.pos = QPointF(300, 400);
-  ib.refdes = QStringLiteral("IB");
-  ib.function = SourceFunction::Constant;
-  ib.dcValue = -10e-6; // 负号 = 从基极抽出 10 µA
+  ib.text("refdes") = QStringLiteral("IB");
+  ib.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  ib.number("dcValue") = -10e-6; // 负号 = 从基极抽出 10 µA
   c.components.append(ib);
 
   Component g;
   g.id = 5;
   g.type = ComponentType::Ground;
   g.pos = QPointF(100, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   c.components.append(g);
   for(const QPointF & pos : {
     QPointF(220, 400), QPointF(270, 430)
@@ -538,26 +544,26 @@ void CoreDeviceTest::optocouplerCouplesLight()
     vin.type = ComponentType::VoltageSource;
     vin.pos = QPointF(60, 300);
     vin.rotation = 90;
-    vin.refdes = QStringLiteral("VIN");
-    vin.function = SourceFunction::Constant;
-    vin.dcValue = 5.0;
+    vin.text("refdes") = QStringLiteral("VIN");
+    vin.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    vin.number("dcValue") = 5.0;
     c.components.append(vin);
 
     Component rin;
     rin.id = 2;
     rin.type = ComponentType::Resistor;
     rin.pos = QPointF(160, 200);
-    rin.refdes = QStringLiteral("RIN");
-    rin.value = 1000.0;
+    rin.text("refdes") = QStringLiteral("RIN");
+    rin.number("value") = 1000.0;
     c.components.append(rin);
 
     Component opto;
     opto.id = 3;
     opto.type = ComponentType::Optocoupler;
     opto.pos = QPointF(300, 300);
-    opto.refdes = QStringLiteral("U1");
-    opto.vf = 1.2;
-    opto.ctr = ctr;
+    opto.text("refdes") = QStringLiteral("U1");
+    opto.number("vf") = 1.2;
+    opto.number("ctr") = ctr;
     c.components.append(opto);
 
     Component vcc;
@@ -565,24 +571,24 @@ void CoreDeviceTest::optocouplerCouplesLight()
     vcc.type = ComponentType::VoltageSource;
     vcc.pos = QPointF(460, 300);
     vcc.rotation = 90;
-    vcc.refdes = QStringLiteral("VCC");
-    vcc.function = SourceFunction::Constant;
-    vcc.dcValue = 10.0;
+    vcc.text("refdes") = QStringLiteral("VCC");
+    vcc.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    vcc.number("dcValue") = 10.0;
     c.components.append(vcc);
 
     Component rc;
     rc.id = 5;
     rc.type = ComponentType::Resistor;
     rc.pos = QPointF(400, 200);
-    rc.refdes = QStringLiteral("RC");
-    rc.value = 1000.0;
+    rc.text("refdes") = QStringLiteral("RC");
+    rc.number("value") = 1000.0;
     c.components.append(rc);
 
     Component g;
     g.id = 6;
     g.type = ComponentType::Ground;
     g.pos = QPointF(60, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
       QPointF(150, 400), QPointF(270, 400),
@@ -682,9 +688,9 @@ void CoreDeviceTest::mosfetSwitches()
   vdd.type = ComponentType::VoltageSource;
   vdd.pos = QPointF(100, 300);
   vdd.rotation = 90;
-  vdd.refdes = QStringLiteral("VDD");
-  vdd.function = SourceFunction::Constant;
-  vdd.dcValue = 10.0;
+  vdd.text("refdes") = QStringLiteral("VDD");
+  vdd.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  vdd.number("dcValue") = 10.0;
   c.components.append(vdd);
 
   Component vg;
@@ -692,33 +698,33 @@ void CoreDeviceTest::mosfetSwitches()
   vg.type = ComponentType::VoltageSource;
   vg.pos = QPointF(250, 300);
   vg.rotation = 90;
-  vg.refdes = QStringLiteral("VG");
-  vg.function = SourceFunction::Constant;
-  vg.dcValue = 5.0;
+  vg.text("refdes") = QStringLiteral("VG");
+  vg.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  vg.number("dcValue") = 5.0;
   c.components.append(vg);
 
   Component rd;
   rd.id = 3;
   rd.type = ComponentType::Resistor;
   rd.pos = QPointF(400, 200);
-  rd.refdes = QStringLiteral("RD");
-  rd.value = 1000.0;
+  rd.text("refdes") = QStringLiteral("RD");
+  rd.number("value") = 1000.0;
   c.components.append(rd);
 
   Component m;
   m.id = 4;
   m.type = ComponentType::Nmos;
   m.pos = QPointF(500, 300);
-  m.refdes = QStringLiteral("M1");
-  m.vth = 2.0;
-  m.rdsOn = 62.5;
+  m.text("refdes") = QStringLiteral("M1");
+  m.number("vth") = 2.0;
+  m.number("rdsOn") = 62.5;
   c.components.append(m);
 
   Component g1;
   g1.id = 5;
   g1.type = ComponentType::Ground;
   g1.pos = QPointF(100, 400);
-  g1.refdes = QStringLiteral("GND");
+  g1.text("refdes") = QStringLiteral("GND");
   c.components.append(g1);
   for(const QPointF & pos : {
     QPointF(250, 400), QPointF(530, 400)
@@ -768,9 +774,9 @@ void CoreDeviceTest::pmosConductsWithNegativeGate()
     vdd.type = ComponentType::VoltageSource;
     vdd.pos = QPointF(100, 300);
     vdd.rotation = 90;
-    vdd.refdes = QStringLiteral("VDD");
-    vdd.function = SourceFunction::Constant;
-    vdd.dcValue = 10.0;
+    vdd.text("refdes") = QStringLiteral("VDD");
+    vdd.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    vdd.number("dcValue") = 10.0;
     c.components.append(vdd);
 
     Component vg;
@@ -778,33 +784,33 @@ void CoreDeviceTest::pmosConductsWithNegativeGate()
     vg.type = ComponentType::VoltageSource;
     vg.pos = QPointF(250, 300);
     vg.rotation = 90;
-    vg.refdes = QStringLiteral("VG");
-    vg.function = SourceFunction::Constant;
-    vg.dcValue = gateVolts;
+    vg.text("refdes") = QStringLiteral("VG");
+    vg.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    vg.number("dcValue") = gateVolts;
     c.components.append(vg);
 
     Component rd;
     rd.id = 3;
     rd.type = ComponentType::Resistor;
     rd.pos = QPointF(400, 150);
-    rd.refdes = QStringLiteral("RD");
-    rd.value = 1000.0;
+    rd.text("refdes") = QStringLiteral("RD");
+    rd.number("value") = 1000.0;
     c.components.append(rd);
 
     Component m;
     m.id = 4;
     m.type = ComponentType::Pmos;
     m.pos = QPointF(500, 300);
-    m.refdes = QStringLiteral("M1");
-    m.vth = 2.0;
-    m.rdsOn = 62.5;
+    m.text("refdes") = QStringLiteral("M1");
+    m.number("vth") = 2.0;
+    m.number("rdsOn") = 62.5;
     c.components.append(m);
 
     Component g;
     g.id = 5;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
       QPointF(250, 400), QPointF(370, 400)
@@ -863,9 +869,9 @@ void CoreDeviceTest::igbtConductsAboveThreshold()
     vcc.type = ComponentType::VoltageSource;
     vcc.pos = QPointF(100, 300);
     vcc.rotation = 90;
-    vcc.refdes = QStringLiteral("VCC");
-    vcc.function = SourceFunction::Constant;
-    vcc.dcValue = 20.0;
+    vcc.text("refdes") = QStringLiteral("VCC");
+    vcc.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    vcc.number("dcValue") = 20.0;
     c.components.append(vcc);
 
     Component vg;
@@ -873,34 +879,34 @@ void CoreDeviceTest::igbtConductsAboveThreshold()
     vg.type = ComponentType::VoltageSource;
     vg.pos = QPointF(250, 300);
     vg.rotation = 90;
-    vg.refdes = QStringLiteral("VG");
-    vg.function = SourceFunction::Constant;
-    vg.dcValue = gateVolts;
+    vg.text("refdes") = QStringLiteral("VG");
+    vg.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    vg.number("dcValue") = gateVolts;
     c.components.append(vg);
 
     Component rc;
     rc.id = 3;
     rc.type = ComponentType::Resistor;
     rc.pos = QPointF(400, 200);
-    rc.refdes = QStringLiteral("RC");
-    rc.value = 10.0;
+    rc.text("refdes") = QStringLiteral("RC");
+    rc.number("value") = 10.0;
     c.components.append(rc);
 
     Component z;
     z.id = 4;
     z.type = ComponentType::Igbt;
     z.pos = QPointF(500, 300);
-    z.refdes = QStringLiteral("Z1");
-    z.vth = 5.0;
-    z.k = 0.05;
-    z.vf = 0.7;
+    z.text("refdes") = QStringLiteral("Z1");
+    z.number("vth") = 5.0;
+    z.number("k") = 0.05;
+    z.number("vf") = 0.7;
     c.components.append(z);
 
     Component g;
     g.id = 5;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     for(const QPointF & pos : {
       QPointF(250, 400), QPointF(530, 400)
@@ -949,10 +955,10 @@ void CoreDeviceTest::diode()
   Circuit c = loopCircuit(ComponentType::Diode, 0.0,
                           ComponentType::Resistor, 1000.0, 0.0);
   Component & v = c.components[0];
-  v.function = SourceFunction::Sine;
-  v.amplitude = 5.0 / std::sqrt(2.0); // 峰值 5.0 V
-  v.frequency = 50.0;
-  v.offset = 0.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 5.0 / std::sqrt(2.0); // 峰值 5.0 V
+  v.number("frequency") = 50.0;
+  v.number("offset") = 0.0;
 
   SimulationOptions opt;
   opt.kind = AnalysisKind::Transient;
@@ -978,13 +984,13 @@ void CoreDeviceTest::diode()
     Circuit c = loopCircuit(ComponentType::Diode, 0.0,
                             ComponentType::Resistor, 1000.0, 0.0);
     Component & v = c.components[0];
-    v.function = SourceFunction::Sine;
-    v.amplitude = 5.0 / std::sqrt(2.0);   // 峰值 5 V
-    v.frequency = 50.0;
-    v.offset = 0.0;
+    v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+    v.number("amplitude") = 5.0 / std::sqrt(2.0);   // 峰值 5 V
+    v.number("frequency") = 50.0;
+    v.number("offset") = 0.0;
     for(Component & comp : c.components)
       if(comp.type == ComponentType::Diode)
-        comp.vf = vf;
+        comp.number("vf") = vf;
 
     SimulationOptions opt;
     opt.kind = AnalysisKind::Transient;
@@ -1027,15 +1033,15 @@ double zenerClampVoltage(double supply, double vz, double vf = 0.7)
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 380);
   v.rotation = 90;
-  v.function = SourceFunction::Constant;
-  v.dcValue = supply;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = supply;
   addComponent(c, v);
 
   Component z;
   z.type = ComponentType::Zener;
   z.pos = QPointF(300, 300);
-  z.value = vz;
-  z.vf = vf;
+  z.number("value") = vz;
+  z.number("vf") = vf;
   addComponent(c, z);
 
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(200, 200), 1000.0));
@@ -1074,15 +1080,15 @@ double zenerForwardVoltage(double vz, double vf)
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 380);
   v.rotation = 90;
-  v.function = SourceFunction::Constant;
-  v.dcValue = 5.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 5.0;
   addComponent(c, v);
 
   Component z;
   z.type = ComponentType::Zener;
   z.pos = QPointF(300, 300);
-  z.value = vz;
-  z.vf = vf;
+  z.number("value") = vz;
+  z.number("vf") = vf;
   addComponent(c, z);
 
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(200, 200), 1000.0));
@@ -1157,25 +1163,26 @@ void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
     v1.type = ComponentType::VoltageSource;
     v1.pos = QPointF(100, 400);
     v1.rotation = 90;
-    v1.refdes = QStringLiteral("V1");
-    v1.function = SourceFunction::Constant;
-    v1.dcValue = inputVolts;
+    v1.text("refdes") = QStringLiteral("V1");
+    v1.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+    v1.number("dcValue") = inputVolts;
     c.components.append(v1);
 
     Component op;
     op.id = 2;
     op.type = ComponentType::OpAmp;
+    applyBuiltinDefaults(&op);
     op.pos = QPointF(300, 300);
-    op.refdes = QStringLiteral("U1");
-    op.value = 1e5;
-    op.opampPowerPins = withPowerPins;
+    op.text("refdes") = QStringLiteral("U1");
+    op.number("value") = 1e5;
+    op.flag("opampPowerPins") = withPowerPins;
     c.components.append(op);
 
     Component g;
     g.id = 3;
     g.type = ComponentType::Ground;
     g.pos = QPointF(100, 500);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
 
     // 输入接到 +IN（引脚 0）
@@ -1193,9 +1200,9 @@ void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
       rail.type = ComponentType::VoltageSource;
       rail.pos = QPointF(400, 400);
       rail.rotation = 90;
-      rail.refdes = QStringLiteral("VCC");
-      rail.function = SourceFunction::Constant;
-      rail.dcValue = 5.0;
+      rail.text("refdes") = QStringLiteral("VCC");
+      rail.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+      rail.number("dcValue") = 5.0;
       c.components.append(rail);
       // V+（引脚 3）接 5 V；V−（引脚 4）接地
       c.wires.append(Wire{{QPointF(400, 370), QPointF(400, 270), QPointF(300, 270)}});
@@ -1212,7 +1219,7 @@ void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
   Component plain;
   plain.type = ComponentType::OpAmp;
   QCOMPARE(pinCount(plain), 3);
-  plain.opampPowerPins = true;
+  plain.flag("opampPowerPins") = true;
   QCOMPARE(pinCount(plain), 5);
 
   const auto outputOf = [&follower](bool rails, double input) {
@@ -1261,10 +1268,10 @@ void CoreDeviceTest::opAmpPowerPinsLimitSwingToRails()
   Circuit saved;
   Component op;
   op.type = ComponentType::OpAmp;
-  op.opampPowerPins = true;
+  op.flag("opampPowerPins") = true;
   saved.components.append(op);
   const Circuit back = Circuit::fromJson(saved.toJson());
-  QCOMPARE(back.components.first().opampPowerPins, true);
+  QCOMPARE(back.components.first().flag("opampPowerPins"), true);
 }
 
 int main(int argc, char ** argv)

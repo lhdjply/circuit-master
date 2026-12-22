@@ -140,7 +140,7 @@ void MainWindow::applyProbeReadouts(const SimulationResult & result)
       QString refdes;
       for(ComponentItem * other : m_scene->componentItems()) {
         if(other->component().id == entry.first) {
-          refdes = other->component().refdes;
+          refdes = other->component().text("refdes");
           break;
         }
       }
@@ -241,7 +241,7 @@ void MainWindow::refreshLiveProbes()
       QString refdes;
       for(ComponentItem * other : m_scene->componentItems()) {
         if(other->component().id == entry.first) {
-          refdes = other->component().refdes;
+          refdes = other->component().text("refdes");
           break;
         }
       }
@@ -337,7 +337,7 @@ void MainWindow::applyLedStates(const SimulationResult & result)
   for(ComponentItem * item : m_scene->componentItems()) {
     if(item->component().type != ComponentType::Led)
       continue;
-    const QString name = QStringLiteral("I(%1)").arg(item->component().refdes);
+    const QString name = QStringLiteral("I(%1)").arg(item->component().text("refdes"));
     double current = 0.0;
     if(const Signal * wave = result.signal(name)) {
       if(!wave->y.isEmpty())
@@ -363,7 +363,7 @@ void MainWindow::applyBlownCapacitors(const QHash<int, double> & blown)
     for(ComponentItem * item : m_scene->componentItems()) {
       if(item->component().id != id)
         continue;
-      refdes = item->component().refdes;
+      refdes = item->component().text("refdes");
       item->setBlown(true);
       item->setBlastProgress(0.0);
     }
@@ -393,8 +393,8 @@ void MainWindow::applyOvervoltedCapacitors(const QHash<int, double> & overvolted
     for(ComponentItem * item : m_scene->componentItems()) {
       if(item->component().id != id)
         continue;
-      refdes = item->component().refdes;
-      rating = item->component().ratedVoltage;
+      refdes = item->component().text("refdes");
+      rating = item->component().number("ratedVoltage");
       item->setBlown(true);
       item->setBlastProgress(0.0);
     }

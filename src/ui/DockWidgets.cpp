@@ -20,6 +20,7 @@ namespace
 {
 
 constexpr char kComponentMimeType[] = "application/x-csm-component";
+constexpr char kCustomComponentMimeType[] = "application/x-csm-custom-component";
 
 QByteArray componentMimeData(const QListWidgetItem * item)
 {
@@ -55,6 +56,11 @@ class ComponentLibrary : public QListWidget
       if(items.isEmpty())
         return nullptr;
       auto * mime = new QMimeData;
+      const QString custom = items.first()->data(Qt::UserRole + 5).toString();
+      if(!custom.isEmpty()) {
+        mime->setData(QLatin1String(kCustomComponentMimeType), custom.toUtf8());
+        return mime;
+      }
       mime->setData(QLatin1String(kComponentMimeType), componentMimeData(items.first()));
       return mime;
     }

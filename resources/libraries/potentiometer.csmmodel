@@ -1,0 +1,152 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 1,
+  "type": "POT",
+  "prefix": "RW",
+  "name": "Potentiometer",
+  "category": "Basic",
+  "unit": "Ω",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": -30
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -20,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 20,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "polyline",
+      "points": [
+        [
+          -20,
+          0
+        ],
+        [
+          -15,
+          -8
+        ],
+        [
+          -5,
+          8
+        ],
+        [
+          5,
+          -8
+        ],
+        [
+          15,
+          8
+        ],
+        [
+          20,
+          0
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": -30,
+      "x2": 0,
+      "y2": -14
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          0,
+          -7
+        ],
+        [
+          -4.5,
+          -14
+        ],
+        [
+          4.5,
+          -14
+        ]
+      ],
+      "filled": true
+    }
+  ],
+  "defaultValue": 1000,
+  "label": {
+    "top": -54,
+    "bottom": 10
+  },
+  "saveFields": [
+    "value",
+    "wiper"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Value (Ω)",
+      "placeholder": "e.g. 10kΩ / 4.7k",
+      "type": "number",
+      "target": "value",
+      "unit": "none",
+      "format": "eng"
+    },
+    {
+      "key": "wiper",
+      "label": "Wiper",
+      "placeholder": "0–100 %",
+      "type": "number",
+      "target": "wiper",
+      "unit": "none",
+      "format": "number",
+      "scale": 100.0,
+      "min": 0,
+      "max": 100
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "value",
+        "unit": "component",
+        "format": "eng"
+      },
+      {
+        "text": "  "
+      },
+      {
+        "value": "wiper",
+        "format": "percent"
+      }
+    ]
+  },
+  "properties": {
+    "wiper": 0.5,
+    "closed": true
+  }
+}

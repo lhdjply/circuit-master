@@ -1,0 +1,117 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 4,
+  "type": "L",
+  "prefix": "L",
+  "name": "Inductor",
+  "category": "Basic",
+  "unit": "H",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -20,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 20,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "path",
+      "commands": [
+        [
+          "M",
+          -20,
+          0
+        ],
+        [
+          "C",
+          -17.5,
+          -10,
+          -12.5,
+          -10,
+          -10,
+          0
+        ],
+        [
+          "C",
+          -7.5,
+          -10,
+          -2.5,
+          -10,
+          0,
+          0
+        ],
+        [
+          "C",
+          2.5,
+          -10,
+          7.5,
+          -10,
+          10,
+          0
+        ],
+        [
+          "C",
+          12.5,
+          -10,
+          17.5,
+          -10,
+          20,
+          0
+        ]
+      ]
+    }
+  ],
+  "defaultValue": 0.01,
+  "saveFields": [
+    "value"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Value (H)",
+      "placeholder": "e.g. 10mH",
+      "type": "number",
+      "target": "value",
+      "unit": "henry",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "value",
+        "unit": "component",
+        "format": "eng"
+      }
+    ]
+  },
+  "properties": {
+    "closed": true
+  },
+  "solver": "model inductor {\n  pins 2\n\n  dc {\n    branch 0 1 0 | 0\n  }\n\n  transient {\n    branch 0 1 max(value, 1e-12) / h | -(max(value, 1e-12) / h) * indI\n  }\n\n  ac {\n    branch 0 1 0 | omega * max(value, 1e-12) | 0 | 0\n  }\n}\n",
+  "solverModel": "inductor"
+}

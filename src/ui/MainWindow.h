@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/UpdateChecker.h"
+#include "core/ComponentLibrary.h"
 #include "core/Language.h"
 #include "ui/Document.h"
 #include "ui/SchematicClipboard.h"
@@ -187,6 +188,9 @@ class MainWindow : public QMainWindow
     void updateAnalysisLabel();
     void appendLog(const QString & text);
     void buildLibrary();
+    void loadCustomLibraries();
+    void importComponentLibrary();
+    void exportComponentLibrary();
 
     // ---- 多文档标签页 ----
     /// 当前文档（永远非空：至少保留一个空白标签）
@@ -286,6 +290,8 @@ class MainWindow : public QMainWindow
     QWidget * m_docOutline = nullptr;       // 当前文档工作区蓝色外框（自绘覆盖层）
     QLineEdit * m_librarySearch = nullptr;  // 元件库搜索框
     QLabel * m_libraryCount = nullptr;      // 元件库数量徽标
+    QVector<ComponentDefinition> m_customDefinitions;
+    bool m_customLibrariesLoaded = false;
     QToolButton * m_logToggle = nullptr;    // 消息区展开 / 收起
 
     QStringList m_examplePaths;

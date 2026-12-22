@@ -1,0 +1,134 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 15,
+  "type": "TL431",
+  "prefix": "VR",
+  "name": "TL431 reference",
+  "category": "Analog ICs",
+  "unit": "V",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 0,
+      "y": 30
+    },
+    {
+      "x": 0,
+      "y": -30
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": -30,
+      "x2": 0,
+      "y2": -12
+    },
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": 12,
+      "x2": 0,
+      "y2": 30
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          -11,
+          10
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          0,
+          -10
+        ]
+      ],
+      "filled": false
+    },
+    {
+      "type": "line",
+      "x1": -11,
+      "y1": -10,
+      "x2": 11,
+      "y2": -10,
+      "penWidth": 2.6
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          -14,
+          0
+        ],
+        [
+          -6,
+          -3
+        ],
+        [
+          -6,
+          3
+        ]
+      ],
+      "filled": true
+    }
+  ],
+  "defaultValue": 2.495,
+  "label": {
+    "top": -54,
+    "bottom": 40,
+    "verticalLeft": 36,
+    "verticalRight": 36
+  },
+  "saveFields": [
+    "value"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Reference Vref",
+      "placeholder": "e.g. 2.5",
+      "type": "number",
+      "target": "value",
+      "unit": "volt",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "Vref = "
+      },
+      {
+        "value": "value",
+        "unit": "V",
+        "format": "eng",
+        "precision": 3
+      }
+    ]
+  },
+  "properties": {
+    "closed": true
+  }
+}

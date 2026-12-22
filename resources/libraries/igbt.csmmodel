@@ -1,0 +1,194 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 13,
+  "type": "Z",
+  "prefix": "Z",
+  "name": "IGBT",
+  "category": "Semiconductors",
+  "unit": "V",
+  "pins": [
+    {
+      "x": 30,
+      "y": -30
+    },
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 30
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": -14,
+      "y1": -18,
+      "x2": -14,
+      "y2": 18,
+      "penWidth": 2.6
+    },
+    {
+      "type": "line",
+      "x1": -7,
+      "y1": -18,
+      "x2": -7,
+      "y2": 18,
+      "penWidth": 3.0
+    },
+    {
+      "type": "line",
+      "x1": -7,
+      "y1": -12,
+      "x2": 30,
+      "y2": -20
+    },
+    {
+      "type": "line",
+      "x1": 30,
+      "y1": -20,
+      "x2": 30,
+      "y2": -30
+    },
+    {
+      "type": "line",
+      "x1": -7,
+      "y1": 12,
+      "x2": 30,
+      "y2": 20
+    },
+    {
+      "type": "line",
+      "x1": 30,
+      "y1": 20,
+      "x2": 30,
+      "y2": 30
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          27,
+          19.4
+        ],
+        [
+          14.7,
+          22.3
+        ],
+        [
+          17.1,
+          11.6
+        ]
+      ],
+      "filled": true
+    },
+    {
+      "type": "line",
+      "x1": 30,
+      "y1": -20,
+      "x2": 30,
+      "y2": -5
+    },
+    {
+      "type": "line",
+      "x1": 25,
+      "y1": -5,
+      "x2": 35,
+      "y2": -5
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          30,
+          -5
+        ],
+        [
+          25,
+          5
+        ],
+        [
+          35,
+          5
+        ]
+      ],
+      "filled": true
+    },
+    {
+      "type": "line",
+      "x1": 30,
+      "y1": 5,
+      "x2": 30,
+      "y2": 20
+    }
+  ],
+  "properties": {
+    "vth": 5.0,
+    "k": 0.05,
+    "vf": 0.7,
+    "closed": true
+  },
+  "saveFields": [
+    "vth",
+    "k",
+    "vf"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Threshold Vth",
+      "placeholder": "e.g. 2",
+      "type": "number",
+      "target": "vth",
+      "unit": "volt",
+      "format": "eng"
+    },
+    {
+      "key": "k",
+      "label": "K (A/V²)",
+      "placeholder": "e.g. 2m",
+      "translate": false,
+      "type": "number",
+      "target": "k",
+      "unit": "none",
+      "format": "number"
+    },
+    {
+      "key": "vf",
+      "label": "On-state drop Vf",
+      "placeholder": "e.g. 0.7",
+      "type": "number",
+      "target": "vf",
+      "unit": "volt",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "Vth = "
+      },
+      {
+        "value": "vth",
+        "unit": "V",
+        "format": "eng",
+        "precision": 3
+      }
+    ]
+  }
+}

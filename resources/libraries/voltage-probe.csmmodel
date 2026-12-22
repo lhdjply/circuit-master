@@ -1,0 +1,91 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 39,
+  "type": "TP",
+  "prefix": "TP",
+  "name": "Voltage probe",
+  "category": "Measurement",
+  "unit": "",
+  "pins": [
+    {
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": 0,
+      "x2": 0,
+      "y2": -8,
+      "penWidth": 1.6
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": -16,
+      "r": 7,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "text",
+      "x": -7,
+      "y": -22,
+      "w": 14,
+      "h": 12,
+      "text": "V",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    }
+  ],
+  "saveFields": [
+    "groundKind"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "groundKind",
+      "label": "Ground type",
+      "type": "enum",
+      "options": [
+        {
+          "value": 0,
+          "label": "GND (main)"
+        },
+        {
+          "value": 1,
+          "label": "AGND (analog)"
+        },
+        {
+          "value": 2,
+          "label": "DGND (digital)"
+        },
+        {
+          "value": 3,
+          "label": "PGND (power)"
+        },
+        {
+          "value": 4,
+          "label": "EARTH (protective)"
+        }
+      ],
+      "target": "groundKind"
+    }
+  ],
+  "display": {
+    "parts": []
+  },
+  "properties": {
+    "closed": true
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 2,
+  "type": "C",
+  "prefix": "C",
+  "name": "Non-polarized capacitor",
+  "category": "Basic",
+  "unit": "F",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -5,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 5,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": -5,
+      "y1": -13,
+      "x2": -5,
+      "y2": 13,
+      "penWidth": 2.8
+    },
+    {
+      "type": "line",
+      "x1": 5,
+      "y1": -13,
+      "x2": 5,
+      "y2": 13,
+      "penWidth": 2.8
+    }
+  ],
+  "defaultValue": 1e-07,
+  "saveFields": [
+    "value",
+    {
+      "key": "polarized",
+      "when": {
+        "polarized": true
+      }
+    },
+    "ratedVoltage"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Value (F)",
+      "placeholder": "e.g. 100nF / 1µF",
+      "type": "number",
+      "target": "value",
+      "unit": "farad",
+      "format": "eng"
+    },
+    {
+      "key": "ratedVoltage",
+      "label": "Rated voltage (V)",
+      "placeholder": "e.g. 16",
+      "type": "number",
+      "tooltip": "Rated voltage: the capacitor breaks down when the voltage across it exceeds this",
+      "target": "ratedVoltage",
+      "unit": "volt",
+      "format": "eng",
+      "minExclusive": 0
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "value",
+        "unit": "component",
+        "format": "eng"
+      }
+    ]
+  },
+  "properties": {
+    "ratedVoltage": 16.0,
+    "closed": true
+  },
+  "solver": "model capacitor {\n  pins 2\n\n  dc {\n    open\n  }\n\n  transient {\n    conductance 0 1 max(value, 1e-15) / h\n    current 0 1 -(max(value, 1e-15) / h) * capV\n  }\n\n  ac {\n    conductance 0 1 0 | omega * max(value, 1e-15)\n  }\n}\n",
+  "solverModel": "capacitor"
+}

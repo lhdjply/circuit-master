@@ -1,0 +1,318 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 37,
+  "type": "DPDT",
+  "prefix": "S",
+  "name": "DPDT switch",
+  "category": "Switches",
+  "unit": "Ω",
+  "pins": [
+    {
+      "x": -30,
+      "y": -20
+    },
+    {
+      "x": 30,
+      "y": -30
+    },
+    {
+      "x": 30,
+      "y": -10
+    },
+    {
+      "x": -30,
+      "y": 20
+    },
+    {
+      "x": 30,
+      "y": 10
+    },
+    {
+      "x": 30,
+      "y": 30
+    }
+  ],
+  "symbols": [
+    {
+      "closed": true,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": -20,
+          "x2": -10,
+          "y2": -20
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": -30,
+          "x2": 30,
+          "y2": -30
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": -10,
+          "x2": 30,
+          "y2": -10
+        },
+        {
+          "type": "circle",
+          "x": -10,
+          "y": -20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": -30,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": -10,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": -20,
+          "x2": 12,
+          "y2": -30
+        },
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 20,
+          "x2": -10,
+          "y2": 20
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 10,
+          "x2": 30,
+          "y2": 10
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 30,
+          "x2": 30,
+          "y2": 30
+        },
+        {
+          "type": "circle",
+          "x": -10,
+          "y": 20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 10,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 30,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": 20,
+          "x2": 12,
+          "y2": 10
+        },
+        {
+          "type": "line",
+          "x1": 1.0,
+          "y1": -25.0,
+          "x2": 1.0,
+          "y2": 15.0,
+          "penWidth": 1.2,
+          "dash": true
+        }
+      ]
+    },
+    {
+      "closed": false,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": -20,
+          "x2": -10,
+          "y2": -20
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": -30,
+          "x2": 30,
+          "y2": -30
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": -10,
+          "x2": 30,
+          "y2": -10
+        },
+        {
+          "type": "circle",
+          "x": -10,
+          "y": -20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": -30,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": -10,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": -20,
+          "x2": 12,
+          "y2": -10
+        },
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 20,
+          "x2": -10,
+          "y2": 20
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 10,
+          "x2": 30,
+          "y2": 10
+        },
+        {
+          "type": "line",
+          "x1": 12,
+          "y1": 30,
+          "x2": 30,
+          "y2": 30
+        },
+        {
+          "type": "circle",
+          "x": -10,
+          "y": 20,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 10,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "circle",
+          "x": 12,
+          "y": 30,
+          "r": 2.6,
+          "filled": true
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": 20,
+          "x2": 12,
+          "y2": 30
+        },
+        {
+          "type": "line",
+          "x1": 1.0,
+          "y1": -15.0,
+          "x2": 1.0,
+          "y2": 25.0,
+          "penWidth": 1.2,
+          "dash": true
+        }
+      ]
+    }
+  ],
+  "saveFields": [
+    "closed",
+    "switchOnResistance",
+    "switchOffResistance"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "switchOnResistance",
+      "label": "On resistance (Ω)",
+      "placeholder": "e.g. 1m",
+      "type": "number",
+      "tooltip": "Resistance between the switch terminals when it is closed",
+      "target": "switchOnResistance",
+      "unit": "ohm",
+      "format": "eng",
+      "minExclusive": 0,
+      "lessThan": "switchOffResistance"
+    },
+    {
+      "key": "switchOffResistance",
+      "label": "Off resistance (Ω)",
+      "placeholder": "e.g. 1G",
+      "type": "number",
+      "tooltip": "Resistance between the switch terminals when it is open",
+      "target": "switchOffResistance",
+      "unit": "ohm",
+      "format": "eng",
+      "minExclusive": 0,
+      "greaterThan": "switchOnResistance"
+    },
+    {
+      "key": "closed",
+      "label": "",
+      "text": "Switch in position 1",
+      "type": "bool",
+      "target": "closed"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "switchPositionText"
+      }
+    ]
+  },
+  "properties": {
+    "switchOnResistance": 0.001,
+    "switchOffResistance": 1000000000.0,
+    "closed": true
+  }
+}

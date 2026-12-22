@@ -8,6 +8,7 @@
 #include "sim/Simulator.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QSettings>
 #include <QJsonDocument>
@@ -34,7 +35,7 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
   Component c;
   c.type = type;
   c.pos = pos;
-  c.value = value;
+  c.number("value") = value;
   c.rotation = rotation;
   return c;
 }
@@ -42,8 +43,8 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 void addComponent(Circuit & circuit, Component c)
 {
   c.id = circuit.components.size() + 1;
-  if(c.refdes.isEmpty())
-    c.refdes = circuit.nextRefdes(c.type);
+  if(c.text("refdes").isEmpty())
+    c.text("refdes") = circuit.nextRefdes(c.type);
   circuit.components.append(c);
 }
 
@@ -53,8 +54,8 @@ Circuit loopCircuit(ComponentType typeA, double valueA, ComponentType typeB, dou
   Circuit circuit;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = sourceValue;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = sourceValue;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(typeA, QPointF(200, 200), valueA));
@@ -99,6 +100,7 @@ class CoreModelTest : public QObject
     void acDcSupplyExampleRuns();
     void liveAcDcSupplyExampleRuns();
     void spwmInverterExampleRuns();
+    void benchmarkLiveSpwm();
     void tl431ExampleLoads();
     void pageSetup();
 };
@@ -113,41 +115,41 @@ void CoreModelTest::netLabelsWithSameNameConnectNets()
     v.type = ComponentType::VoltageSource;
     v.pos = QPointF(100, 300);
     v.rotation = 90;
-    v.refdes = QStringLiteral("V1");
-    v.dcValue = 10.0;
+    v.text("refdes") = QStringLiteral("V1");
+    v.number("dcValue") = 10.0;
     c.components.append(v);
     Component r1;
     r1.id = 2;
     r1.type = ComponentType::Resistor;
     r1.pos = QPointF(250, 200);
-    r1.refdes = QStringLiteral("R1");
-    r1.value = 1000.0;
+    r1.text("refdes") = QStringLiteral("R1");
+    r1.number("value") = 1000.0;
     c.components.append(r1);
     Component r2;
     r2.id = 3;
     r2.type = ComponentType::Resistor;
     r2.pos = QPointF(550, 200);
-    r2.refdes = QStringLiteral("R2");
-    r2.value = 1000.0;
+    r2.text("refdes") = QStringLiteral("R2");
+    r2.number("value") = 1000.0;
     c.components.append(r2);
     Component g;
     g.id = 4;
     g.type = ComponentType::Ground;
     g.pos = QPointF(280, 400);
-    g.refdes = QStringLiteral("GND");
+    g.text("refdes") = QStringLiteral("GND");
     c.components.append(g);
     if(withLabels) {
       Component l1;
       l1.id = 5;
       l1.type = ComponentType::NetLabel;
       l1.pos = QPointF(150, 200);
-      l1.netLabel = QStringLiteral("VCC");
+      l1.text("netLabel") = QStringLiteral("VCC");
       c.components.append(l1);
       Component l2;
       l2.id = 6;
       l2.type = ComponentType::NetLabel;
       l2.pos = QPointF(480, 200);
-      l2.netLabel = QStringLiteral("VCC");
+      l2.text("netLabel") = QStringLiteral("VCC");
       c.components.append(l2);
     }
     c.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)}});
@@ -185,7 +187,7 @@ void CoreModelTest::netLabelsWithSameNameConnectNets()
   QString error;
   const Circuit back = Circuit::fromJson(json, &error);
   QVERIFY2(error.isEmpty(), qPrintable(error));
-  QCOMPARE(back.components.at(4).netLabel, QStringLiteral("VCC"));
+  QCOMPARE(back.components.at(4).text("netLabel"), QStringLiteral("VCC"));
   QCOMPARE(back.components.at(4).type, ComponentType::NetLabel);
 }
 
@@ -260,7 +262,7 @@ void CoreModelTest::loaderRepairsBadFiles()
     QStringList warnings;
     const Circuit c = Circuit::fromJson(root, nullptr, &warnings);
     QCOMPARE(c.components.size(), 1);
-    QVERIFY(std::isfinite(c.components.first().value));
+    QVERIFY(std::isfinite(c.components.first().number("value")));
     QVERIFY2(!warnings.isEmpty(), "非有限数值应当有提示");
   }
 
@@ -271,10 +273,10 @@ void CoreModelTest::loaderRepairsBadFiles()
           {"id":2,"type":"XMM","x":200,"y":200,"multimeterMode":-7}],"wires":[]})";
     const Circuit c = Circuit::fromJson(QJsonDocument::fromJson(json).object());
     QCOMPARE(c.components.size(), 2);
-    QVERIFY(int(c.components.at(0).groundKind) >= 0);
-    QVERIFY(int(c.components.at(0).groundKind) <= int(GroundKind::Earth));
-    QVERIFY(int(c.components.at(1).multimeterMode) >= 0);
-    QVERIFY(int(c.components.at(1).multimeterMode) <= int(MultimeterMode::AcCurrent));
+    QVERIFY(int(c.components.at(0).enumRef<GroundKind>("groundKind")) >= 0);
+    QVERIFY(int(c.components.at(0).enumRef<GroundKind>("groundKind")) <= int(GroundKind::Earth));
+    QVERIFY(int(c.components.at(1).enumRef<MultimeterMode>("multimeterMode")) >= 0);
+    QVERIFY(int(c.components.at(1).enumRef<MultimeterMode>("multimeterMode")) <= int(MultimeterMode::AcCurrent));
   }
 }
 
@@ -322,22 +324,22 @@ void CoreModelTest::mosfetOnResistanceRoundTrips()
   Component n;
   n.id = 1;
   n.type = ComponentType::Nmos;
-  n.refdes = QStringLiteral("M1");
-  n.vth = 2.0;
-  n.rdsOn = 0.25;
+  n.text("refdes") = QStringLiteral("M1");
+  n.number("vth") = 2.0;
+  n.number("rdsOn") = 0.25;
   c.components.append(n);
   Component p;
   p.id = 2;
   p.type = ComponentType::Pmos;
-  p.refdes = QStringLiteral("M2");
-  p.vth = 2.0;
-  p.rdsOn = 0.5;
+  p.text("refdes") = QStringLiteral("M2");
+  p.number("vth") = 2.0;
+  p.number("rdsOn") = 0.5;
   c.components.append(p);
 
   const Circuit back = Circuit::fromJson(c.toJson());
   QCOMPARE(back.components.size(), 2);
-  QCOMPARE(back.components.at(0).rdsOn, 0.25);
-  QCOMPARE(back.components.at(1).rdsOn, 0.5);
+  QCOMPARE(back.components.at(0).number("rdsOn"), 0.25);
+  QCOMPARE(back.components.at(1).number("rdsOn"), 0.5);
 
   // 新文件里 MOSFET 存 Rds(on)，不再存 K
   const QJsonArray comps = c.toJson().value(QStringLiteral("components")).toArray();
@@ -349,12 +351,12 @@ void CoreModelTest::mosfetOnResistanceRoundTrips()
   Component igbt;
   igbt.id = 1;
   igbt.type = ComponentType::Igbt;
-  igbt.refdes = QStringLiteral("Z1");
-  igbt.vth = 5.0;
-  igbt.k = 0.05;
+  igbt.text("refdes") = QStringLiteral("Z1");
+  igbt.number("vth") = 5.0;
+  igbt.number("k") = 0.05;
   igbtCircuit.components.append(igbt);
   const Circuit igbtBack = Circuit::fromJson(igbtCircuit.toJson());
-  QCOMPARE(igbtBack.components.first().k, 0.05);
+  QCOMPARE(igbtBack.components.first().number("k"), 0.05);
 }
 
 void CoreModelTest::units()
@@ -431,8 +433,8 @@ void CoreModelTest::wireEndpointOnSegmentConnects()
   Circuit c;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(-60, 0), 0.0, 180);
-  v.function = SourceFunction::Constant;
-  v.dcValue = 10.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 10.0;
   addComponent(c, v);
 
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(0, 0), 1000.0));
@@ -470,8 +472,8 @@ void CoreModelTest::mirrorChangesPinGeometry()
   op.id = 1;
   op.type = ComponentType::OpAmp;
   op.pos = QPointF(300, 300);
-  op.refdes = QStringLiteral("U1");
-  op.value = 1e5;
+  op.text("refdes") = QStringLiteral("U1");
+  op.number("value") = 1e5;
 
   QCOMPARE(op.pinPosition(0), QPointF(270, 280));
   QCOMPARE(op.pinPosition(2), QPointF(330, 300));
@@ -507,7 +509,7 @@ void CoreModelTest::jsonRoundTrip()
   QCOMPARE(loaded.components.size(), 4);
   QCOMPARE(loaded.wires.size(), 3);
   QCOMPARE(loaded.components.at(1).type, ComponentType::Resistor);
-  QCOMPARE(loaded.components.at(1).value, 1000.0);
+  QCOMPARE(loaded.components.at(1).number("value"), 1000.0);
   QCOMPARE(loaded.components.at(1).pos, QPointF(200, 200));
   QCOMPARE(loaded.components.at(2).rotation, 90);
 
@@ -519,8 +521,8 @@ void CoreModelTest::jsonRoundTrip()
   Circuit labels;
   Component label;
   label.type = ComponentType::NetLabel;
-  label.netLabel = QStringLiteral("N1");
-  label.refdes = QStringLiteral("L1");
+  label.text("netLabel") = QStringLiteral("N1");
+  label.text("refdes") = QStringLiteral("L1");
   labels.components.append(label);
   const QJsonObject labelJson = labels.toJson();
   const QJsonObject labelObj = labelJson.value(QStringLiteral("components")).toArray()
@@ -537,7 +539,7 @@ void CoreModelTest::jsonRoundTrip()
   const Circuit legacyLoaded = Circuit::fromJson(legacyRoot, &error);
   QVERIFY2(error.isEmpty(), qPrintable(error));
   QCOMPARE(legacyLoaded.components.size(), 1);
-  QVERIFY2(legacyLoaded.components.first().refdes.isEmpty(),
+  QVERIFY2(legacyLoaded.components.first().text("refdes").isEmpty(),
            "旧文件里的网络标签 refdes 应当被丢掉");
 }
 
@@ -726,9 +728,9 @@ void CoreModelTest::acDcSupplyExampleRuns()
       continue;
     QVERIFY2(!result.overvoltedCapacitors.contains(comp.id),
              qPrintable(QStringLiteral("%1 端电压超过额定 %2 V")
-                        .arg(comp.refdes).arg(comp.ratedVoltage)));
+                        .arg(comp.text("refdes")).arg(comp.number("ratedVoltage"))));
     QVERIFY2(!result.blownCapacitors.contains(comp.id),
-             qPrintable(QStringLiteral("%1 反向击穿").arg(comp.refdes)));
+             qPrintable(QStringLiteral("%1 反向击穿").arg(comp.text("refdes"))));
   }
 
   const Component * tp = nullptr;
@@ -764,6 +766,26 @@ void CoreModelTest::liveAcDcSupplyExampleRuns()
       QFAIL(qPrintable(error));
     }
   }
+}
+
+void CoreModelTest::benchmarkLiveSpwm()
+{
+  QFile file(QStringLiteral(CSM_EXAMPLE_DIR "/09_spwm_inverter.csm"));
+  QVERIFY2(file.open(QIODevice::ReadOnly), "示例文件缺失");
+  QString error;
+  const Circuit circuit = Circuit::fromJson(QJsonDocument::fromJson(file.readAll()).object(),
+                                            &error);
+  QVERIFY2(error.isEmpty(), qPrintable(error));
+
+  LiveTransient live;
+  QElapsedTimer timer;
+  timer.start();
+  QVERIFY2(live.start(circuit, 1e-6, &error), qPrintable(error));
+  while(live.time() < 0.06) {
+    if(!live.advance(100, &error))
+      QFAIL(qPrintable(error));
+  }
+  qWarning() << "live spwm elapsed ms" << timer.elapsed();
 }
 
 void CoreModelTest::spwmInverterExampleRuns()

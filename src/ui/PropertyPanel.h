@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QWidget>
+#include <QHash>
+#include <QSet>
+#include <QJsonArray>
 
 class QCheckBox;
 class QComboBox;
@@ -49,26 +52,16 @@ class PropertyPanel : public QWidget
     void buildUi();
     void refreshFromItem();
     void updateVisibility();
+    void rebuildFieldRows(const QJsonArray & fields);
+    QWidget * fieldWidget(const QString & key) const;
     void updateSubtitle();
-    void applyValue();
-    void applyNetLabel();
-    void applyRefdes();
-    void applyClosed();
-    void applySwitchOnResistance();
-    void applySwitchOffResistance();
-    void applyDc();
-    void applySine();
-    void applyGenerator();
-    void applyPulse();
+    void applyField(const QString & key);
     void markInvalid(QLineEdit * edit, const QString & reason = QString(),
                      bool takeFocus = true);
     void markValid(QLineEdit * edit);
     /// 标注页：刷新 / 应用
     void refreshFromAnnotation();
     void applyAnnotationStyle();
-    void applyGain();
-    void applyWiper();
-    void applyRatedVoltage();
     void refreshFromText();
     void applyTextStyle();
 
@@ -93,59 +86,9 @@ class PropertyPanel : public QWidget
     QLabel * m_subtitle = nullptr;
 
     QFormLayout * m_form = nullptr;
-    QLineEdit * m_refdes = nullptr;
-    QLineEdit * m_value = nullptr;
-    /// 受控源：增益（量纲随类型不同）
-    QLineEdit * m_gain = nullptr;
-    /// 电位器：滑臂位置 0–100 %
-    QLineEdit * m_wiper = nullptr;
-    /// 电容：额定电压（留空 = 不限）
-    QLineEdit * m_ratedVoltage = nullptr;
-    QLineEdit * m_k = nullptr;
-    QLineEdit * m_rdsOn = nullptr;
-    QLineEdit * m_vf = nullptr;
-    QLineEdit * m_ctr = nullptr;
-    QLineEdit * m_vceSat = nullptr;
-    QLineEdit * m_lpri = nullptr;
-    // 运放：让模型不再「理想」的六个参数
-    QCheckBox * m_opPowerPins = nullptr; // 运放：是否引出 V+ / V−
-    QLineEdit * m_opVsatHigh = nullptr;
-    QLineEdit * m_opVsatLow = nullptr;
-    QLineEdit * m_opGbw = nullptr;
-    QLineEdit * m_opSlew = nullptr;     // V/µs（存的是 V/s）
-    QLineEdit * m_opVos = nullptr;
-    QLineEdit * m_opIbias = nullptr;
-    QLineEdit * m_opRin = nullptr;
-    QLineEdit * m_opRout = nullptr;
-    QComboBox * m_windings = nullptr;  // 变压器绕组形式
-    QComboBox * m_polarity = nullptr;  // 变压器次级同名端
-    QComboBox * m_groundKind = nullptr; // 接地种类 / 测试点参考地
-    QComboBox * m_meterMode = nullptr; // 万用表档位
-    QCheckBox * m_normallyClosed = nullptr; // 按钮开关：常闭
-    QLineEdit * m_logicHigh = nullptr; // 逻辑门输出高电平
-    QLineEdit * m_acFrequency = nullptr; // 万用表交流档的测量频率
-    QLineEdit * m_netLabel = nullptr;   // 网络标签的名字
-    QLabel * m_valueLabel = nullptr;
-    QComboBox * m_waveform = nullptr;   // 信号发生器的波形
-    QLineEdit * m_peak = nullptr;       // 信号发生器的峰值幅值
-    QLineEdit * m_duty = nullptr;       // 方波的占空比
-    QLineEdit * m_carrierFrequency = nullptr; // SPWM 载波频率
-    QLineEdit * m_modulationIndex = nullptr;  // SPWM 调制指数
-    QLineEdit * m_dc = nullptr;
-    QLineEdit * m_amplitude = nullptr;
-    QLineEdit * m_frequency = nullptr;
-    QLineEdit * m_phase = nullptr;
-    QLineEdit * m_offset = nullptr;
-    QLineEdit * m_delay = nullptr;
-    QLineEdit * m_pulseV1 = nullptr;
-    QLineEdit * m_pulseV2 = nullptr;
-    QLineEdit * m_rise = nullptr;
-    QLineEdit * m_fall = nullptr;
-    QLineEdit * m_width = nullptr;
-    QLineEdit * m_period = nullptr;
-    QCheckBox * m_closed = nullptr;
-    QLineEdit * m_switchOnResistance = nullptr;
-    QLineEdit * m_switchOffResistance = nullptr;
+    QHash<QString, QWidget *> m_fieldWidgets;
+    QHash<QString, QLabel *> m_fieldLabels;
+    QSet<QString> m_currentFieldKeys;
 };
 
 } // namespace csm

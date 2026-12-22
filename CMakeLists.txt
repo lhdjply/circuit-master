@@ -121,6 +121,8 @@ add_library(csm_core OBJECT
     src/core/Language.cpp
     src/core/Units.cpp
     src/core/Component.cpp
+    src/core/ComponentLibrary.cpp
+    src/core/ComponentLibrary.h
     src/core/Netlist.cpp
     src/core/Circuit.cpp
     src/core/Shortcuts.cpp
@@ -128,12 +130,15 @@ add_library(csm_core OBJECT
     src/core/Autosave.cpp
     src/core/UpdateChecker.cpp
     src/sim/DeviceModels.cpp
+    src/sim/ModelLibrary.cpp
+    src/sim/ModelLibrary.h
     src/sim/SimulatorCore.cpp
     src/sim/SimulatorAssemble.cpp
     src/sim/SimulatorSolver.cpp
     src/sim/LiveTransient.cpp
     src/sim/Fourier.cpp
     src/sim/Simulator.cpp
+    resources/libraries/libraries.qrc
 )
 target_include_directories(csm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(csm_core PUBLIC Qt6::Core Qt6::Network)
@@ -206,6 +211,7 @@ set(CSM_RESOURCES
 # 还是旧的示例（表现为「示例明明改过，打开却还是老样子」）。AUTORCC 目前只盯
 # .qrc 本身，所以这里把清单里的文件手工挂成依赖。
 file(GLOB CSM_EXAMPLE_FILES CONFIGURE_DEPENDS resources/examples/*.csm)
+file(GLOB CSM_LIBRARY_FILES CONFIGURE_DEPENDS resources/libraries/*.csmmodel)
 set(CSM_ICON_FILES "")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/assets/icons")
     file(GLOB CSM_ICON_FILES CONFIGURE_DEPENDS resources/assets/icons/*.svg)
@@ -217,6 +223,7 @@ foreach(qrc IN ITEMS resources/examples/examples.qrc resources/assets/circuit-ma
         set_property(SOURCE ${qrc} PROPERTY OBJECT_DEPENDS ${CSM_ICON_FILES})
     endif()
 endforeach()
+set_property(SOURCE resources/libraries/libraries.qrc PROPERTY OBJECT_DEPENDS ${CSM_LIBRARY_FILES})
 
 # ---------------------------------------------------------------- 翻译
 # 源码里文案是英文，各语言放在 resources/translations/*.ts。

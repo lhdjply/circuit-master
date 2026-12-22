@@ -1,4 +1,5 @@
 #include "core/Circuit.h"
+#include "core/ComponentLibrary.h"
 
 #include <algorithm>
 
@@ -19,133 +20,6 @@ namespace csm
 
 namespace
 {
-
-QString typeToTag(ComponentType type)
-{
-  switch(type) {
-    case ComponentType::Resistor:
-      return QStringLiteral("R");
-    case ComponentType::Capacitor:
-      return QStringLiteral("C");
-    case ComponentType::Inductor:
-      return QStringLiteral("L");
-    case ComponentType::Diode:
-      return QStringLiteral("D");
-    case ComponentType::Zener:
-      return QStringLiteral("DZ");
-    case ComponentType::OpAmp:
-      return QStringLiteral("U");
-    case ComponentType::Led:
-      return QStringLiteral("LED");
-    case ComponentType::Optocoupler:
-      return QStringLiteral("OPTO");
-    case ComponentType::Tl431:
-      return QStringLiteral("TL431");
-    case ComponentType::Transformer:
-      return QStringLiteral("TRANS");
-    case ComponentType::Ob2362:
-      return QStringLiteral("OB2362");
-    case ComponentType::Npn:
-      return QStringLiteral("Q");
-    case ComponentType::Pnp:
-      return QStringLiteral("QP");
-    case ComponentType::Nmos:
-      return QStringLiteral("M");
-    case ComponentType::Pmos:
-      return QStringLiteral("MP");
-    case ComponentType::Igbt:
-      return QStringLiteral("Z");
-    case ComponentType::Switch:
-      return QStringLiteral("SW");
-    case ComponentType::PushButton:
-      return QStringLiteral("PB");
-    case ComponentType::SpdtSwitch:
-      return QStringLiteral("SPDT");
-    case ComponentType::DpdtSwitch:
-      return QStringLiteral("DPDT");
-    case ComponentType::VoltageSource:
-      return QStringLiteral("V");
-    case ComponentType::CurrentSource:
-      return QStringLiteral("I");
-    case ComponentType::SignalGenerator:
-      return QStringLiteral("SG");
-    case ComponentType::Probe:
-      return QStringLiteral("TP");
-    case ComponentType::DiffProbe:
-      return QStringLiteral("DPROBE");
-    case ComponentType::Potentiometer:
-      return QStringLiteral("POT");
-    case ComponentType::MeasureProbe:
-      return QStringLiteral("MPR");
-    case ComponentType::Multimeter:
-      return QStringLiteral("XMM");
-    case ComponentType::NetLabel:
-      return QStringLiteral("NET");
-    case ComponentType::LogicGate:
-      return QStringLiteral("GATE");
-    case ComponentType::CurrentProbe:
-      return QStringLiteral("IP");
-    case ComponentType::Ground:
-      return QStringLiteral("GND");
-    // 按 SPICE 的写法：E = VCVS、G = VCCS、H = CCVS、F = CCCS
-    case ComponentType::Vcvs:
-      return QStringLiteral("E");
-    case ComponentType::Vccs:
-      return QStringLiteral("G");
-    case ComponentType::Ccvs:
-      return QStringLiteral("H");
-    case ComponentType::Cccs:
-      return QStringLiteral("F");
-  }
-  return QStringLiteral("R");
-}
-
-ComponentType tagToType(const QString & tag, bool * known)
-{
-  if(known)
-    *known = true;
-  if(tag == QLatin1String("R")) return ComponentType::Resistor;
-  if(tag == QLatin1String("C")) return ComponentType::Capacitor;
-  if(tag == QLatin1String("L")) return ComponentType::Inductor;
-  if(tag == QLatin1String("D")) return ComponentType::Diode;
-  if(tag == QLatin1String("DZ")) return ComponentType::Zener;
-  if(tag == QLatin1String("U")) return ComponentType::OpAmp;
-  if(tag == QLatin1String("LED")) return ComponentType::Led;
-  if(tag == QLatin1String("OPTO")) return ComponentType::Optocoupler;
-  if(tag == QLatin1String("TL431")) return ComponentType::Tl431;
-  if(tag == QLatin1String("TRANS")) return ComponentType::Transformer;
-  if(tag == QLatin1String("OB2362")) return ComponentType::Ob2362;
-  if(tag == QLatin1String("Q")) return ComponentType::Npn;
-  if(tag == QLatin1String("QP")) return ComponentType::Pnp;
-  if(tag == QLatin1String("MP")) return ComponentType::Pmos;
-  if(tag == QLatin1String("M")) return ComponentType::Nmos;
-  if(tag == QLatin1String("Z")) return ComponentType::Igbt;
-  if(tag == QLatin1String("SW")) return ComponentType::Switch;
-  if(tag == QLatin1String("PB")) return ComponentType::PushButton;
-  if(tag == QLatin1String("SPDT")) return ComponentType::SpdtSwitch;
-  if(tag == QLatin1String("DPDT")) return ComponentType::DpdtSwitch;
-  if(tag == QLatin1String("V")) return ComponentType::VoltageSource;
-  if(tag == QLatin1String("I")) return ComponentType::CurrentSource;
-  if(tag == QLatin1String("SG")) return ComponentType::SignalGenerator;
-  if(tag == QLatin1String("TP")) return ComponentType::Probe;
-  if(tag == QLatin1String("MPR")) return ComponentType::MeasureProbe;
-  if(tag == QLatin1String("XMM")) return ComponentType::Multimeter;
-  if(tag == QLatin1String("NET")) return ComponentType::NetLabel;
-  if(tag == QLatin1String("GATE")) return ComponentType::LogicGate;
-  if(tag == QLatin1String("IP")) return ComponentType::CurrentProbe;
-  // SPICE 的单字母标签；全名也认，手改过的文件不至于打不开
-  if(tag == QLatin1String("DPROBE")) return ComponentType::DiffProbe;
-  if(tag == QLatin1String("POT")) return ComponentType::Potentiometer;
-  if(tag == QLatin1String("E") || tag == QLatin1String("VCVS")) return ComponentType::Vcvs;
-  if(tag == QLatin1String("G") || tag == QLatin1String("VCCS")) return ComponentType::Vccs;
-  if(tag == QLatin1String("H") || tag == QLatin1String("CCVS")) return ComponentType::Ccvs;
-  if(tag == QLatin1String("F") || tag == QLatin1String("CCCS")) return ComponentType::Cccs;
-  if(tag == QLatin1String("GND")) return ComponentType::Ground;
-  // 认不出的标签：返回的型号只是占位，调用方必须看 *known 决定是否丢弃
-  if(known)
-    *known = false;
-  return ComponentType::Resistor;
-}
 
 QString functionToTag(SourceFunction f)
 {
@@ -231,10 +105,10 @@ QString Circuit::nextRefdes(ComponentType type) const
 
   QSet<int> used;
   for(const Component & c : components) {
-    if(!c.refdes.startsWith(prefix))
+    if(!c.text("refdes").startsWith(prefix))
       continue;
     bool ok = false;
-    const int n = c.refdes.mid(prefix.size()).toInt(&ok);
+    const int n = c.text("refdes").mid(prefix.size()).toInt(&ok);
     if(ok)
       used.insert(n);
   }
@@ -256,187 +130,160 @@ namespace
 /// 只写相关的键：电阻不会有 vos，运放不会有 pulseWidth —— 之前每个元件都写
 /// 全量 40 多个字段，一个两管小电路的文件就有十几 KB，读的时候也全是噪音。
 /// 读那边一律按缺省值兜底，所以少写键不影响兼容（老文件照旧能读）。
+bool componentFieldValue(const Component & c, const QString & key, QJsonValue * value)
+{
+  const auto number = [value](double v) {
+    *value = v;
+    return true;
+  };
+  if(key == QLatin1String("value")) return number(c.number("value"));
+  if(key == QLatin1String("polarized")) {
+    *value = c.flag("polarized");
+    return true;
+  }
+  if(key == QLatin1String("ratedVoltage")) return number(c.number("ratedVoltage"));
+  if(key == QLatin1String("wiper")) return number(c.number("wiper"));
+  if(key == QLatin1String("vf")) return number(c.number("vf"));
+  if(key == QLatin1String("beta")) return number(c.number("beta"));
+  if(key == QLatin1String("vth")) return number(c.number("vth"));
+  if(key == QLatin1String("rdsOn")) return number(c.number("rdsOn"));
+  if(key == QLatin1String("k")) return number(c.number("k"));
+  if(key == QLatin1String("ctr")) return number(c.number("ctr"));
+  if(key == QLatin1String("vceSat")) return number(c.number("vceSat"));
+  if(key == QLatin1String("lpri")) return number(c.number("lpri"));
+  if(key == QLatin1String("turnsPrimary")) return number(c.number("turnsPrimary"));
+  if(key == QLatin1String("auxRatio")) return number(c.number("auxRatio"));
+  if(key == QLatin1String("secondaryInverted")) {
+    *value = c.integer("secondaryInverted");
+    return true;
+  }
+  if(key == QLatin1String("frequency")) return number(c.number("frequency"));
+  if(key == QLatin1String("opampPowerPins")) {
+    *value = c.flag("opampPowerPins");
+    return true;
+  }
+  if(key == QLatin1String("vSatHigh")) return number(c.number("vSatHigh"));
+  if(key == QLatin1String("vSatLow")) return number(c.number("vSatLow"));
+  if(key == QLatin1String("gbw")) return number(c.number("gbw"));
+  if(key == QLatin1String("slewRate")) return number(c.number("slewRate"));
+  if(key == QLatin1String("vos")) return number(c.number("vos"));
+  if(key == QLatin1String("ibias")) return number(c.number("ibias"));
+  if(key == QLatin1String("rin")) return number(c.number("rin"));
+  if(key == QLatin1String("rout")) return number(c.number("rout"));
+  if(key == QLatin1String("closed")) {
+    *value = c.flag("closed");
+    return true;
+  }
+  if(key == QLatin1String("normallyClosed")) {
+    *value = c.flag("normallyClosed");
+    return true;
+  }
+  if(key == QLatin1String("switchOnResistance")) return number(c.number("switchOnResistance"));
+  if(key == QLatin1String("switchOffResistance")) return number(c.number("switchOffResistance"));
+  if(key == QLatin1String("function")) {
+    *value = functionToTag(c.enumRef<SourceFunction>("function"));
+    return true;
+  }
+  if(key == QLatin1String("dcValue")) return number(c.number("dcValue"));
+  if(key == QLatin1String("amplitude")) return number(c.number("amplitude"));
+  if(key == QLatin1String("offset")) return number(c.number("offset"));
+  if(key == QLatin1String("phaseDeg")) return number(c.number("phaseDeg"));
+  if(key == QLatin1String("delayTime")) return number(c.number("delayTime"));
+  if(key == QLatin1String("damping")) return number(c.number("damping"));
+  if(key == QLatin1String("pulseV1")) return number(c.number("pulseV1"));
+  if(key == QLatin1String("pulseV2")) return number(c.number("pulseV2"));
+  if(key == QLatin1String("pulseRise")) return number(c.number("pulseRise"));
+  if(key == QLatin1String("pulseFall")) return number(c.number("pulseFall"));
+  if(key == QLatin1String("pulseWidth")) return number(c.number("pulseWidth"));
+  if(key == QLatin1String("pulsePeriod")) return number(c.number("pulsePeriod"));
+  if(key == QLatin1String("waveform")) {
+    *value = waveformToTag(c.enumRef<Waveform>("waveform"));
+    return true;
+  }
+  if(key == QLatin1String("duty")) return number(c.number("duty"));
+  if(key == QLatin1String("carrierFrequency")) return number(c.number("carrierFrequency"));
+  if(key == QLatin1String("modulationIndex")) return number(c.number("modulationIndex"));
+  if(key == QLatin1String("gateKind")) {
+    *value = int(c.enumRef<GateKind>("gateKind"));
+    return true;
+  }
+  if(key == QLatin1String("logicHigh")) return number(c.number("logicHigh"));
+  if(key == QLatin1String("multimeterMode")) {
+    *value = int(c.enumRef<MultimeterMode>("multimeterMode"));
+    return true;
+  }
+  if(key == QLatin1String("acFrequency")) return number(c.number("acFrequency"));
+  if(key == QLatin1String("groundKind")) {
+    *value = int(c.enumRef<GroundKind>("groundKind"));
+    return true;
+  }
+  if(key == QLatin1String("netLabel")) {
+    *value = c.text("netLabel");
+    return true;
+  }
+  if(key == QLatin1String("transformerKind")) {
+    *value = c.enumRef<TransformerKind>("transformerKind") == TransformerKind::PrimaryAuxSecondary
+             ? QStringLiteral("primary-aux-secondary") : QStringLiteral("single");
+    return true;
+  }
+  return false;
+}
+
+bool conditionMatches(const Component & c, const QJsonObject & condition)
+{
+  for(auto it = condition.begin(); it != condition.end(); ++it) {
+    QJsonValue actual;
+    if(!componentFieldValue(c, it.key(), &actual))
+      return false;
+    const QJsonValue expected = it.value();
+    if(expected.isArray()) {
+      bool found = false;
+      for(const QJsonValue & candidate : expected.toArray()) {
+        if(actual == candidate) {
+          found = true;
+          break;
+        }
+      }
+      if(!found)
+        return false;
+    }
+    else if(actual != expected) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void writeComponentFields(QJsonObject & o, const Component & c)
 {
-  const auto put = [&o](const char * key, double v) {
-    o.insert(QLatin1String(key), v);
-  };
-
-  switch(c.type) {
-    case ComponentType::Resistor:
-    case ComponentType::Inductor:
-      put("value", c.value);
-      break;
-    case ComponentType::Capacitor:
-      put("value", c.value);
-      if(c.polarized)
-        o.insert(QStringLiteral("polarized"), true);
-      put("ratedVoltage", c.ratedVoltage);
-      break;
-
-    case ComponentType::Potentiometer:
-      put("value", c.value);    // 总阻值
-      put("wiper", c.wiper);    // 滑臂位置 0..1
-      break;
-
-    case ComponentType::DiffProbe:
-      break;   // 没有可存的参数，位置与编号走公共字段
-
-    case ComponentType::Diode:
-    case ComponentType::Led:
-      put("vf", c.vf);
-      break;
-
-    case ComponentType::Vcvs:
-    case ComponentType::Vccs:
-    case ComponentType::Ccvs:
-    case ComponentType::Cccs:
-      put("value", c.value);   // 增益（量纲随类型不同）
-      break;
-
-    case ComponentType::Zener:
-      put("value", c.value);   // 击穿电压 Vz
-      put("vf", c.vf);         // 正向压降
-      break;
-
-    case ComponentType::Npn:
-    case ComponentType::Pnp:
-      put("beta", c.beta);
-      break;
-
-    case ComponentType::Nmos:
-    case ComponentType::Pmos:
-      put("vth", c.vth);
-      put("rdsOn", c.rdsOn);
-      break;
-    case ComponentType::Igbt:
-      put("vth", c.vth);
-      put("k", c.k);
-      put("vf", c.vf);
-      break;
-
-    case ComponentType::Optocoupler:
-      put("vf", c.vf);
-      put("ctr", c.ctr);
-      put("vceSat", c.vceSat);
-      break;
-
-    case ComponentType::Tl431:
-      put("value", c.value);
-      break;
-
-    case ComponentType::Transformer:
-      put("value", c.value);
-      put("lpri", c.lpri);
-      // 只影响显示：保留用户填的初级匝数（2:1 不该变成 1:0.5）
-      if(c.turnsPrimary != 1.0)
-        put("turnsPrimary", c.turnsPrimary);
-      o.insert(QStringLiteral("transformerKind"),
-               c.transformerKind == TransformerKind::PrimaryAuxSecondary
-               ? QStringLiteral("primary-aux-secondary")
-               : QStringLiteral("single"));
-      if(c.transformerKind == TransformerKind::PrimaryAuxSecondary) {
-        put("auxRatio", c.auxRatio);
-        o.insert(QStringLiteral("secondaryInverted"), c.secondaryInverted);
-      }
-      break;
-
-    case ComponentType::Ob2362:
-      put("value", c.value);      // CS 限流阈值
-      put("frequency", c.frequency);
-      break;
-
-    case ComponentType::OpAmp:
-      put("value", c.value);      // 开环增益
-      if(c.opampPowerPins)
-        o.insert(QStringLiteral("opampPowerPins"), true);
-      put("vSatHigh", c.vSatHigh);
-      put("vSatLow", c.vSatLow);
-      put("gbw", c.gbw);
-      put("slewRate", c.slewRate);
-      put("vos", c.vos);
-      put("ibias", c.ibias);
-      put("rin", c.rin);
-      put("rout", c.rout);
-      break;
-
-    case ComponentType::Switch:
-    case ComponentType::SpdtSwitch:
-    case ComponentType::DpdtSwitch:
-      o.insert(QStringLiteral("closed"), c.closed);
-      put("switchOnResistance", c.switchOnResistance);
-      put("switchOffResistance", c.switchOffResistance);
-      break;
-    case ComponentType::PushButton:
-      o.insert(QStringLiteral("closed"), c.closed);
-      o.insert(QStringLiteral("normallyClosed"), c.normallyClosed);
-      put("switchOnResistance", c.switchOnResistance);
-      put("switchOffResistance", c.switchOffResistance);
-      break;
-
-    case ComponentType::VoltageSource:
-    case ComponentType::CurrentSource:
-      o.insert(QStringLiteral("function"), functionToTag(c.function));
-      put("dcValue", c.dcValue);
-      switch(c.function) {
-        case SourceFunction::Sine:
-          put("amplitude", c.amplitude);
-          put("offset", c.offset);
-          put("frequency", c.frequency);
-          put("phaseDeg", c.phaseDeg);
-          put("delayTime", c.delayTime);
-          put("damping", c.damping);
-          break;
-        case SourceFunction::Pulse:
-          put("pulseV1", c.pulseV1);
-          put("pulseV2", c.pulseV2);
-          put("pulseRise", c.pulseRise);
-          put("pulseFall", c.pulseFall);
-          put("pulseWidth", c.pulseWidth);
-          put("pulsePeriod", c.pulsePeriod);
-          put("delayTime", c.delayTime);
-          break;
-        default:
-          break;
-      }
-      break;
-
-    case ComponentType::SignalGenerator:
-      o.insert(QStringLiteral("waveform"), waveformToTag(c.waveform));
-      put("amplitude", c.amplitude);
-      put("offset", c.offset);
-      put("frequency", c.frequency);
-      put("phaseDeg", c.phaseDeg);
-      if(c.waveform == Waveform::Square || c.waveform == Waveform::Triangle)
-        put("duty", c.duty);
-      if(c.waveform == Waveform::Spwm) {
-        put("carrierFrequency", c.carrierFrequency);
-        put("modulationIndex", c.modulationIndex);
-      }
-      break;
-
-    case ComponentType::LogicGate:
-      o.insert(QStringLiteral("gateKind"), int(c.gateKind));
-      put("logicHigh", c.logicHigh);
-      break;
-
-    case ComponentType::Multimeter:
-      o.insert(QStringLiteral("multimeterMode"), int(c.multimeterMode));
-      put("acFrequency", c.acFrequency);
-      break;
-
-    case ComponentType::Ground:
-    case ComponentType::Probe:
-    case ComponentType::MeasureProbe:
-      o.insert(QStringLiteral("groundKind"), int(c.groundKind));
-      break;
-
-    case ComponentType::NetLabel:
-      o.insert(QStringLiteral("netLabel"), c.netLabel);
-      break;
-
-    case ComponentType::CurrentProbe:
-      break;
+  // Ground / NetLabel 不在元件库 JSON 里，保留 C++ 保存逻辑。
+  if(c.type == ComponentType::Ground) {
+    o.insert(QStringLiteral("groundKind"), int(c.enumRef<GroundKind>("groundKind")));
+    return;
+  }
+  if(c.type == ComponentType::NetLabel) {
+    o.insert(QStringLiteral("netLabel"), c.text("netLabel"));
+    return;
+  }
+  const QJsonArray fields = componentSaveFields(c);
+  for(const QJsonValue & value : fields) {
+    QString key;
+    if(value.isString()) {
+      key = value.toString();
+    }
+    else {
+      const QJsonObject descriptor = value.toObject();
+      if(descriptor.contains(QStringLiteral("when"))
+         && !conditionMatches(c, descriptor.value(QStringLiteral("when")).toObject()))
+        continue;
+      if(descriptor.contains(QStringLiteral("whenNot"))
+         && conditionMatches(c, descriptor.value(QStringLiteral("whenNot")).toObject()))
+        continue;
+      key = descriptor.value(QStringLiteral("key")).toString();
+    }
+    QJsonValue fieldValue;
+    if(componentFieldValue(c, key, &fieldValue))
+      o.insert(key, fieldValue);
   }
 }
 
@@ -449,7 +296,7 @@ QJsonObject Circuit::toJson() const
     QJsonObject o;
     // 公共部分：身份与摆放
     o.insert(QStringLiteral("id"), c.id);
-    o.insert(QStringLiteral("type"), typeToTag(c.type));
+    o.insert(QStringLiteral("type"), componentTypeTag(c.type));
     o.insert(QStringLiteral("x"), c.pos.x());
     o.insert(QStringLiteral("y"), c.pos.y());
     if(c.rotation != 0)
@@ -459,7 +306,26 @@ QJsonObject Circuit::toJson() const
     if(c.mirrorY)
       o.insert(QStringLiteral("mirrorY"), true);
     if(c.type != ComponentType::NetLabel)
-      o.insert(QStringLiteral("refdes"), c.refdes);
+      o.insert(QStringLiteral("refdes"), c.text("refdes"));
+    if(!c.customId.isEmpty()) {
+      o.insert(QStringLiteral("customId"), c.customId);
+      if(!c.customName.isEmpty())
+        o.insert(QStringLiteral("customName"), c.customName);
+      if(!c.customPrefix.isEmpty())
+        o.insert(QStringLiteral("customPrefix"), c.customPrefix);
+      if(!c.customPins.isEmpty()) {
+        QJsonArray pins;
+        for(const QPointF & pin : c.customPins) {
+          QJsonObject pinObject;
+          pinObject.insert(QStringLiteral("x"), pin.x());
+          pinObject.insert(QStringLiteral("y"), pin.y());
+          pins.append(pinObject);
+        }
+        o.insert(QStringLiteral("customPins"), pins);
+      }
+      if(!c.customSymbol.isEmpty())
+        o.insert(QStringLiteral("customSymbol"), c.customSymbol);
+    }
 
     writeComponentFields(o, c);
 
@@ -582,12 +448,15 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     Component c;
     const QString tag = o.value(QStringLiteral("type")).toString();
     bool knownTag = false;
-    c.type = tagToType(tag, &knownTag);
+    c.type = componentTypeForTag(tag, &knownTag);
     if(!knownTag) {
       // 认不出的型号以前会静悄悄变成「0 Ω 电阻」，电路照画、结果全错
       warn(CSM_TR("Unknown component type \"%1\" (skipped).").arg(tag));
       continue;
     }
+    // 先用 JSON 元件库填一遍默认参数；下面读取 .csm 字段时，
+    // 文件里缺的字段就保留这里的 JSON 默认值。
+    applyBuiltinDefaults(&c);
     c.id = o.value(QStringLiteral("id")).toInt();
     if(c.id <= 0 || usedIds.contains(c.id)) {
       // id 是网络表的键：重复的话后一个会把前一个的引脚覆盖掉，
@@ -605,91 +474,107 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.rotation = o.value(QStringLiteral("rotation")).toInt();
     c.mirrorX = o.value(QStringLiteral("mirrorX")).toBool(false);
     c.mirrorY = o.value(QStringLiteral("mirrorY")).toBool(false);
-    c.refdes = o.value(QStringLiteral("refdes")).toString();
+    c.text("refdes") = o.value(QStringLiteral("refdes")).toString();
     if(c.type == ComponentType::NetLabel)
-      c.refdes.clear();
-    c.value = num("value");
-    c.function = tagToFunction(o.value(QStringLiteral("function")).toString());
-    c.dcValue = num("dcValue");
-    c.amplitude = num("amplitude", 1.0);
-    if(legacyPeakAmplitude && c.function == SourceFunction::Sine)
-      c.amplitude /= std::sqrt(2.0);
-    c.offset = num("offset");
-    c.frequency = num("frequency", 1000.0);
-    c.phaseDeg = num("phaseDeg");
-    c.delayTime = num("delayTime");
-    c.damping = num("damping");
-    c.pulseV1 = num("pulseV1");
-    c.pulseV2 = num("pulseV2", 5.0);
-    c.pulseRise = num("pulseRise", 1e-6);
-    c.pulseFall = num("pulseFall", 1e-6);
-    c.pulseWidth = num("pulseWidth", 5e-4);
-    c.pulsePeriod = num("pulsePeriod", 1e-3);
-    c.waveform = tagToWaveform(o.value(QStringLiteral("waveform")).toString());
-    c.duty = num("duty", 0.5);
-    c.carrierFrequency = num("carrierFrequency", 10000.0);
-    if(!(c.carrierFrequency > 0.0))
-      c.carrierFrequency = 10000.0;
-    c.modulationIndex = std::clamp(num("modulationIndex", 0.8), 0.0, 1.0);
-    c.closed = o.value(QStringLiteral("closed")).toBool(true);
-    // 开关 / 按钮的导通 / 断开电阻：坏数据回退到默认值，别让求解器除零
-    c.switchOnResistance = num("switchOnResistance", Component::kDefaultSwitchOnResistance);
-    if(!(c.switchOnResistance > 0.0))
-      c.switchOnResistance = Component::kDefaultSwitchOnResistance;
-    c.switchOffResistance = num("switchOffResistance", Component::kDefaultSwitchOffResistance);
-    if(!(c.switchOffResistance > c.switchOnResistance))
-      c.switchOffResistance = std::max(Component::kDefaultSwitchOffResistance,
-                                       c.switchOnResistance * 1e3);
-    c.polarized = o.value(QStringLiteral("polarized")).toBool(false);
-    c.ratedVoltage = num("ratedVoltage", 16.0);
-    // 滑臂位置夹到 0..1，坏数据不至于把电阻算成负数
-    c.wiper = std::clamp(num("wiper", 0.5), 0.0, 1.0);
-    c.beta = num("beta", 100.0);
-    c.vth = num("vth", 2.0);
-    c.k = num("k", 2e-3);
-    c.vf = num("vf", 0.7);
-    c.rdsOn = num("rdsOn", 0.1);
-    if(c.type == ComponentType::Nmos || c.type == ComponentType::Pmos) {
-      if(!(c.rdsOn > 0.0))
-        c.rdsOn = 0.1;
-      c.rdsOn = std::max(c.rdsOn, 1e-6);
+      c.text("refdes").clear();
+    c.customId = o.value(QStringLiteral("customId")).toString();
+    c.customName = o.value(QStringLiteral("customName")).toString();
+    c.customPrefix = o.value(QStringLiteral("customPrefix")).toString();
+    for(const QJsonValue & pinValue : o.value(QStringLiteral("customPins")).toArray()) {
+      const QJsonObject pinObject = pinValue.toObject();
+      if(!pinObject.isEmpty())
+        c.customPins.append(QPointF(pinObject.value(QStringLiteral("x")).toDouble(),
+                                    pinObject.value(QStringLiteral("y")).toDouble()));
     }
-    c.ctr = num("ctr", 3.0);
-    c.vceSat = num("vceSat", 0.2);
-    c.lpri = num("lpri", 1.0);
-    c.secondaryInverted = o.value(QStringLiteral("secondaryInverted")).toBool(false);
-    c.auxRatio = num("auxRatio", 1.0);
-    c.turnsPrimary = num("turnsPrimary", 1.0);
-    c.vSatHigh = num("vSatHigh", 15.0);
-    c.vSatLow = num("vSatLow", -15.0);
-    c.gbw = num("gbw", 1e6);
-    c.slewRate = num("slewRate", 0.5e6);
-    c.vos = num("vos", 0.0);
-    c.ibias = num("ibias", 0.0);
-    c.rin = num("rin", 2e6);
-    c.rout = num("rout", 50.0);
-    c.opampPowerPins = o.value(QStringLiteral("opampPowerPins")).toBool(false);
+    c.customSymbol = o.value(QStringLiteral("customSymbol")).toArray();
+    c.number("value") = num("value", c.number("value"));
+    c.enumRef<SourceFunction>("function") = tagToFunction(o.value(QStringLiteral("function")).toString());
+    c.number("dcValue") = num("dcValue", c.number("dcValue"));
+    c.number("amplitude") = num("amplitude", c.number("amplitude"));
+    if(legacyPeakAmplitude && c.enumRef<SourceFunction>("function") == SourceFunction::Sine)
+      c.number("amplitude") /= std::sqrt(2.0);
+    c.number("offset") = num("offset", c.number("offset"));
+    c.number("frequency") = num("frequency", c.number("frequency"));
+    c.number("phaseDeg") = num("phaseDeg", c.number("phaseDeg"));
+    c.number("delayTime") = num("delayTime", c.number("delayTime"));
+    c.number("damping") = num("damping", c.number("damping"));
+    c.number("pulseV1") = num("pulseV1", c.number("pulseV1"));
+    c.number("pulseV2") = num("pulseV2", c.number("pulseV2"));
+    c.number("pulseRise") = num("pulseRise", c.number("pulseRise"));
+    c.number("pulseFall") = num("pulseFall", c.number("pulseFall"));
+    c.number("pulseWidth") = num("pulseWidth", c.number("pulseWidth"));
+    c.number("pulsePeriod") = num("pulsePeriod", c.number("pulsePeriod"));
+    c.enumRef<Waveform>("waveform") = tagToWaveform(o.value(QStringLiteral("waveform")).toString());
+    c.number("duty") = num("duty", c.number("duty"));
+    c.number("carrierFrequency") = num("carrierFrequency", c.number("carrierFrequency"));
+    if(!(c.number("carrierFrequency") > 0.0))
+      c.number("carrierFrequency") = 10000.0;
+    c.number("modulationIndex") = std::clamp(num("modulationIndex", c.number("modulationIndex")), 0.0, 1.0);
+    c.flag("closed") = o.value(QStringLiteral("closed")).toBool(c.flag("closed"));
+    // 开关 / 按钮的导通 / 断开电阻：坏数据回退到默认值，别让求解器除零
+    const double defaultSwitchOn = c.number("switchOnResistance");
+    const double defaultSwitchOff = c.number("switchOffResistance");
+    c.number("switchOnResistance") = num("switchOnResistance", defaultSwitchOn);
+    if(!(c.number("switchOnResistance") > 0.0))
+      c.number("switchOnResistance") = defaultSwitchOn;
+    c.number("switchOffResistance") = num("switchOffResistance", defaultSwitchOff);
+    if(!(c.number("switchOffResistance") > c.number("switchOnResistance")))
+      c.number("switchOffResistance") = std::max(defaultSwitchOff,
+                                                 c.number("switchOnResistance") * 1e3);
+    c.flag("polarized") = o.value(QStringLiteral("polarized")).toBool(c.flag("polarized"));
+    c.number("ratedVoltage") = num("ratedVoltage", c.number("ratedVoltage"));
+    // 滑臂位置夹到 0..1，坏数据不至于把电阻算成负数
+    c.number("wiper") = std::clamp(num("wiper", c.number("wiper")), 0.0, 1.0);
+    const double defaultRdsOn = c.number("rdsOn");
+    c.number("beta") = num("beta", c.number("beta"));
+    c.number("vth") = num("vth", c.number("vth"));
+    c.number("k") = num("k", c.number("k"));
+    c.number("vf") = num("vf", c.number("vf"));
+    c.number("rdsOn") = num("rdsOn", defaultRdsOn);
+    if(c.type == ComponentType::Nmos || c.type == ComponentType::Pmos) {
+      if(!(c.number("rdsOn") > 0.0))
+        c.number("rdsOn") = defaultRdsOn;
+      c.number("rdsOn") = std::max(c.number("rdsOn"), 1e-6);
+    }
+    c.number("ctr") = num("ctr", c.number("ctr"));
+    c.number("vceSat") = num("vceSat", c.number("vceSat"));
+    c.number("lpri") = num("lpri", c.number("lpri"));
+    c.integer("secondaryInverted") = o.value(QStringLiteral("secondaryInverted")).toBool(c.integer("secondaryInverted"));
+    c.number("auxRatio") = num("auxRatio", c.number("auxRatio"));
+    c.number("turnsPrimary") = num("turnsPrimary", c.number("turnsPrimary"));
+    c.number("vSatHigh") = num("vSatHigh", c.number("vSatHigh"));
+    c.number("vSatLow") = num("vSatLow", c.number("vSatLow"));
+    c.number("gbw") = num("gbw", c.number("gbw"));
+    c.number("slewRate") = num("slewRate", c.number("slewRate"));
+    c.number("vos") = num("vos", c.number("vos"));
+    c.number("ibias") = num("ibias", c.number("ibias"));
+    c.number("rin") = num("rin", c.number("rin"));
+    c.number("rout") = num("rout", c.number("rout"));
+    c.flag("opampPowerPins") = o.value(QStringLiteral("opampPowerPins")).toBool(c.flag("opampPowerPins"));
     // 枚举越界钳到合法范围：以前直接把任意整数 static_cast 进去，
     // 越界值在 switch 里没有分支，行为就没定义了
-    c.groundKind = static_cast<GroundKind>(
-                     std::clamp(o.value(QStringLiteral("groundKind")).toInt(0), 0,
-                                int(GroundKind::Earth)));
-    c.multimeterMode = static_cast<MultimeterMode>(
-                         std::clamp(o.value(QStringLiteral("multimeterMode")).toInt(0), 0,
-                                    int(MultimeterMode::AcCurrent)));
+    c.enumRef<GroundKind>("groundKind") = static_cast<GroundKind>(
+                                            std::clamp(o.value(QStringLiteral("groundKind")).toInt(
+                                                         c.integer(QStringLiteral("groundKind"))), 0,
+                                                       int(GroundKind::Earth)));
+    c.enumRef<MultimeterMode>("multimeterMode") = static_cast<MultimeterMode>(
+                                                    std::clamp(o.value(QStringLiteral("multimeterMode")).toInt(
+                                                                 c.integer(QStringLiteral("multimeterMode"))), 0,
+                                                               int(MultimeterMode::AcCurrent)));
     // 交流档的测量频率：以前写出去了却从来没人读回来，存盘一次就退回 50 Hz
-    c.acFrequency = std::clamp(num("acFrequency", 50.0), Component::kAcFrequencyMin,
-                               Component::kAcFrequencyMax);
-    c.netLabel = o.value(QStringLiteral("netLabel")).toString();
-    c.normallyClosed = o.value(QStringLiteral("normallyClosed")).toBool(false);
-    c.gateKind = static_cast<GateKind>(
-                   std::clamp(o.value(QStringLiteral("gateKind")).toInt(0), 0, int(GateKind::Xnor)));
-    c.logicHigh = num("logicHigh", 3.3);
+    c.number("acFrequency") = std::clamp(num("acFrequency", c.number("acFrequency")), Component::kAcFrequencyMin,
+                                         Component::kAcFrequencyMax);
+    c.text("netLabel") = o.value(QStringLiteral("netLabel")).toString();
+    c.flag("normallyClosed") = o.value(QStringLiteral("normallyClosed")).toBool(c.flag("normallyClosed"));
+    c.enumRef<GateKind>("gateKind") = static_cast<GateKind>(
+                                        std::clamp(o.value(QStringLiteral("gateKind")).toInt(
+                                                     c.integer(QStringLiteral("gateKind"))), 0, int(GateKind::Xnor)));
+    c.number("logicHigh") = num("logicHigh", c.number("logicHigh"));
     c.refLabelOffset = QPointF(num("refLabelDx"),
                                num("refLabelDy"));
     c.valueLabelOffset = QPointF(num("valueLabelDx"),
                                  num("valueLabelDy"));
-    c.transformerKind =
+    c.enumRef<TransformerKind>("transformerKind") =
       o.value(QStringLiteral("transformerKind")).toString() == QLatin1String("primary-aux-secondary")
       ? TransformerKind::PrimaryAuxSecondary
       : TransformerKind::Single;
@@ -760,33 +645,33 @@ double Circuit::suggestedMaxStep() const
     // 开关控制器内部有几十 kHz 的振荡器：步长必须比它的周期细得多，
     // 否则每个开关周期都被跨过去，波形直接算成直流
     if(comp.type == ComponentType::Ob2362) {
-      if(comp.frequency > 0.0)
-        fmax = std::max(fmax, comp.frequency);
+      if(comp.number("frequency") > 0.0)
+        fmax = std::max(fmax, comp.number("frequency"));
       continue;
     }
     if(!isSource(comp.type))
       continue;
     if(comp.type == ComponentType::SignalGenerator) {
-      if(comp.waveform == Waveform::Spwm) {
-        const double carrier = comp.carrierFrequency > 0.0 ? comp.carrierFrequency : 10000.0;
+      if(comp.enumRef<Waveform>("waveform") == Waveform::Spwm) {
+        const double carrier = comp.number("carrierFrequency") > 0.0 ? comp.number("carrierFrequency") : 10000.0;
         fmax = std::max(fmax, carrier);
         const double s = 1.0 / (carrier * 50.0);
         fineStep = fineStep > 0.0 ? std::min(fineStep, s) : s;
       }
-      else if(comp.frequency > 0.0) {
-        fmax = std::max(fmax, comp.frequency);
+      else if(comp.number("frequency") > 0.0) {
+        fmax = std::max(fmax, comp.number("frequency"));
       }
       continue;
     }
-    if(comp.function == SourceFunction::Sine && comp.frequency > 0.0) {
-      fmax = std::max(fmax, comp.frequency);
+    if(comp.enumRef<SourceFunction>("function") == SourceFunction::Sine && comp.number("frequency") > 0.0) {
+      fmax = std::max(fmax, comp.number("frequency"));
     }
-    else if(comp.function == SourceFunction::Pulse) {
-      if(comp.pulsePeriod > 0.0)
-        fmax = std::max(fmax, 1.0 / comp.pulsePeriod);
+    else if(comp.enumRef<SourceFunction>("function") == SourceFunction::Pulse) {
+      if(comp.number("pulsePeriod") > 0.0)
+        fmax = std::max(fmax, 1.0 / comp.number("pulsePeriod"));
       // 高电平期间至少 4 个采样点，否则窄脉冲会被跨过去
-      const double width = comp.pulseWidth > 0.0 ? comp.pulseWidth
-                           : comp.pulsePeriod * 0.5;
+      const double width = comp.number("pulseWidth") > 0.0 ? comp.number("pulseWidth")
+                           : comp.number("pulsePeriod") * 0.5;
       if(width > 0.0) {
         const double w = width / 4.0;
         widthStep = widthStep > 0.0 ? std::min(widthStep, w) : w;
@@ -811,10 +696,10 @@ double Circuit::suggestedMaxStep() const
   // 压摆限速和饱和是「继电器型」非线性，步子太粗时牛顿会在两个轨之间
   // 来回跳（实测 ±5 V 限幅、50 V/µs 的运放，40 ns 就发散，20 ns 正常）。
   for(const Component & comp : components) {
-    if(comp.type != ComponentType::OpAmp || comp.slewRate <= 0.0)
+    if(comp.type != ComponentType::OpAmp || comp.number("slewRate") <= 0.0)
       continue;
-    const double span = std::max(comp.vSatHigh - comp.vSatLow, 1.0);
-    const double slewStep = 0.05 * span / comp.slewRate;
+    const double span = std::max(comp.number("vSatHigh") - comp.number("vSatLow"), 1.0);
+    const double slewStep = 0.05 * span / comp.number("slewRate");
     if(slewStep > 0.0)
       step = step > 0.0 ? std::min(step, slewStep) : slewStep;
   }

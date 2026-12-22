@@ -43,10 +43,12 @@
 #include <cmath>
 #include <QAction>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QComboBox>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDialog>
+#include <QDir>
 #include <QDockWidget>
 #include <QFile>
 #include <QPageSize>
@@ -103,8 +105,8 @@ QByteArray circuitSignature(const Circuit & circuit)
           .arg(comp.pos.x())
           .arg(comp.pos.y())
           .arg(comp.rotation)
-          .arg(comp.refdes)
-          .arg(QString::number(comp.value, 'g', 12))
+          .arg(comp.text("refdes"))
+          .arg(QString::number(comp.number("value"), 'g', 12))
           .arg(int(comp.mirrorX) | (int(comp.mirrorY) << 1));
   }
   QStringList wires;
@@ -208,7 +210,7 @@ SimulationOptions optionsFromJson(const QJsonObject & analysis)
 int referenceNodeFor(const Circuit & circuit, const Netlist & net, GroundKind kind)
 {
   for(const Component & comp : circuit.components) {
-    if(comp.type == ComponentType::Ground && comp.groundKind == kind)
+    if(comp.type == ComponentType::Ground && comp.enumRef<GroundKind>("groundKind") == kind)
       return net.nodeOf(comp.id, 0);
   }
   return 0;
@@ -235,11 +237,11 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit & circuit, const Netli
       seenNodes.insert(node);
       // 测试点可以选参考地：非 GND 时取 V(a,b) 的差分信号
       QString signal = QStringLiteral("V(%1)").arg(node);
-      if(comp.groundKind != GroundKind::Gnd) {
-        const int ref = referenceNodeFor(circuit, net, comp.groundKind);
+      if(comp.enumRef<GroundKind>("groundKind") != GroundKind::Gnd) {
+        const int ref = referenceNodeFor(circuit, net, comp.enumRef<GroundKind>("groundKind"));
         signal = QStringLiteral("V(%1,%2)").arg(node).arg(ref);
       }
-      probes.append({QStringLiteral("%1 [%2]").arg(comp.refdes, unitLabel(false)), signal});
+      probes.append({QStringLiteral("%1 [%2]").arg(comp.text("refdes"), unitLabel(false)), signal});
     }
     else if(comp.type == ComponentType::DiffProbe) {
       const int a = net.nodeOf(comp.id, 0);
@@ -247,12 +249,12 @@ QVector<QPair<QString, QString>> probeSpecs(const Circuit & circuit, const Netli
       if(a == b)
         continue;   // 两端接在同一个网络上，读数是 0，列出来没意义
       // probeSpecs 的 pair 是（显示名, 信号名）
-      probes.append({QStringLiteral("%1 [%2]").arg(comp.refdes, unitLabel(false)),
+      probes.append({QStringLiteral("%1 [%2]").arg(comp.text("refdes"), unitLabel(false)),
                      QStringLiteral("V(%1,%2)").arg(a).arg(b)});
     }
     else if(comp.type == ComponentType::CurrentProbe) {
-      probes.append({QStringLiteral("%1 [%2]").arg(comp.refdes, unitLabel(true)),
-                     QStringLiteral("I(%1)").arg(comp.refdes)});
+      probes.append({QStringLiteral("%1 [%2]").arg(comp.text("refdes"), unitLabel(true)),
+                     QStringLiteral("I(%1)").arg(comp.text("refdes"))});
     }
     // 万用表不进波形监控：读数由它自己的七段码窗口负责，波形页只画 TP / IP
     if(comp.type == ComponentType::Multimeter)
@@ -974,7 +976,7 @@ void MainWindow::registerShortcutBindings()
     {QStringLiteral("tool.select"), m_actSelectTool},
     {QStringLiteral("tool.wire"), m_actWireTool},
     {QStringLiteral("tool.ground"), m_actGroundTool},
-    {QStringLiteral("tool.netLabel"), m_actNetLabelTool},
+    {QStringLiteral("tool.netLabel()"), m_actNetLabelTool},
     {QStringLiteral("tool.text"), m_actTextBox},
     {QStringLiteral("tool.rect"), m_actRectTool},
     {QStringLiteral("tool.line"), m_actLineTool},
@@ -1431,108 +1433,121 @@ void MainWindow::insertTextBox()
   m_view->startTextPlacement();
 }
 
+void MainWindow::loadCustomLibraries()
+{
+  if(m_customLibrariesLoaded)
+    return;
+  m_customLibrariesLoaded = true;
+  QSettings settings;
+  const QStringList paths = settings.value(QStringLiteral("componentLibraries")).toStringList();
+  for(const QString & path : paths) {
+    QVector<ComponentDefinition> definitions;
+    QString error;
+    if(!loadComponentLibraryFile(path, &definitions, &error)) {
+      qWarning() << "Cannot load component library" << path << error;
+      continue;
+    }
+    for(const ComponentDefinition & definition : definitions) {
+      bool duplicate = false;
+      for(const ComponentDefinition & existing : m_customDefinitions) {
+        if(existing.id == definition.id) {
+          duplicate = true;
+          break;
+        }
+      }
+      if(!duplicate)
+        m_customDefinitions.append(definition);
+    }
+  }
+}
+
+void MainWindow::importComponentLibrary()
+{
+  const QStringList paths = QFileDialog::getOpenFileNames(
+                              this, QStringLiteral("Import component library"), QString(),
+                              QStringLiteral("CSM model files (*.csmmodel)"));
+  if(paths.isEmpty())
+    return;
+
+  QVector<ComponentDefinition> imported;
+  for(const QString & path : paths) {
+    QVector<ComponentDefinition> definitions;
+    QString error;
+    if(!loadComponentLibraryFile(path, &definitions, &error)) {
+      Dialogs::warn(this, QStringLiteral("Import failed"),
+                    QStringLiteral("%1\n%2").arg(path, error));
+      return;
+    }
+    imported += definitions;
+  }
+  for(const ComponentDefinition & definition : imported) {
+    bool duplicate = false;
+    for(const ComponentDefinition & existing : m_customDefinitions) {
+      if(existing.id == definition.id) {
+        duplicate = true;
+        break;
+      }
+    }
+    if(!duplicate)
+      m_customDefinitions.append(definition);
+  }
+  QSettings settings;
+  QStringList savedPaths = settings.value(QStringLiteral("componentLibraries")).toStringList();
+  bool changed = false;
+  for(const QString & path : paths) {
+    if(!savedPaths.contains(path)) {
+      savedPaths.append(path);
+      changed = true;
+    }
+  }
+  if(changed)
+    settings.setValue(QStringLiteral("componentLibraries"), savedPaths);
+  if(m_library) {
+    m_library->clear();
+    buildLibrary();
+  }
+}
+
+void MainWindow::exportComponentLibrary()
+{
+  if(m_customDefinitions.isEmpty()) {
+    Dialogs::warn(this, QStringLiteral("Export failed"),
+                  QStringLiteral("No custom components to export."));
+    return;
+  }
+  const QString dirPath = QFileDialog::getExistingDirectory(
+                            this, QStringLiteral("Export component library"), QString());
+  if(dirPath.isEmpty())
+    return;
+  const QDir dir(dirPath);
+  for(const ComponentDefinition & definition : m_customDefinitions) {
+    QJsonObject root = componentDefinitionToJson(definition);
+    root.insert(QStringLiteral("format"), QStringLiteral("circuit-master-component"));
+    root.insert(QStringLiteral("version"), 1);
+    const QByteArray data = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    QString fileName = definition.id;
+    fileName.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9._-]")),
+                     QStringLiteral("_"));
+    if(fileName.isEmpty())
+      fileName = QStringLiteral("component");
+    QString error;
+    if(!SafeWrite::bytes(dir.filePath(fileName + QStringLiteral(".csmmodel")), data, &error)) {
+      Dialogs::warn(this, QStringLiteral("Export failed"), error);
+      return;
+    }
+  }
+}
+
 void MainWindow::buildLibrary()
 {
-  // 元件按用途分类；下拉框切换分类，列表只显示该类的元件
-  struct Entry {
-    ComponentType type;
-    QString text;
-    QString category;
-    GroundKind groundKind = GroundKind::Gnd; // 接地符号的种类
-    GateKind gateKind = GateKind::And;       // 逻辑门的种类
-    bool polarized = false;                  // 有极性电容（电解）
-    SourceFunction function = SourceFunction::Constant; // 电压源 / 电流源的波形
-  };
-  const QVector<Entry> entries = {
-    // 按分类排好，同类的挨在一起，「全部」列表也有顺序
-    {ComponentType::Resistor, CSM_TR("Resistor"), CSM_TR("Basic")},
-    {ComponentType::Potentiometer, CSM_TR("Potentiometer"), CSM_TR("Basic")},
-    {ComponentType::Capacitor, CSM_TR("Non-polarized capacitor"), CSM_TR("Basic")},
-    {
-      ComponentType::Capacitor, CSM_TR("Polarized capacitor"), CSM_TR("Basic"),
-      GroundKind::Gnd, GateKind::And, true
-    },
-    {ComponentType::Inductor, CSM_TR("Inductor"), CSM_TR("Basic")},
-    {ComponentType::Transformer, CSM_TR("Transformer"), CSM_TR("Basic")},
-
-    {ComponentType::Diode, CSM_TR("Diode"), CSM_TR("Semiconductors")},
-    {ComponentType::Zener, CSM_TR("Zener diode"), CSM_TR("Semiconductors")},
-    {ComponentType::Led, CSM_TR("LED"), CSM_TR("Semiconductors")},
-    {ComponentType::Npn, CSM_TR("NPN transistor"), CSM_TR("Semiconductors")},
-    {ComponentType::Pnp, CSM_TR("PNP transistor"), CSM_TR("Semiconductors")},
-    {ComponentType::Nmos, CSM_TR("N-MOSFET"), CSM_TR("Semiconductors")},
-    {ComponentType::Pmos, CSM_TR("P-MOSFET"), CSM_TR("Semiconductors")},
-    {ComponentType::Igbt, CSM_TR("IGBT"), CSM_TR("Semiconductors")},
-
-    {ComponentType::OpAmp, CSM_TR("Op-amp"), CSM_TR("Analog ICs")},
-    {ComponentType::Tl431, CSM_TR("TL431 reference"), CSM_TR("Analog ICs")},
-    {ComponentType::Optocoupler, CSM_TR("Optocoupler"), CSM_TR("Analog ICs")},
-    {ComponentType::Ob2362, CSM_TR("OB2362 controller"), CSM_TR("Analog ICs")},
-
-    {
-      ComponentType::LogicGate, CSM_TR("AND gate"), CSM_TR("Digital logic"),
-      GroundKind::Gnd, GateKind::And
-    },
-    {
-      ComponentType::LogicGate, CSM_TR("OR gate"), CSM_TR("Digital logic"),
-      GroundKind::Gnd, GateKind::Or
-    },
-    {
-      ComponentType::LogicGate, CSM_TR("NOT gate"), CSM_TR("Digital logic"),
-      GroundKind::Gnd, GateKind::Not
-    },
-    {
-      ComponentType::LogicGate, CSM_TR("XOR gate"), CSM_TR("Digital logic"),
-      GroundKind::Gnd, GateKind::Xor
-    },
-    {
-      ComponentType::LogicGate, CSM_TR("XNOR gate"), CSM_TR("Digital logic"),
-      GroundKind::Gnd, GateKind::Xnor
-    },
-
-    // 电压源 / 电流源按波形分成三条：属性面板里不再有「波形」下拉框
-    {
-      ComponentType::VoltageSource, CSM_TR("DC voltage source"), CSM_TR("Sources"),
-      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant
-    },
-    {
-      ComponentType::VoltageSource, CSM_TR("AC voltage source"), CSM_TR("Sources"),
-      GroundKind::Gnd, GateKind::And, false, SourceFunction::Sine
-    },
-    {
-      ComponentType::VoltageSource, CSM_TR("Pulse voltage source"), CSM_TR("Sources"),
-      GroundKind::Gnd, GateKind::And, false, SourceFunction::Pulse
-    },
-    {
-      ComponentType::CurrentSource, CSM_TR("DC current source"), CSM_TR("Sources"),
-      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant
-    },
-    {
-      ComponentType::CurrentSource, CSM_TR("AC current source"), CSM_TR("Sources"),
-      GroundKind::Gnd, GateKind::And, false, SourceFunction::Sine
-    },
-    {
-      ComponentType::CurrentSource, CSM_TR("Pulse current source"), CSM_TR("Sources"),
-      GroundKind::Gnd, GateKind::And, false, SourceFunction::Pulse
-    },
-    {ComponentType::SignalGenerator, CSM_TR("Signal generator"), CSM_TR("Sources")},
-    // 元件库里只写中文全称：型号缩写对用户没意义，看图上的 SRC1 就够了
-    {ComponentType::Vcvs, CSM_TR("Voltage-controlled voltage source"), CSM_TR("Sources")},
-    {ComponentType::Vccs, CSM_TR("Voltage-controlled current source"), CSM_TR("Sources")},
-    {ComponentType::Ccvs, CSM_TR("Current-controlled voltage source"), CSM_TR("Sources")},
-    {ComponentType::Cccs, CSM_TR("Current-controlled current source"), CSM_TR("Sources")},
-
-    {ComponentType::Switch, CSM_TR("Switch"), CSM_TR("Switches")},
-    {ComponentType::PushButton, CSM_TR("Push button"), CSM_TR("Switches")},
-    {ComponentType::SpdtSwitch, CSM_TR("SPDT switch"), CSM_TR("Switches")},
-    {ComponentType::DpdtSwitch, CSM_TR("DPDT switch"), CSM_TR("Switches")},
-
-    {ComponentType::MeasureProbe, CSM_TR("Measurement probe"), CSM_TR("Measurement")},
-    {ComponentType::Probe, CSM_TR("Voltage probe"), CSM_TR("Measurement")},
-    {ComponentType::DiffProbe, CSM_TR("Differential voltage probe"), CSM_TR("Measurement")},
-    {ComponentType::CurrentProbe, CSM_TR("Current probe"), CSM_TR("Measurement")},
-    {ComponentType::Multimeter, CSM_TR("Multimeter"), CSM_TR("Measurement")},
-  };
+  loadCustomLibraries();
+  // 内置元件的名称、分类、变体参数和模型都来自 .csmmodel 文件。
+  QVector<BuiltinComponentEntry> entries;
+  QString libraryError;
+  if(!loadBuiltinComponentsDirectory(QStringLiteral(":/libraries"),
+                                     &entries, &libraryError)) {
+    qWarning() << "Cannot load built-in component library" << libraryError;
+  }
 
   const QString category = m_libraryCategory ? m_libraryCategory->currentText() : QString();
   const QString search = m_librarySearch ? m_librarySearch->text().trimmed() : QString();
@@ -1540,26 +1555,52 @@ void MainWindow::buildLibrary()
   // 与下拉框里的 QString 永远不相等，列表会变成空的
   const bool showAll = category.isEmpty() || category == CSM_TR("All");
 
-  for(const Entry& entry : entries) {
-    if(!showAll && entry.category != category)
+  const auto tr = [](const QString & text) {
+    return QCoreApplication::translate("csm", text.toUtf8().constData());
+  };
+  for(const BuiltinComponentEntry & entry : entries) {
+    const QString name = tr(entry.name);
+    const QString entryCategory = tr(entry.category);
+    if(!showAll && entryCategory != category)
       continue;
-    if(!search.isEmpty() && !entry.text.contains(search, Qt::CaseInsensitive))
+    if(!search.isEmpty() && !name.contains(search, Qt::CaseInsensitive))
       continue;
     // 图标按「具体这一个元件」画：五种逻辑门、五种接地符号长得都不一样，
     // 只给 ComponentType 的话五条会全画成同一个样子
     Component proto;
     proto.type = entry.type;
-    proto.gateKind = entry.gateKind;
-    proto.groundKind = entry.groundKind;
-    proto.polarized = entry.polarized;
-    proto.function = entry.function;
-    auto* item = new QListWidgetItem(componentIcon(proto), entry.text, m_library);
+    proto.enumRef<GateKind>("gateKind") = entry.gateKind;
+    proto.enumRef<GroundKind>("groundKind") = entry.groundKind;
+    proto.flag("polarized") = entry.polarized;
+    proto.enumRef<SourceFunction>("function") = entry.function;
+    applyBuiltinDefaults(&proto);
+    auto* item = new QListWidgetItem(componentIcon(proto), name, m_library);
     item->setData(Qt::UserRole, int(entry.type));
     item->setData(Qt::UserRole + 1, int(entry.groundKind));
     item->setData(Qt::UserRole + 2, int(entry.gateKind));
     item->setData(Qt::UserRole + 3, entry.polarized ? 1 : 0);
     item->setData(Qt::UserRole + 4, int(entry.function));
-    item->setToolTip(entry.text);
+    item->setToolTip(name);
+    const bool compact = m_library->viewMode() == QListView::ListMode;
+    item->setTextAlignment(compact ? (Qt::AlignLeft | Qt::AlignVCenter)
+                           : (Qt::AlignHCenter | Qt::AlignTop));
+    item->setSizeHint(compact ? QSize(0, 42) : QSize(112, 86));
+  }
+  for(const ComponentDefinition & definition : m_customDefinitions) {
+    if(!showAll && definition.category != category)
+      continue;
+    if(!search.isEmpty() && !definition.name.contains(search, Qt::CaseInsensitive))
+      continue;
+    Component proto = componentFromDefinition(definition);
+    auto * item = new QListWidgetItem(componentIcon(proto), definition.name, m_library);
+    item->setData(Qt::UserRole, int(definition.modelType));
+    item->setData(Qt::UserRole + 1, proto.integer(QStringLiteral("groundKind")));
+    item->setData(Qt::UserRole + 2, proto.integer(QStringLiteral("gateKind")));
+    item->setData(Qt::UserRole + 3, proto.flag("polarized") ? 1 : 0);
+    item->setData(Qt::UserRole + 4, proto.integer(QStringLiteral("function")));
+    item->setData(Qt::UserRole + 5, QString::fromUtf8(
+                    QJsonDocument(componentDefinitionToJson(definition)).toJson(QJsonDocument::Compact)));
+    item->setToolTip(definition.name);
     const bool compact = m_library->viewMode() == QListView::ListMode;
     item->setTextAlignment(compact ? (Qt::AlignLeft | Qt::AlignVCenter)
                            : (Qt::AlignHCenter | Qt::AlignTop));
@@ -1887,9 +1928,9 @@ void MainWindow::pressPushButton(ComponentItem * item)
     return;
   // 按下 = 与静止状态相反：常开的接通，常闭的断开
   const Component comp = item->component();
-  item->setClosed(!comp.normallyClosed);
+  item->setClosed(!comp.flag("normallyClosed"));
   appendLog(CSM_TR("Button %1 pressed (%2)")
-            .arg(comp.refdes, comp.normallyClosed ? CSM_TR("Open")
+            .arg(comp.text("refdes"), comp.flag("normallyClosed") ? CSM_TR("Open")
                  : CSM_TR("Closed")));
 }
 
@@ -1897,7 +1938,7 @@ void MainWindow::releasePushButton(ComponentItem * item)
 {
   if(!item || item->component().type != ComponentType::PushButton)
     return;
-  item->setClosed(item->component().normallyClosed);
+  item->setClosed(item->component().flag("normallyClosed"));
 }
 
 void MainWindow::restorePushButtons()
@@ -1906,7 +1947,7 @@ void MainWindow::restorePushButtons()
     return;
   for(ComponentItem * item : m_scene->componentItems()) {
     if(item->component().type == ComponentType::PushButton)
-      item->setClosed(item->component().normallyClosed);
+      item->setClosed(item->component().flag("normallyClosed"));
   }
 }
 
@@ -1916,15 +1957,15 @@ void MainWindow::toggleSwitch(ComponentItem * item)
     return;
 
   Component comp = item->component();
-  comp.closed = !comp.closed;
-  item->setClosed(comp.closed); // 符号与模型一起改，画布立刻看到通/断
+  comp.flag("closed") = !comp.flag("closed");
+  item->setClosed(comp.flag("closed")); // 符号与模型一起改，画布立刻看到通/断
   m_scene->commitEdit();        // 记进撤销历史；circuitChanged 会带着它推给实时引擎
   if(isMultiThrowSwitch(comp.type))
     appendLog(CSM_TR("Switch %1 position %2")
-              .arg(comp.refdes).arg(comp.closed ? 1 : 2));
+              .arg(comp.text("refdes")).arg(comp.flag("closed") ? 1 : 2));
   else
     appendLog(CSM_TR("Switch %1 %2")
-              .arg(comp.refdes, comp.closed ? CSM_TR("Closed")
+              .arg(comp.text("refdes"), comp.flag("closed") ? CSM_TR("Closed")
                    : CSM_TR("Open")));
 }
 
@@ -1932,13 +1973,13 @@ void MainWindow::openMeterWindow(ComponentItem * item)
 {
   if(!item || item->component().type != ComponentType::Multimeter)
     return;
-  const QString refdes = item->component().refdes;
+  const QString refdes = item->component().text("refdes");
   if(auto * existing = m_meterWindows.value(refdes)) {
     existing->raise();
     existing->activateWindow();
     return;
   }
-  auto * window = new MultimeterWindow(refdes, item->component().multimeterMode, this);
+  auto * window = new MultimeterWindow(refdes, item->component().enumRef<MultimeterMode>("multimeterMode"), this);
   connect(window, &MultimeterWindow::closed, this, [this](MultimeterWindow * w) {
     m_meterWindows.remove(w->refdes());
   });
@@ -1956,7 +1997,7 @@ void MainWindow::refreshMeterWindows()
   QSet<QString> present;
   for(const Component & comp : m_scene->toCircuit().components) {
     if(comp.type == ComponentType::Multimeter)
-      present.insert(comp.refdes);
+      present.insert(comp.text("refdes"));
   }
   for(auto it = m_meterWindows.begin(); it != m_meterWindows.end();) {
     if(!present.contains(it.key())) {
@@ -1973,8 +2014,8 @@ void MainWindow::refreshMeterWindows()
   // 档位在属性面板里可能改过，读数窗口要跟着变（表头文字、单位、符号位）
   for(auto it = m_meterWindows.constBegin(); it != m_meterWindows.constEnd(); ++it) {
     for(const Component & comp : m_scene->toCircuit().components) {
-      if(comp.type == ComponentType::Multimeter && comp.refdes == it.key()) {
-        it.value()->setMode(comp.multimeterMode);
+      if(comp.type == ComponentType::Multimeter && comp.text("refdes") == it.key()) {
+        it.value()->setMode(comp.enumRef<MultimeterMode>("multimeterMode"));
         break;
       }
     }
@@ -2925,7 +2966,7 @@ void MainWindow::createMonitorWindow()
       if(item->component().type != ComponentType::Led)
         continue;
       const double amps =
-      m_waveLive->liveValue(QStringLiteral("I(%1)").arg(item->component().refdes));
+      m_waveLive->liveValue(QStringLiteral("I(%1)").arg(item->component().text("refdes")));
       const double i = std::abs(amps);
       item->setLedBrightness(i < 1e-4 ? 0.0
                              : std::min(1.0, std::log10(i / 1e-4) / 2.0));
@@ -3086,7 +3127,7 @@ void MainWindow::refreshDocumentLeds(Document * document)
   for(ComponentItem * item : document->scene->componentItems()) {
     if(item->component().type != ComponentType::Led)
       continue;
-    const QString name = QStringLiteral("I(%1)").arg(item->component().refdes);
+    const QString name = QStringLiteral("I(%1)").arg(item->component().text("refdes"));
     const double amps = std::abs(scope->liveValue(name));
     item->setLedBrightness(amps < 1e-4 ? 0.0
                            : std::min(1.0, std::log10(amps / 1e-4) / 2.0));

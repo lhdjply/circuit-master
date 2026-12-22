@@ -1,4 +1,6 @@
 #include "core/Component.h"
+#include <QCoreApplication>
+#include "core/ComponentLibrary.h"
 #include "core/Language.h"
 
 #include "core/Units.h"
@@ -18,15 +20,17 @@ constexpr double kPi = 3.14159265358979323846;
 
 QVector<QPointF> pinOffsets(const Component & comp)
 {
+  if(!comp.customPins.isEmpty())
+    return comp.customPins;
   // 运放：打开「电源引脚」后多两个引脚（3 = V+、4 = V−），坐标必须是 10 的
   // 整数倍，否则导线端点落在网格之间画不上去
-  if(comp.type == ComponentType::OpAmp && comp.opampPowerPins) {
+  if(comp.type == ComponentType::OpAmp && comp.flag("opampPowerPins")) {
     return {QPointF(-30.0, -20.0), QPointF(-30.0, 20.0), QPointF(30.0, 0.0),
             QPointF(0.0, -30.0), QPointF(0.0, 30.0)};
   }
   // 变压器按绕组形式给不同的引脚布局：三绕组时左边初级 + 辅助、右边次级
   if(comp.type == ComponentType::Transformer) {
-    if(comp.transformerKind == TransformerKind::PrimaryAuxSecondary) {
+    if(comp.enumRef<TransformerKind>("transformerKind") == TransformerKind::PrimaryAuxSecondary) {
       // 引脚坐标必须是 10 px 的整数倍，否则放在网格上时端点落在网格之间，
       // 导线画不上去（之前用了 ±15，就是这个问题）
       return {QPointF(-30.0, -50.0), QPointF(-30.0, -20.0),   // 初级（1、2）
@@ -39,7 +43,7 @@ QVector<QPointF> pinOffsets(const Component & comp)
   // 逻辑门：0..n-1 是输入（左侧上下排开），最后一个引脚是输出（右侧）
   if(comp.type == ComponentType::LogicGate) {
     QVector<QPointF> pins;
-    const int inputs = gateInputCount(comp.gateKind);
+    const int inputs = gateInputCount(comp.enumRef<GateKind>("gateKind"));
     if(inputs == 1) {
       pins.append(QPointF(-30.0, 0.0));
     }
@@ -60,6 +64,10 @@ int pinCount(const Component & comp)
 
 QVector<QPointF> pinOffsets(ComponentType type)
 {
+  if(const BuiltinSymbolDefinition * definition = builtinSymbolFor(type)) {
+    if(!definition->pins.isEmpty())
+      return definition->pins;
+  }
   if(type == ComponentType::Ground || isVoltageTap(type)
      || type == ComponentType::NetLabel)
     return {QPointF(0.0, 0.0)};
@@ -227,177 +235,36 @@ QString groundKindName(GroundKind kind)
 QString typeName(ComponentType type)
 {
   switch(type) {
-    case ComponentType::Resistor:
-      return CSM_TR("Resistor");
-    case ComponentType::Capacitor:
-      return CSM_TR("Capacitor");
-    case ComponentType::Inductor:
-      return CSM_TR("Inductor");
-    case ComponentType::Diode:
-      return CSM_TR("Diode");
-    case ComponentType::Zener:
-      return CSM_TR("Zener diode");
-    case ComponentType::OpAmp:
-      return CSM_TR("Op-amp");
-    case ComponentType::Led:
-      return CSM_TR("LED");
-    case ComponentType::Npn:
-      return CSM_TR("NPN transistor");
-    case ComponentType::Pnp:
-      return CSM_TR("PNP transistor");
-    case ComponentType::Nmos:
-      return CSM_TR("N-channel MOSFET");
-    case ComponentType::Pmos:
-      return CSM_TR("P-channel MOSFET");
-    case ComponentType::Igbt:
-      return QStringLiteral("IGBT");
-    case ComponentType::Optocoupler:
-      return CSM_TR("Optocoupler");
-    case ComponentType::Tl431:
-      return CSM_TR("TL431 reference");
-    case ComponentType::Transformer:
-      return CSM_TR("Transformer");
-    case ComponentType::Ob2362:
-      return CSM_TR("OB2362 controller");
-
-    case ComponentType::Switch:
-      return CSM_TR("Switch");
-    case ComponentType::PushButton:
-      return CSM_TR("Push button");
-    case ComponentType::SpdtSwitch:
-      return CSM_TR("SPDT switch");
-    case ComponentType::DpdtSwitch:
-      return CSM_TR("DPDT switch");
-    case ComponentType::VoltageSource:
-      return CSM_TR("Voltage source");
-    case ComponentType::CurrentSource:
-      return CSM_TR("Current source");
-    case ComponentType::SignalGenerator:
-      return CSM_TR("Signal generator");
-    case ComponentType::Probe:
-      return CSM_TR("Voltage probe");
-    case ComponentType::DiffProbe:
-      return CSM_TR("Differential voltage probe");
-    case ComponentType::Potentiometer:
-      return CSM_TR("Potentiometer");
-    case ComponentType::CurrentProbe:
-      return CSM_TR("Current probe");
-    case ComponentType::MeasureProbe:
-      return CSM_TR("Measurement probe");
-    case ComponentType::Multimeter:
-      return CSM_TR("Multimeter");
     case ComponentType::NetLabel:
       return CSM_TR("Net label");
-    case ComponentType::LogicGate:
-      return CSM_TR("Logic gate");
     case ComponentType::Ground:
       return CSM_TR("Ground");
-    // 名字只用缩写：它是往报错信息里塞的（"SRC1 (VCVS)"），全称太长
-    case ComponentType::Vcvs:
-      return QStringLiteral("VCVS");
-    case ComponentType::Vccs:
-      return QStringLiteral("VCCS");
-    case ComponentType::Ccvs:
-      return QStringLiteral("CCVS");
-    case ComponentType::Cccs:
-      return QStringLiteral("CCCS");
+    default:
+      break;
   }
-  return QString();
+  const QString name = componentTypeName(type);
+  if(name.isEmpty())
+    return QString();
+  return QCoreApplication::translate("csm", name.toUtf8().constData());
 }
 
-QString typeSymbol(ComponentType type)
+QString typeName(const Component & component)
 {
-  switch(type) {
-    case ComponentType::Resistor:
-      return QStringLiteral("R");
-    case ComponentType::Capacitor:
-      return QStringLiteral("C");
-    case ComponentType::Inductor:
-      return QStringLiteral("L");
-    case ComponentType::Diode:
-      return QStringLiteral("D");
-    case ComponentType::Zener:
-      return QStringLiteral("DZ");
-    case ComponentType::OpAmp:
-      return QStringLiteral("U");
-    case ComponentType::Led:
-      return QStringLiteral("D");
-    case ComponentType::Npn:
-      return QStringLiteral("Q");
-    case ComponentType::Pnp:
-      return QStringLiteral("Q");
-    case ComponentType::Nmos:
-      return QStringLiteral("M");
-    case ComponentType::Pmos:
-      return QStringLiteral("M");
-    case ComponentType::Igbt:
-      return QStringLiteral("Z");
-    case ComponentType::Optocoupler:
-      return QStringLiteral("OC");
-    case ComponentType::Tl431:
-      return QStringLiteral("VR");
-    case ComponentType::Transformer:
-      return QStringLiteral("T");
-    case ComponentType::Ob2362:
-      return QStringLiteral("U");
-
-    case ComponentType::Switch:
-      return QStringLiteral("S");
-    case ComponentType::PushButton:
-      return QStringLiteral("SB");
-    case ComponentType::SpdtSwitch:
-    case ComponentType::DpdtSwitch:
-      return QStringLiteral("S");
-    case ComponentType::VoltageSource:
-      return QStringLiteral("V");
-    case ComponentType::CurrentSource:
-      return QStringLiteral("I");
-    case ComponentType::SignalGenerator:
-      return QStringLiteral("FG");
-    case ComponentType::Probe:
-      return QStringLiteral("TP");
-    case ComponentType::DiffProbe:
-      return QStringLiteral("DP");
-    case ComponentType::Potentiometer:
-      return QStringLiteral("RW");   // 电位器常用 RW
-    case ComponentType::CurrentProbe:
-      return QStringLiteral("IP");
-    case ComponentType::MeasureProbe:
-      return QStringLiteral("MP");
-    case ComponentType::Multimeter:
-      return QStringLiteral("XMM");
-    case ComponentType::NetLabel:
-      return QStringLiteral("NET");
-    case ComponentType::LogicGate:
-      return QStringLiteral("U");
-    case ComponentType::Ground:
-      return QStringLiteral("GND");
-    // 图上显示 SRC1 / SRC2 …（和常见画图软件一致）；文件里的标签仍是 SPICE 的
-    // E / G / H / F，见 Circuit.cpp 的 typeToTag
-    case ComponentType::Vcvs:
-    case ComponentType::Vccs:
-    case ComponentType::Ccvs:
-    case ComponentType::Cccs:
-      return QStringLiteral("SRC");
-  }
-  return QString();
+  if(component.type == ComponentType::Ground || component.type == ComponentType::NetLabel)
+    return typeName(component.type);
+  const QString name = componentTypeName(component);
+  if(name.isEmpty())
+    return QString();
+  return QCoreApplication::translate("csm", name.toUtf8().constData());
 }
 
 QString refPrefix(ComponentType type)
 {
   if(type == ComponentType::Ground)
     return QStringLiteral("GND");
-  if(type == ComponentType::Probe)
-    return QStringLiteral("TP");
-  if(type == ComponentType::SignalGenerator)
-    return QStringLiteral("FG");
-  if(type == ComponentType::MeasureProbe)
-    return QStringLiteral("MP");
-  if(type == ComponentType::CurrentProbe)
-    return QStringLiteral("IP");
   if(type == ComponentType::NetLabel)
     return QStringLiteral("L");
-  return typeSymbol(type);
+  return componentTypePrefix(type);
 }
 
 bool isTwoTerminal(ComponentType type)
@@ -445,14 +312,14 @@ bool isMultiThrowSwitch(ComponentType type)
 
 double Component::effectiveSwitchOnResistance() const
 {
-  return switchOnResistance > 0.0 ? switchOnResistance : kDefaultSwitchOnResistance;
+  return number("switchOnResistance") > 0.0 ? number("switchOnResistance") : kDefaultSwitchOnResistance;
 }
 
 double Component::effectiveSwitchOffResistance() const
 {
   const double on = effectiveSwitchOnResistance();
-  if(switchOffResistance > on)
-    return switchOffResistance;
+  if(number("switchOffResistance") > on)
+    return number("switchOffResistance");
   // 断开电阻必须明显大于导通电阻，否则「断开」就失去意义；
   // 文件里填了 0 / 负数 / 小于导通电阻时，用默认值或导通电阻的 1000 倍兜底
   return std::max(kDefaultSwitchOffResistance, on * 1e3);
@@ -537,7 +404,7 @@ QString waveformName(Waveform waveform)
 
 double Component::peakAmplitude() const
 {
-  return amplitude * std::sqrt(2.0);
+  return number("amplitude") * std::sqrt(2.0);
 }
 
 double Component::sourceValueAt(double t) const
@@ -545,284 +412,108 @@ double Component::sourceValueAt(double t) const
   if(!isSource(type))
     return 0.0;
 
-  switch(function) {
+  switch(enumRef<SourceFunction>("function")) {
     case SourceFunction::Constant:
-      return dcValue;
+      return number("dcValue");
 
     case SourceFunction::Sine: {
         // amplitude 存的是有效值，输出时换算成峰值
         const double peak = peakAmplitude();
-        const double local = t - delayTime;
+        const double local = t - number("delayTime");
         if(local < 0.0)
-          return offset + peak * std::sin(qDegreesToRadians(phaseDeg));
-        const double angle = 2.0 * kPi * frequency * local + qDegreesToRadians(phaseDeg);
-        return offset + peak * std::exp(-damping * local) * std::sin(angle);
+          return number("offset") + peak * std::sin(qDegreesToRadians(number("phaseDeg")));
+        const double angle = 2.0 * kPi * number("frequency") * local
+                             + qDegreesToRadians(number("phaseDeg"));
+        return number("offset") + peak * std::exp(-number("damping") * local) * std::sin(angle);
       }
 
     case SourceFunction::Pulse: {
-        double local = t - delayTime;
+        double local = t - number("delayTime");
         if(local < 0.0)
-          return pulseV1;
-        const double period = pulsePeriod > 0.0 ? pulsePeriod : 1.0;
+          return number("pulseV1");
+        const double period = number("pulsePeriod") > 0.0 ? number("pulsePeriod") : 1.0;
         local = std::fmod(local, period);
-        const double rise = std::max(pulseRise, 1e-12);
-        const double fall = std::max(pulseFall, 1e-12);
-        const double width = std::max(pulseWidth, 0.0);
+        const double rise = std::max(number("pulseRise"), 1e-12);
+        const double fall = std::max(number("pulseFall"), 1e-12);
+        const double width = std::max(number("pulseWidth"), 0.0);
         if(local < rise)
-          return pulseV1 + (pulseV2 - pulseV1) * (local / rise);
+          return number("pulseV1") + (number("pulseV2") - number("pulseV1")) * (local / rise);
         if(local < rise + width)
-          return pulseV2;
+          return number("pulseV2");
         if(local < rise + width + fall)
-          return pulseV2 + (pulseV1 - pulseV2) * ((local - rise - width) / fall);
-        return pulseV1;
+          return number("pulseV2") + (number("pulseV1") - number("pulseV2")) * ((local - rise - width) / fall);
+        return number("pulseV1");
       }
   }
-  return dcValue;
+  return number("dcValue");
 }
 
 double Component::signalValueAt(double t) const
 {
   // 峰值幅值直接取 amplitude（与 SIN 的「存有效值」不同：函数发生器习惯按峰值给）
-  const double peak = amplitude;
-  const double period = frequency > 0.0 ? 1.0 / frequency : 1.0;
-  double local = std::fmod(std::max(t - delayTime, 0.0), period);
+  const double peak = number("amplitude");
+  const double period = number("frequency") > 0.0 ? 1.0 / number("frequency") : 1.0;
+  double local = std::fmod(std::max(t - number("delayTime"), 0.0), period);
   if(local < 0.0)
     local += period;
   // 0..1 的相位，含用户设定的相位偏移（单位：度）
   double frac = period > 0.0 ? local / period : 0.0;
-  frac += phaseDeg / 360.0;
+  frac += number("phaseDeg") / 360.0;
   frac -= std::floor(frac);   // 归一到 [0,1)
 
-  switch(waveform) {
+  switch(enumRef<Waveform>("waveform")) {
     case Waveform::Sine:
-      return offset + peak * std::sin(2.0 * kPi * frac);
+      return number("offset") + peak * std::sin(2.0 * kPi * frac);
     case Waveform::Square: {
-        const double high = std::clamp(duty, 0.0, 1.0);
-        return offset + ((frac < high) ? peak : -peak);
+        const double high = std::clamp(number("duty"), 0.0, 1.0);
+        return number("offset") + ((frac < high) ? peak : -peak);
       }
     case Waveform::Triangle:
       // 0 → +peak → 0 → −peak → 0
       if(frac < 0.25)
-        return offset + peak * (4.0 * frac);
+        return number("offset") + peak * (4.0 * frac);
       if(frac < 0.75)
-        return offset + peak * (2.0 - 4.0 * frac);
-      return offset + peak * (4.0 * frac - 4.0);
+        return number("offset") + peak * (2.0 - 4.0 * frac);
+      return number("offset") + peak * (4.0 * frac - 4.0);
     case Waveform::Sawtooth:
       // −peak 线性升到 +peak，然后跳回
-      return offset + peak * (2.0 * frac - 1.0);
+      return number("offset") + peak * (2.0 * frac - 1.0);
     case Waveform::Spwm: {
         // 正弦参考与三角载波比较：参考高于载波时输出 +peak，否则 −peak。
         // 频率字段是调制频率，载波频率单独设置；相位只作用于正弦参考。
-        const double carrier = carrierFrequency > 0.0 ? carrierFrequency : 10000.0;
-        const double modIndex = std::clamp(modulationIndex, 0.0, 1.0);
+        const double carrier = number("carrierFrequency") > 0.0 ? number("carrierFrequency") : 10000.0;
+        const double modIndex = std::clamp(number("modulationIndex"), 0.0, 1.0);
         const double reference = modIndex * std::sin(2.0 * kPi * frac);
-        double carrierLocal = std::fmod(std::max(t - delayTime, 0.0), 1.0 / carrier);
+        double carrierLocal = std::fmod(std::max(t - number("delayTime"), 0.0), 1.0 / carrier);
         if(carrierLocal < 0.0)
           carrierLocal += 1.0 / carrier;
         const double carrierFrac = carrierLocal * carrier;
         const double triangle =
           2.0 * std::abs(2.0 * (carrierFrac - std::floor(carrierFrac + 0.5))) - 1.0;
-        return offset + (reference > triangle ? peak : -peak);
+        return number("offset") + (reference > triangle ? peak : -peak);
       }
   }
-  return offset;
+  return number("offset");
 }
 
 QString Component::unitName() const
 {
-  switch(type) {
-    case ComponentType::Resistor:
-      return QStringLiteral("Ω");
-    case ComponentType::Potentiometer:
-      return QStringLiteral("Ω");
-    case ComponentType::Capacitor:
-      return QStringLiteral("F");
-    case ComponentType::Inductor:
-      return QStringLiteral("H");
-    case ComponentType::VoltageSource:
-      return QStringLiteral("V");
-    case ComponentType::CurrentSource:
-      return QStringLiteral("A");
-    case ComponentType::SignalGenerator:
-      return QStringLiteral("V");
-    case ComponentType::Diode:
-      return QStringLiteral("A");
-    case ComponentType::Zener:
-      return QStringLiteral("V");
-    case ComponentType::OpAmp:
-      return QString();
-    case ComponentType::Led:
-      return QStringLiteral("V");
-    case ComponentType::Npn:
-    case ComponentType::Pnp:
-      return QStringLiteral("A/A");
-    case ComponentType::Nmos:
-    case ComponentType::Pmos:
-    case ComponentType::Igbt:
-    case ComponentType::Optocoupler:
-    case ComponentType::Tl431:
-    case ComponentType::Ob2362:
-    case ComponentType::Transformer:
-      return QStringLiteral("V");
-    case ComponentType::Switch:
-    case ComponentType::PushButton:
-    case ComponentType::SpdtSwitch:
-    case ComponentType::DpdtSwitch:
-      return QStringLiteral("Ω");
-    case ComponentType::Probe:
-    case ComponentType::DiffProbe:
-    case ComponentType::Ground:
-      return QString();
-    case ComponentType::Vcvs:
-      return QStringLiteral("V/V");
-    case ComponentType::Vccs:
-      return QStringLiteral("A/V");
-    case ComponentType::Ccvs:
-      return QStringLiteral("V/A");
-    case ComponentType::Cccs:
-      return QStringLiteral("A/A");
-    case ComponentType::CurrentProbe:
-      return QStringLiteral("A");
-    case ComponentType::MeasureProbe:
-      return QString(); // 读数来自仿真，没有可设的数值
-    case ComponentType::Multimeter:
-      return QString(); // 万用表没有可设的数值
-    case ComponentType::NetLabel:
-      return QString(); // 网络标签只有名字
-    case ComponentType::LogicGate:
-      return QStringLiteral("V");
-  }
-  return QString();
+  if(type == ComponentType::Ground || type == ComponentType::NetLabel)
+    return QString();
+  return componentTypeUnit(type);
 }
 
 QString Component::displayValue() const
 {
-  switch(type) {
-    case ComponentType::DiffProbe:
-      // 直流工作点下画个「ΔV」提示，具体读数在波形页
-      return QStringLiteral("ΔV");
-    case ComponentType::Resistor:
-    case ComponentType::Capacitor:
-    case ComponentType::Inductor:
-      return formatEng(value, unitName());
-
-    case ComponentType::Potentiometer:
-      return formatEng(value, unitName()) + QStringLiteral("  ")
-             + QString::number(std::lround(wiper * 100.0)) + QStringLiteral("%");
-
-    case ComponentType::VoltageSource:
-    case ComponentType::CurrentSource: {
-        const QString unit = unitName();
-        switch(function) {
-          case SourceFunction::Constant:
-            return formatEng(dcValue, unit);
-          case SourceFunction::Sine:
-            return QStringLiteral("SIN ") + formatEng(amplitude, unit) + QStringLiteral(" / ")
-                   + formatEng(frequency, QStringLiteral("Hz"));
-          case SourceFunction::Pulse:
-            return QStringLiteral("PULSE ") + formatEng(pulseV1, QString()) + QStringLiteral("→")
-                   + formatEng(pulseV2, unit);
-        }
-        return formatEng(dcValue, unit);
-      }
-
-    case ComponentType::Diode:
-      // 压降是可调的，画布上直接显示这个值（和 LED 一样带 Vf 前缀）
-      return QStringLiteral("Vf = ") + formatEng(vf, QStringLiteral("V"), 3);
-
-    case ComponentType::Zener:
-      return formatEng(value, QStringLiteral("V"), 3);
-
-    case ComponentType::OpAmp:
-      return QStringLiteral("A = ") + formatEng(value, QString(), 3);
-
-    case ComponentType::Vcvs:
-    case ComponentType::Vccs:
-    case ComponentType::Ccvs:
-    case ComponentType::Cccs:
-      // 增益用普通数字：0.5 不该显示成 500 m
-      return QStringLiteral("K = ") + QString::number(value, 'g', 4);
-
-    case ComponentType::LogicGate:
-      return gateKindName(gateKind) + QStringLiteral("  ")
-             + formatEng(logicHigh, QStringLiteral("V"), 2);
-
-    case ComponentType::Led:
-      return QStringLiteral("Vf = ") + formatEng(vf, QStringLiteral("V"), 3);
-
-    case ComponentType::Npn:
-    case ComponentType::Pnp:
-      return QStringLiteral("β = ") + QString::number(beta, 'g', 4);
-
-    case ComponentType::Nmos:
-    case ComponentType::Pmos:
-      return QStringLiteral("Rds(on) = ") + formatEng(rdsOn, QStringLiteral("Ω"), 3);
-
-    case ComponentType::Igbt:
-      return QStringLiteral("Vth = ") + formatEng(vth, QStringLiteral("V"), 3);
-
-    case ComponentType::Optocoupler:
-      return QStringLiteral("CTR = ") + QString::number(ctr, 'g', 3);
-
-    case ComponentType::Tl431:
-      return QStringLiteral("Vref = ") + formatEng(value, QStringLiteral("V"), 3);
-
-    case ComponentType::Ob2362:
-      return formatEng(frequency, QStringLiteral("Hz"), 3);
-
-    case ComponentType::Transformer: {
-        // 匝数比用普通数字，别写成工程记数（0.5 不该显示成 500 m）。
-        // 显示按用户填的初级匝数还原：填 2:1 就显示 2:1，不归一化成 1:0.5
-        const double n1 = turnsPrimary > 0.0 ? turnsPrimary : 1.0;
-        if(transformerKind == TransformerKind::PrimaryAuxSecondary)
-          return QStringLiteral("%1:%2:%3")
-                 .arg(QString::number(n1, 'g', 4), QString::number(n1 * auxRatio, 'g', 4),
-                      QString::number(n1 * value, 'g', 4));
-        return QStringLiteral("%1:%2")
-               .arg(QString::number(n1, 'g', 4), QString::number(n1 * value, 'g', 4));
-      }
-
-    case ComponentType::SignalGenerator:
-      // 例如 "方波 1 kHz / 2 Vpp"：波形 + 频率 + 峰峰值（含占空比时补上）
-      return QStringLiteral("%1 %2 / %3")
-             .arg(waveformName(waveform), formatEng(frequency, QStringLiteral("Hz"), 3),
-                  formatEng(2.0 * amplitude, QStringLiteral("Vpp"), 3));
-
-    case ComponentType::Switch:
-      return closed ? CSM_TR("Closed") : CSM_TR("Open");
-
-    case ComponentType::PushButton:
-      // 按钮的静止状态才是它的「身份」，按下只是瞬时的
-      return normallyClosed ? CSM_TR("Normally closed") : CSM_TR("Normally open");
-
-    case ComponentType::SpdtSwitch:
-    case ComponentType::DpdtSwitch:
-      // 画布上直接显示当前接到哪一掷
-      return closed ? QStringLiteral("1") : QStringLiteral("2");
-
-    case ComponentType::Probe:
-    case ComponentType::CurrentProbe:
-    case ComponentType::MeasureProbe:
-      return QString();
-
-    case ComponentType::Multimeter:
-      return multimeterModeLetter(multimeterMode);
-
-    case ComponentType::NetLabel:
-      return netLabel;
-
-    case ComponentType::Ground:
-      return QStringLiteral("0");
-  }
-  return QString();
+  return componentDisplayValue(*this);
 }
 
 QString Component::displayName() const
 {
   // 网络标签的名字就是它的「编号」，不另画 refdes
   if(type == ComponentType::NetLabel)
-    return netLabel;
-  return refdes;
+    return text("netLabel");
+  return text("refdes");
 }
 
 QString multimeterModeName(MultimeterMode mode)

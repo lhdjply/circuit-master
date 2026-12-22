@@ -63,6 +63,8 @@ class SchematicScene : public QGraphicsScene
     void beginComponentDrag();
     void endComponentDrag();
     ComponentItem * placeComponent(ComponentType type, const QPointF & pos);
+    /// 按完整原型放置元件（JSON 元件库的自定义元件）
+    ComponentItem * placeComponent(const Component & prototype, const QPointF & pos);
     /// 在 pos 处放一个文字标注（左上角对齐到网格），返回新图元
     TextItem * addText(const QPointF & pos, const QString & text = QString());
     /// 按一份完整的文字数据建图元（载入 / 粘贴用，带字体与颜色）
@@ -76,6 +78,7 @@ class SchematicScene : public QGraphicsScene
     WireItem * addWire(const QVector<QPointF> & points);
 
     QString nextRefdes(ComponentType type) const;
+    QString nextRefdesWithPrefix(const QString & prefix) const;
     QVector<ComponentItem *> componentItems() const;
     /// 当前选中的元件（按图元顺序，不含导线）
     QVector<ComponentItem *> selectedComponents() const;

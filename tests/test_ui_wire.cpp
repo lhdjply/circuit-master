@@ -552,31 +552,31 @@ void UiWireTest::draggingResistorWithBranches()
   Circuit circuit;
   Component r1;
   r1.id = 1;
-  r1.refdes = QStringLiteral("R1");
+  r1.text("refdes") = QStringLiteral("R1");
   r1.type = ComponentType::Resistor;
-  r1.value = 1000.0;
+  r1.number("value") = 1000.0;
   r1.pos = QPointF(360, 370);
   circuit.components.append(r1);
   Component r2;
   r2.id = 2;
-  r2.refdes = QStringLiteral("R2");
+  r2.text("refdes") = QStringLiteral("R2");
   r2.type = ComponentType::Resistor;
-  r2.value = 1000.0;
+  r2.number("value") = 1000.0;
   r2.pos = QPointF(580, 370);
   circuit.components.append(r2);
   Component r3;
   r3.id = 3;
-  r3.refdes = QStringLiteral("R3");
+  r3.text("refdes") = QStringLiteral("R3");
   r3.type = ComponentType::Resistor;
-  r3.value = 1000.0;
+  r3.number("value") = 1000.0;
   r3.pos = QPointF(470, 280);
   r3.rotation = 270;
   circuit.components.append(r3);
   Component r4;
   r4.id = 4;
-  r4.refdes = QStringLiteral("R4");
+  r4.text("refdes") = QStringLiteral("R4");
   r4.type = ComponentType::Resistor;
-  r4.value = 1000.0;
+  r4.number("value") = 1000.0;
   r4.pos = QPointF(500, 400);
   r4.rotation = 270;
   circuit.components.append(r4);
@@ -591,7 +591,7 @@ void UiWireTest::draggingResistorWithBranches()
 
   ComponentItem * r1Item = nullptr;
   for(ComponentItem * item : scene->componentItems())
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       r1Item = item;
   QVERIFY(r1Item);
   const QPointF before = r1Item->pos();
@@ -652,7 +652,7 @@ void UiWireTest::draggingResistorWithBranches()
 
   ComponentItem * downItem = nullptr;
   for(ComponentItem * item : scene->componentItems())
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       downItem = item;
   QVERIFY(downItem);
   const QPointF beforeDown = downItem->pos();
@@ -706,7 +706,7 @@ void UiWireTest::draggingResistorWithBranches()
 
   ComponentItem * r2Item = nullptr;
   for(ComponentItem * item : scene->componentItems())
-    if(item->component().refdes == QLatin1String("R2"))
+    if(item->component().text("refdes") == QLatin1String("R2"))
       r2Item = item;
   QVERIFY(r2Item);
   const QPointF before2 = r2Item->pos();
@@ -741,31 +741,31 @@ void UiWireTest::undoAfterDraggingResistor()
   Circuit circuit;
   Component r1;
   r1.id = 1;
-  r1.refdes = QStringLiteral("R1");
+  r1.text("refdes") = QStringLiteral("R1");
   r1.type = ComponentType::Resistor;
-  r1.value = 1000.0;
+  r1.number("value") = 1000.0;
   r1.pos = QPointF(360, 370);
   circuit.components.append(r1);
   Component r2;
   r2.id = 2;
-  r2.refdes = QStringLiteral("R2");
+  r2.text("refdes") = QStringLiteral("R2");
   r2.type = ComponentType::Resistor;
-  r2.value = 1000.0;
+  r2.number("value") = 1000.0;
   r2.pos = QPointF(580, 370);
   circuit.components.append(r2);
   Component r3;
   r3.id = 3;
-  r3.refdes = QStringLiteral("R3");
+  r3.text("refdes") = QStringLiteral("R3");
   r3.type = ComponentType::Resistor;
-  r3.value = 1000.0;
+  r3.number("value") = 1000.0;
   r3.pos = QPointF(470, 280);
   r3.rotation = 270;
   circuit.components.append(r3);
   Component r4;
   r4.id = 4;
-  r4.refdes = QStringLiteral("R4");
+  r4.text("refdes") = QStringLiteral("R4");
   r4.type = ComponentType::Resistor;
-  r4.value = 1000.0;
+  r4.number("value") = 1000.0;
   r4.pos = QPointF(500, 400);
   r4.rotation = 270;
   circuit.components.append(r4);
@@ -814,7 +814,7 @@ void UiWireTest::undoAfterDraggingResistor()
 
   ComponentItem * r1Item = nullptr;
   for(ComponentItem * item : scene->componentItems())
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       r1Item = item;
   QVERIFY(r1Item);
   const QPointF before = r1Item->pos();
@@ -838,7 +838,7 @@ void UiWireTest::undoAfterDraggingResistor()
            "撤销后应当恢复原来的悬空支路");
   ComponentItem * restored = nullptr;
   for(ComponentItem * item : scene->componentItems())
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       restored = item;
   QVERIFY(restored);
   QCOMPARE(restored->pos(), before);
@@ -852,7 +852,7 @@ void UiWireTest::undoAfterDraggingResistor()
            "重做后不应再出现多余的悬空支路交点");
   ComponentItem * redone = nullptr;
   for(ComponentItem * item : scene->componentItems())
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       redone = item;
   QVERIFY(redone);
   QCOMPARE(redone->pos(), before + QPointF(0, 100));

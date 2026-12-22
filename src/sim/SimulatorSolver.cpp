@@ -1,4 +1,5 @@
 #include "sim/SimulatorCore.h"
+#include "sim/ModelLibrary.h"
 
 #include "core/Language.h"
 #include "core/Units.h"
@@ -15,6 +16,90 @@
 
 namespace csm
 {
+
+namespace
+{
+
+double cachedModelCurrent(const QVector<CachedModelStamp> & stamps, const Problem & p,
+                          const Component & component, const std::vector<double> & x)
+{
+  double current = 0.0;
+  for(const CachedModelStamp & stamp : stamps) {
+    switch(static_cast<ModelStatement::Kind>(stamp.kind)) {
+      case ModelStatement::Conductance: {
+          const int n1 = p.nodeOf(component.id, stamp.a);
+          const int n2 = p.nodeOf(component.id, stamp.b);
+          current += stamp.real * (p.voltage(x, n1) - p.voltage(x, n2));
+          break;
+        }
+      case ModelStatement::Current:
+        current += stamp.real;
+        break;
+      case ModelStatement::Branch: {
+          const int br = p.branchOf.value(component.id, -1);
+          if(br >= 0)
+            current += x[size_t(p.nNodes + br)];
+          break;
+        }
+      case ModelStatement::Open:
+        break;
+    }
+  }
+  return current;
+}
+
+double modelComponentCurrent(const Model & model, const Component & component,
+                             const Problem & p, const ElementState & st, bool transient,
+                             double h, double t, int elementIndex,
+                             const std::vector<double> & x)
+{
+  const QVector<ModelStatement> & block = transient
+                                          ? (model.transient.isEmpty() ? model.dc : model.transient) : model.dc;
+  ModelEvalContext context;
+  context.component = &component;
+  context.h = h;
+  context.t = t;
+  if(model.usesValue)
+    context.value = p.elementValues.at(elementIndex);
+  if(model.usesClosed)
+    context.closed = p.elementClosed.at(elementIndex);
+  if(model.usesSource)
+    context.source = component.sourceValueAt(t);
+  if(model.usesCapV)
+    context.capV = st.capV.value(component.id, 0.0);
+  if(model.usesIndI)
+    context.indI = st.indI.value(component.id, 0.0);
+  if(model.usesSwitch) {
+    context.switchOn = p.elementSwitchOn.at(elementIndex);
+    context.switchOff = p.elementSwitchOff.at(elementIndex);
+  }
+
+  double current = 0.0;
+  for(const ModelStatement & statement : block) {
+    if(statement.kind == ModelStatement::Open)
+      continue;
+    if(statement.kind == ModelStatement::Branch) {
+      const int br = p.branchOf.value(component.id, -1);
+      if(br >= 0)
+        current += x[size_t(p.nNodes + br)];
+      continue;
+    }
+    if(statement.expressions.isEmpty() || !statement.expressions.at(0).valid)
+      continue;
+    const double value = statement.expressions.at(0).evaluate(context);
+    if(statement.kind == ModelStatement::Conductance) {
+      const int n1 = p.nodeOf(component.id, statement.a);
+      const int n2 = p.nodeOf(component.id, statement.b);
+      current += value * (p.voltage(x, n1) - p.voltage(x, n2));
+    }
+    else if(statement.kind == ModelStatement::Current) {
+      current += value;
+    }
+  }
+  return current;
+}
+
+} // namespace
 
 // ---------------------------------------------------------------- 牛顿迭代
 bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h, double t,
@@ -122,16 +207,16 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
       if(cp->type != ComponentType::OpAmp)
         continue;
       hasDiode = true;
-      const double a0 = cp->value > 1.0 ? cp->value : 1e5;
+      const double a0 = cp->number("value") > 1.0 ? cp->number("value") : 1e5;
       const double vd = p.voltage(x, p.nodeOf(cp->id, 0))
-                        - p.voltage(x, p.nodeOf(cp->id, 1)) - cp->vos;
+                        - p.voltage(x, p.nodeOf(cp->id, 1)) - cp->number("vos");
       double railMid = 0.0;
       double railHalf = 1.0;
       opampSatRange(*cp, &railMid, &railHalf);
       const double yOld = st.opampYIter.value(cp->id, st.opampY.value(cp->id, railMid));
       double y = a0 * vd;
-      if(transient && cp->gbw > 0.0) {
-        const double tau = a0 / (2.0 * kPi * cp->gbw);
+      if(transient && cp->number("gbw") > 0.0) {
+        const double tau = a0 / (2.0 * kPi * cp->number("gbw"));
         const double hOverTau = h / std::max(tau, 1e-18);
         const double yPrev = st.opampY.value(cp->id, railMid);
         y = (yPrev + hOverTau * a0 * vd) / (1.0 + hOverTau);
@@ -240,14 +325,16 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
 void sample(const Problem & p, const std::vector<double> & x, const ElementState & st,
             bool transient, double h, double t, const DiodeModel & dm, QVector<double> & out)
 {
+  ensureModelStepCache(p, st, transient, h, t);
   out.clear();
   out.reserve(p.nNodes + p.elements.size() + 2);
 
   for(int i = 1; i <= p.nNodes; ++i)
     out.append(p.voltage(x, i));
 
-  for(const Component * cp : p.elements) {
-    const Component & comp = *cp;
+  for(int elementIndex = 0; elementIndex < p.elements.size(); ++elementIndex) {
+    const Component & comp = *p.elements.at(elementIndex);
+    const Model * elementModel = p.elementModels.value(elementIndex, nullptr);
 
     // 变压器一个绕组一路电流：初级是 I(T1)，其余 I(T1.2) / I(T1.3)。
     // 每条绕组支路本身就是一个未知量，直接取即可。
@@ -268,33 +355,40 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
     const int n2 = p.nodeOf(comp.id, 1);
     const double v = p.voltage(x, n1) - p.voltage(x, n2);
     double current = 0.0;
+    if(elementModel) {
+      const QVector<CachedModelStamp> & cached = transient
+                                                 ? p.elementStaticTransient.at(elementIndex) : p.elementStaticDc.at(elementIndex);
+      if(!cached.isEmpty()) {
+        out.append(cachedModelCurrent(cached, p, comp, x));
+        continue;
+      }
+      const QVector<CachedModelStamp> & stepCached = p.elementStepModels.at(elementIndex);
+      if(!stepCached.isEmpty()) {
+        out.append(cachedModelCurrent(stepCached, p, comp, x));
+        continue;
+      }
+      current = modelComponentCurrent(*elementModel, comp, p, st, transient, h, t,
+                                      elementIndex, x);
+      out.append(current);
+      continue;
+    }
 
     switch(comp.type) {
       case ComponentType::LogicGate: {
           // 输出端灌进负载的电流（正号表示往外送）
-          const int outPin = gateInputCount(comp.gateKind);
+          const int outPin = gateInputCount(comp.enumRef<GateKind>("gateKind"));
           const int nout = p.nodeOf(comp.id, outPin);
           const double level = st.gateLevel.value(comp.id, 0.0);
           current = (level - p.voltage(x, nout)) / kGateRout;
           break;
         }
-      case ComponentType::Resistor:
-        current = v / std::max(comp.value, 1e-9);
-        break;
-      case ComponentType::Capacitor:
-        if(transient)
-          current = (std::max(comp.value, 1e-15) / h)
-                    * (v - st.capV.value(comp.id, 0.0));
-        break;
       case ComponentType::Ground:
       case ComponentType::NetLabel:
         // 接地符号与网络标签本身没有电流可采
         break;
-      case ComponentType::Inductor:
       case ComponentType::Transformer:
       case ComponentType::Ob2362:
       case ComponentType::SignalGenerator:
-      case ComponentType::VoltageSource:
       case ComponentType::OpAmp:
       case ComponentType::Vcvs:
       case ComponentType::Ccvs:
@@ -304,21 +398,18 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
             current = x[size_t(p.nNodes + br)];
           break;
         }
-      case ComponentType::CurrentSource:
-        current = comp.sourceValueAt(t);
-        break;
       case ComponentType::Vccs: {
           // 输出电流 = 增益 × 控制电压；VCCS 两端节点是 0/1
           const int cp = p.nodeOf(comp.id, 2);
           const int cn = p.nodeOf(comp.id, 3);
-          current = comp.value * (p.voltage(x, cp) - p.voltage(x, cn));
+          current = comp.number("value") * (p.voltage(x, cp) - p.voltage(x, cn));
           break;
         }
       case ComponentType::Cccs: {
           const int sense = p.senseBranch.value(comp.id, -1);
           if(sense >= 0) {
             const size_t idx = size_t(p.nNodes + sense);
-            current = comp.value * (idx < x.size() ? x[idx] : 0.0);
+            current = comp.number("value") * (idx < x.size() ? x[idx] : 0.0);
           }
           break;
         }
@@ -334,7 +425,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
         }
       case ComponentType::Tl431: {
           // 报告阴极吸入的电流
-          const double vref0 = comp.value > 0.5 ? comp.value : 2.495;
+          const double vref0 = comp.number("value") > 0.5 ? comp.number("value") : 2.495;
           const double vref = st.tlVref.value(comp.id, 0.0);
           constexpr double kTlGain = 100.0;
           current = kTlGain * std::max(vref - vref0, 0.0);
@@ -342,18 +433,13 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
         }
 
       case ComponentType::Optocoupler: {
-          const DiodeModel model = ledModel(comp.vf, dm.vt);
+          const DiodeModel model = ledModel(comp.number("vf"), dm.vt);
           current = model.current(v);
           break;
         }
-      case ComponentType::Switch:
-      case ComponentType::PushButton:
-        current = v / (comp.closed ? comp.effectiveSwitchOnResistance()
-                       : comp.effectiveSwitchOffResistance());
-        break;
       case ComponentType::SpdtSwitch: {
           const int common = p.nodeOf(comp.id, 0);
-          const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
+          const int active = p.nodeOf(comp.id, comp.flag("closed") ? 1 : 2);
           current = (p.voltage(x, common) - p.voltage(x, active))
                     / comp.effectiveSwitchOnResistance();
           break;
@@ -361,7 +447,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       case ComponentType::DpdtSwitch: {
           // 与单刀双掷一样只报第一刀的电流，第二刀走同一个状态
           const int common = p.nodeOf(comp.id, 0);
-          const int active = p.nodeOf(comp.id, comp.closed ? 1 : 2);
+          const int active = p.nodeOf(comp.id, comp.flag("closed") ? 1 : 2);
           current = (p.voltage(x, common) - p.voltage(x, active))
                     / comp.effectiveSwitchOnResistance();
           break;
@@ -369,8 +455,8 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       case ComponentType::Potentiometer: {
           // 报左边那一段的电流；滑臂到端点时另一段没有电流
           const int wiper = p.nodeOf(comp.id, 2);
-          const double total = std::max(comp.value, 1e-3);
-          const double left = std::max(total * comp.wiper, 1e-3);
+          const double total = std::max(comp.number("value"), 1e-3);
+          const double left = std::max(total * comp.number("wiper"), 1e-3);
           current = (p.voltage(x, n1) - p.voltage(x, wiper)) / left;
           break;
         }
@@ -379,7 +465,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
           const double vbe = st.bjtVbe.value(comp.id, 0.0);
           const double vbc = st.bjtVbc.value(comp.id, 0.0);
           const double sign = isPType(comp.type) ? -1.0 : 1.0;
-          current = sign * bjtOperating(vbe, vbc, comp.beta, dm.vt).ic;
+          current = sign * bjtOperating(vbe, vbc, comp.number("beta"), dm.vt).ic;
           break;
         }
       case ComponentType::Nmos:
@@ -387,14 +473,14 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
           const double vgs = st.mosVgs.value(comp.id, 0.0);
           const double vds = st.mosVds.value(comp.id, 0.0);
           const double sign = isPType(comp.type) ? -1.0 : 1.0;
-          current = sign * mosSwitchOperating(vgs, vds, comp.vth, comp.rdsOn).id;
+          current = sign * mosSwitchOperating(vgs, vds, comp.number("vth"), comp.number("rdsOn")).id;
           break;
         }
       case ComponentType::Igbt: {
           const double vge = st.mosVgs.value(comp.id, 0.0);
           const double vce = st.mosVds.value(comp.id, 0.0);
-          const double vf = std::max(comp.vf, 0.0);
-          current = mosOperating(vge, vce - vf, comp.vth, comp.k).id;
+          const double vf = std::max(comp.number("vf"), 0.0);
+          current = mosOperating(vge, vce - vf, comp.number("vth"), comp.number("k")).id;
           break;
         }
       case ComponentType::MeasureProbe:
@@ -410,10 +496,10 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
 
   // 与 makeSignals 的顺序保持一致：带参考地的测试点补一条差分值
   for(const Component * cp : p.elements) {
-    if(!isVoltageTap(cp->type) || cp->groundKind == GroundKind::Gnd)
+    if(!isVoltageTap(cp->type) || cp->enumRef<GroundKind>("groundKind") == GroundKind::Gnd)
       continue;
     const int a = p.nodeOf(cp->id, 0);
-    const int b = p.referenceNode.value(int(cp->groundKind), 0);
+    const int b = p.referenceNode.value(int(cp->enumRef<GroundKind>("groundKind")), 0);
     if(a > 0)
       out.append(p.voltage(x, a) - p.voltage(x, b));
   }
@@ -434,8 +520,8 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       continue;
     const int a = p.nodeOf(cp->id, 0);
     const int b = p.nodeOf(cp->id, 1);
-    const bool currentMode = cp->multimeterMode == MultimeterMode::Current
-                             || cp->multimeterMode == MultimeterMode::AcCurrent;
+    const bool currentMode = cp->enumRef<MultimeterMode>("multimeterMode") == MultimeterMode::Current
+                             || cp->enumRef<MultimeterMode>("multimeterMode") == MultimeterMode::AcCurrent;
 
     double instant = 0.0;
     if(currentMode) {
@@ -447,7 +533,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       instant = p.voltage(x, a) - p.voltage(x, b);
     }
 
-    if(isAcMeterMode(cp->multimeterMode)) {
+    if(isAcMeterMode(cp->enumRef<MultimeterMode>("multimeterMode"))) {
       // 交流档：取滑动窗口里算好的有效值（由 updateState 在每步之后喂进去）
       const auto it = st.meterAcRms.constFind(cp->id);
       out.append(it == st.meterAcRms.constEnd() ? 0.0 : it.value());
@@ -473,10 +559,10 @@ QVector<Signal> makeSignals(const Problem & p)
 
   // 测试点可以指定参考地：非 GND 时补一条 V(a,b) 的差分信号
   for(const Component * cp : p.elements) {
-    if(!isVoltageTap(cp->type) || cp->groundKind == GroundKind::Gnd)
+    if(!isVoltageTap(cp->type) || cp->enumRef<GroundKind>("groundKind") == GroundKind::Gnd)
       continue;
     const int a = p.nodeOf(cp->id, 0);
-    const int b = p.referenceNode.value(int(cp->groundKind), 0);
+    const int b = p.referenceNode.value(int(cp->enumRef<GroundKind>("groundKind")), 0);
     if(a > 0)
       list.append(Signal{QStringLiteral("V(%1,%2)").arg(a).arg(b), QStringLiteral("V"),
                          {}, {}});
@@ -497,7 +583,7 @@ QVector<Signal> makeSignals(const Problem & p)
   for(const Component * cp : p.elements) {
     if(cp->type != ComponentType::Multimeter)
       continue;
-    list.append(Signal{cp->refdes, multimeterModeUnit(cp->multimeterMode), {}, {}});
+    list.append(Signal{cp->text("refdes"), multimeterModeUnit(cp->enumRef<MultimeterMode>("multimeterMode")), {}, {}});
   }
   return list;
 }
@@ -508,13 +594,13 @@ QVector<Signal> makeSignals(const Problem & p)
 void updateAcMeters(const Problem & p, ElementState & st, const std::vector<double> & x, double h)
 {
   for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::Multimeter || !isAcMeterMode(cp->multimeterMode))
+    if(cp->type != ComponentType::Multimeter || !isAcMeterMode(cp->enumRef<MultimeterMode>("multimeterMode")))
       continue;
     // 窗口按这只表自己的频率取一个周期。以前这里写死 0.02 s（= 50 Hz），
     // 用户把频率改成 400 Hz 也没用 —— 窗口对不上信号周期，读数会乱跳。
     const double period = 1.0 / cp->acMeterFrequency();
     double instant = 0.0;
-    if(cp->multimeterMode == MultimeterMode::AcCurrent) {
+    if(cp->enumRef<MultimeterMode>("multimeterMode") == MultimeterMode::AcCurrent) {
       const int br = p.branchOf.value(cp->id, -1);
       if(br >= 0)
         instant = x[size_t(p.nNodes + br)];
@@ -540,11 +626,11 @@ bool applySlewLimit(const Problem & p, ElementState & st, const std::vector<doub
 
   bool limited = false;
   for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::OpAmp || cp->slewRate <= 0.0)
+    if(cp->type != ComponentType::OpAmp || cp->number("slewRate") <= 0.0)
       continue;
-    const double a0 = cp->value > 1.0 ? cp->value : 1e5;
+    const double a0 = cp->number("value") > 1.0 ? cp->number("value") : 1e5;
     const double vd = p.voltage(x, p.nodeOf(cp->id, 0))
-                      - p.voltage(x, p.nodeOf(cp->id, 1)) - cp->vos;
+                      - p.voltage(x, p.nodeOf(cp->id, 1)) - cp->number("vos");
     // 摆幅中点：内部 y 的 0 点。没记录内部状态时按中点起步（中点为 0 只是
     // 对称限幅的特例），所以 mid 要在下面用到之前先算出来
     double mid = 0.0;
@@ -552,8 +638,8 @@ bool applySlewLimit(const Problem & p, ElementState & st, const std::vector<doub
     opampSatRange(*cp, &mid, &half);
     // 这一步本来想去的值（极点之后的内部输出）
     double want = a0 * vd;
-    if(cp->gbw > 0.0) {
-      const double tau = a0 / (2.0 * kPi * cp->gbw);
+    if(cp->number("gbw") > 0.0) {
+      const double tau = a0 / (2.0 * kPi * cp->number("gbw"));
       const double hOverTau = h / std::max(tau, 1e-18);
       want = (st.opampY.value(cp->id, mid) + hOverTau * a0 * vd) / (1.0 + hOverTau);
     }
@@ -562,7 +648,7 @@ bool applySlewLimit(const Problem & p, ElementState & st, const std::vector<doub
     const double yPrev = st.opampY.value(cp->id, mid);
     const double outPrev = opampSat(*cp, yPrev);
     const double wantOut = opampSat(*cp, want);
-    const double maxStep = cp->slewRate * h;
+    const double maxStep = cp->number("slewRate") * h;
     if(std::abs(wantOut - outPrev) > maxStep) {
       st.opampSlew.insert(cp->id, outPrev + (wantOut > outPrev ? maxStep : -maxStep));
       limited = true;
@@ -606,8 +692,8 @@ void updateState(const Problem & p, ElementState & st, const std::vector<double>
       // 时间常数是 16 ms —— 每一步只挪回零点几伏，退出饱和要十几毫秒，
       // 波形就卡在轨上不动了（±5 V 限幅、±7 V 输入时实测如此）
       {
-        const double vHi = std::max(cp->vSatHigh, cp->vSatLow);
-        const double vLo = std::min(cp->vSatHigh, cp->vSatLow);
+        const double vHi = std::max(cp->number("vSatHigh"), cp->number("vSatLow"));
+        const double vLo = std::min(cp->number("vSatHigh"), cp->number("vSatLow"));
         const double margin = std::max(vHi - vLo, 1.0);
         y = std::clamp(y, vLo - margin, vHi + margin);
       }
@@ -662,7 +748,7 @@ QString nodeLabel(const Circuit & circuit, const Netlist & net, int node)
     const QVector<int> & nodes = it.value();
     for(int i = 0; i < nodes.size(); ++i) {
       if(nodes.at(i) == node)
-        pins << QStringLiteral("%1.%2").arg(comp->refdes).arg(i + 1);
+        pins << QStringLiteral("%1.%2").arg(comp->text("refdes")).arg(i + 1);
     }
   }
 
@@ -718,14 +804,14 @@ QString buildReport(const Circuit & circuit, const Problem & p, const Netlist & 
   int meterBase = p.nNodes;
   for(const Component * cp : p.elements) {
     meterBase += currentSlotCount(p, *cp);
-    if(isVoltageTap(cp->type) && cp->groundKind != GroundKind::Gnd)
+    if(isVoltageTap(cp->type) && cp->enumRef<GroundKind>("groundKind") != GroundKind::Gnd)
       ++meterBase;
   }
   QVector<QPair<QString, QString>> meters; // (名字, 单位)
   for(const Component * cp : p.elements) {
     if(cp->type != ComponentType::Multimeter)
       continue;
-    meters.append(qMakePair(cp->refdes, multimeterModeUnit(cp->multimeterMode)));
+    meters.append(qMakePair(cp->text("refdes"), multimeterModeUnit(cp->enumRef<MultimeterMode>("multimeterMode"))));
   }
   if(!meters.isEmpty()) {
     lines << QString();

@@ -1,6 +1,7 @@
 #include "ui/SchematicScene.h"
 #include "ui/SchematicView.h"
 #include "core/Grid.h"
+#include "core/ComponentLibrary.h"
 
 #include "ui/ComponentItem.h"
 #include "ui/AnnotationItem.h"
@@ -446,119 +447,44 @@ ComponentItem * SchematicScene::placeComponent(ComponentType type, const QPointF
   Component comp;
   comp.type = type;
   comp.pos = snap(pos);
-  comp.refdes = nextRefdes(type);
+  comp.text("refdes") = nextRefdes(type);
   comp.rotation = 0;
 
-  switch(type) {
-    case ComponentType::PushButton:
-      comp.closed = comp.normallyClosed; // 静止状态 = 常开断开 / 常闭导通
-      break;
-    case ComponentType::LogicGate:
-      // 门类型与高电平取默认值；从元件库拖进来时会带着具体类型
-      break;
-    case ComponentType::Vcvs:
-    case ComponentType::Vccs:
-    case ComponentType::Ccvs:
-    case ComponentType::Cccs:
-      comp.value = 1.0;   // 增益默认 1
-      break;
-    case ComponentType::Resistor:
-    case ComponentType::Potentiometer:
-      comp.value = 1000.0;
-      break;
-    case ComponentType::Capacitor:
-      comp.value = 100e-9;
-      break;
-    case ComponentType::Inductor:
-      comp.value = 10e-3;
-      break;
-    case ComponentType::VoltageSource:
-      comp.function = SourceFunction::Constant;
-      comp.dcValue = 5.0;
-      break;
-    case ComponentType::CurrentSource:
-      comp.function = SourceFunction::Constant;
-      comp.dcValue = 1e-3;
-      break;
-    case ComponentType::SignalGenerator:
-      // 新放一个信号发生器：1 kHz、1 V 峰值正弦，占空比取半
-      comp.waveform = Waveform::Sine;
-      comp.amplitude = 1.0;
-      comp.frequency = 1000.0;
-      comp.offset = 0.0;
-      comp.phaseDeg = 0.0;
-      comp.duty = 0.5;
-      break;
-    case ComponentType::OpAmp:
-      comp.value = 1e5;
-      break;
-    case ComponentType::Zener:
-      comp.value = 5.1;   // 常见档位：5.1 V
-      comp.vf = 0.7;
-      break;
-    case ComponentType::Led:
-      comp.vf = 2.0;
-      break;
-    case ComponentType::Npn:
-    case ComponentType::Pnp:
-      comp.beta = 100.0;
-      break;
-    case ComponentType::Nmos:
-    case ComponentType::Pmos:
-      comp.vth = 2.0;
-      comp.k = 2e-3;
-      break;
-    case ComponentType::Igbt:
-      comp.vth = 5.0;
-      comp.k = 0.05;
-      comp.vf = 0.7;
-      break;
-    case ComponentType::Tl431:
-      comp.value = 2.495; // 基准电压
-      break;
-    case ComponentType::Ob2362:
-      comp.frequency = 65000.0; // 内部振荡器 65 kHz
-      comp.value = 0.8;         // CS 限流阈值 0.8 V
-      break;
-    case ComponentType::Transformer:
-      comp.value = 2.0;  // 匝数比 1:2
-      comp.lpri = 1.0;   // 初级电感 1 H
-      break;
-    case ComponentType::Optocoupler:
-      // 默认按 LTV-817S-TA1-C：Vf 典型 1.2 V，CTR 档位 C 为 200~400%（取 300%）
-      comp.vf = 1.2;
-      comp.ctr = 3.0;
-      break;
-    case ComponentType::Switch:
-    case ComponentType::SpdtSwitch:
-    case ComponentType::DpdtSwitch:
-      comp.closed = true;
-      break;
-    case ComponentType::NetLabel: {
-        // 网络标签没有编号，只有网络名。默认给一个不重名的名字，
-        // 免得两个新建的标签自动并到一起
-        comp.refdes.clear();
-        QSet<QString> used;
-        for(ComponentItem * other : componentItems()) {
-          if(other->component().type == ComponentType::NetLabel)
-            used.insert(other->component().netLabel);
-        }
-        int n = 1;
-        while(used.contains(QStringLiteral("N%1").arg(n)))
-          ++n;
-        comp.netLabel = QStringLiteral("N%1").arg(n);
-        break;
-      }
-    case ComponentType::MeasureProbe:
-    case ComponentType::Probe:
-    case ComponentType::DiffProbe:
-    case ComponentType::CurrentProbe:
-    case ComponentType::Multimeter:
-    case ComponentType::Diode:
-    case ComponentType::Ground:
-      break;
+  if(type == ComponentType::PushButton)
+    comp.flag("closed") = comp.flag("normallyClosed"); // 静止状态 = 常开断开 / 常闭导通
+  if(type == ComponentType::NetLabel) {
+    // 网络标签没有编号，只有网络名。默认给一个不重名的名字，
+    // 免得两个新建的标签自动并到一起
+    comp.text("refdes").clear();
+    QSet<QString> used;
+    for(ComponentItem * other : componentItems()) {
+      if(other->component().type == ComponentType::NetLabel)
+        used.insert(other->component().text("netLabel"));
+    }
+    int n = 1;
+    while(used.contains(QStringLiteral("N%1").arg(n)))
+      ++n;
+    comp.text("netLabel") = QStringLiteral("N%1").arg(n);
   }
 
+  applyBuiltinDefaults(&comp);
+  ComponentItem * item = addComponent(comp);
+  refresh();
+  emit circuitChanged();
+  commitEdit();
+  return item;
+}
+
+ComponentItem * SchematicScene::placeComponent(const Component & prototype, const QPointF & pos)
+{
+  Component comp = prototype;
+  comp.pos = snap(pos);
+  comp.rotation = 0;
+  if(comp.text("refdes").isEmpty()) {
+    const QString prefix = comp.customPrefix.isEmpty() ? refPrefix(comp.type)
+                           : comp.customPrefix;
+    comp.text("refdes") = nextRefdesWithPrefix(prefix);
+  }
   ComponentItem * item = addComponent(comp);
   refresh();
   emit circuitChanged();
@@ -663,6 +589,26 @@ WireItem * SchematicScene::addWire(const QVector<QPointF> & points)
   updateProbeAttachments();
 }
 
+QString SchematicScene::nextRefdesWithPrefix(const QString & prefix) const
+{
+  if(prefix.isEmpty())
+    return QString();
+  QSet<int> used;
+  for(ComponentItem * item : componentItems()) {
+    const QString ref = item->component().text("refdes");
+    if(!ref.startsWith(prefix))
+      continue;
+    bool ok = false;
+    const int n = ref.mid(prefix.size()).toInt(&ok);
+    if(ok)
+      used.insert(n);
+  }
+  int n = 1;
+  while(used.contains(n))
+    ++n;
+  return prefix + QString::number(n);
+}
+
 QString SchematicScene::nextRefdes(ComponentType type) const
 {
   if(type == ComponentType::NetLabel)
@@ -673,7 +619,7 @@ QString SchematicScene::nextRefdes(ComponentType type) const
 
   QSet<int> used;
   for(ComponentItem * item : componentItems()) {
-    const QString ref = item->component().refdes;
+    const QString ref = item->component().text("refdes");
     if(!ref.startsWith(prefix))
       continue;
     bool ok = false;
@@ -958,7 +904,7 @@ void SchematicScene::pasteClipboard()
   for(Component comp : clipboard.components) {
     comp.id = 0; // 交给 addComponent 分配新 id
     comp.pos = snap(comp.pos + offset);
-    comp.refdes = nextRefdes(comp.type);
+    comp.text("refdes") = nextRefdes(comp.type);
     ComponentItem * item = addComponent(comp);
     item->setSelected(true);
   }

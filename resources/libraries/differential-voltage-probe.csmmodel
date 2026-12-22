@@ -1,0 +1,101 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 40,
+  "type": "DPROBE",
+  "prefix": "DP",
+  "name": "Differential voltage probe",
+  "category": "Measurement",
+  "unit": "",
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 14,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 14,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "text",
+      "x": -11,
+      "y": -9,
+      "w": 22,
+      "h": 18,
+      "text": "V",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 8.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": -27,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 13,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    }
+  ],
+  "saveFields": [],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "ΔV"
+      }
+    ]
+  },
+  "properties": {
+    "closed": true
+  }
+}

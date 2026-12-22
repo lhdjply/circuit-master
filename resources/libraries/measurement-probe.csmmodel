@@ -1,0 +1,46 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 38,
+  "type": "MPR",
+  "prefix": "MP",
+  "name": "Measurement probe",
+  "category": "Measurement",
+  "unit": "",
+  "pins": [
+    {
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 3.5,
+      "fill": "symbolFill"
+    }
+  ],
+  "label": {
+    "top": -43,
+    "bottom": 25
+  },
+  "saveFields": [
+    "groundKind"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    }
+  ],
+  "display": {
+    "parts": []
+  },
+  "properties": {
+    "closed": true
+  }
+}

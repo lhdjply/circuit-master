@@ -1,0 +1,113 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 26,
+  "type": "I",
+  "prefix": "I",
+  "name": "DC current source",
+  "category": "Sources",
+  "unit": "A",
+  "function": "constant",
+  "properties": {
+    "dcValue": 0.001,
+    "amplitude": 1.0,
+    "offset": 0.0,
+    "frequency": 1000.0,
+    "phaseDeg": 0.0,
+    "delayTime": 0.0,
+    "damping": 0.0,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -14,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 14,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "circle",
+      "x": 0,
+      "y": 0,
+      "r": 14,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "line",
+      "x1": -7.5,
+      "y1": 0,
+      "x2": 1.0,
+      "y2": 0,
+      "penWidth": 2.2
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          10,
+          0
+        ],
+        [
+          1,
+          -5.2
+        ],
+        [
+          1,
+          5.2
+        ]
+      ],
+      "filled": true
+    }
+  ],
+  "saveFields": [
+    "function",
+    "dcValue"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "dc",
+      "label": "DC value",
+      "type": "number",
+      "target": "dcValue",
+      "unit": "ampere",
+      "format": "eng",
+      "placeholder": "e.g. 5A",
+      "translatePlaceholder": false
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "dcValue",
+        "unit": "component",
+        "format": "eng"
+      }
+    ]
+  },
+  "solver": "model current-source {\n  pins 2\n\n  dc {\n    current 0 1 source\n  }\n\n  transient {\n    current 0 1 source\n  }\n\n  ac {\n    current 0 1 1 | 0\n  }\n}\n",
+  "solverModel": "current-source"
+}

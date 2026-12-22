@@ -1,0 +1,361 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 14,
+  "type": "U",
+  "prefix": "U",
+  "name": "Op-amp",
+  "category": "Analog ICs",
+  "unit": "",
+  "defaultValue": 100000.0,
+  "symbols": [
+    {
+      "opampPowerPins": false,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": -20,
+          "x2": -18,
+          "y2": -20
+        },
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 20,
+          "x2": -18,
+          "y2": 20
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 0,
+          "x2": 30,
+          "y2": 0
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -18,
+              -22
+            ],
+            [
+              -18,
+              22
+            ],
+            [
+              18,
+              0
+            ]
+          ],
+          "fill": "symbolFill"
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": -12,
+          "x2": -7,
+          "y2": -12
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": -15,
+          "x2": -10,
+          "y2": -9
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": 12,
+          "x2": -7,
+          "y2": 12
+        }
+      ],
+      "pins": [
+        {
+          "x": -30,
+          "y": -20
+        },
+        {
+          "x": -30,
+          "y": 20
+        },
+        {
+          "x": 30,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "opampPowerPins": true,
+      "symbol": [
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": -20,
+          "x2": -18,
+          "y2": -20
+        },
+        {
+          "type": "line",
+          "x1": -30,
+          "y1": 20,
+          "x2": -18,
+          "y2": 20
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 0,
+          "x2": 30,
+          "y2": 0
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -18,
+              -22
+            ],
+            [
+              -18,
+              22
+            ],
+            [
+              18,
+              0
+            ]
+          ],
+          "fill": "symbolFill"
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": -12,
+          "x2": -7,
+          "y2": -12
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": -15,
+          "x2": -10,
+          "y2": -9
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": 12,
+          "x2": -7,
+          "y2": 12
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -30,
+          "x2": 0,
+          "y2": -11
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": 30,
+          "x2": 0,
+          "y2": 11
+        },
+        {
+          "type": "text",
+          "x": -18,
+          "y": -30,
+          "w": 16,
+          "h": 12,
+          "text": "V+",
+          "align": "right",
+          "valign": "vcenter",
+          "fontSize": 6.0,
+          "bold": false
+        },
+        {
+          "type": "text",
+          "x": -18,
+          "y": 18,
+          "w": 16,
+          "h": 12,
+          "text": "V−",
+          "align": "right",
+          "valign": "vcenter",
+          "fontSize": 6.0,
+          "bold": false
+        }
+      ],
+      "pins": [
+        {
+          "x": -30,
+          "y": -20
+        },
+        {
+          "x": -30,
+          "y": 20
+        },
+        {
+          "x": 30,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": -30
+        },
+        {
+          "x": 0,
+          "y": 30
+        }
+      ]
+    }
+  ],
+  "saveFields": [
+    "value",
+    {
+      "key": "opampPowerPins",
+      "when": {
+        "opampPowerPins": true
+      }
+    },
+    "vSatHigh",
+    "vSatLow",
+    "gbw",
+    "slewRate",
+    "vos",
+    "ibias",
+    "rin",
+    "rout"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Open-loop gain",
+      "placeholder": "e.g. 100k",
+      "type": "number",
+      "target": "value",
+      "unit": "none",
+      "format": "number"
+    },
+    {
+      "key": "opPowerPins",
+      "label": "Power pins",
+      "text": "V+ / V- power pins",
+      "type": "bool",
+      "target": "opampPowerPins"
+    },
+    {
+      "key": "opVsatHigh",
+      "label": "Output swing high (V)",
+      "placeholder": "e.g. 15",
+      "whenNot": {
+        "opampPowerPins": true
+      },
+      "type": "number",
+      "target": "vSatHigh",
+      "unit": "volt",
+      "format": "eng"
+    },
+    {
+      "key": "opVsatLow",
+      "label": "Output swing low (V)",
+      "placeholder": "e.g. -15",
+      "whenNot": {
+        "opampPowerPins": true
+      },
+      "type": "number",
+      "target": "vSatLow",
+      "unit": "volt",
+      "format": "eng"
+    },
+    {
+      "key": "opGbw",
+      "label": "Gain-bandwidth (Hz)",
+      "placeholder": "e.g. 1M",
+      "type": "number",
+      "target": "gbw",
+      "unit": "hertz",
+      "format": "eng"
+    },
+    {
+      "key": "opSlew",
+      "label": "Slew rate (V/µs)",
+      "placeholder": "e.g. 0.5",
+      "type": "number",
+      "target": "slewRate",
+      "unit": "none",
+      "format": "number",
+      "scale": 1e-06
+    },
+    {
+      "key": "opVos",
+      "label": "Input offset (V)",
+      "placeholder": "e.g. 2m",
+      "type": "number",
+      "target": "vos",
+      "unit": "volt",
+      "format": "eng"
+    },
+    {
+      "key": "opIbias",
+      "label": "Input bias current (A)",
+      "placeholder": "e.g. 100n",
+      "type": "number",
+      "target": "ibias",
+      "unit": "ampere",
+      "format": "eng"
+    },
+    {
+      "key": "opRin",
+      "label": "Input resistance (Ω)",
+      "placeholder": "e.g. 2M",
+      "type": "number",
+      "target": "rin",
+      "unit": "ohm",
+      "format": "eng"
+    },
+    {
+      "key": "opRout",
+      "label": "Output resistance (Ω)",
+      "placeholder": "e.g. 50",
+      "type": "number",
+      "target": "rout",
+      "unit": "ohm",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "A = "
+      },
+      {
+        "value": "value",
+        "unit": "none",
+        "format": "eng",
+        "precision": 3
+      }
+    ]
+  },
+  "properties": {
+    "vSatHigh": 15.0,
+    "vSatLow": -15.0,
+    "gbw": 1000000.0,
+    "slewRate": 500000.0,
+    "vos": 0.0,
+    "ibias": 0.0,
+    "rin": 2000000.0,
+    "rout": 50.0,
+    "closed": true
+  }
+}

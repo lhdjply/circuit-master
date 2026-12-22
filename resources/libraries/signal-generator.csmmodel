@@ -1,0 +1,251 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 29,
+  "type": "SG",
+  "prefix": "FG",
+  "name": "Signal generator",
+  "category": "Sources",
+  "unit": "V",
+  "properties": {
+    "amplitude": 1.0,
+    "frequency": 1000.0,
+    "offset": 0.0,
+    "phaseDeg": 0.0,
+    "duty": 0.5,
+    "carrierFrequency": 10000.0,
+    "modulationIndex": 0.8,
+    "delayTime": 0.0,
+    "damping": 0.0,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -13.5,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 13.5,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "rect",
+      "x": -13.5,
+      "y": -12,
+      "w": 27,
+      "h": 24,
+      "radius": 5,
+      "fill": "symbolFill"
+    },
+    {
+      "type": "text",
+      "x": -28,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "+",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    },
+    {
+      "type": "text",
+      "x": 14,
+      "y": -15,
+      "w": 14,
+      "h": 14,
+      "text": "−",
+      "align": "center",
+      "valign": "vcenter",
+      "fontSize": 7.0,
+      "bold": true,
+      "counterRotate": true
+    }
+  ],
+  "saveFields": [
+    "waveform",
+    "amplitude",
+    "offset",
+    "frequency",
+    "phaseDeg",
+    {
+      "key": "duty",
+      "when": {
+        "waveform": [
+          "square",
+          "triangle"
+        ]
+      }
+    },
+    {
+      "key": "carrierFrequency",
+      "when": {
+        "waveform": "spwm"
+      }
+    },
+    {
+      "key": "modulationIndex",
+      "when": {
+        "waveform": "spwm"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "waveform",
+      "label": "Waveform",
+      "type": "enum",
+      "options": [
+        {
+          "value": 0,
+          "label": "Sine"
+        },
+        {
+          "value": 1,
+          "label": "Square"
+        },
+        {
+          "value": 2,
+          "label": "Triangle"
+        },
+        {
+          "value": 3,
+          "label": "Sawtooth"
+        },
+        {
+          "value": 4,
+          "label": "SPWM",
+          "translate": false
+        }
+      ],
+      "target": "waveform"
+    },
+    {
+      "key": "peak",
+      "label": "Amplitude (peak)",
+      "type": "number",
+      "target": "amplitude",
+      "unit": "volt",
+      "format": "eng",
+      "min": 0,
+      "clamp": true
+    },
+    {
+      "key": "duty",
+      "label": "Duty %",
+      "when": {
+        "waveform": "square"
+      },
+      "type": "number",
+      "target": "duty",
+      "unit": "none",
+      "format": "number",
+      "scale": 100.0,
+      "min": 0,
+      "max": 100,
+      "clamp": true
+    },
+    {
+      "key": "frequency",
+      "label": "Frequency",
+      "placeholder": "e.g. 1kHz",
+      "type": "number",
+      "target": "frequency",
+      "unit": "hertz",
+      "format": "eng"
+    },
+    {
+      "key": "carrierFrequency",
+      "label": "Carrier frequency",
+      "when": {
+        "waveform": "spwm"
+      },
+      "type": "number",
+      "target": "carrierFrequency",
+      "unit": "hertz",
+      "format": "eng",
+      "minExclusive": 0,
+      "positiveDefault": 10000
+    },
+    {
+      "key": "modulationIndex",
+      "label": "Modulation index",
+      "when": {
+        "waveform": "spwm"
+      },
+      "type": "number",
+      "target": "modulationIndex",
+      "unit": "none",
+      "format": "number",
+      "min": 0,
+      "max": 1,
+      "clamp": true
+    },
+    {
+      "key": "phase",
+      "label": "Phase °",
+      "type": "number",
+      "target": "phaseDeg",
+      "unit": "degree",
+      "format": "eng"
+    },
+    {
+      "key": "offset",
+      "label": "Offset",
+      "type": "number",
+      "target": "offset",
+      "unit": "volt",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "value": "waveformName"
+      },
+      {
+        "text": " "
+      },
+      {
+        "value": "frequency",
+        "unit": "Hz",
+        "format": "eng",
+        "precision": 3
+      },
+      {
+        "text": " / "
+      },
+      {
+        "value": "amplitude",
+        "unit": "Vpp",
+        "format": "eng",
+        "precision": 3,
+        "scale": 2
+      }
+    ]
+  }
+}

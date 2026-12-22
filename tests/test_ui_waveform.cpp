@@ -189,22 +189,22 @@ void UiWaveformTest::yAxisAlwaysCoversTheData()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.function = SourceFunction::Pulse;
-  src.pulseV1 = 0.0;
-  src.pulseV2 = 3.3;
-  src.pulsePeriod = 0.001;
-  src.pulseWidth = 0.0005;
+  src.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  src.number("pulseV1") = 0.0;
+  src.number("pulseV2") = 3.3;
+  src.number("pulsePeriod") = 0.001;
+  src.number("pulseWidth") = 0.0005;
   source->setComponent(src);
 
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 5100.0;
+  r.number("value") = 5100.0;
   resistor->setComponent(r);
 
   auto * cap = scene->placeComponent(ComponentType::Capacitor, QPointF(250, 350));
   cap->setRotationAngle(270);
   Component cc = cap->component();
-  cc.value = 10e-6;
+  cc.number("value") = 10e-6;
   cap->setComponent(cc);
 
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(400, 200));
@@ -284,7 +284,7 @@ void UiWaveformTest::meterIsNotListedInWaveformMonitor()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 10.0;
+  src.number("dcValue") = 10.0;
   source->setComponent(src);
 
   scene->placeComponent(ComponentType::Resistor, QPointF(300, 200));
@@ -339,7 +339,7 @@ void UiWaveformTest::measureProbeIsNotListedInWaveforms()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   scene->placeComponent(ComponentType::Probe, QPointF(400, 200));       // TP1
@@ -354,7 +354,7 @@ void UiWaveformTest::measureProbeIsNotListedInWaveforms()
   scene->addWire({QPointF(400, 300), QPointF(220, 300), QPointF(220, 200)});
   settle();
 
-  const QString measureRef = measure->component().refdes;
+  const QString measureRef = measure->component().text("refdes");
   QVERIFY(!measureRef.isEmpty());
 
   window.runSimulation();
@@ -497,7 +497,7 @@ void UiWaveformTest::liveExportButtonsEnabledOnlyWhenPaused()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   scene->placeComponent(ComponentType::Probe, QPointF(150, 100));
@@ -673,15 +673,15 @@ void UiWaveformTest::currentProbeLabelMatchesAxisUnit()
 
   auto * r1 = scene->placeComponent(ComponentType::Resistor, QPointF(440, 210));
   Component c = r1->component();
-  c.value = 10000.0;
+  c.number("value") = 10000.0;
   r1->setComponent(c);
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(440, 320));
   c = source->component();
-  c.dcValue = 5.0;
+  c.number("dcValue") = 5.0;
   source->setComponent(c);
   auto * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(540, 210));
   c = r2->component();
-  c.value = 1000.0;
+  c.number("value") = 1000.0;
   r2->setComponent(c);
   auto * ip = scene->placeComponent(ComponentType::CurrentProbe, QPointF(350, 270));
   ip->setRotationAngle(270);
@@ -754,7 +754,7 @@ void UiWaveformTest::voltageProbeLabelMatchesAxisUnit()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 0.01;
+  src.number("dcValue") = 0.01;
   source->setComponent(src);
   scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   scene->placeComponent(ComponentType::Probe, QPointF(400, 250));
@@ -809,15 +809,15 @@ void UiWaveformTest::liveAxesUseDivUnits()
   QVERIFY(scene);
   auto * r1 = scene->placeComponent(ComponentType::Resistor, QPointF(440, 210));
   Component c = r1->component();
-  c.value = 10000.0;
+  c.number("value") = 10000.0;
   r1->setComponent(c);
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(440, 320));
   c = source->component();
-  c.dcValue = 5.0;
+  c.number("dcValue") = 5.0;
   source->setComponent(c);
   auto * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(540, 210));
   c = r2->component();
-  c.value = 1000.0;
+  c.number("value") = 1000.0;
   r2->setComponent(c);
   auto * ip = scene->placeComponent(ComponentType::CurrentProbe, QPointF(350, 270));
   ip->setRotationAngle(270);
@@ -945,7 +945,7 @@ void UiWaveformTest::waveformHoverShowsCoordinates()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   scene->placeComponent(ComponentType::Probe, QPointF(400, 250));
@@ -1035,16 +1035,16 @@ void UiWaveformTest::liveScopeKeepsManualScale()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   auto * r1 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component c1 = r1->component();
-  c1.value = 1000.0;
+  c1.number("value") = 1000.0;
   r1->setComponent(c1);
   auto * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 350));
   r2->setRotationAngle(270);
   Component c2 = r2->component();
-  c2.value = 1000.0;
+  c2.number("value") = 1000.0;
   r2->setComponent(c2);
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(400, 200));
   QVERIFY(probe);
@@ -1117,15 +1117,15 @@ void UiWaveformTest::autoScaleAlsoPicksTimeBase()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.function = SourceFunction::Pulse;
-  src.pulseV1 = 0.0;
-  src.pulseV2 = 5.0;
-  src.pulsePeriod = 1.0;   // 1 Hz
-  src.pulseWidth = 0.5;
+  src.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  src.number("pulseV1") = 0.0;
+  src.number("pulseV2") = 5.0;
+  src.number("pulsePeriod") = 1.0;   // 1 Hz
+  src.number("pulseWidth") = 0.5;
   source->setComponent(src);
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(400, 200));
   QVERIFY(probe);
@@ -1207,15 +1207,15 @@ void UiWaveformTest::changingTimeBaseKeepsVoltageScale()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.function = SourceFunction::Pulse;
-  src.pulseV1 = 0.0;
-  src.pulseV2 = 5.0;
-  src.pulsePeriod = 0.02; // 50 Hz：很快就能定下量程
-  src.pulseWidth = 0.01;
+  src.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  src.number("pulseV1") = 0.0;
+  src.number("pulseV2") = 5.0;
+  src.number("pulsePeriod") = 0.02; // 50 Hz：很快就能定下量程
+  src.number("pulseWidth") = 0.01;
   source->setComponent(src);
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(400, 200));
   QVERIFY(probe);
@@ -1345,7 +1345,7 @@ void UiWaveformTest::liveScopeKeepsSwitchingAtLargeTimeBase()
 
   int probeId = -1;
   for(const Component & comp : circuit.components)
-    if(comp.refdes == QStringLiteral("TP1"))
+    if(comp.text("refdes") == QStringLiteral("TP1"))
       probeId = comp.id;
   QVERIFY(probeId > 0);
 
@@ -1388,21 +1388,21 @@ void UiWaveformTest::liveScopeWorksWithReferenceGround()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(400, 200));
   QVERIFY(probe);
   Component p = probe->component();
-  p.groundKind = GroundKind::Agnd;
+  p.enumRef<GroundKind>("groundKind") = GroundKind::Agnd;
   probe->setComponent(p);
   scene->placeComponent(ComponentType::Ground, QPointF(100, 400));
   auto * agnd = scene->placeComponent(ComponentType::Ground, QPointF(400, 400));
   Component g = agnd->component();
-  g.groundKind = GroundKind::Agnd;
+  g.enumRef<GroundKind>("groundKind") = GroundKind::Agnd;
   agnd->setComponent(g);
 
   scene->addWire({QPointF(100, 270), QPointF(100, 200), QPointF(220, 200)});
@@ -1457,19 +1457,19 @@ void UiWaveformTest::liveScopeShowsDifferentialProbe()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 260));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   auto * r1 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   r1->setRotationAngle(90);
   Component upper = r1->component();
-  upper.value = 1000.0;
+  upper.number("value") = 1000.0;
   r1->setComponent(upper);
 
   auto * r2 = scene->placeComponent(ComponentType::Resistor, QPointF(250, 320));
   r2->setRotationAngle(90);
   Component lower = r2->component();
-  lower.value = 1000.0;
+  lower.number("value") = 1000.0;
   r2->setComponent(lower);
 
   QVERIFY(scene->placeComponent(ComponentType::DiffProbe, QPointF(420, 200)));
@@ -1538,12 +1538,12 @@ void UiWaveformTest::constantSignalKeepsUsableAxis()
   auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 300));
   source->setRotationAngle(90);
   Component src = source->component();
-  src.dcValue = 5.0;
+  src.number("dcValue") = 5.0;
   source->setComponent(src);
 
   auto * resistor = scene->placeComponent(ComponentType::Resistor, QPointF(250, 200));
   Component r = resistor->component();
-  r.value = 1000.0;
+  r.number("value") = 1000.0;
   resistor->setComponent(r);
 
   auto * probe = scene->placeComponent(ComponentType::Probe, QPointF(400, 250));
@@ -1705,33 +1705,33 @@ void UiWaveformTest::liveScopePicksUsableRange()
   v.type = ComponentType::VoltageSource;
   v.pos = QPointF(100, 300);
   v.rotation = 90;
-  v.refdes = QStringLiteral("V1");
-  v.function = SourceFunction::Sine;
-  v.amplitude = 220.0 / std::sqrt(2.0); // 峰值 220.0 V
-  v.frequency = 50.0;
+  v.text("refdes") = QStringLiteral("V1");
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 220.0 / std::sqrt(2.0); // 峰值 220.0 V
+  v.number("frequency") = 50.0;
   circuit.components.append(v);
 
   Component r;
   r.id = 2;
   r.type = ComponentType::Resistor;
   r.pos = QPointF(200, 200);
-  r.refdes = QStringLiteral("R1");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("R1");
+  r.number("value") = 1000.0;
   circuit.components.append(r);
 
   Component r2 = r;
   r2.id = 3;
   r2.pos = QPointF(300, 300);
   r2.rotation = 90;
-  r2.refdes = QStringLiteral("R2");
-  r2.value = 1000.0;
+  r2.text("refdes") = QStringLiteral("R2");
+  r2.number("value") = 1000.0;
   circuit.components.append(r2);
 
   Component g;
   g.id = 4;
   g.type = ComponentType::Ground;
   g.pos = QPointF(200, 400);
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   circuit.components.append(g);
 
   circuit.wires.append(Wire{{QPointF(100, 270), QPointF(100, 200), QPointF(170, 200)}});
@@ -1773,25 +1773,25 @@ void UiWaveformTest::liveStepRespectsStaticMaxStep()
   Component sg;
   sg.id = 1;
   sg.type = ComponentType::SignalGenerator;
-  sg.refdes = QStringLiteral("FG1");
+  sg.text("refdes") = QStringLiteral("FG1");
   sg.pos = QPointF(100, 200);
-  sg.waveform = Waveform::Spwm;
-  sg.frequency = 50.0;
-  sg.carrierFrequency = 16000.0;
+  sg.enumRef<Waveform>("waveform") = Waveform::Spwm;
+  sg.number("frequency") = 50.0;
+  sg.number("carrierFrequency") = 16000.0;
   circuit.components.append(sg);
 
   Component r;
   r.id = 2;
   r.type = ComponentType::Resistor;
-  r.refdes = QStringLiteral("R1");
-  r.value = 1000.0;
+  r.text("refdes") = QStringLiteral("R1");
+  r.number("value") = 1000.0;
   r.pos = QPointF(300, 200);
   circuit.components.append(r);
 
   Component g;
   g.id = 3;
   g.type = ComponentType::Ground;
-  g.refdes = QStringLiteral("GND");
+  g.text("refdes") = QStringLiteral("GND");
   g.pos = QPointF(100, 300);
   circuit.components.append(g);
 

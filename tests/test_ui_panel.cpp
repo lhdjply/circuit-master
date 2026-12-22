@@ -67,7 +67,6 @@
 #include <memory>
 #include <QWidget>
 #include <cmath>
-#include <cstdio>
 
 using namespace csm;
 
@@ -227,7 +226,7 @@ void UiPanelTest::valueWithUnits()
 
   ComponentItem * resistor = nullptr;
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       resistor = item;
   }
   QVERIFY(resistor);
@@ -244,26 +243,26 @@ void UiPanelTest::valueWithUnits()
   valueEdit->setText(QStringLiteral("2.2kΩ"));
   emit valueEdit->editingFinished();
   settle();
-  QCOMPARE(resistor->component().value, 2200.0);
+  QCOMPARE(resistor->component().number("value"), 2200.0);
 
   // 单位不匹配：拒绝并标红
   valueEdit->setText(QStringLiteral("5V"));
   emit valueEdit->editingFinished();
   settle();
-  QCOMPARE(resistor->component().value, 2200.0);
+  QCOMPARE(resistor->component().number("value"), 2200.0);
   QVERIFY(valueEdit->styleSheet().contains(QStringLiteral("dc2626")));
 
   // 不带单位按默认单位（Ω）
   valueEdit->setText(QStringLiteral("2.2k"));
   emit valueEdit->editingFinished();
   settle();
-  QCOMPARE(resistor->component().value, 2200.0);
+  QCOMPARE(resistor->component().number("value"), 2200.0);
   QVERIFY(valueEdit->styleSheet().isEmpty());
 
   // 电容带单位
   ComponentItem * capacitor = nullptr;
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("C1"))
+    if(item->component().text("refdes") == QLatin1String("C1"))
       capacitor = item;
   }
   QVERIFY(capacitor);
@@ -275,7 +274,7 @@ void UiPanelTest::valueWithUnits()
   valueEdit->setText(QStringLiteral("0.0001F"));
   emit valueEdit->editingFinished();
   settle();
-  QVERIFY(std::abs(capacitor->component().value - 100e-6) < 1e-15);
+  QVERIFY(std::abs(capacitor->component().number("value") - 100e-6) < 1e-15);
 
   // 重新选中后数值以工程记数法显示
   capacitor->setSelected(false);
@@ -471,15 +470,15 @@ void UiPanelTest::potentiometerPanelHasValueAndWiper()
   valueEdit->setText(QStringLiteral("4.7k"));
   emit valueEdit->editingFinished();
   settle();
-  QVERIFY2(std::abs(pot->component().value - 4700.0) < 1.0,
-           qPrintable(QStringLiteral("阻值变成了 %1").arg(pot->component().value)));
+  QVERIFY2(std::abs(pot->component().number("value") - 4700.0) < 1.0,
+           qPrintable(QStringLiteral("阻值变成了 %1").arg(pot->component().number("value"))));
 
   // 滑臂同理
   wiperEdit->setText(QStringLiteral("80"));
   emit wiperEdit->editingFinished();
   settle();
-  QVERIFY2(std::abs(pot->component().wiper - 0.8) < 1e-6,
-           qPrintable(QStringLiteral("滑臂变成了 %1").arg(pot->component().wiper)));
+  QVERIFY2(std::abs(pot->component().number("wiper") - 0.8) < 1e-6,
+           qPrintable(QStringLiteral("滑臂变成了 %1").arg(pot->component().number("wiper"))));
 }
 
 void UiPanelTest::editBoxContextMenuUsesOurIcons()
@@ -579,10 +578,10 @@ void UiPanelTest::transformerPanel()
   ComponentItem * t = scene->placeComponent(ComponentType::Transformer, QPointF(300, 300));
   QVERIFY(t);
   QCOMPARE(t->pinScenePositions().size(), 4);
-  QCOMPARE(t->component().refdes.left(1), QStringLiteral("T"));
+  QCOMPARE(t->component().text("refdes").left(1), QStringLiteral("T"));
   // 默认 1:2、初级 1 H
-  QCOMPARE(t->component().value, 2.0);
-  QCOMPARE(t->component().lpri, 1.0);
+  QCOMPARE(t->component().number("value"), 2.0);
+  QCOMPARE(t->component().number("lpri"), 1.0);
 
   scene->clearSelection();
   t->setSelected(true);
@@ -608,8 +607,8 @@ void UiPanelTest::transformerPanel()
   settle();
 
   // 内部比值仍是 0.5（次级 / 初级），但显示要保持用户填的 2:1
-  QCOMPARE(t->component().value, 0.5);
-  QCOMPARE(t->component().turnsPrimary, 2.0);
+  QCOMPARE(t->component().number("value"), 0.5);
+  QCOMPARE(t->component().number("turnsPrimary"), 2.0);
   QCOMPARE(ratioEdit->text(), QStringLiteral("2:1"));
   QCOMPARE(t->component().displayValue(), QStringLiteral("2:1"));
 
@@ -621,13 +620,13 @@ void UiPanelTest::transformerPanel()
     if(c.type != ComponentType::Transformer)
       continue;
     foundBack = true;
-    QCOMPARE(c.turnsPrimary, 2.0);
+    QCOMPARE(c.number("turnsPrimary"), 2.0);
     QCOMPARE(c.displayValue(), QStringLiteral("2:1"));
   }
   QVERIFY2(foundBack, "存盘后应当还有变压器");
 
   // 属性面板里把绕组形式换成「初级 + 辅助绕组 + 次级」→ 引脚变成 6 个
-  QCOMPARE(t->component().transformerKind, TransformerKind::Single);
+  QCOMPARE(t->component().enumRef<TransformerKind>("transformerKind"), TransformerKind::Single);
   QComboBox * windings = nullptr;
   for(QComboBox * combo : window.findChildren<QComboBox * >())
     if(combo->count() == 2
@@ -638,7 +637,7 @@ void UiPanelTest::transformerPanel()
   windings->setCurrentIndex(1);
   settle();
 
-  QCOMPARE(t->component().transformerKind, TransformerKind::PrimaryAuxSecondary);
+  QCOMPARE(t->component().enumRef<TransformerKind>("transformerKind"), TransformerKind::PrimaryAuxSecondary);
   QCOMPARE(t->pinScenePositions().size(), 6);
 
   // 匝数比一行写完 N1:N2:N3
@@ -653,14 +652,14 @@ void UiPanelTest::transformerPanel()
   ratioEdit->setText(QStringLiteral("1:1:3"));
   emit ratioEdit->editingFinished();
   settle();
-  QCOMPARE(t->component().value, 3.0);
-  QCOMPARE(t->component().auxRatio, 1.0);
+  QCOMPARE(t->component().number("value"), 3.0);
+  QCOMPARE(t->component().number("auxRatio"), 1.0);
 
   ratioEdit->setText(QStringLiteral("2:1:4"));
   emit ratioEdit->editingFinished();
   settle();
-  QCOMPARE(t->component().value, 2.0);    // 4/2
-  QCOMPARE(t->component().auxRatio, 0.5); // 1/2
+  QCOMPARE(t->component().number("value"), 2.0);    // 4/2
+  QCOMPARE(t->component().number("auxRatio"), 0.5); // 1/2
 
   // 变压器的「绕组形式 / 同名端」下拉框最容易把面板顶宽：条目里带上
   // 「（1 初级 + 1 次级）」这种补充说明时，右边会被裁掉、底下多出横向滚动条
@@ -793,7 +792,7 @@ void UiPanelTest::libraryComponents()
 
   drop(polarized, QPointF(200, 200));
   QCOMPARE(scene->componentItems().size(), 1);
-  QVERIFY2(scene->componentItems().first()->component().polarized,
+  QVERIFY2(scene->componentItems().first()->component().flag("polarized"),
            "拖「有极性电容」应当放成有极性电容");
 
   drop(plain, QPointF(400, 200));
@@ -801,7 +800,7 @@ void UiPanelTest::libraryComponents()
   int polarizedCount = 0;
   for(ComponentItem * item : scene->componentItems()) {
     QCOMPARE(item->component().type, ComponentType::Capacitor);
-    if(item->component().polarized)
+    if(item->component().flag("polarized"))
       ++polarizedCount;
   }
   QCOMPARE(polarizedCount, 1);   // 只有拖「有极性电容」那一条是电解电容
@@ -853,7 +852,7 @@ void UiPanelTest::libraryComponents()
   for(const Variant & v : variants) {
     int n = 0;
     for(ComponentItem * item : scene->componentItems()) {
-      if(item->component().type == v.type && item->component().function == v.function)
+      if(item->component().type == v.type && item->component().enumRef<SourceFunction>("function") == v.function)
         ++n;
     }
     QVERIFY2(n == 1, qPrintable(QStringLiteral("拖「%1」应当放成对应波形的元件").arg(v.text)));
@@ -909,31 +908,31 @@ void UiPanelTest::capacitorRatedVoltageField()
   }
   QVERIFY2(rated, "电容应当有额定电压输入框");
   // 新放的电容默认 16 V
-  QCOMPARE(cap->component().ratedVoltage, 16.0);
+  QCOMPARE(cap->component().number("ratedVoltage"), 16.0);
   QCOMPARE(rated->text(), QStringLiteral("16 V"));
 
   rated->setText(QStringLiteral("25"));
   emit rated->editingFinished();
   settle();
-  QCOMPARE(cap->component().ratedVoltage, 25.0);
+  QCOMPARE(cap->component().number("ratedVoltage"), 25.0);
 
   // 带单位也认
   rated->setText(QStringLiteral("220 mV"));
   emit rated->editingFinished();
   settle();
-  QVERIFY2(std::abs(cap->component().ratedVoltage - 0.22) < 1e-9,
-           qPrintable(QString::number(cap->component().ratedVoltage)));
+  QVERIFY2(std::abs(cap->component().number("ratedVoltage") - 0.22) < 1e-9,
+           qPrintable(QString::number(cap->component().number("ratedVoltage"))));
 
   // 额定电压不能留空，也不能填 0：原值不变
   rated->setText(QString());
   emit rated->editingFinished();
   settle();
-  QVERIFY2(std::abs(cap->component().ratedVoltage - 0.22) < 1e-9,
+  QVERIFY2(std::abs(cap->component().number("ratedVoltage") - 0.22) < 1e-9,
            "留空不应改掉额定电压");
   rated->setText(QStringLiteral("0"));
   emit rated->editingFinished();
   settle();
-  QVERIFY2(std::abs(cap->component().ratedVoltage - 0.22) < 1e-9,
+  QVERIFY2(std::abs(cap->component().number("ratedVoltage") - 0.22) < 1e-9,
            "填 0 不应改掉额定电压");
 
   // 电阻不显示这一项
@@ -1000,11 +999,11 @@ void UiPanelTest::optocouplerSymbolAndPanel()
   ComponentItem * opto = scene->placeComponent(ComponentType::Optocoupler, QPointF(250, 300));
   QVERIFY(opto);
   QCOMPARE(opto->pinScenePositions().size(), 4);
-  QCOMPARE(opto->component().refdes.left(2), QStringLiteral("OC"));
+  QCOMPARE(opto->component().text("refdes").left(2), QStringLiteral("OC"));
   // 默认参数：红外 LED 的 Vf 与 CTR
-  QCOMPARE(opto->component().vf, 1.2);
+  QCOMPARE(opto->component().number("vf"), 1.2);
   // 默认按 LTV-817S-TA1-C：CTR 档位 C 取典型 300%
-  QCOMPARE(opto->component().ctr, 3.0);
+  QCOMPARE(opto->component().number("ctr"), 3.0);
 
   scene->clearSelection();
   opto->setSelected(true);
@@ -1043,7 +1042,7 @@ void UiPanelTest::transistorSymbolsRender()
     ComponentItem * item = scene->placeComponent(types.at(i), pos);
     QVERIFY(item);
     QCOMPARE(item->pinScenePositions().size(), pinCount(types.at(i)));
-    QCOMPARE(item->component().refdes.left(1), typeSymbol(types.at(i)));
+    QCOMPARE(item->component().text("refdes").left(1), refPrefix(types.at(i)));
   }
   settle();
 
@@ -1071,7 +1070,7 @@ void UiPanelTest::editPropertiesAndRotate()
 
   ComponentItem * resistor = nullptr;
   for(ComponentItem * item : scene->componentItems()) {
-    if(item->component().refdes == QLatin1String("R1"))
+    if(item->component().text("refdes") == QLatin1String("R1"))
       resistor = item;
   }
   QVERIFY(resistor);
@@ -1087,7 +1086,7 @@ void UiPanelTest::editPropertiesAndRotate()
   valueEdit->setText(QStringLiteral("2k"));
   emit valueEdit->editingFinished();
   settle();
-  QCOMPARE(resistor->component().value, 2000.0);
+  QCOMPARE(resistor->component().number("value"), 2000.0);
 
   QAction * rotateAction = nullptr;
   for(QAction * action : window.findChildren<QAction * >()) {
@@ -1187,7 +1186,7 @@ void UiPanelTest::multiThrowSwitchesHavePositionControl()
   ComponentItem * spdt = scene->placeComponent(ComponentType::SpdtSwitch, QPointF(300, 300));
   QVERIFY(spdt);
   QCOMPARE(spdt->pinScenePositions().size(), 3);
-  QVERIFY(spdt->component().closed);
+  QVERIFY(spdt->component().flag("closed"));
   spdt->setSelected(true);
   settle();
 
@@ -1200,7 +1199,7 @@ void UiPanelTest::multiThrowSwitchesHavePositionControl()
   QVERIFY(position->isChecked());
   position->setChecked(false);
   settle();
-  QVERIFY(!spdt->component().closed);
+  QVERIFY(!spdt->component().flag("closed"));
   QCOMPARE(spdt->component().displayValue(), QStringLiteral("2"));
 
   ComponentItem * dpdt = scene->placeComponent(ComponentType::DpdtSwitch, QPointF(500, 300));
@@ -1217,7 +1216,7 @@ void UiPanelTest::multiThrowSwitchesHavePositionControl()
   QVERIFY(dpdtPosition);
   dpdtPosition->setChecked(false);
   settle();
-  QVERIFY(!dpdt->component().closed);
+  QVERIFY(!dpdt->component().flag("closed"));
 }
 
 void UiPanelTest::switchResistanceFields()
@@ -1245,33 +1244,42 @@ void UiPanelTest::switchResistanceFields()
   QVERIFY(off->isVisible());
   QCOMPARE(on->text(), QStringLiteral("1 mΩ"));
   QCOMPARE(off->text(), QStringLiteral("1 GΩ"));
+  QCheckBox * closedBox = nullptr;
+  for(QCheckBox * box : window.findChildren<QCheckBox *>()) {
+    if(box->isVisible() && box->text() == QStringLiteral("开关闭合"))
+      closedBox = box;
+  }
+  QVERIFY2(closedBox, "开关应当有「开关闭合」复选框");
+  QVERIFY2(closedBox->mapTo(&window, QPoint(0, 0)).y()
+           > off->mapTo(&window, QPoint(0, 0)).y(),
+           "「开关闭合」应当排在断开电阻下面");
 
   on->setText(QStringLiteral("100"));
   emit on->editingFinished();
   settle();
-  QCOMPARE(sw->component().switchOnResistance, 100.0);
+  QCOMPARE(sw->component().number("switchOnResistance"), 100.0);
 
   off->setText(QStringLiteral("2meg"));
   emit off->editingFinished();
   settle();
-  QCOMPARE(sw->component().switchOffResistance, 2e6);
+  QCOMPARE(sw->component().number("switchOffResistance"), 2e6);
 
   // 导通电阻不能大于等于断开电阻：原值不变
   on->setText(QStringLiteral("5meg"));
   emit on->editingFinished();
   settle();
-  QCOMPARE(sw->component().switchOnResistance, 100.0);
+  QCOMPARE(sw->component().number("switchOnResistance"), 100.0);
   // 断开电阻也不能小于等于导通电阻
   off->setText(QStringLiteral("50"));
   emit off->editingFinished();
   settle();
-  QCOMPARE(sw->component().switchOffResistance, 2e6);
+  QCOMPARE(sw->component().number("switchOffResistance"), 2e6);
 
   // 0 不是合法电阻
   on->setText(QStringLiteral("0"));
   emit on->editingFinished();
   settle();
-  QCOMPARE(sw->component().switchOnResistance, 100.0);
+  QCOMPARE(sw->component().number("switchOnResistance"), 100.0);
 
   // 按钮开关也有这两栏
   ComponentItem * button = scene->placeComponent(ComponentType::PushButton,
@@ -1310,7 +1318,7 @@ void UiPanelTest::logicGateRowsInPanel()
   QVERIFY(scene);
   auto * item = scene->placeComponent(ComponentType::LogicGate, QPointF(300, 300));
   QVERIFY(item);
-  QCOMPARE(item->component().gateKind, GateKind::And);
+  QCOMPARE(item->component().enumRef<GateKind>("gateKind"), GateKind::And);
 
   item->setSelected(true);
   settle();
@@ -1328,8 +1336,8 @@ void UiPanelTest::logicGateRowsInPanel()
   high->setText(QStringLiteral("5"));
   high->editingFinished();
   settle();
-  QVERIFY2(std::abs(item->component().logicHigh - 5.0) < 1e-9,
-           qPrintable(QString::number(item->component().logicHigh)));
+  QVERIFY2(std::abs(item->component().number("logicHigh") - 5.0) < 1e-9,
+           qPrintable(QString::number(item->component().number("logicHigh"))));
 
   // 电阻不该显示这一行（先清掉门的选择，否则面板还在显示门）
   item->setSelected(false);
@@ -1570,7 +1578,7 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   QVERIFY(modulation);
 
   // 默认正弦：占空比和 SPWM 参数都不显示
-  QCOMPARE(item->component().waveform, Waveform::Sine);
+  QCOMPARE(item->component().enumRef<Waveform>("waveform"), Waveform::Sine);
   QVERIFY2(!duty->isVisible(), "正弦时不该显示占空比");
   QVERIFY2(!carrier->isVisible(), "正弦时不该显示载波频率");
   QVERIFY2(!modulation->isVisible(), "正弦时不该显示调制指数");
@@ -1578,7 +1586,7 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   // 切到方波：占空比立刻出现
   waveform->setCurrentIndex(waveform->findData(int(Waveform::Square)));
   settle();
-  QCOMPARE(item->component().waveform, Waveform::Square);
+  QCOMPARE(item->component().enumRef<Waveform>("waveform"), Waveform::Square);
   QVERIFY2(duty->isVisible(), "切到方波后应当立刻显示占空比");
   QVERIFY2(!carrier->isVisible(), "方波时不该显示载波频率");
   QVERIFY2(!modulation->isVisible(), "方波时不该显示调制指数");
@@ -1586,13 +1594,13 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   // 再切回三角波：又收起来
   waveform->setCurrentIndex(waveform->findData(int(Waveform::Triangle)));
   settle();
-  QCOMPARE(item->component().waveform, Waveform::Triangle);
+  QCOMPARE(item->component().enumRef<Waveform>("waveform"), Waveform::Triangle);
   QVERIFY2(!duty->isVisible(), "三角波时不该显示占空比");
 
   // 切到 SPWM：占空比收起，载波频率 / 调制指数出现
   waveform->setCurrentIndex(waveform->findData(int(Waveform::Spwm)));
   settle();
-  QCOMPARE(item->component().waveform, Waveform::Spwm);
+  QCOMPARE(item->component().enumRef<Waveform>("waveform"), Waveform::Spwm);
   QVERIFY2(!duty->isVisible(), "SPWM 时不该显示占空比");
   QVERIFY2(carrier->isVisible(), "SPWM 时应当显示载波频率");
   QVERIFY2(modulation->isVisible(), "SPWM 时应当显示调制指数");
@@ -1603,8 +1611,8 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   modulation->setText(QStringLiteral("0.6"));
   emit modulation->editingFinished();
   settle();
-  QCOMPARE(item->component().carrierFrequency, 20000.0);
-  QCOMPARE(item->component().modulationIndex, 0.6);
+  QCOMPARE(item->component().number("carrierFrequency"), 20000.0);
+  QCOMPARE(item->component().number("modulationIndex"), 0.6);
 }
 
 void UiPanelTest::spwmExampleInMenu()
@@ -1651,8 +1659,8 @@ void UiPanelTest::netLabelPanelHasNoDesignator()
   auto * item = scene->placeComponent(ComponentType::NetLabel, QPointF(300, 300));
   QVERIFY(item);
   Component comp = item->component();
-  comp.refdes = QStringLiteral("L9");
-  comp.netLabel = QStringLiteral("MCRTL1");
+  comp.text("refdes") = QStringLiteral("L9");
+  comp.text("netLabel") = QStringLiteral("MCRTL1");
   item->setComponent(comp);
   item->setSelected(true);
   settle();
@@ -1695,7 +1703,7 @@ void UiPanelTest::mosfetShowsOnResistance()
   rds->setText(QStringLiteral("0.25"));
   emit rds->editingFinished();
   settle();
-  QCOMPARE(item->component().rdsOn, 0.25);
+  QCOMPARE(item->component().number("rdsOn"), 0.25);
 
   // IGBT 仍然使用 K
   item->setSelected(false);
@@ -1838,7 +1846,7 @@ void UiPanelTest::shortcutSettingsIncludeAllTools()
   QVERIFY2(!settingsDefault.isEmpty(), "「设置…」也应当有默认按键");
   QVERIFY2(!quitDefault.isEmpty(), "「退出」也应当有默认按键");
   for(const QString & id : {
-    QStringLiteral("tool.ground"), QStringLiteral("tool.netLabel"),
+    QStringLiteral("tool.ground"), QStringLiteral("tool.netLabel()"),
     QStringLiteral("tool.text"), QStringLiteral("tool.rect"),
     QStringLiteral("tool.line"), QStringLiteral("tool.circle"),
     QStringLiteral("file.quit"), QStringLiteral("edit.settings")

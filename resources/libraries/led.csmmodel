@@ -1,0 +1,161 @@
+{
+  "format": "circuit-master-component",
+  "version": 1,
+  "order": 8,
+  "type": "LED",
+  "prefix": "D",
+  "name": "LED",
+  "category": "Semiconductors",
+  "unit": "V",
+  "properties": {
+    "vf": 2.0,
+    "closed": true
+  },
+  "pins": [
+    {
+      "x": -30,
+      "y": 0
+    },
+    {
+      "x": 30,
+      "y": 0
+    }
+  ],
+  "symbol": [
+    {
+      "type": "line",
+      "x1": -30,
+      "y1": 0,
+      "x2": -8,
+      "y2": 0
+    },
+    {
+      "type": "line",
+      "x1": 8,
+      "y1": 0,
+      "x2": 30,
+      "y2": 0
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          -8,
+          -11
+        ],
+        [
+          -8,
+          11
+        ],
+        [
+          8,
+          0
+        ]
+      ],
+      "fill": "ledGlow"
+    },
+    {
+      "type": "line",
+      "x1": 8,
+      "y1": -11,
+      "x2": 8,
+      "y2": 11,
+      "penWidth": 2.8,
+      "glowStroke": true
+    },
+    {
+      "type": "line",
+      "x1": 12,
+      "y1": -12.0,
+      "x2": 22,
+      "y2": -20.0,
+      "penWidth": 1.6
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          22,
+          -20.0
+        ],
+        [
+          16,
+          -18.0
+        ],
+        [
+          20,
+          -14.0
+        ]
+      ],
+      "filled": true
+    },
+    {
+      "type": "line",
+      "x1": 12,
+      "y1": -19.0,
+      "x2": 22,
+      "y2": -27.0,
+      "penWidth": 1.6
+    },
+    {
+      "type": "polygon",
+      "points": [
+        [
+          22,
+          -27.0
+        ],
+        [
+          16,
+          -25.0
+        ],
+        [
+          20,
+          -21.0
+        ]
+      ],
+      "filled": true
+    }
+  ],
+  "saveFields": [
+    "vf"
+  ],
+  "fields": [
+    {
+      "key": "refdes",
+      "label": "Designator",
+      "type": "string",
+      "target": "refdes"
+    },
+    {
+      "key": "value",
+      "label": "Forward drop Vf",
+      "placeholder": "e.g. 2",
+      "type": "number",
+      "target": "vf",
+      "unit": "volt",
+      "format": "eng"
+    },
+    {
+      "key": "vf",
+      "label": "On-state drop Vf",
+      "placeholder": "e.g. 0.7",
+      "type": "number",
+      "target": "vf",
+      "unit": "volt",
+      "format": "eng"
+    }
+  ],
+  "display": {
+    "parts": [
+      {
+        "text": "Vf = "
+      },
+      {
+        "value": "vf",
+        "unit": "V",
+        "format": "eng",
+        "precision": 3
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 #include "ui/ComponentItem.h"
 #include "core/Grid.h"
 #include "core/Language.h"
+#include "core/ComponentLibrary.h"
 #include "ui/SchematicScene.h"
 
 #include "ui/Symbols.h"
@@ -27,7 +28,7 @@ namespace
 /// 绘制旗标时先抵消元件旋转，再按 90° / 270° 竖起；这里按同一套变换还原。
 QRectF netLabelFlagRect(const Component & comp, const QFont & baseFont)
 {
-  const QString name = comp.netLabel.isEmpty() ? QStringLiteral("NET") : comp.netLabel;
+  const QString name = comp.text("netLabel").isEmpty() ? QStringLiteral("NET") : comp.text("netLabel");
   QFont font = baseFont;
   font.setPointSizeF(7.5);
   font.setBold(true);
@@ -150,20 +151,20 @@ QRectF ComponentItem::boundingRect() const
     return QRectF(-60.0, -60.0, 120.0, 120.0); // 四个方向都要放得下符号与文字
   if(m_comp.type == ComponentType::NetLabel) {
     // 旗标可能朝四个方向伸出（0/90/180/270），按最长的名字留一个正方形
-    const qreal half = 22.0 + 9.0 * m_comp.netLabel.size();
+    const qreal half = 22.0 + 9.0 * m_comp.text("netLabel").size();
     return QRectF(-half, -half, 2.0 * half, 2.0 * half);
   }
 
   // 三绕组变压器更高（绕组 y −40…40，标签在 −62 与 +50），单独给一个包围盒
   if(m_comp.type == ComponentType::Transformer
-     && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary)
+     && m_comp.enumRef<TransformerKind>("transformerKind") == TransformerKind::PrimaryAuxSecondary)
     return QRectF(-95.0, -84.0, 190.0, 156.0);
 
   const int rot = ((m_comp.rotation % 360) + 360) % 360;
   QRectF base = (rot == 90 || rot == 270) ? QRectF(-168.0, -42.0, 336.0, 84.0)
                 : QRectF(-86.0, -48.0, 172.0, 96.0);
   // 标号 / 数值可以被拖到别处，包围盒要跟着放大，否则会被裁掉
-  if(!m_comp.refdes.isEmpty())
+  if(!m_comp.text("refdes").isEmpty())
     base = base.united(refLabelRect());
   if(!m_comp.displayValue().isEmpty())
     base = base.united(valueLabelRect());
@@ -192,7 +193,7 @@ QPainterPath ComponentItem::shape() const
     path.addRect(probePanelRect());
   }
   else {
-    path = symbolTransform.map(symbolShape(m_comp.type));
+    path = symbolTransform.map(componentSymbolShape(m_comp));
   }
   if(m_comp.type == ComponentType::NetLabel) {
     const QFont baseFont = scene() ? scene()->font() : QApplication::font();
@@ -377,7 +378,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
     painter->drawRoundedRect(track, 3.0, 3.0);
 
     QRectF filled = track.adjusted(1.5, 1.5, -1.5, -1.5);
-    filled.setWidth(filled.width() * std::clamp(m_comp.wiper, 0.0, 1.0));
+    filled.setWidth(filled.width() * std::clamp(m_comp.number("wiper"), 0.0, 1.0));
     if(filled.width() > 0.5) {
       painter->setPen(Qt::NoPen);
       painter->setBrush(ink);
@@ -385,7 +386,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
     }
 
     const double knobX = track.left() + 1.5
-                         + (track.width() - 3.0) * std::clamp(m_comp.wiper, 0.0, 1.0);
+                         + (track.width() - 3.0) * std::clamp(m_comp.number("wiper"), 0.0, 1.0);
     painter->setPen(QPen(ink, 1.2));
     painter->setBrush(Theme::surface());
     painter->drawEllipse(QPointF(knobX, track.center().y()), 4.2, 4.2);
@@ -394,7 +395,8 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
   painter->restore();
 
   // 波形图案与极性标记画在未旋转的坐标系里：跟着转的话，90° 时减号会变成竖线
-  paintVoltageSourceOverlay(painter, m_comp, selected ? Theme::selected() : Theme::symbol());
+  if(m_comp.customSymbol.isEmpty())
+    paintVoltageSourceOverlay(painter, m_comp, selected ? Theme::selected() : Theme::symbol());
 
   // 斜放时引脚会吸附到网格，符号画出的引脚端点可能差几像素，补一小段引线
   if(m_comp.rotation % 90 != 0) {
@@ -440,7 +442,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
     painter->translate(at);
     painter->rotate(textRotation);
     painter->drawText(QRectF(-34.0, -8.0, 68.0, 16.0), Qt::AlignCenter,
-                      groundKindName(m_comp.groundKind));
+                      groundKindName(m_comp.enumRef<GroundKind>("groundKind")));
     painter->restore();
     return;
   }
@@ -454,9 +456,9 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
     painter->setFont(f);
     painter->setPen(selected ? Theme::selected() : Theme::textSecondary());
     painter->drawText(QRectF(offset.x() - 40.0, offset.y() - 9.0, 80.0, 18.0),
-                      Qt::AlignCenter, m_comp.refdes);
+                      Qt::AlignCenter, m_comp.text("refdes"));
     // 测量探针还有箭头与读数框，画完标号不能直接返回
-    if(m_comp.type == ComponentType::MeasureProbe) {
+    if(m_comp.type == ComponentType::MeasureProbe && m_comp.customSymbol.isEmpty()) {
       paintProbeArrow(painter);
       paintProbeReadout(painter, selected);
     }
@@ -533,7 +535,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
   int valueAlign = Qt::AlignCenter;
   labelLayout(&refRect, &refAlign, &valueRect, &valueAlign);
 
-  painter->drawText(refRect, refAlign, m_comp.refdes);
+  painter->drawText(refRect, refAlign, m_comp.text("refdes"));
 
   f.setBold(false);
   painter->setFont(f);
@@ -559,20 +561,13 @@ struct VerticalLabelGaps {
 /// 比命中区宽，电位器还要看滑臂条在左还是在右。
 VerticalLabelGaps verticalLabelGaps(const Component & comp, int rot, const QRectF & bounds)
 {
+  if(const BuiltinSymbolDefinition * definition = builtinSymbolFor(comp)) {
+    if(definition->hasVerticalLabel)
+      return {definition->verticalLabelLeft, definition->verticalLabelRight};
+  }
   double right = std::max(std::abs(bounds.top()), std::abs(bounds.bottom()));
   double left = right;
-  if(comp.type == ComponentType::Transformer) {
-    const bool tall = comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-    // 三绕组竖起来横向到 ±60；普通双绕组只到 ±26（同名端编号）
-    right = left = tall ? 66.0 : 28.0;
-  }
-  else if(comp.type == ComponentType::Tl431) {
-    right = left = 36.0;   // 引脚端还有个小圆点
-  }
-  else if(comp.type == ComponentType::Ob2362) {
-    right = left = 34.0;   // 引脚伸到 ±30，标签要让开
-  }
-  else if(comp.type == ComponentType::Potentiometer) {
+  if(comp.type == ComponentType::Potentiometer) {
     // 竖起来之后两边都有东西：一侧是滑臂引脚（带箭头，到 ±30），
     // 另一侧是滑臂条（±32…±40）。转 90° 时滑臂条在左边、270° 在右边，
     // 所以要让的距离跟着滑臂条走
@@ -590,7 +585,7 @@ void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * value
 {
   // 标签位置按符号实际占的范围算：贴着符号、留 5 px 缝，不再统一写死 ±43/±25。
   // 这样大符号（运放、三极管）不会离得老远，小符号（电阻）也不会压上去。
-  QRectF bounds = symbolShape(m_comp.type).boundingRect();
+  QRectF bounds = componentSymbolShape(m_comp).boundingRect();
   // 电感的弧线只画到 ±7（命中区是 ±12），按命中区排会让标签空出一截。
   // 电容的极板本来就是 ±13，不用动
   if(m_comp.type == ComponentType::Inductor)
@@ -615,37 +610,12 @@ void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * value
     double bottom = bounds.bottom() + kGap;
 
     // 几个手调过的手位保持不变：
-    //  - 三绕组变压器比 symbolShape 报的还高（绕组 y −40…40）
-    //  - 电位器下方还有滑臂条，数值要落在条上面
-    //  - 测试点与接地按原来的位置，它们的读数框/文字另有安排
-    const bool tallTransformer = m_comp.type == ComponentType::Transformer
-                                 && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-    if(tallTransformer) {
-      top = -76.0;
-      bottom = 62.0;
+    const BuiltinSymbolDefinition * definition = builtinSymbolFor(m_comp);
+    if(definition && definition->hasLabelTopBottom) {
+      top = definition->labelTop;
+      bottom = definition->labelBottom;
     }
-    else if(m_comp.type == ComponentType::Potentiometer) {
-      top = -54.0;
-      bottom = 10.0;
-    }
-    else if(m_comp.type == ComponentType::Ob2362
-            || isControlledSource(m_comp.type)) {
-      // 这两个符号的引脚名 / 极性标记就在盒子上下沿，标签要让开一点
-      top = -52.0;
-      bottom = isControlledSource(m_comp.type) ? 34.0 : 40.0;
-    }
-    else if(m_comp.type == ComponentType::Tl431) {
-      // 符号自己在下方印了「Vref」，数值再往下让一档
-      top = -54.0;
-      bottom = 40.0;
-    }
-    else if(m_comp.type == ComponentType::Multimeter) {
-      // 表盘半径 15，档位字母离圆圈留一点空，看着才不挤
-      top = -34.0;
-      bottom = 21.0;
-    }
-    else if(m_comp.type == ComponentType::Ground
-            || m_comp.type == ComponentType::MeasureProbe) {
+    else if(m_comp.type == ComponentType::Ground) {
       top = -43.0;
       bottom = 25.0;
     }
@@ -686,13 +656,13 @@ bool ComponentItem::symbolContains(const QPointF & itemPos) const
   QTransform t;
   t.scale(m_comp.mirrorX ? -1.0 : 1.0, m_comp.mirrorY ? -1.0 : 1.0);
   t.rotate(double(m_comp.rotation));
-  return t.map(symbolShape(m_comp.type)).contains(itemPos);
+  return t.map(componentSymbolShape(m_comp)).contains(itemPos);
 }
 
 QPointF ComponentItem::probeLabelAnchor() const
 {
   // 标签放到「和引脚相反」的方向：0° 在上、90° 在右、180° 在下、270° 在左。
-  if(m_comp.type == ComponentType::MeasureProbe) {
+  if(m_comp.type == ComponentType::MeasureProbe && m_comp.customSymbol.isEmpty()) {
     // 测量探针的标号要避开读数框 —— 框转到哪一侧，标号就贴到那一侧的外沿，
     // 否则 90° / 270° 时标号正好被框整个盖住（转一下就「看不见 MP1」了）
     const QRectF box = probeReadoutBoxFor(m_comp.rotation);
@@ -719,7 +689,7 @@ QRectF ComponentItem::symbolRect() const
   QTransform symbolTransform;
   symbolTransform.scale(m_comp.mirrorX ? -1.0 : 1.0, m_comp.mirrorY ? -1.0 : 1.0);
   symbolTransform.rotate(double(m_comp.rotation));
-  const QRectF local = symbolTransform.mapRect(symbolShape(m_comp.type).boundingRect());
+  const QRectF local = symbolTransform.mapRect(componentSymbolShape(m_comp).boundingRect());
   return mapRectToScene(local);
 }
 
@@ -727,7 +697,7 @@ QRectF ComponentItem::refLabelRect() const
 {
   if(m_comp.type == ComponentType::Ground)
     return QRectF();   // 接地文字按 value 标签处理
-  if(m_comp.refdes.isEmpty())
+  if(m_comp.text("refdes").isEmpty())
     return QRectF();
   // 测试点的标号是单独画的（位置随旋转走），这里按同一套规则算出来，
   // 否则光点符号那根小棍儿根本点不中
@@ -738,20 +708,20 @@ QRectF ComponentItem::refLabelRect() const
     QFont font;
     font.setPointSizeF(8.5);
     font.setBold(true);
-    const qreal w = QFontMetricsF(font).horizontalAdvance(m_comp.refdes) + 10.0;
+    const qreal w = QFontMetricsF(font).horizontalAdvance(m_comp.text("refdes")) + 10.0;
     return QRectF(at.x() - w / 2.0, at.y() - 9.0, w, 18.0);
   }
   QRectF refRect, valueRect;
   int refAlign = 0, valueAlign = 0;
   labelLayout(&refRect, &refAlign, &valueRect, &valueAlign);
-  return tightenLabelRect(refRect, refAlign, m_comp.refdes, true);
+  return tightenLabelRect(refRect, refAlign, m_comp.text("refdes"), true);
 }
 
 QRectF ComponentItem::valueLabelRect() const
 {
   if(m_comp.type == ComponentType::Ground) {
     const GroundTextPlacement placement = groundTextPlacement(m_comp);
-    const QString label = groundKindName(m_comp.groundKind);
+    const QString label = groundKindName(m_comp.enumRef<GroundKind>("groundKind"));
     QFont font;
     font.setPointSizeF(8.5);
     font.setBold(false);
@@ -785,9 +755,9 @@ void ComponentItem::setWiperFromSlider(const QPointF & itemPos)
   const double wiper = std::clamp((itemPos.x() - track.left() - 1.5)
                                   / (track.width() - 3.0),
                                   0.0, 1.0);
-  if(qFuzzyCompare(wiper + 1.0, m_comp.wiper + 1.0))
+  if(qFuzzyCompare(wiper + 1.0, m_comp.number("wiper") + 1.0))
     return;
-  m_comp.wiper = wiper;
+  m_comp.number("wiper") = wiper;
   update();
   emit componentChanged();
 }
@@ -894,18 +864,18 @@ void ComponentItem::setComponent(const Component & comp)
 
 void ComponentItem::setRefdes(const QString & refdes)
 {
-  if(m_comp.refdes == refdes)
+  if(m_comp.text("refdes") == refdes)
     return;
-  m_comp.refdes = refdes;
+  m_comp.text("refdes") = refdes;
   update();
   emit componentChanged();
 }
 
 void ComponentItem::setValue(double value)
 {
-  if(qFuzzyCompare(m_comp.value, value))
+  if(qFuzzyCompare(m_comp.number("value"), value))
     return;
-  m_comp.value = value;
+  m_comp.number("value") = value;
   update();
   emit componentChanged();
 }
@@ -931,9 +901,9 @@ void ComponentItem::setRotationAngle(int degrees)
 
 void ComponentItem::setClosed(bool closed)
 {
-  if(m_comp.closed == closed)
+  if(m_comp.flag("closed") == closed)
     return;
-  m_comp.closed = closed;
+  m_comp.flag("closed") = closed;
   update();
   emit componentChanged();
 }

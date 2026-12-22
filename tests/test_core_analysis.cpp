@@ -1,4 +1,5 @@
 #include "core/Circuit.h"
+#include "core/ComponentLibrary.h"
 
 #include "core/Language.h"
 #include "core/Units.h"
@@ -24,8 +25,9 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 {
   Component c;
   c.type = type;
+  applyBuiltinDefaults(&c);
   c.pos = pos;
-  c.value = value;
+  c.number("value") = value;
   c.rotation = rotation;
   return c;
 }
@@ -33,8 +35,8 @@ Component makeComp(ComponentType type, const QPointF & pos, double value, int ro
 void addComponent(Circuit & circuit, Component c)
 {
   c.id = circuit.components.size() + 1;
-  if(c.refdes.isEmpty())
-    c.refdes = circuit.nextRefdes(c.type);
+  if(c.text("refdes").isEmpty())
+    c.text("refdes") = circuit.nextRefdes(c.type);
   circuit.components.append(c);
 }
 
@@ -44,8 +46,8 @@ Circuit loopCircuit(ComponentType typeA, double valueA, ComponentType typeB, dou
   Circuit circuit;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = sourceValue;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = sourceValue;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(typeA, QPointF(200, 200), valueA));
@@ -68,8 +70,8 @@ Circuit opAmpInverting(double inputVolts, double gain = 1e5)
   Circuit circuit;
 
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = inputVolts;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = inputVolts;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(ComponentType::Resistor, QPointF(180, 320), 1000.0));
@@ -128,11 +130,11 @@ void CoreAnalysisTest::suggestedStep()
   Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
                           ComponentType::Resistor, 1000.0, 0.0);
   Component & v = c.components[0];
-  v.function = SourceFunction::Pulse;
-  v.pulsePeriod = 1.0;   // 1 Hz
-  v.pulseWidth = 0.5;    // 半周期
-  v.pulseRise = 1e-6;    // 1 µs 边沿
-  v.pulseFall = 1e-6;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  v.number("pulsePeriod") = 1.0;   // 1 Hz
+  v.number("pulseWidth") = 0.5;    // 半周期
+  v.number("pulseRise") = 1e-6;    // 1 µs 边沿
+  v.number("pulseFall") = 1e-6;
 
   // 由周期决定：1/(1 Hz × 20) = 50 ms
   const double wide = c.suggestedMaxStep();
@@ -141,20 +143,20 @@ void CoreAnalysisTest::suggestedStep()
            qPrintable(QStringLiteral("不该被 1 µs 的沿压到微秒级：%1 s").arg(wide)));
 
   // 但窄脉冲仍然要细步长：脉宽 1 µs → 1/4 脉宽 = 250 ns
-  v.pulsePeriod = 1e-3;
-  v.pulseWidth = 1e-6;
+  v.number("pulsePeriod") = 1e-3;
+  v.number("pulseWidth") = 1e-6;
   const double narrow = c.suggestedMaxStep();
   QVERIFY2(near(narrow, 2.5e-7, 1e-12), qPrintable(QString::number(narrow)));
 
   // 边沿本身完全不影响结果：只改上升/下降沿，建议步长不变
-  v.pulseRise = 1e-9;
-  v.pulseFall = 1e-9;
+  v.number("pulseRise") = 1e-9;
+  v.number("pulseFall") = 1e-9;
   QCOMPARE(c.suggestedMaxStep(), narrow);
 
   // 正弦混叠：每个周期 20 点 → 1 ms
-  v.function = SourceFunction::Sine;
-  v.amplitude = 220.0 / std::sqrt(2.0); // 峰值 220.0 V
-  v.frequency = 50.0; // 周期 20 ms
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 220.0 / std::sqrt(2.0); // 峰值 220.0 V
+  v.number("frequency") = 50.0; // 周期 20 ms
   QVERIFY2(near(c.suggestedMaxStep(), 1e-3, 1e-9),
            qPrintable(QString::number(c.suggestedMaxStep())));
 
@@ -190,15 +192,15 @@ void CoreAnalysisTest::suggestedStep()
   // 实测 40 ns 起牛顿就不收敛 —— 动态示波器切到 2 µs/格时波形整个消失。
   Circuit slewCircuit;
   Component slewSource = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  slewSource.function = SourceFunction::Sine;
-  slewSource.amplitude = 5.0;
-  slewSource.frequency = 1e6;
+  slewSource.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  slewSource.number("amplitude") = 5.0;
+  slewSource.number("frequency") = 1e6;
   addComponent(slewCircuit, slewSource);
   Component slewOp = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  slewOp.vSatHigh = 5.0;
-  slewOp.vSatLow = -5.0;
-  slewOp.gbw = 1e9;
-  slewOp.slewRate = 50e6;      // 50 V/µs
+  slewOp.number("vSatHigh") = 5.0;
+  slewOp.number("vSatLow") = -5.0;
+  slewOp.number("gbw") = 1e9;
+  slewOp.number("slewRate") = 50e6;      // 50 V/µs
   addComponent(slewCircuit, slewOp);
   addComponent(slewCircuit, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
   slewCircuit.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
@@ -231,9 +233,9 @@ void CoreAnalysisTest::sineAmplitudeIsRms()
   Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
                           ComponentType::Resistor, 1000.0, 0.0);
   Component & v = c.components[0];
-  v.function = SourceFunction::Sine;
-  v.amplitude = 220.0;
-  v.frequency = 50.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 220.0;
+  v.number("frequency") = 50.0;
   QVERIFY2(near(v.peakAmplitude(), 311.13, 0.05),
            qPrintable(QString::number(v.peakAmplitude())));
 
@@ -246,7 +248,7 @@ void CoreAnalysisTest::sineAmplitudeIsRms()
   QCOMPARE(json.value(QStringLiteral("version")).toInt(), 2);
   const Circuit back = Circuit::fromJson(json, &error);
   QVERIFY2(error.isEmpty(), qPrintable(error));
-  QVERIFY(near(back.components.at(0).amplitude, 220.0, 1e-9));
+  QVERIFY(near(back.components.at(0).number("amplitude"), 220.0, 1e-9));
 
   // 版本 1 的老文件存的是峰值 311，读入时换算成 219.9 V 有效值
   QJsonObject legacy = json;
@@ -258,8 +260,8 @@ void CoreAnalysisTest::sineAmplitudeIsRms()
   legacy.insert(QStringLiteral("components"), comps);
   const Circuit old = Circuit::fromJson(legacy, &error);
   QVERIFY2(error.isEmpty(), qPrintable(error));
-  QVERIFY2(near(old.components.at(0).amplitude, 219.91, 0.05),
-           qPrintable(QString::number(old.components.at(0).amplitude)));
+  QVERIFY2(near(old.components.at(0).number("amplitude"), 219.91, 0.05),
+           qPrintable(QString::number(old.components.at(0).number("amplitude"))));
 }
 
 void CoreAnalysisTest::liveTransient()
@@ -267,13 +269,13 @@ void CoreAnalysisTest::liveTransient()
   Circuit c = loopCircuit(ComponentType::Resistor, 1000.0,
                           ComponentType::Capacitor, 1e-6, 0.0);
   Component & v = c.components[0];
-  v.function = SourceFunction::Pulse;
-  v.pulseV1 = 0.0;
-  v.pulseV2 = 5.0;
-  v.pulseRise = 1e-9;
-  v.pulseFall = 1e-9;
-  v.pulseWidth = 0.004;
-  v.pulsePeriod = 0.01;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  v.number("pulseV1") = 0.0;
+  v.number("pulseV2") = 5.0;
+  v.number("pulseRise") = 1e-9;
+  v.number("pulseFall") = 1e-9;
+  v.number("pulseWidth") = 0.004;
+  v.number("pulsePeriod") = 0.01;
 
   LiveTransient live;
   QString error;
@@ -296,8 +298,8 @@ void CoreAnalysisTest::liveTransient()
            qPrintable(QString::number(liveCap - s->y.last())));
 
   // 充电到一半时改电阻：电容电压不能突变（改了数值不该等于重新求工作点）
-  v.pulseWidth = 0.05;
-  v.pulsePeriod = 0.1;
+  v.number("pulseWidth") = 0.05;
+  v.number("pulsePeriod") = 0.1;
 
   LiveTransient live2;
   QString error2;
@@ -310,7 +312,7 @@ void CoreAnalysisTest::liveTransient()
   // 前提：确实在充电途中（τ = 1 ms，t ≈ τ 时应为 5·(1−e⁻¹) ≈ 3.17 V）
   QVERIFY2(near(before, 3.17, 0.1), qPrintable(QString::number(before)));
 
-  c.components[1].value = 2000.0;   // 1 kΩ → 2 kΩ，拓扑没变
+  c.components[1].number("value") = 2000.0;   // 1 kΩ → 2 kΩ，拓扑没变
   QVERIFY2(live2.updateCircuit(c, &error2), qPrintable(error2));
   const double after = live2.values().at(index);
   QVERIFY2(near(after, before, 0.01),
@@ -353,13 +355,13 @@ void CoreAnalysisTest::rcCharging()
                           ComponentType::Capacitor, 1e-6, 0.0);
 
   Component & v = c.components[0];
-  v.function = SourceFunction::Pulse;
-  v.pulseV1 = 0.0;
-  v.pulseV2 = 5.0;
-  v.pulseRise = 1e-9;
-  v.pulseFall = 1e-9;
-  v.pulseWidth = 0.009;
-  v.pulsePeriod = 0.02;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+  v.number("pulseV1") = 0.0;
+  v.number("pulseV2") = 5.0;
+  v.number("pulseRise") = 1e-9;
+  v.number("pulseFall") = 1e-9;
+  v.number("pulseWidth") = 0.009;
+  v.number("pulsePeriod") = 0.02;
 
   SimulationOptions opt;
   opt.kind = AnalysisKind::Transient;
@@ -385,7 +387,7 @@ void CoreAnalysisTest::opAmpInvertingDcAc()
 
   const Component * op = nullptr;
   for(const Component & comp : c.components) {
-    if(comp.refdes == QLatin1String("U1"))
+    if(comp.text("refdes") == QLatin1String("U1"))
       op = &comp;
   }
   QVERIFY(op);
@@ -442,20 +444,20 @@ QPair<Circuit, int> opAmpStage(double inputVolts, double a0, double vSat, double
 {
   Circuit circuit;
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = inputVolts;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = inputVolts;
   addComponent(circuit, v);
 
   addComponent(circuit, makeComp(ComponentType::Resistor, QPointF(180, 320), 1000.0));
   addComponent(circuit, makeComp(ComponentType::Resistor, QPointF(300, 420), 10000.0));
 
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), a0);
-  op.vSatHigh = vSat;
-  op.vSatLow = -vSat;
-  op.gbw = gbw;
-  op.slewRate = slew;
-  op.vos = vos;
-  op.ibias = ibias;
+  op.number("vSatHigh") = vSat;
+  op.number("vSatLow") = -vSat;
+  op.number("gbw") = gbw;
+  op.number("slewRate") = slew;
+  op.number("vos") = vos;
+  op.number("ibias") = ibias;
   addComponent(circuit, op);
 
   addComponent(circuit, makeComp(ComponentType::Ground, QPointF(100, 410), 0.0));
@@ -503,14 +505,14 @@ void CoreAnalysisTest::opAmpClipping()
   // （A0·vd，几十万伏）直接当成输出电压，波形跑到几千伏。
   Circuit c;
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v.function = SourceFunction::Sine;
-  v.amplitude = 5.0;          // 有效值 5 A → 峰值 7.07 V
-  v.frequency = 1000.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 5.0;          // 有效值 5 A → 峰值 7.07 V
+  v.number("frequency") = 1000.0;
   addComponent(c, v);
 
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  op.vSatHigh = 7.0;
-  op.vSatLow = -7.0;
+  op.number("vSatHigh") = 7.0;
+  op.number("vSatLow") = -7.0;
   addComponent(c, op);
   addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
 
@@ -554,13 +556,13 @@ void CoreAnalysisTest::opAmpClipping()
   // 内部值必须钳在轨附近，输出才回得来
   Circuit tight;
   Component v2 = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v2.function = SourceFunction::Sine;
-  v2.amplitude = 5.0;
-  v2.frequency = 1000.0;
+  v2.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v2.number("amplitude") = 5.0;
+  v2.number("frequency") = 1000.0;
   addComponent(tight, v2);
   Component op2 = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  op2.vSatHigh = 5.0;
-  op2.vSatLow = -5.0;
+  op2.number("vSatHigh") = 5.0;
+  op2.number("vSatLow") = -5.0;
   addComponent(tight, op2);
   addComponent(tight, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
   tight.wires.append(Wire{{QPointF(100, 350), QPointF(100, 280), QPointF(270, 280)}});
@@ -623,19 +625,19 @@ void CoreAnalysisTest::opAmpDynamics()
   const auto riseTime = [](double slew) {
     Circuit c;
     Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-    v.function = SourceFunction::Pulse;
-    v.pulseV1 = 0.0;
-    v.pulseV2 = 10.0;
-    v.pulseRise = 1e-9;
-    v.pulseWidth = 1.0;
-    v.pulsePeriod = 2.0;
+    v.enumRef<SourceFunction>("function") = SourceFunction::Pulse;
+    v.number("pulseV1") = 0.0;
+    v.number("pulseV2") = 10.0;
+    v.number("pulseRise") = 1e-9;
+    v.number("pulseWidth") = 1.0;
+    v.number("pulsePeriod") = 2.0;
     addComponent(c, v);
 
     Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-    op.vSatHigh = 15.0;
-    op.vSatLow = -15.0;
-    op.gbw = 0.0;          // 只留压摆率，避免带宽把边沿也拖慢
-    op.slewRate = slew;
+    op.number("vSatHigh") = 15.0;
+    op.number("vSatLow") = -15.0;
+    op.number("gbw") = 0.0;          // 只留压摆率，避免带宽把边沿也拖慢
+    op.number("slewRate") = slew;
     addComponent(c, op);
     addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
 
@@ -684,8 +686,8 @@ void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
   Circuit c;
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(100, 100), 1000.0));
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  op.gbw = 2e6;
-  op.vos = 0.005;
+  op.number("gbw") = 2e6;
+  op.number("vos") = 0.005;
   addComponent(c, op);
   Component g = makeComp(ComponentType::Ground, QPointF(100, 400), 0.0);
   addComponent(c, g);
@@ -712,9 +714,9 @@ void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
   // 读回来数值不能变
   const Circuit back = Circuit::fromJson(c.toJson());
   QCOMPARE(back.components.size(), 3);
-  QCOMPARE(back.components.at(0).value, 1000.0);
-  QCOMPARE(back.components.at(1).gbw, 2e6);
-  QCOMPARE(back.components.at(1).vos, 0.005);
+  QCOMPARE(back.components.at(0).number("value"), 1000.0);
+  QCOMPARE(back.components.at(1).number("gbw"), 2e6);
+  QCOMPARE(back.components.at(1).number("vos"), 0.005);
   QCOMPARE(back.components.at(2).type, ComponentType::Ground);
 }
 
@@ -726,13 +728,13 @@ Circuit followerStage(double rs, double rin, double rout, double load)
 {
   Circuit c;
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = 1.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 1.0;
   addComponent(c, v);
 
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  op.rin = rin;
-  op.rout = rout;
+  op.number("rin") = rin;
+  op.number("rout") = rout;
   addComponent(c, op);
   addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
 
@@ -767,15 +769,15 @@ Circuit openLoopStage(double rout, double load, double vSat)
 {
   Circuit c;
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 380), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = 2.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 2.0;
   addComponent(c, v);
 
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 1e5);
-  op.rout = rout;
-  op.rin = 1e9;
-  op.vSatHigh = vSat;
-  op.vSatLow = -vSat;
+  op.number("rout") = rout;
+  op.number("rin") = 1e9;
+  op.number("vSatHigh") = vSat;
+  op.number("vSatLow") = -vSat;
   addComponent(c, op);
   addComponent(c, makeComp(ComponentType::Ground, QPointF(120, 410), 0.0));
   addComponent(c, makeComp(ComponentType::Ground, QPointF(240, 240), 0.0));
@@ -866,27 +868,27 @@ void CoreAnalysisTest::opAmpOffset()
   // 六个新参数要能存进 .csm 再读回来
   Circuit c;
   Component op = makeComp(ComponentType::OpAmp, QPointF(300, 300), 2e5);
-  op.vSatHigh = 12.5;
-  op.vSatLow = -11.5;
-  op.gbw = 2.2e6;
-  op.slewRate = 3.3e6;
-  op.vos = 0.004;
-  op.ibias = 2e-7;
-  op.rin = 4.7e6;
-  op.rout = 75.0;
+  op.number("vSatHigh") = 12.5;
+  op.number("vSatLow") = -11.5;
+  op.number("gbw") = 2.2e6;
+  op.number("slewRate") = 3.3e6;
+  op.number("vos") = 0.004;
+  op.number("ibias") = 2e-7;
+  op.number("rin") = 4.7e6;
+  op.number("rout") = 75.0;
   addComponent(c, op);
 
   const Circuit back = Circuit::fromJson(c.toJson());
   QCOMPARE(back.components.size(), 1);
   const Component & got = back.components.first();
-  QCOMPARE(got.vSatHigh, 12.5);
-  QCOMPARE(got.vSatLow, -11.5);
-  QCOMPARE(got.gbw, 2.2e6);
-  QCOMPARE(got.slewRate, 3.3e6);
-  QCOMPARE(got.vos, 0.004);
-  QCOMPARE(got.ibias, 2e-7);
-  QCOMPARE(got.rin, 4.7e6);
-  QCOMPARE(got.rout, 75.0);
+  QCOMPARE(got.number("vSatHigh"), 12.5);
+  QCOMPARE(got.number("vSatLow"), -11.5);
+  QCOMPARE(got.number("gbw"), 2.2e6);
+  QCOMPARE(got.number("slewRate"), 3.3e6);
+  QCOMPARE(got.number("vos"), 0.004);
+  QCOMPARE(got.number("ibias"), 2e-7);
+  QCOMPARE(got.number("rin"), 4.7e6);
+  QCOMPARE(got.number("rout"), 75.0);
 }
 
 void CoreAnalysisTest::rcLowPassAc()
@@ -915,15 +917,15 @@ void CoreAnalysisTest::probes()
   Component tp1;
   tp1.type = ComponentType::Probe;
   tp1.pos = QPointF(130, 320);
-  tp1.refdes = QStringLiteral("TP1");
+  tp1.text("refdes") = QStringLiteral("TP1");
   addComponent(c, tp1);
   Component tp2 = tp1;
   tp2.pos = QPointF(240, 320);
-  tp2.refdes = QStringLiteral("TP2");
+  tp2.text("refdes") = QStringLiteral("TP2");
   addComponent(c, tp2);
   Component tp3 = tp1;
   tp3.pos = QPointF(330, 360);
-  tp3.refdes = QStringLiteral("TP3");
+  tp3.text("refdes") = QStringLiteral("TP3");
   addComponent(c, tp3);
 
   // addComponent 按值接收，需要回读实际分配的 id
@@ -981,7 +983,7 @@ void CoreAnalysisTest::probes()
   ip.type = ComponentType::CurrentProbe;
   ip.pos = QPointF(270, 370);
   ip.rotation = 90;
-  ip.refdes = QStringLiteral("IP1");
+  ip.text("refdes") = QStringLiteral("IP1");
   addComponent(c, ip);
   ip.id = c.components.last().id;
 
@@ -1039,8 +1041,8 @@ void CoreAnalysisTest::allPinsLandOnGrid()
       comp.type = type;
       comp.pos = QPointF(100, 100); // 网格上
       if(type == ComponentType::Transformer)
-        comp.transformerKind = kind == 0 ? TransformerKind::Single
-                               : TransformerKind::PrimaryAuxSecondary;
+        comp.enumRef<TransformerKind>("transformerKind") = kind == 0 ? TransformerKind::Single
+                                                           : TransformerKind::PrimaryAuxSecondary;
       for(int i = 0; i < comp.pinPositions().size(); ++i) {
         const QPointF pin = comp.pinPosition(i);
         const bool onGrid = std::abs(pin.x() - std::round(pin.x() / 10.0) * 10.0) < 1e-6
@@ -1067,9 +1069,9 @@ double gateOutput(GateKind kind, double va, double vb)
   gate.id = 1;
   gate.type = ComponentType::LogicGate;
   gate.pos = QPointF(400, 300);
-  gate.refdes = QStringLiteral("U1");
-  gate.gateKind = kind;
-  gate.logicHigh = 5.0;
+  gate.text("refdes") = QStringLiteral("U1");
+  gate.enumRef<GateKind>("gateKind") = kind;
+  gate.number("logicHigh") = 5.0;
   c.components.append(gate);
 
   Component src1;
@@ -1077,8 +1079,8 @@ double gateOutput(GateKind kind, double va, double vb)
   src1.type = ComponentType::VoltageSource;
   src1.pos = QPointF(200, 290);
   src1.rotation = 90;
-  src1.refdes = QStringLiteral("V1");
-  src1.dcValue = va;
+  src1.text("refdes") = QStringLiteral("V1");
+  src1.number("dcValue") = va;
   c.components.append(src1);
 
   Component src2;
@@ -1086,23 +1088,23 @@ double gateOutput(GateKind kind, double va, double vb)
   src2.type = ComponentType::VoltageSource;
   src2.pos = QPointF(200, 420);
   src2.rotation = 90;
-  src2.refdes = QStringLiteral("V2");
-  src2.dcValue = vb;
+  src2.text("refdes") = QStringLiteral("V2");
+  src2.number("dcValue") = vb;
   c.components.append(src2);
 
   Component load;
   load.id = 4;
   load.type = ComponentType::Resistor;
   load.pos = QPointF(600, 300);
-  load.refdes = QStringLiteral("R1");
-  load.value = 1000.0;
+  load.text("refdes") = QStringLiteral("R1");
+  load.number("value") = 1000.0;
   c.components.append(load);
 
   Component gnd;
   gnd.id = 5;
   gnd.type = ComponentType::Ground;
   gnd.pos = QPointF(100, 480);
-  gnd.refdes = QStringLiteral("GND1");
+  gnd.text("refdes") = QStringLiteral("GND1");
   c.components.append(gnd);
 
   // 门引脚：0 = 输入 A，1 = 输入 B（非门没有它），最后一个 = 输出
@@ -1156,24 +1158,24 @@ void CoreAnalysisTest::groundReference()
   source.type = ComponentType::VoltageSource;
   source.pos = QPointF(100, 300);
   source.rotation = 90;
-  source.refdes = QStringLiteral("V1");
-  source.dcValue = 10.0;
+  source.text("refdes") = QStringLiteral("V1");
+  source.number("dcValue") = 10.0;
   c.components.append(source);
 
   Component resistor;
   resistor.id = 2;
   resistor.type = ComponentType::Resistor;
   resistor.pos = QPointF(300, 200);
-  resistor.refdes = QStringLiteral("R1");
-  resistor.value = 1000.0;
+  resistor.text("refdes") = QStringLiteral("R1");
+  resistor.number("value") = 1000.0;
   c.components.append(resistor);
 
   Component meter;
   meter.id = 3;
   meter.type = ComponentType::Multimeter;
   meter.pos = QPointF(300, 340);
-  meter.refdes = QStringLiteral("XMM1");
-  meter.multimeterMode = MultimeterMode::Voltage;
+  meter.text("refdes") = QStringLiteral("XMM1");
+  meter.enumRef<MultimeterMode>("multimeterMode") = MultimeterMode::Voltage;
   c.components.append(meter);
 
   // V1+ → R1 左 → 万用表+；R1 右 → 万用表− → V1−
@@ -1225,8 +1227,8 @@ void CoreAnalysisTest::groundReference()
   sourceAgnd.id = 1;
   sourceAgnd.type = ComponentType::VoltageSource;
   sourceAgnd.pos = QPointF(300, 200);
-  sourceAgnd.refdes = QStringLiteral("V1");
-  sourceAgnd.dcValue = 10.0;
+  sourceAgnd.text("refdes") = QStringLiteral("V1");
+  sourceAgnd.number("dcValue") = 10.0;
   c.components.append(sourceAgnd);
 
   // 源的两个引脚正好落在两个元件的位置上：不需要画线也算连接
@@ -1234,16 +1236,16 @@ void CoreAnalysisTest::groundReference()
   probe.id = 2;
   probe.type = ComponentType::Probe;
   probe.pos = QPointF(270, 200); // 落在 V1 的 0 号引脚上
-  probe.refdes = QStringLiteral("TP1");
-  probe.groundKind = GroundKind::Agnd; // 以 AGND 为参考
+  probe.text("refdes") = QStringLiteral("TP1");
+  probe.enumRef<GroundKind>("groundKind") = GroundKind::Agnd; // 以 AGND 为参考
   c.components.append(probe);
 
   Component agnd;
   agnd.id = 3;
   agnd.type = ComponentType::Ground;
   agnd.pos = QPointF(330, 200); // 落在 V1 的 1 号引脚上
-  agnd.refdes = QStringLiteral("GND1");
-  agnd.groundKind = GroundKind::Agnd; // 只画了 AGND，没有 GND
+  agnd.text("refdes") = QStringLiteral("GND1");
+  agnd.enumRef<GroundKind>("groundKind") = GroundKind::Agnd; // 只画了 AGND，没有 GND
   c.components.append(agnd);
 
   const Netlist netAgnd = c.buildNetlist();
@@ -1278,14 +1280,14 @@ void CoreAnalysisTest::groundReference()
   g.id = 1;
   g.type = ComponentType::Ground;
   g.pos = QPointF(0, 0);
-  g.refdes = QStringLiteral("GND1");
+  g.text("refdes") = QStringLiteral("GND1");
   mixed.components.append(g);
   Component a;
   a.id = 2;
   a.type = ComponentType::Ground;
   a.pos = QPointF(200, 0);
-  a.refdes = QStringLiteral("GND2");
-  a.groundKind = GroundKind::Agnd;
+  a.text("refdes") = QStringLiteral("GND2");
+  a.enumRef<GroundKind>("groundKind") = GroundKind::Agnd;
   mixed.components.append(a);
   const Netlist mixedNet = mixed.buildNetlist();
   QVERIFY(mixedNet.valid);
@@ -1341,18 +1343,18 @@ void CoreAnalysisTest::logicGates()
   andGate.id = 1;
   andGate.type = ComponentType::LogicGate;
   andGate.pos = QPointF(400, 300);
-  andGate.refdes = QStringLiteral("U1");
-  andGate.gateKind = GateKind::And;
-  andGate.logicHigh = 5.0;
+  andGate.text("refdes") = QStringLiteral("U1");
+  andGate.enumRef<GateKind>("gateKind") = GateKind::And;
+  andGate.number("logicHigh") = 5.0;
   c.components.append(andGate);
 
   Component notGate;
   notGate.id = 2;
   notGate.type = ComponentType::LogicGate;
   notGate.pos = QPointF(560, 300);
-  notGate.refdes = QStringLiteral("U2");
-  notGate.gateKind = GateKind::Not;
-  notGate.logicHigh = 5.0;
+  notGate.text("refdes") = QStringLiteral("U2");
+  notGate.enumRef<GateKind>("gateKind") = GateKind::Not;
+  notGate.number("logicHigh") = 5.0;
   c.components.append(notGate);
 
   Component src;
@@ -1360,23 +1362,23 @@ void CoreAnalysisTest::logicGates()
   src.type = ComponentType::VoltageSource;
   src.pos = QPointF(200, 290);
   src.rotation = 90;
-  src.refdes = QStringLiteral("V1");
-  src.dcValue = 5.0;
+  src.text("refdes") = QStringLiteral("V1");
+  src.number("dcValue") = 5.0;
   c.components.append(src);
 
   Component load;
   load.id = 4;
   load.type = ComponentType::Resistor;
   load.pos = QPointF(700, 300);
-  load.refdes = QStringLiteral("R1");
-  load.value = 1000.0;
+  load.text("refdes") = QStringLiteral("R1");
+  load.number("value") = 1000.0;
   c.components.append(load);
 
   Component gnd;
   gnd.id = 5;
   gnd.type = ComponentType::Ground;
   gnd.pos = QPointF(100, 480);
-  gnd.refdes = QStringLiteral("GND1");
+  gnd.text("refdes") = QStringLiteral("GND1");
   c.components.append(gnd);
 
   const QPointF andIn0 = andGate.pinPositions().at(0);
@@ -1461,9 +1463,9 @@ void CoreAnalysisTest::fourier()
   // 半波整流：正弦源 + 二极管 + 电阻，频谱里应有 1 kHz 基波
   Circuit c = loopCircuit(ComponentType::Diode, 0.0, ComponentType::Resistor, 1000.0, 0.0);
   Component & v = c.components[0];
-  v.function = SourceFunction::Sine;
-  v.amplitude = 1.0;      // 有效值 1 V -> 峰值 1.414 V
-  v.frequency = 1000.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Sine;
+  v.number("amplitude") = 1.0;      // 有效值 1 V -> 峰值 1.414 V
+  v.number("frequency") = 1000.0;
 
   SimulationOptions opt;
   opt.kind = AnalysisKind::Fourier;
@@ -1543,13 +1545,13 @@ void CoreAnalysisTest::switchTypes()
   // 10 V 源 → 单刀双掷 → 1 kΩ / 2 kΩ 两只电阻到地
   Circuit c;
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = 10.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 10.0;
   addComponent(c, v);
   addComponent(c, makeComp(ComponentType::Ground, QPointF(100, 400), 0.0));
   addComponent(c, makeComp(ComponentType::Ground, QPointF(380, 300), 0.0));
   Component sw = makeComp(ComponentType::SpdtSwitch, QPointF(250, 300), 0.0);
-  sw.closed = true;
+  sw.flag("closed") = true;
   addComponent(c, sw);
   const int swId = c.components.last().id;
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 230), 1000.0));
@@ -1577,7 +1579,7 @@ void CoreAnalysisTest::switchTypes()
     return s ? s->y.first() : std::nan("");
   };
 
-  c.find(swId)->closed = true;
+  c.find(swId)->flag("closed") = true;
   SimulationResult first = Simulator::run(c, opt);
   QVERIFY2(first.ok, qPrintable(first.error));
   QVERIFY2(voltageAt(first, throw1) > 9.9,
@@ -1585,7 +1587,7 @@ void CoreAnalysisTest::switchTypes()
   QVERIFY2(voltageAt(first, throw2) < 0.01,
            qPrintable(QString::number(voltageAt(first, throw2))));
 
-  c.find(swId)->closed = false;
+  c.find(swId)->flag("closed") = false;
   SimulationResult second = Simulator::run(c, opt);
   QVERIFY2(second.ok, qPrintable(second.error));
   QVERIFY2(voltageAt(second, throw2) > 9.9,
@@ -1596,13 +1598,13 @@ void CoreAnalysisTest::switchTypes()
   // 双刀双掷：两路一起切换
   c = Circuit();
   Component v2 = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v2.function = SourceFunction::Constant;
-  v2.dcValue = 10.0;
+  v2.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v2.number("dcValue") = 10.0;
   addComponent(c, v2);
   addComponent(c, makeComp(ComponentType::Ground, QPointF(100, 400), 0.0));
   addComponent(c, makeComp(ComponentType::Ground, QPointF(380, 300), 0.0));
   Component sw2 = makeComp(ComponentType::DpdtSwitch, QPointF(250, 300), 0.0);
-  sw2.closed = true;
+  sw2.flag("closed") = true;
   addComponent(c, sw2);
   const int swId2 = c.components.last().id;
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 230), 1000.0));
@@ -1624,7 +1626,7 @@ void CoreAnalysisTest::switchTypes()
   const int pole2Throw1 = net2.nodeOf(swId2, 4);
   QVERIFY(pole1Throw1 > 0 && pole2Throw1 > 0 && pole1Throw1 != pole2Throw1);
 
-  c.find(swId2)->closed = true;
+  c.find(swId2)->flag("closed") = true;
   SimulationResult first2 = Simulator::run(c, opt);
   QVERIFY2(first2.ok, qPrintable(first2.error));
   QVERIFY2(voltageAt(first2, pole1Throw1) > 9.9,
@@ -1632,7 +1634,7 @@ void CoreAnalysisTest::switchTypes()
   QVERIFY2(voltageAt(first2, pole2Throw1) > 9.9,
            qPrintable(QString::number(voltageAt(first2, pole2Throw1))));
 
-  c.find(swId2)->closed = false;
+  c.find(swId2)->flag("closed") = false;
   SimulationResult second2 = Simulator::run(c, opt);
   QVERIFY2(second2.ok, qPrintable(second2.error));
   QVERIFY2(voltageAt(second2, pole1Throw1) < 0.01,
@@ -1649,21 +1651,21 @@ void CoreAnalysisTest::switchResistance()
 
   // 坏值兜底：导通电阻 0 回退默认；断开电阻不大于导通电阻时也回退
   Component bad;
-  bad.switchOnResistance = 0.0;
-  bad.switchOffResistance = 1e-6;
+  bad.number("switchOnResistance") = 0.0;
+  bad.number("switchOffResistance") = 1e-6;
   QCOMPARE(bad.effectiveSwitchOnResistance(), 1e-3);
   QCOMPARE(bad.effectiveSwitchOffResistance(), 1e9);
 
   // 10 V → 开关 → 1 kΩ → 地
   Circuit c;
   Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
-  v.function = SourceFunction::Constant;
-  v.dcValue = 10.0;
+  v.enumRef<SourceFunction>("function") = SourceFunction::Constant;
+  v.number("dcValue") = 10.0;
   addComponent(c, v);
   Component sw = makeComp(ComponentType::Switch, QPointF(250, 300), 0.0);
-  sw.closed = true;
-  sw.switchOnResistance = 1.0;
-  sw.switchOffResistance = 1e6;
+  sw.flag("closed") = true;
+  sw.number("switchOnResistance") = 1.0;
+  sw.number("switchOffResistance") = 1e6;
   addComponent(c, sw);
   const int swId = c.components.last().id;
   addComponent(c, makeComp(ComponentType::Resistor, QPointF(350, 300), 1000.0));
@@ -1699,53 +1701,53 @@ void CoreAnalysisTest::switchResistance()
   };
 
   // 导通电阻 1 Ω：分压 10 V × 1 k / 1.001 k ≈ 9.99 V
-  c.find(swId)->closed = true;
-  c.find(swId)->switchOnResistance = 1.0;
+  c.find(swId)->flag("closed") = true;
+  c.find(swId)->number("switchOnResistance") = 1.0;
   expectVoltage(10.0 * 1000.0 / 1001.0, "导通电阻 1 Ω");
 
   // 导通电阻改成 4 kΩ：分压 10 V × 1 k / 5 k = 2 V
-  c.find(swId)->switchOnResistance = 4000.0;
+  c.find(swId)->number("switchOnResistance") = 4000.0;
   expectVoltage(2.0, "导通电阻 4 kΩ");
 
   // 断开电阻 1 MΩ：几乎全压在开关上，输出 ≈ 10 mV
-  c.find(swId)->closed = false;
-  c.find(swId)->switchOnResistance = 1.0;
-  c.find(swId)->switchOffResistance = 1e6;
+  c.find(swId)->flag("closed") = false;
+  c.find(swId)->number("switchOnResistance") = 1.0;
+  c.find(swId)->number("switchOffResistance") = 1e6;
   expectVoltage(10.0 * 1000.0 / 1001000.0, "断开电阻 1 MΩ");
 
   // 断开电阻改成 4 kΩ：输出 2 V —— 证明断开电阻也参与仿真
-  c.find(swId)->switchOffResistance = 4000.0;
+  c.find(swId)->number("switchOffResistance") = 4000.0;
   expectVoltage(2.0, "断开电阻 4 kΩ");
 
   // 开关 / 按钮 / 单刀双掷 / 双刀双掷的导通、断开电阻都要存进 .csm 再读回来
   c = Circuit();
   Component swRound = makeComp(ComponentType::Switch, QPointF(100, 100), 0.0);
-  swRound.switchOnResistance = 0.05;
-  swRound.switchOffResistance = 2e6;
+  swRound.number("switchOnResistance") = 0.05;
+  swRound.number("switchOffResistance") = 2e6;
   addComponent(c, swRound);
   Component pb = makeComp(ComponentType::PushButton, QPointF(200, 100), 0.0);
-  pb.switchOnResistance = 10.0;
-  pb.switchOffResistance = 5e5;
+  pb.number("switchOnResistance") = 10.0;
+  pb.number("switchOffResistance") = 5e5;
   addComponent(c, pb);
   Component spdt = makeComp(ComponentType::SpdtSwitch, QPointF(300, 100), 0.0);
-  spdt.switchOnResistance = 2.5;
-  spdt.switchOffResistance = 4e6;
+  spdt.number("switchOnResistance") = 2.5;
+  spdt.number("switchOffResistance") = 4e6;
   addComponent(c, spdt);
   Component dpdt = makeComp(ComponentType::DpdtSwitch, QPointF(400, 100), 0.0);
-  dpdt.switchOnResistance = 0.2;
-  dpdt.switchOffResistance = 8e5;
+  dpdt.number("switchOnResistance") = 0.2;
+  dpdt.number("switchOffResistance") = 8e5;
   addComponent(c, dpdt);
 
   const Circuit back = Circuit::fromJson(c.toJson());
   QCOMPARE(back.components.size(), 4);
-  QCOMPARE(back.components.at(0).switchOnResistance, 0.05);
-  QCOMPARE(back.components.at(0).switchOffResistance, 2e6);
-  QCOMPARE(back.components.at(1).switchOnResistance, 10.0);
-  QCOMPARE(back.components.at(1).switchOffResistance, 5e5);
-  QCOMPARE(back.components.at(2).switchOnResistance, 2.5);
-  QCOMPARE(back.components.at(2).switchOffResistance, 4e6);
-  QCOMPARE(back.components.at(3).switchOnResistance, 0.2);
-  QCOMPARE(back.components.at(3).switchOffResistance, 8e5);
+  QCOMPARE(back.components.at(0).number("switchOnResistance"), 0.05);
+  QCOMPARE(back.components.at(0).number("switchOffResistance"), 2e6);
+  QCOMPARE(back.components.at(1).number("switchOnResistance"), 10.0);
+  QCOMPARE(back.components.at(1).number("switchOffResistance"), 5e5);
+  QCOMPARE(back.components.at(2).number("switchOnResistance"), 2.5);
+  QCOMPARE(back.components.at(2).number("switchOffResistance"), 4e6);
+  QCOMPARE(back.components.at(3).number("switchOnResistance"), 0.2);
+  QCOMPARE(back.components.at(3).number("switchOffResistance"), 8e5);
 
   // 老文件没有这两个字段：用默认值，不能读成 0
   const Circuit legacy = Circuit::fromJson(QJsonObject{
@@ -1760,8 +1762,8 @@ void CoreAnalysisTest::switchResistance()
     {QStringLiteral("wires"), QJsonArray{}}
   });
   QCOMPARE(legacy.components.size(), 1);
-  QCOMPARE(legacy.components.first().switchOnResistance, Component::kDefaultSwitchOnResistance);
-  QCOMPARE(legacy.components.first().switchOffResistance, Component::kDefaultSwitchOffResistance);
+  QCOMPARE(legacy.components.first().number("switchOnResistance"), Component::kDefaultSwitchOnResistance);
+  QCOMPARE(legacy.components.first().number("switchOffResistance"), Component::kDefaultSwitchOffResistance);
 }
 
 int main(int argc, char ** argv)

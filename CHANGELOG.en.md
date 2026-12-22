@@ -6,6 +6,59 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Added
+
+- **CSM model libraries**: the Library panel now has Open / Save buttons for
+  adding custom components from `.csmmodel` files (one component per file; name, category,
+  pins, symbol and default parameters, reusing existing simulation models) and
+  exporting imported custom components to a folder; built-in components are now one
+  `.csmmodel` file each, including the resistor, potentiometer, inductor, capacitor, diode,
+  Zener diode, logic gate, transistor, TL431, op-amp, optocoupler, switch, LED,
+  multimeter, transformer, probe, controlled source and all other built-in component
+  symbols/pins; their default parameters are now read from `.csmmodel` `defaultValue` /
+  `properties` as well.
+
+### Changed
+
+- **Component definitions merged into `.csmmodel`**: each component's metadata and
+  solver model text now live in one `.csmmodel` file; `resources/libraries/` no longer
+  contains `.json` files, and custom component import / export uses the `.csmmodel`
+  extension. Linear component solver models are stored in the `solver` text and loaded
+  by `ModelLibrary` from the component files.
+- **Removed the C++ branches for migrated linear components**: the assembler and
+  current-sampling branches for resistors, capacitors, inductors, independent sources
+  and switches are gone; they now execute through the `.csmmodel` `solver` model.
+- **Optimized `.csmmodel` solver performance**: expressions are compiled to an AST
+  when models load, component model pointers are cached while building `Problem`,
+  and only the variables each model actually uses are filled into the evaluation
+  context; the hot loop no longer parses expression strings.
+- **Property panel fully driven by `.csmmodel`**: each component `.csmmodel` now has a `fields`
+  list that defines which properties are shown, their types, units, formats, options,
+  visibility conditions and validation rules; the property panel no longer keeps
+  fixed widget members or per-component-type read/write branches, and writes values
+  back through a generic field accessor.
+- **Push buttons no longer show "Switch closed"**: the resting state is set by
+  "Normally closed", while pressing and releasing is controlled by the simulation;
+  the property panel now only exposes normally open/closed and on/off resistance.
+- **Property panel field order comes from `.csmmodel`**: fields are ordered by the
+  component `.csmmodel` `fields` array instead of a fixed order in C++.
+- **Schematic value text comes from `.csmmodel`**: the per-component-type switch in
+  `Component::displayValue()` is gone; each component `.csmmodel` now has `display.parts`
+  with text and value segments, supporting units, engineering/number/percent
+  formats, precision and scaling.
+- **Semiconductor defaults come from `.csmmodel`**: the C++ defaults for `beta`, `vth`, `k`,
+  `rdsOn`, `vf`, `ctr` and `vceSat` are gone; newly placed components, `.csm` loading
+  and custom component import now read them from `.csmmodel` `properties`.
+- **Component parameters use generic property bags**: `Component` no longer declares
+  numeric, boolean, enum or string model members, nor a typed accessor list; the values
+  live in `QHash` bags and are accessed through generic `number()` / `flag()` /
+  `integer()` / `text()` / `enumRef()` helpers. The solver, property panel, display
+  text and serialization all use those helpers, with defaults from `.csmmodel`. The property
+  panel's `componentTargetValue` / `setComponentTargetValue` dispatch on the `.csmmodel` `type`
+  instead of a target list.
+
 ## [v1.0.0] - 2026-12-21
 
 ### Added
