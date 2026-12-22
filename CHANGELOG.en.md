@@ -14,6 +14,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Schematic interaction during simulation**: zooming and panning while the live simulation runs are no longer blocked by solver work.
 - **Simultaneous simulations in multiple documents**: the current document's live waveform now gets priority while other simulations keep running at a reduced rate, so the visible waveform is no longer slowed by background simulations.
 
+### Fixed
+
+- **Live scope first frame**: the first waveform frame now appears immediately after starting or resuming a simulation instead of waiting for the next refresh tick.
+
 ## [v1.0.0] - 2026-12-21
 
 ### Added

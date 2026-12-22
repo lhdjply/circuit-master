@@ -1475,6 +1475,8 @@ void WaveformWindow::setLiveThrottled(bool throttled)
   m_liveThrottled = throttled;
   if(m_liveTimer)
     m_liveTimer->setInterval(throttled ? kLiveBackgroundIntervalMs : kLiveStepIntervalMs);
+  if(!throttled)
+    m_liveDisplayPending = true;
 }
 
 void WaveformWindow::stopLive()
@@ -1513,6 +1515,7 @@ void WaveformWindow::setLivePlaying(bool playing)
     return;
   if(playing) {
     m_liveClock.restart();
+    m_liveDisplayPending = true;
     m_liveTimer->start();
   }
   else {
@@ -1638,9 +1641,11 @@ void WaveformWindow::liveTick()
     m_liveValuesCacheTime = m_live->time();
   }
 
-  // 图表和 LED 的刷新降到约 30 Hz；求解本身不必每片都重画
-  if(m_liveClock.elapsed() < kLiveDisplayIntervalMs)
+  // 图表和 LED 的刷新降到约 30 Hz；求解本身不必每片都重画。
+  // 启动 / 恢复 / 从后台切回时强制画一次，首帧和最后一帧不能等。
+  if(!m_liveDisplayPending && m_liveClock.elapsed() < kLiveDisplayIntervalMs)
     return;
+  m_liveDisplayPending = false;
   m_liveClock.restart();
 
   updateLiveDisplay();

@@ -203,6 +203,8 @@ class WaveformWindow : public QWidget
     int m_liveSampleCounter = 0;
     bool m_livePlaying = false;
     bool m_liveThrottled = false;
+    /// 启动 / 恢复 / 从后台切回时强制刷新一次图表，别让首帧等到下一个 33 ms
+    bool m_liveDisplayPending = false;
     bool m_liveAutoScaled = false;
     /// 用户手动改过「电压/格」或「电流/格」之后，就不再自动换挡。
     /// 否则选了 500 mV/格，一旦信号超过 ±1.5 V 又被自动跳到 2 V/格，
