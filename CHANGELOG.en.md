@@ -12,6 +12,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 - **Simulation performance**: transient solving and live-scope updates are faster; examples 08/09 start about twice as fast and live waveforms advance about 1.4–1.5× faster, with unchanged results.
 - **Schematic interaction during simulation**: zooming and panning while the live simulation runs are no longer blocked by solver work.
+- **Simultaneous simulations in multiple documents**: the current document's live waveform now gets priority while other simulations keep running at a reduced rate, so the visible waveform is no longer slowed by background simulations.
 
 ## [v1.0.0] - 2026-12-21
 

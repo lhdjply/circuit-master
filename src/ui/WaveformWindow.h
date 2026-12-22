@@ -87,6 +87,10 @@ class WaveformWindow : public QWidget
     }
     /// 停止实时仿真（切换到静态波形或关闭面板时调用）
     void stopLiveScope();
+
+    /// 非当前文档的示波器：降低求解时间片，把 UI 线程让给正在看的那个。
+    /// 仿真仍会继续推进，只是更慢。
+    void setLiveThrottled(bool throttled);
     double liveTime() const;
     double liveStep() const;
 
@@ -118,6 +122,8 @@ class WaveformWindow : public QWidget
     void populateList();
     void rebuild();
     void liveTick();
+    /// 只刷新图表 / LED / 读数，不推进求解；暂停时也用它把最后一拍画出来
+    void updateLiveDisplay();
     void stopLive();
     void setLivePlaying(bool playing);
     void updateExportButtons();
@@ -196,6 +202,7 @@ class WaveformWindow : public QWidget
     int m_liveDecimation = 1;
     int m_liveSampleCounter = 0;
     bool m_livePlaying = false;
+    bool m_liveThrottled = false;
     bool m_liveAutoScaled = false;
     /// 用户手动改过「电压/格」或「电流/格」之后，就不再自动换挡。
     /// 否则选了 500 mV/格，一旦信号超过 ±1.5 V 又被自动跳到 2 V/格，

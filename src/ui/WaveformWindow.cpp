@@ -58,6 +58,10 @@ constexpr int kLiveDisplayIntervalMs = 33;
 /// 求解时间片的定时器间隔：设得比时间片短，切片结束后立刻重新调度；
 /// 事件循环会在两次定时器之间处理输入与重绘。
 constexpr int kLiveStepIntervalMs = 1;
+/// 后台文档的实时仿真只占很小一片：否则两个仿真同时跑时，
+/// 当前文档的波形会被后台那份抢走一半 UI 时间。
+constexpr double kLiveBackgroundSliceMs = 1.0;
+constexpr int kLiveBackgroundIntervalMs = 20;
 
 
 // 示波器通道配色：沿用原有那套高对比通道色。
@@ -1341,6 +1345,9 @@ void WaveformWindow::startLive(const Circuit & circuit,
                                const QVector<QPair<QString, QString>> & probes)
 {
   hideHoverOverlay();
+  m_liveThrottled = false;
+  if(m_liveTimer)
+    m_liveTimer->setInterval(kLiveStepIntervalMs);
   m_restartingLive = true;
   stopLive();
   m_restartingLive = false;
@@ -1461,6 +1468,15 @@ void WaveformWindow::stopLiveScope()
   stopLive();
 }
 
+void WaveformWindow::setLiveThrottled(bool throttled)
+{
+  if(m_liveThrottled == throttled)
+    return;
+  m_liveThrottled = throttled;
+  if(m_liveTimer)
+    m_liveTimer->setInterval(throttled ? kLiveBackgroundIntervalMs : kLiveStepIntervalMs);
+}
+
 void WaveformWindow::stopLive()
 {
   hideHoverOverlay();
@@ -1501,6 +1517,8 @@ void WaveformWindow::setLivePlaying(bool playing)
   }
   else {
     m_liveTimer->stop();
+    // 暂停后马上把最新一拍画出来：测试和用户都不该看到停在上一帧的波形
+    updateLiveDisplay();
   }
   updateExportButtons();
 }
@@ -1575,7 +1593,6 @@ void WaveformWindow::liveTick()
   if(!m_live || !m_livePlaying)
     return;
 
-  const double h = m_live->step();
   QString error;
   const QStringList names = m_live->signalNames();
   QVector<int> indices;
@@ -1586,7 +1603,8 @@ void WaveformWindow::liveTick()
   // 开关电路要占住 UI 线程 40–50 ms，放大 / 拖动图纸自然发卡。
   QElapsedTimer slice;
   slice.start();
-  const qint64 budgetNs = qint64(kLiveStepSliceMs * m_liveSpeed * 1e6);
+  const double sliceMs = m_liveThrottled ? kLiveBackgroundSliceMs : kLiveStepSliceMs;
+  const qint64 budgetNs = qint64(sliceMs * m_liveSpeed * 1e6);
   constexpr int kMaxStepsPerSlice = 4000;
   int steps = 0;
   while(steps < kMaxStepsPerSlice
@@ -1625,6 +1643,15 @@ void WaveformWindow::liveTick()
     return;
   m_liveClock.restart();
 
+  updateLiveDisplay();
+}
+
+void WaveformWindow::updateLiveDisplay()
+{
+  if(!m_live)
+    return;
+
+  const double h = m_live->step();
   emit liveUpdated();
 
   const double time = m_live->time();

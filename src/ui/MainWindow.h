@@ -131,6 +131,8 @@ class MainWindow : public QMainWindow
     WaveformWindow * liveScopeFor(Document * document);
     /// 把某个文档的动态示波器挂到「动态示波器」页，并让 m_waveLive 指向它
     void bindLiveScope(Document * document);
+    /// 当前文档的示波器全速跑，其它文档的示波器降速，避免同时仿真时互相抢 UI 线程
+    void updateLivePriorities();
     /// 按某个文档的电路刷新 LED 亮度
     void refreshDocumentLeds(Document * document);
     /// m_waveLive 属于哪个文档（现在恒等于当前文档，留着当断言用）

@@ -3023,6 +3023,7 @@ WaveformWindow * MainWindow::liveScopeFor(Document * document)
       }
       restorePushButtons();
     }
+    updateLivePriorities();
     if(document == doc() && running && m_actMonitor && !monitorAvailable()) {
       m_actMonitor->setEnabled(false);
       m_actMonitor->setToolTip(
@@ -3073,6 +3074,20 @@ void MainWindow::bindLiveScope(Document * document)
 
   m_waveLive = scope;
   m_liveDoc = document;
+  updateLivePriorities();
+}
+
+void MainWindow::updateLivePriorities()
+{
+  // 同时开着多个仿真是允许的，但它们共用一个 UI 线程：只让当前文档的
+  // 示波器全速推进，其它文档的示波器用小时间片慢慢走，避免把当前波形拖卡。
+  Document * current = doc();
+  WaveformWindow * foreground =
+    (current && current->liveScope && current->liveScope->isLive()) ? current->liveScope : nullptr;
+  for(Document * document : m_documents) {
+    if(document->liveScope)
+      document->liveScope->setLiveThrottled(foreground != nullptr && document->liveScope != foreground);
+  }
 }
 
 void MainWindow::refreshDocumentLeds(Document * document)
@@ -3128,6 +3143,7 @@ bool MainWindow::startLiveScope()
   m_waveLive->setLivePreferredStep(doc()->options.tStep);
   m_waveLive->startLive(circuit, probes);
   m_liveDoc = doc();   // 这条仿真属于当前文档
+  updateLivePriorities();
   appendLog(
     CSM_TR("Live scope started: it keeps simulating; switch back to Static Waveforms or close the panel to stop."));
   return true;
