@@ -21,14 +21,22 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
                  std::vector<double> & x, const DiodeModel & dm, QString * error)
 {
   const int n = p.nNodes + p.nBranches;
-  Matrix<double> a(n);
-  std::vector<double> b(size_t(n), 0.0);
-  std::vector<double> xnew;
+  // 瞬态一步要进好几次牛顿迭代，每次都新建矩阵/向量会反复分配几 KB 内存。
+  // 工作区按线程复用；矩阵每次都会重新装配，直接原地消元即可。
+  static thread_local Matrix<double> a;
+  static thread_local std::vector<double> b;
+  static thread_local std::vector<double> xnew;
+  a.resize(n);
+  b.resize(size_t(n));
+  xnew.resize(size_t(n));
   if(int(x.size()) != n)
     x.assign(size_t(n), 0.0);
 
   const double reltol = 1e-6;
   const double abstol = 1e-9;
+  // 只有这些器件需要限幅/状态更新；纯线性电路可以少扫几遍。
+  const bool hasNonlinear = !p.diodes.isEmpty() || !p.bjts.isEmpty() || !p.opamps.isEmpty()
+                            || !p.tl431s.isEmpty() || !p.mosfets.isEmpty();
 
   for(int iter = 0; iter < 500; ++iter) {
     a.zero();
@@ -36,7 +44,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
     assembleReal(p, st, transient, h, t, a, b, dm, x);
 
     QString solveError;
-    if(!a.solve(b, xnew, &solveError)) {
+    if(!a.solveInPlace(b, xnew, &solveError)) {
       if(error)
         *error = solveError + CSM_TR(
                    ". Check for shorted voltage sources or parallel ideal sources, "
@@ -57,16 +65,11 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
         maxDelta = std::max(maxDelta, std::abs(xnew[size_t(i)] - x[size_t(i)]));
       }
     }
-    x = xnew;
+    x.swap(xnew);
 
     // 二极管电压限幅更新
-    bool hasDiode = false;
     double diodeDelta = 0.0;
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::Diode && cp->type != ComponentType::Zener
-         && cp->type != ComponentType::Led && cp->type != ComponentType::Optocoupler)
-        continue;
-      hasDiode = true;
+    for(const Component * cp : p.diodes) {
       const int n1 = p.nodeOf(cp->id, 0);
       const int n2 = p.nodeOf(cp->id, 1);
       const double vNew = p.voltage(x, n1) - p.voltage(x, n2);
@@ -97,11 +100,8 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
 
     // 三极管：两个 PN 结同样用 pnjlim 限幅，避免指数项把迭代踢飞。
     // PNP 的结电压先取反再限幅，存储的始终是“归一化后”的正向结电压。
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::Npn && cp->type != ComponentType::Pnp)
-        continue;
+    for(const Component * cp : p.bjts) {
       const double sign = isPType(cp->type) ? -1.0 : 1.0;
-      hasDiode = true;
       const int nc = p.nodeOf(cp->id, 0);
       const int nb = p.nodeOf(cp->id, 1);
       const int ne = p.nodeOf(cp->id, 2);
@@ -118,10 +118,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
     // 运放：内部输出 y 每轮迭代推进一次，饱和的线性化点跟着走。
     // 这里不加压摆率 —— 限速是「每个时间步」的约束，放进迭代里会让解每轮
     // 只能挪 SR·h，大信号永远追不上。
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::OpAmp)
-        continue;
-      hasDiode = true;
+    for(const Component * cp : p.opamps) {
       const double a0 = cp->value > 1.0 ? cp->value : 1e5;
       const double vd = p.voltage(x, p.nodeOf(cp->id, 0))
                         - p.voltage(x, p.nodeOf(cp->id, 1)) - cp->vos;
@@ -142,10 +139,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
     }
 
     // TL431：记录参考端电压（相对阳极）与阴极-阳极电压
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::Tl431)
-        continue;
-      hasDiode = true;
+    for(const Component * cp : p.tl431s) {
       const int nr = p.nodeOf(cp->id, 0);
       const int na = p.nodeOf(cp->id, 1);
       const int nk = p.nodeOf(cp->id, 2);
@@ -165,10 +159,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
 
     // 光耦：记录输出侧 Vce，供饱和判断用
     // 每步最多变化 0.1 V —— 饱和区边界是不连续点，放开步长会来回振荡
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::Optocoupler)
-        continue;
-      hasDiode = true;
+    for(const Component * cp : p.optocouplers) {
       const int nc = p.nodeOf(cp->id, 2);
       const int ne = p.nodeOf(cp->id, 3);
       // 每步最多变化 0.5 V：恒流源跨到饱和区时增益很大，放开会来回振荡；
@@ -179,13 +170,11 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
       st.optoVce.insert(cp->id, vceNew);
     }
 
-    // MOSFET / IGBT：栅源、漏源电压每步最多变化 0.5 V，给平方律模型做阻尼
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::Nmos && cp->type != ComponentType::Pmos
-         && cp->type != ComponentType::Igbt)
-        continue;
+    // MOSFET / IGBT：栅源、漏源电压每轮迭代做阻尼限幅。
+    // 步长按电压量级放大：高压开关电路里漏源电压一步要跳几百伏，
+    // 固定 0.5 V 的限幅会让迭代爬几十次；低电压时仍用 0.5 V 起步。
+    for(const Component * cp : p.mosfets) {
       const double sign = isPType(cp->type) ? -1.0 : 1.0;
-      hasDiode = true;
       const int n1 = p.nodeOf(cp->id, 0);
       const int ng = p.nodeOf(cp->id, 1);
       const int n2 = p.nodeOf(cp->id, 2);
@@ -193,10 +182,10 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
       const double vdsOld = st.mosVds.value(cp->id, 0.0);
       const double vgsNew = sign * (p.voltage(x, ng) - p.voltage(x, n2));
       const double vdsNew = sign * (p.voltage(x, n1) - p.voltage(x, n2));
-      // 步长按电压量级放大：高压开关电路里漏源电压一步要跳几百伏，
-      // 固定 0.5 V 的限幅会让迭代爬几百次都到不了解（150 次上限直接失败）
-      const double vgsStep = std::max(0.5, 0.25 * std::abs(vgsOld));
-      const double vdsStep = std::max(0.5, 0.25 * std::abs(vdsOld));
+      // 限幅下限随当前节点电压量级放大（上限 50 V），避免从 0 开始每轮只挪 0.5 V
+      const double floorStep = std::clamp(0.02 * maxAbs, 0.5, 50.0);
+      const double vgsStep = std::max(floorStep, 0.75 * std::abs(vgsOld));
+      const double vdsStep = std::max(floorStep, 0.75 * std::abs(vdsOld));
       const double vgs = vgsOld + std::max(-vgsStep, std::min(vgsNew - vgsOld, vgsStep));
       const double vds = vdsOld + std::max(-vdsStep, std::min(vdsNew - vdsOld, vdsStep));
       diodeDelta = std::max({diodeDelta, std::abs(vgs - vgsOld), std::abs(vds - vdsOld)});
@@ -207,9 +196,7 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
     // 逻辑门：按当前解重新判定每个门的输出电平。数字状态必须进迭代，
     // 否则直流工作点会停在「所有门都是低电平」上。
     double gateDelta = 0.0;
-    for(const Component * cp : p.elements) {
-      if(cp->type != ComponentType::LogicGate)
-        continue;
+    for(const Component * cp : p.gates) {
       const double oldLevel = st.gateLevel.value(cp->id, 0.0);
       const double level = gateLevelFor(p, *cp, x, st);
       gateDelta = std::max(gateDelta, std::abs(level - oldLevel));
@@ -217,7 +204,9 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
     }
 
     const bool nodeConverged = maxDelta <= reltol * (1.0 + maxAbs) + abstol;
-    const bool diodeConverged = !hasDiode || diodeDelta <= 1e-7;
+    // 器件限幅量收敛到 1e-5 V 即可。以前卡 1e-7 V 会让带开关的电路
+    // 每步多迭代十来次，而波形差异只在 1e-6 V 量级。
+    const bool diodeConverged = !hasNonlinear || diodeDelta <= 1e-5;
     // 门电平只要还在翻转就说明逻辑还没稳定，接着迭代
     const bool gateConverged = gateDelta <= 1e-9;
     if(nodeConverged && diodeConverged && gateConverged && iter >= 1) {
@@ -299,7 +288,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       case ComponentType::Vcvs:
       case ComponentType::Ccvs:
       case ComponentType::CurrentProbe: {
-          const int br = p.branchOf.value(comp.id, -1);
+          const int br = p.branchOfComponent(comp.id);
           if(br >= 0)
             current = x[size_t(p.nNodes + br)];
           break;
@@ -409,8 +398,8 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
   }
 
   // 与 makeSignals 的顺序保持一致：带参考地的测试点补一条差分值
-  for(const Component * cp : p.elements) {
-    if(!isVoltageTap(cp->type) || cp->groundKind == GroundKind::Gnd)
+  for(const Component * cp : p.voltageTaps) {
+    if(cp->groundKind == GroundKind::Gnd)
       continue;
     const int a = p.nodeOf(cp->id, 0);
     const int b = p.referenceNode.value(int(cp->groundKind), 0);
@@ -419,9 +408,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
   }
 
   // 与 makeSignals 的顺序保持一致：差分电压测试点
-  for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::DiffProbe)
-      continue;
+  for(const Component * cp : p.diffProbes) {
     const int a = p.nodeOf(cp->id, 0);
     const int b = p.nodeOf(cp->id, 1);
     if(a > 0 || b > 0)
@@ -429,9 +416,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
   }
 
   // 与 makeSignals 的顺序保持一致：万用表读数
-  for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::Multimeter)
-      continue;
+  for(const Component * cp : p.multimeters) {
     const int a = p.nodeOf(cp->id, 0);
     const int b = p.nodeOf(cp->id, 1);
     const bool currentMode = cp->multimeterMode == MultimeterMode::Current
@@ -439,7 +424,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
 
     double instant = 0.0;
     if(currentMode) {
-      const int br = p.branchOf.value(cp->id, -1);
+      const int br = p.branchOfComponent(cp->id);
       instant = br >= 0 ? x[size_t(p.nNodes + br)] : 0.0;
     }
     else {
@@ -472,8 +457,8 @@ QVector<Signal> makeSignals(const Problem & p)
   }
 
   // 测试点可以指定参考地：非 GND 时补一条 V(a,b) 的差分信号
-  for(const Component * cp : p.elements) {
-    if(!isVoltageTap(cp->type) || cp->groundKind == GroundKind::Gnd)
+  for(const Component * cp : p.voltageTaps) {
+    if(cp->groundKind == GroundKind::Gnd)
       continue;
     const int a = p.nodeOf(cp->id, 0);
     const int b = p.referenceNode.value(int(cp->groundKind), 0);
@@ -483,9 +468,7 @@ QVector<Signal> makeSignals(const Problem & p)
   }
 
   // 差分电压测试点：V(a) − V(b)
-  for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::DiffProbe)
-      continue;
+  for(const Component * cp : p.diffProbes) {
     const int a = p.nodeOf(cp->id, 0);
     const int b = p.nodeOf(cp->id, 1);
     if(a > 0 || b > 0)
@@ -494,11 +477,8 @@ QVector<Signal> makeSignals(const Problem & p)
   }
 
   // 万用表：每个档位一条专属信号，读数含义随档位变化（V / A / Ω）
-  for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::Multimeter)
-      continue;
+  for(const Component * cp : p.multimeters)
     list.append(Signal{cp->refdes, multimeterModeUnit(cp->multimeterMode), {}, {}});
-  }
   return list;
 }
 
@@ -507,15 +487,13 @@ QVector<Signal> makeSignals(const Problem & p)
 /// 直流工作点不调用 —— 没有时间轴，交流有效值就是 0。
 void updateAcMeters(const Problem & p, ElementState & st, const std::vector<double> & x, double h)
 {
-  for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::Multimeter || !isAcMeterMode(cp->multimeterMode))
-      continue;
+  for(const Component * cp : p.acMeters) {
     // 窗口按这只表自己的频率取一个周期。以前这里写死 0.02 s（= 50 Hz），
     // 用户把频率改成 400 Hz 也没用 —— 窗口对不上信号周期，读数会乱跳。
     const double period = 1.0 / cp->acMeterFrequency();
     double instant = 0.0;
     if(cp->multimeterMode == MultimeterMode::AcCurrent) {
-      const int br = p.branchOf.value(cp->id, -1);
+      const int br = p.branchOfComponent(cp->id);
       if(br >= 0)
         instant = x[size_t(p.nNodes + br)];
     }
@@ -538,9 +516,12 @@ bool applySlewLimit(const Problem & p, ElementState & st, const std::vector<doub
   if(!transient || h <= 0.0)
     return false;
 
+  if(p.opamps.isEmpty())
+    return false;
+
   bool limited = false;
-  for(const Component * cp : p.elements) {
-    if(cp->type != ComponentType::OpAmp || cp->slewRate <= 0.0)
+  for(const Component * cp : p.opamps) {
+    if(cp->slewRate <= 0.0)
       continue;
     const double a0 = cp->value > 1.0 ? cp->value : 1e5;
     const double vd = p.voltage(x, p.nodeOf(cp->id, 0))
@@ -575,64 +556,61 @@ bool applySlewLimit(const Problem & p, ElementState & st, const std::vector<doub
 void updateState(const Problem & p, ElementState & st, const std::vector<double> & x,
                  bool transient, double h)
 {
-  for(const Component * cp : p.elements) {
+  for(const Component * cp : p.capacitors) {
     const int n1 = p.nodeOf(cp->id, 0);
     const int n2 = p.nodeOf(cp->id, 1);
-    const double v = p.voltage(x, n1) - p.voltage(x, n2);
-    if(cp->type == ComponentType::Capacitor) {
-      st.capV.insert(cp->id, v);
+    st.capV.insert(cp->id, p.voltage(x, n1) - p.voltage(x, n2));
+  }
+  for(const Component * cp : p.inductors) {
+    const int br = p.branchOfComponent(cp->id);
+    if(br >= 0)
+      st.indI.insert(cp->id, x[size_t(p.nNodes + br)]);
+  }
+  for(const Component * cp : p.opamps) {
+    // 极点已经在牛顿迭代里推进过（存于 opampYIter），这里只补「每步」的
+    // 压摆率限速，然后提交成下一步的初值。
+    // opampY 一律存「内部」值（饱和之前）。被限速时把钉住的输出电压
+    // 反解成内部值（sat 的反函数），保证 sat(opampY) == 钉住的输出
+    double mid = 0.0;
+    double half = 1.0;
+    opampSatRange(*cp, &mid, &half);
+    // 没有内部状态时按「中点」理解，理由同上：中点为 0 是特例而非通例
+    double y = st.opampYIter.value(cp->id, mid);
+    if(st.opampSlew.contains(cp->id)) {
+      const double arg = std::clamp((st.opampSlew.value(cp->id) - mid) / half,
+                                    -0.9999, 0.9999);
+      y = mid + half * std::atanh(arg);
     }
-    else if(cp->type == ComponentType::Inductor) {
-      const int br = p.branchOf.value(cp->id, -1);
-      if(br >= 0)
-        st.indI.insert(cp->id, x[size_t(p.nNodes + br)]);
+    // 内部值必须钳在「轨附近」：饱和时 A0·vd 会一路涨到几十万伏，而极点
+    // 时间常数是 16 ms —— 每一步只挪回零点几伏，退出饱和要十几毫秒，
+    // 波形就卡在轨上不动了（±5 V 限幅、±7 V 输入时实测如此）
+    {
+      const double vHi = std::max(cp->vSatHigh, cp->vSatLow);
+      const double vLo = std::min(cp->vSatHigh, cp->vSatLow);
+      const double margin = std::max(vHi - vLo, 1.0);
+      y = std::clamp(y, vLo - margin, vHi + margin);
     }
-    else if(cp->type == ComponentType::OpAmp) {
-      // 极点已经在牛顿迭代里推进过（存于 opampYIter），这里只补「每步」的
-      // 压摆率限速，然后提交成下一步的初值。
-      // opampY 一律存「内部」值（饱和之前）。被限速时把钉住的输出电压
-      // 反解成内部值（sat 的反函数），保证 sat(opampY) == 钉住的输出
-      double mid = 0.0;
-      double half = 1.0;
-      opampSatRange(*cp, &mid, &half);
-      // 没有内部状态时按「中点」理解，理由同上：中点为 0 是特例而非通例
-      double y = st.opampYIter.value(cp->id, mid);
-      if(st.opampSlew.contains(cp->id)) {
-        const double arg = std::clamp((st.opampSlew.value(cp->id) - mid) / half,
-                                      -0.9999, 0.9999);
-        y = mid + half * std::atanh(arg);
-      }
-      // 内部值必须钳在「轨附近」：饱和时 A0·vd 会一路涨到几十万伏，而极点
-      // 时间常数是 16 ms —— 每一步只挪回零点几伏，退出饱和要十几毫秒，
-      // 波形就卡在轨上不动了（±5 V 限幅、±7 V 输入时实测如此）
-      {
-        const double vHi = std::max(cp->vSatHigh, cp->vSatLow);
-        const double vLo = std::min(cp->vSatHigh, cp->vSatLow);
-        const double margin = std::max(vHi - vLo, 1.0);
-        y = std::clamp(y, vLo - margin, vHi + margin);
-      }
-      st.opampY.insert(cp->id, y);
-      st.opampYIter.insert(cp->id, y);
-    }
-    else if(cp->type == ComponentType::Ob2362) {
-      st.obFb.insert(cp->id, p.voltage(x, p.nodeOf(cp->id, 1)));  // FB
-      st.obCs.insert(cp->id, p.voltage(x, p.nodeOf(cp->id, 3)));  // CS
-      const double vcc = p.voltage(x, p.nodeOf(cp->id, 4));
-      st.obVcc.insert(cp->id, vcc);
-      // UVLO 带回差：17 V 起机、7.3 V 关断
-      double on = st.obUvloOn.value(cp->id, 0.0);
-      if(on < 0.5 && vcc > 17.0)
-        on = 1.0;
-      else if(on > 0.5 && vcc < 7.3)
-        on = 0.0;
-      st.obUvloOn.insert(cp->id, on);
-    }
-    else if(cp->type == ComponentType::Transformer) {
-      QVector<double> currents;
-      for(int br : p.windingBranches.value(cp->id))
-        currents.append(x[size_t(p.nNodes + br)]);
-      st.windingI.insert(cp->id, currents);
-    }
+    st.opampY.insert(cp->id, y);
+    st.opampYIter.insert(cp->id, y);
+  }
+  for(const Component * cp : p.obControllers) {
+    st.obFb.insert(cp->id, p.voltage(x, p.nodeOf(cp->id, 1)));  // FB
+    st.obCs.insert(cp->id, p.voltage(x, p.nodeOf(cp->id, 3)));  // CS
+    const double vcc = p.voltage(x, p.nodeOf(cp->id, 4));
+    st.obVcc.insert(cp->id, vcc);
+    // UVLO 带回差：17 V 起机、7.3 V 关断
+    double on = st.obUvloOn.value(cp->id, 0.0);
+    if(on < 0.5 && vcc > 17.0)
+      on = 1.0;
+    else if(on > 0.5 && vcc < 7.3)
+      on = 0.0;
+    st.obUvloOn.insert(cp->id, on);
+  }
+  for(const Component * cp : p.transformers) {
+    QVector<double> currents;
+    for(int br : p.windingBranches.value(cp->id))
+      currents.append(x[size_t(p.nNodes + br)]);
+    st.windingI.insert(cp->id, currents);
   }
 }
 

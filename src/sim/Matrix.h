@@ -25,6 +25,10 @@ class Matrix
 
     void resize(int n)
     {
+      if(n == m_n) {
+        zero();
+        return;
+      }
       m_n = n;
       m_a.assign(size_t(n) * size_t(n), T(0));
     }
@@ -48,8 +52,17 @@ class Matrix
       return m_a[size_t(r) * size_t(m_n) + size_t(c)];
     }
 
-    /// 解 A x = b。b 会被保留，结果写入 x。
+    /// 解 A x = b。b 会被保留，结果写入 x（会复制一份矩阵）。
     bool solve(const std::vector<T> & b, std::vector<T> & x, QString * error = nullptr) const
+    {
+      Matrix<T> copy = *this;
+      std::vector<T> rhs = b;
+      return copy.solveInPlace(rhs, x, error);
+    }
+
+    /// 原地解 A x = b：矩阵与右端项都会被改掉，结果写入 x。
+    /// 瞬态每步都要重新装配矩阵，不需要保留，省掉每轮一次 n² 拷贝。
+    bool solveInPlace(std::vector<T> & rhs, std::vector<T> & x, QString * error = nullptr)
     {
       const int n = m_n;
       if(n == 0) {
@@ -57,9 +70,7 @@ class Matrix
         return true;
       }
 
-      std::vector<T> a = m_a;
-      std::vector<T> rhs = b;
-
+      T * a = m_a.data();
       for(int k = 0; k < n; ++k) {
         int pivot = k;
         double best = std::abs(a[size_t(k) * size_t(n) + size_t(k)]);
@@ -75,32 +86,34 @@ class Matrix
             *error = CSM_TR("Singular linear system (tiny pivot at row %1)").arg(k + 1);
           return false;
         }
+        T * rowK = a + size_t(k) * size_t(n);
         if(pivot != k) {
+          T * rowP = a + size_t(pivot) * size_t(n);
           for(int j = k; j < n; ++j)
-            std::swap(a[size_t(k) * size_t(n) + size_t(j)],
-                      a[size_t(pivot) * size_t(n) + size_t(j)]);
+            std::swap(rowK[j], rowP[j]);
           std::swap(rhs[size_t(k)], rhs[size_t(pivot)]);
         }
 
-        const T diag = a[size_t(k) * size_t(n) + size_t(k)];
+        const T diag = rowK[k];
         for(int i = k + 1; i < n; ++i) {
-          const T factor = a[size_t(i) * size_t(n) + size_t(k)] / diag;
+          T * rowI = a + size_t(i) * size_t(n);
+          const T factor = rowI[k] / diag;
           if(factor == T(0))
             continue;
-          a[size_t(i) * size_t(n) + size_t(k)] = T(0);
+          rowI[k] = T(0);
           for(int j = k + 1; j < n; ++j)
-            a[size_t(i) * size_t(n) + size_t(j)] -=
-              factor * a[size_t(k) * size_t(n) + size_t(j)];
+            rowI[j] -= factor * rowK[j];
           rhs[size_t(i)] -= factor * rhs[size_t(k)];
         }
       }
 
-      x.assign(size_t(n), T(0));
+      x.resize(size_t(n));
       for(int i = n - 1; i >= 0; --i) {
+        const T * rowI = a + size_t(i) * size_t(n);
         T sum = rhs[size_t(i)];
         for(int j = i + 1; j < n; ++j)
-          sum -= a[size_t(i) * size_t(n) + size_t(j)] * x[size_t(j)];
-        x[size_t(i)] = sum / a[size_t(i) * size_t(n) + size_t(i)];
+          sum -= rowI[j] * x[size_t(j)];
+        x[size_t(i)] = sum / rowI[i];
       }
       return true;
     }

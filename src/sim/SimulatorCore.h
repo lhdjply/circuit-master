@@ -56,10 +56,68 @@ struct Problem {
   QVector<QPair<int, int>> branchNodes;
   QVector<const Component *> elements; // 除接地符号外的所有元件
 
+  /// 每个元件预先算好的引脚节点号与主支路号（按 elements 的顺序）。
+  /// 装配/采样每步要查几十次网表，QHash<int, QVector<int>> 的查找成本不低。
+  struct ElementNodes {
+    int node[6] = {0, 0, 0, 0, 0, 0};
+    int branch = -1;
+  };
+  QVector<ElementNodes> elementNodes;
+  QHash<int, int> elementIndex;
+  /// 元件 id 通常很小且连续：用数组直接定位，省掉每步几十次 QHash 查找。
+  /// id 过大（手工编辑出来的离谱编号）时退回 elementIndex。
+  QVector<int> elementIdMap;
+
+  // 按器件类型分好的索引：牛顿迭代里每一类非线性器件都要更新一次状态，
+  // 逐类遍历整个 elements 会让小电路也付出 7 倍的扫描成本（每步还要再扫几遍）。
+  QVector<const Component *> diodes;       // D / Zener / LED / 光耦输入
+  QVector<const Component *> bjts;
+  QVector<const Component *> opamps;
+  QVector<const Component *> tl431s;
+  QVector<const Component *> optocouplers;
+  QVector<const Component *> mosfets;      // NMOS / PMOS / IGBT
+  QVector<const Component *> gates;
+  QVector<const Component *> capacitors;
+  QVector<const Component *> inductors;
+  QVector<const Component *> transformers;
+  QVector<const Component *> obControllers;
+  QVector<const Component *> acMeters;
+  QVector<const Component *> multimeters;
+  QVector<const Component *> diffProbes;
+  QVector<const Component *> voltageTaps;
+
   int nodeOf(int compId, int pin) const
   {
+    if(pin >= 0 && pin < 6) {
+      int index = -1;
+      if(compId >= 0 && compId < elementIdMap.size())
+        index = elementIdMap.at(compId);
+      else {
+        const auto it = elementIndex.constFind(compId);
+        if(it != elementIndex.constEnd())
+          index = it.value();
+      }
+      if(index >= 0)
+        return elementNodes.at(index).node[pin];
+    }
     const int n = net ? net->nodeOf(compId, pin) : -1;
     return n < 0 ? 0 : n;
+  }
+
+  /// 元件的主支路号（电压源/电感/运放输出…）。取样支路用负数 id，仍走 branchOf。
+  int branchOfComponent(int compId) const
+  {
+    int index = -1;
+    if(compId >= 0 && compId < elementIdMap.size())
+      index = elementIdMap.at(compId);
+    else {
+      const auto it = elementIndex.constFind(compId);
+      if(it != elementIndex.constEnd())
+        index = it.value();
+    }
+    if(index >= 0)
+      return elementNodes.at(index).branch;
+    return branchOf.value(compId, -1);
   }
 
   double voltage(const std::vector<double> & x, int node) const

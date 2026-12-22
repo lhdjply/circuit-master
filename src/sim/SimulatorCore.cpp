@@ -129,6 +129,81 @@ Problem buildProblem(const Circuit & circuit, const Netlist & net)
       }
     }
   }
+
+  // 预计算每个元件的引脚节点号与主支路号：热路径每步要查几十次
+  p.elementNodes.resize(p.elements.size());
+  int maxId = -1;
+  for(const Component * comp : p.elements)
+    maxId = std::max(maxId, comp->id);
+  if(maxId >= 0 && maxId <= 1000000)
+    p.elementIdMap.fill(-1, maxId + 1);
+  for(int i = 0; i < p.elements.size(); ++i) {
+    const Component * comp = p.elements.at(i);
+    p.elementIndex.insert(comp->id, i);
+    if(comp->id >= 0 && comp->id < p.elementIdMap.size())
+      p.elementIdMap[comp->id] = i;
+    for(int pin = 0; pin < 6; ++pin) {
+      const int n = net.nodeOf(comp->id, pin);
+      p.elementNodes[i].node[pin] = n < 0 ? 0 : n;
+    }
+    p.elementNodes[i].branch = p.branchOf.value(comp->id, -1);
+  }
+
+  // 一次分好类，热路径就不用反复扫整个 elements
+  for(const Component * comp : p.elements) {
+    switch(comp->type) {
+      case ComponentType::Diode:
+      case ComponentType::Zener:
+      case ComponentType::Led:
+      case ComponentType::Optocoupler:
+        p.diodes.append(comp);
+        if(comp->type == ComponentType::Optocoupler)
+          p.optocouplers.append(comp);
+        break;
+      case ComponentType::Npn:
+      case ComponentType::Pnp:
+        p.bjts.append(comp);
+        break;
+      case ComponentType::OpAmp:
+        p.opamps.append(comp);
+        break;
+      case ComponentType::Tl431:
+        p.tl431s.append(comp);
+        break;
+      case ComponentType::Nmos:
+      case ComponentType::Pmos:
+      case ComponentType::Igbt:
+        p.mosfets.append(comp);
+        break;
+      case ComponentType::LogicGate:
+        p.gates.append(comp);
+        break;
+      case ComponentType::Capacitor:
+        p.capacitors.append(comp);
+        break;
+      case ComponentType::Inductor:
+        p.inductors.append(comp);
+        break;
+      case ComponentType::Transformer:
+        p.transformers.append(comp);
+        break;
+      case ComponentType::Ob2362:
+        p.obControllers.append(comp);
+        break;
+      case ComponentType::Multimeter:
+        p.multimeters.append(comp);
+        if(isAcMeterMode(comp->multimeterMode))
+          p.acMeters.append(comp);
+        break;
+      case ComponentType::DiffProbe:
+        p.diffProbes.append(comp);
+        break;
+      default:
+        break;
+    }
+    if(isVoltageTap(comp->type))
+      p.voltageTaps.append(comp);
+  }
   return p;
 }
 
@@ -219,9 +294,7 @@ double gateLevelFor(const Problem & p, const Component & comp, const std::vector
 void trackCapStresses(const Problem & p, const std::vector<double> & x,
                       QHash<int, double> & worstReverse, QHash<int, double> & worstOver)
 {
-  for(const Component * comp : p.elements) {
-    if(comp->type != ComponentType::Capacitor)
-      continue;
+  for(const Component * comp : p.capacitors) {
     const double v = p.voltage(x, p.nodeOf(comp->id, 0)) - p.voltage(x, p.nodeOf(comp->id, 1));
     if(comp->polarized
        && (!worstReverse.contains(comp->id) || v < worstReverse.value(comp->id)))
@@ -238,8 +311,8 @@ void trackCapStresses(const Problem & p, const std::vector<double> & x,
 QHash<int, double> overvoltedCaps(const Problem & p, const QHash<int, double> & worstOver)
 {
   QHash<int, double> out;
-  for(const Component * comp : p.elements) {
-    if(comp->type != ComponentType::Capacitor || comp->ratedVoltage <= 0.0)
+  for(const Component * comp : p.capacitors) {
+    if(comp->ratedVoltage <= 0.0)
       continue;
     const auto it = worstOver.constFind(comp->id);
     if(it != worstOver.constEnd() && it.value() > comp->ratedVoltage)

@@ -686,6 +686,8 @@ bool WaveformWindow::updateLiveCircuit(const Circuit & circuit,
   }
 
   m_liveCircuit = circuit;
+  m_liveValuesCache.clear();
+  m_liveValuesCacheTime = -1.0;
   m_info->setText(CSM_TR("Circuit updated, simulation continues"));
   emit liveUpdated(); // 立刻按新电流刷新 LED 等指示
   return true;
@@ -1290,6 +1292,8 @@ void WaveformWindow::restartLiveEngine()
     buffer.x.clear();
     buffer.y.clear();
   }
+  m_liveValuesCache.clear();
+  m_liveValuesCacheTime = -1.0;
   // 不重置 m_liveAutoScaled：换时基不该把电压/电流量程也重选一遍。
   updateLiveDecimation();
   for(QLineSeries * series : m_liveSeries)
@@ -1458,6 +1462,8 @@ void WaveformWindow::stopLive()
   m_livePlaying = false;
   m_live.reset();
   m_liveBuffers.clear();
+  m_liveValuesCache.clear();
+  m_liveValuesCacheTime = -1.0;
   m_liveSeries.clear();
   m_liveAxisX = nullptr;
   m_liveAxisY = nullptr;
@@ -1518,8 +1524,13 @@ double WaveformWindow::liveValue(const QString & name) const
   const int index = m_live->signalNames().indexOf(name);
   if(index < 0)
     return 0.0;
-  const QVector<double> values = m_live->values();
-  return index < values.size() ? values.at(index) : 0.0;
+  // 同一拍里可能被 LED / 探针 / 万用表连续问很多次，按时刻缓存一份
+  const double time = m_live->time();
+  if(m_liveValuesCacheTime != time || m_liveValuesCache.isEmpty()) {
+    m_liveValuesCache = m_live->values();
+    m_liveValuesCacheTime = time;
+  }
+  return index < m_liveValuesCache.size() ? m_liveValuesCache.at(index) : 0.0;
 }
 
 void WaveformWindow::updateLiveSeries()
@@ -1570,6 +1581,7 @@ void WaveformWindow::liveTick()
   for(const QPair<QString, QString> & probe : m_probes)
     indices.append(names.indexOf(probe.second));
 
+  QVector<double> lastValues;
   for(int k = 0; k < steps; ++k) {
     if(!m_live->advance(1, &error)) {
       setLivePlaying(false);
@@ -1583,6 +1595,7 @@ void WaveformWindow::liveTick()
 
     const double sampleTime = m_live->time();
     const QVector<double> values = m_live->values();
+    lastValues = values;
     for(int i = 0; i < m_liveBuffers.size(); ++i) {
       const int index = indices.at(i);
       if(index < 0 || index >= values.size())
@@ -1592,6 +1605,10 @@ void WaveformWindow::liveTick()
     }
   }
 
+  if(!lastValues.isEmpty()) {
+    m_liveValuesCache = lastValues;
+    m_liveValuesCacheTime = m_live->time();
+  }
   emit liveUpdated();
 
   const double time = m_live->time();

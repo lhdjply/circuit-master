@@ -308,7 +308,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           //     （对应手册的开环 OLP 阈值 4.4 V），这样没有光耦拉低时能满占空比起机
           //   · VCC 脚：UVLO 17 V 开 / 7.3 V 关（带回差）、工作电流 2.5 mA、
           //     28 V 过压钳位
-          const int br = p.branchOf.value(comp.id, -1);
+          const int br = p.branchOfComponent(comp.id);
           if(br < 0)
             break;
 
@@ -353,7 +353,7 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           //   直流：  y = A0·vd
           //   瞬态：  y = (y_prev + (h/τ)·A0·vd) / (1 + h/τ)，τ = A0/(2π·GBW)
           //   饱和：  sat(y) = mid + half·tanh((y−mid)/half)，处处可导、单调
-          const int br = p.branchOf.value(comp.id, -1);
+          const int br = p.branchOfComponent(comp.id);
           if(br < 0)
             break;
           const double a0 = comp.value > 1.0 ? comp.value : 1e5;
@@ -689,7 +689,7 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
         }
 
       case ComponentType::OpAmp: {
-          const int br = p.branchOf.value(comp.id, -1);
+          const int br = p.branchOfComponent(comp.id);
           if(br < 0)
             break;
           const double a0 = comp.value > 1.0 ? comp.value : 1e5;

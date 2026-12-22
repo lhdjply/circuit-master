@@ -211,11 +211,26 @@ void MainWindow::refreshLiveProbes()
   // 看起来就像电压在慢慢漂，而纯电阻电路本该是瞬间跳变。
   constexpr int kWindow = 120;
 
+  // 先看有没有测量探针：没有的话整个场景的 toCircuit()/buildNetlist()
+  // 以及每拍的扫描都是白做（示波器每 33 ms 就会调一次这里）。
+  const QVector<ComponentItem *> items = m_scene->componentItems();
+  bool hasMeasureProbe = false;
+  for(ComponentItem * item : items) {
+    if(item->component().type == ComponentType::MeasureProbe) {
+      hasMeasureProbe = true;
+      break;
+    }
+  }
+  if(!hasMeasureProbe) {
+    m_probeStats.clear();
+    return;
+  }
+
   const Circuit circuit = m_scene->toCircuit();
   const Netlist net = circuit.buildNetlist();
   QSet<int> alive;
 
-  for(ComponentItem * item : m_scene->componentItems()) {
+  for(ComponentItem * item : items) {
     if(item->component().type != ComponentType::MeasureProbe)
       continue;
     const int id = item->component().id;
@@ -239,7 +254,7 @@ void MainWindow::refreshLiveProbes()
     int contributors = 0;
     for(const auto & entry : item->probeCurrentWeights()) {
       QString refdes;
-      for(ComponentItem * other : m_scene->componentItems()) {
+      for(ComponentItem * other : items) {
         if(other->component().id == entry.first) {
           refdes = other->component().refdes;
           break;

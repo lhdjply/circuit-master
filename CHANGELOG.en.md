@@ -6,6 +6,12 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- **Simulation performance**: transient solving and live-scope updates are faster; examples 08/09 start about twice as fast and live waveforms advance about 1.4–1.5× faster, with unchanged results.
+
 ## [v1.0.0] - 2026-12-21
 
 ### Added

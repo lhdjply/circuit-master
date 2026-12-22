@@ -162,6 +162,10 @@ class WaveformWindow : public QWidget
     bool m_restartingLive = false; // 重建引擎时不向外发「已停止」
     QElapsedTimer m_liveClock;
     QVector<Signal> m_liveBuffers;
+    /// 当前时刻各信号的采样值缓存：LED / 测量探针 / 万用表会在同一拍里
+    /// 多次调用 liveValue()，以前每次都重新 sample() 一遍整个电路。
+    mutable QVector<double> m_liveValuesCache;
+    mutable double m_liveValuesCacheTime = -1.0;
     QVector<QLineSeries *> m_liveSeries;
     QValueAxis * m_liveAxisX = nullptr;
     QValueAxis * m_liveAxisY = nullptr;
