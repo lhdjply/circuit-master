@@ -50,6 +50,14 @@ namespace
 constexpr double kLiveSamples = 500.0;
 /// 每个窗口最多积分多少步：步长再细也不超这个预算，否则大时基会卡死
 constexpr double kLiveStepBudget = 400000.0;
+/// 动态示波器每次进事件循环最多占用 UI 线程的时间（毫秒）。
+/// 求解按小时间片推进，放大 / 拖动图纸时不必等一整个 4000 步的长任务。
+constexpr double kLiveStepSliceMs = 4.0;
+/// 图表 / LED / 探针的刷新间隔（毫秒，约 30 Hz）。求解可以更频繁地让出事件循环。
+constexpr int kLiveDisplayIntervalMs = 33;
+/// 求解时间片的定时器间隔：设得比时间片短，切片结束后立刻重新调度；
+/// 事件循环会在两次定时器之间处理输入与重绘。
+constexpr int kLiveStepIntervalMs = 1;
 
 
 // 示波器通道配色：沿用原有那套高对比通道色。
@@ -308,7 +316,7 @@ WaveformWindow::WaveformWindow(QWidget * parent)
   chartLayout->addLayout(toolbar);
 
   m_liveTimer = new QTimer(this);
-  m_liveTimer->setInterval(33);
+  m_liveTimer->setInterval(kLiveStepIntervalMs);
   connect(m_liveTimer, &QTimer::timeout, this, &WaveformWindow::liveTick);
   connect(m_liveButton, &QPushButton::clicked, this,
           [this] { setLivePlaying(!m_livePlaying); });
@@ -1567,35 +1575,35 @@ void WaveformWindow::liveTick()
   if(!m_live || !m_livePlaying)
     return;
 
-  double dt = double(m_liveClock.restart()) / 1000.0;
-  dt = std::min(dt, 0.1);
   const double h = m_live->step();
-  int steps = int(std::lround(dt * m_liveSpeed / std::max(h, 1e-12)));
-  // 上限按时间预算取：细步长（开关电路 0.2 µs 量级）时也要能推进，
-  // 否则大时基下每秒只能走几十微秒，看着像「没波形」
-  steps = std::max(1, std::min(steps, 4000));
-
   QString error;
   const QStringList names = m_live->signalNames();
   QVector<int> indices;
   for(const QPair<QString, QString> & probe : m_probes)
     indices.append(names.indexOf(probe.second));
 
-  QVector<double> lastValues;
-  for(int k = 0; k < steps; ++k) {
+  // 只推进一个小时间片，然后回到事件循环。以前一次最多跑 4000 步，
+  // 开关电路要占住 UI 线程 40–50 ms，放大 / 拖动图纸自然发卡。
+  QElapsedTimer slice;
+  slice.start();
+  const qint64 budgetNs = qint64(kLiveStepSliceMs * m_liveSpeed * 1e6);
+  constexpr int kMaxStepsPerSlice = 4000;
+  int steps = 0;
+  while(steps < kMaxStepsPerSlice
+        && (steps == 0 || slice.nsecsElapsed() < budgetNs)) {
     if(!m_live->advance(1, &error)) {
       setLivePlaying(false);
       m_info->setText(CSM_TR("Live simulation stopped: %1").arg(error));
       return;
     }
-    const bool keep = (m_liveSampleCounter % m_liveDecimation == 0) || (k == steps - 1);
+    ++steps;
+    const bool keep = (m_liveSampleCounter % m_liveDecimation == 0);
     ++m_liveSampleCounter;
     if(!keep)
       continue;
 
     const double sampleTime = m_live->time();
     const QVector<double> values = m_live->values();
-    lastValues = values;
     for(int i = 0; i < m_liveBuffers.size(); ++i) {
       const int index = indices.at(i);
       if(index < 0 || index >= values.size())
@@ -1605,10 +1613,18 @@ void WaveformWindow::liveTick()
     }
   }
 
-  if(!lastValues.isEmpty()) {
-    m_liveValuesCache = lastValues;
+  // 每个时间片都刷新一次当前值缓存，LED / 测量探针 / 万用表随时读到最新值
+  const QVector<double> currentValues = m_live->values();
+  if(!currentValues.isEmpty()) {
+    m_liveValuesCache = currentValues;
     m_liveValuesCacheTime = m_live->time();
   }
+
+  // 图表和 LED 的刷新降到约 30 Hz；求解本身不必每片都重画
+  if(m_liveClock.elapsed() < kLiveDisplayIntervalMs)
+    return;
+  m_liveClock.restart();
+
   emit liveUpdated();
 
   const double time = m_live->time();
