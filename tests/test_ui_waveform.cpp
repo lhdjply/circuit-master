@@ -1361,17 +1361,21 @@ void UiWaveformTest::liveScopeKeepsSwitchingAtLargeTimeBase()
   });
   QVERIFY(live.isLive());
 
-  // 推进到至少 10 ms 仿真时间
-  QTRY_VERIFY_WITH_TIMEOUT(live.liveTime() > 0.01, 30000);
-
+  // 图表按约 30 Hz 刷新、求解按时间片推进，两者不同步：引擎 t 刚过 10 ms 时
+  // 曲线上显示的还可能是 t≈7 ms（输出约 3.3 V）的上一帧。这里直接轮询曲线末值，
+  // 既验证大时基下开关没有被混叠掉，又不依赖机器快慢。
   auto * view = live.findChild<QChartView *>();
   QVERIFY(view && view->chart());
-  double last = 0.0;
-  for(QAbstractSeries * series : view->chart()->series())
-    if(auto * line = qobject_cast<QLineSeries * >(series))
-      if(!line->points().isEmpty())
-        last = line->points().last().y();
-  QVERIFY2(last > 5.0, qPrintable(QStringLiteral("输出 %1 V").arg(last)));
+  auto readLast = [view]() {
+    double value = 0.0;
+    for(QAbstractSeries * series : view->chart()->series())
+      if(auto * line = qobject_cast<QLineSeries * >(series))
+        if(!line->points().isEmpty())
+          value = line->points().last().y();
+    return value;
+  };
+  QTRY_VERIFY_WITH_TIMEOUT(readLast() > 5.0, 30000);
+  QVERIFY2(readLast() > 5.0, qPrintable(QStringLiteral("输出 %1 V").arg(readLast())));
 }
 
 void UiWaveformTest::liveScopeWorksWithReferenceGround()
@@ -1432,11 +1436,15 @@ void UiWaveformTest::liveScopeWorksWithReferenceGround()
 
   auto * view = live->findChild<QChartView *>();
   QVERIFY(view && view->chart());
-  int points = 0;
-  for(QAbstractSeries * series : view->chart()->series())
-    if(auto * line = qobject_cast<QLineSeries * >(series))
-      points = std::max(points, int(line->count()));
-  QVERIFY2(points > 5, qPrintable(QStringLiteral("点数=%1").arg(points)));
+  auto countPoints = [view]() {
+    int points = 0;
+    for(QAbstractSeries * series : view->chart()->series())
+      if(auto * line = qobject_cast<QLineSeries * >(series))
+        points = std::max(points, int(line->count()));
+    return points;
+  };
+  QTRY_VERIFY_WITH_TIMEOUT(countPoints() > 5, 20000);
+  QVERIFY2(countPoints() > 5, qPrintable(QStringLiteral("点数=%1").arg(countPoints())));
 
   run->trigger();
   settle();
@@ -1512,13 +1520,17 @@ void UiWaveformTest::liveScopeShowsDifferentialProbe()
 
   auto * view = live->findChild<QChartView *>();
   QVERIFY(view && view->chart());
-  double last = 0.0;
-  for(QAbstractSeries * series : view->chart()->series())
-    if(auto * line = qobject_cast<QLineSeries * >(series))
-      if(!line->points().isEmpty())
-        last = std::max(last, std::abs(line->points().last().y()));
-  QVERIFY2(std::abs(last - 2.5) < 0.3,
-           qPrintable(QStringLiteral("差分曲线末值 %1 V（期望 2.5 V）").arg(last)));
+  auto readLast = [view]() {
+    double value = 0.0;
+    for(QAbstractSeries * series : view->chart()->series())
+      if(auto * line = qobject_cast<QLineSeries * >(series))
+        if(!line->points().isEmpty())
+          value = std::max(value, std::abs(line->points().last().y()));
+    return value;
+  };
+  QTRY_VERIFY_WITH_TIMEOUT(std::abs(readLast() - 2.5) < 0.3, 20000);
+  QVERIFY2(std::abs(readLast() - 2.5) < 0.3,
+           qPrintable(QStringLiteral("差分曲线末值 %1 V（期望 2.5 V）").arg(readLast())));
 
   run->trigger();
   settle();
