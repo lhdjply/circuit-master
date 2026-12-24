@@ -6,6 +6,12 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Added
+
+- **Noise on the signal generator**: adds a Noise waveform outputting bounded uniform white noise plus DC offset using sample-and-hold; Frequency sets the sample update rate (noise bandwidth, defaulting to 1 MHz when switched on), the sequence is reproducible, and the schematic symbol shows a noise icon.
+
 ## [v1.0.1] - 2026-12-24
 
 ### Changed

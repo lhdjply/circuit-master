@@ -1268,6 +1268,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
         <translation>节点数 %1，支路未知量 %2，元件 %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>噪声</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>无极性电容</translation>
     </message>
@@ -1890,6 +1894,10 @@ to edit its parameters</source>
     <message>
         <source>Show Grid</source>
         <translation>显示网格</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>信号频率；噪声模式下为采样更新率</translation>
     </message>
     <message>
         <source>Signal generator</source>

@@ -1269,6 +1269,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
         <translation>Узлов %1, неизвестных ветвей %2, компонентов %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>Шум</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>Неполярный конденсатор</translation>
     </message>
@@ -1891,6 +1895,10 @@ to edit its parameters</source>
     <message>
         <source>Show Grid</source>
         <translation>Показывать сетку</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>Частота сигнала; для шума — частота дискретизации</translation>
     </message>
     <message>
         <source>Signal generator</source>

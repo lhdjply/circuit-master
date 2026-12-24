@@ -1269,6 +1269,10 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Knoten %1, Zweigunbekannte %2, Bauteile %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>Rauschen</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>Unpolarisierter Kondensator</translation>
     </message>
@@ -1891,6 +1895,10 @@ um seine Parameter zu bearbeiten</translation>
     <message>
         <source>Show Grid</source>
         <translation>Raster anzeigen</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>Signalfrequenz; bei Rauschen ist dies die Aktualisierungsrate</translation>
     </message>
     <message>
         <source>Signal generator</source>

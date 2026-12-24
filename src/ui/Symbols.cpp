@@ -107,7 +107,7 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
     p->setPen(symbolPen(color, 1.8));
     p->setBrush(Qt::NoBrush);
     if(generator) {
-      // 四种波形各画一个小图案，一眼能认出是哪种
+      // 每种波形各画一个小图案，一眼能认出是哪种
       QPainterPath wave;
       switch(comp.waveform) {
         case Waveform::Sine:
@@ -153,6 +153,18 @@ void paintVoltageSourceOverlay(QPainter * p, const Component & comp, const QColo
           wave.lineTo(3.0, 3.0);
           wave.lineTo(3.0, -3.0);
           wave.lineTo(7.0, -3.0);
+          break;
+        case Waveform::Noise:
+          // 不规则高低折线，读起来像随机噪声
+          wave.moveTo(-7.0, 2.0);
+          wave.lineTo(-5.2, -3.2);
+          wave.lineTo(-3.4, 1.4);
+          wave.lineTo(-1.8, -2.6);
+          wave.lineTo(-0.2, 3.4);
+          wave.lineTo(1.4, -3.6);
+          wave.lineTo(3.2, 0.8);
+          wave.lineTo(4.8, -2.4);
+          wave.lineTo(7.0, 2.6);
           break;
       }
       p->drawPath(wave);

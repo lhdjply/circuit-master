@@ -531,6 +531,8 @@ QString waveformName(Waveform waveform)
       return CSM_TR("Sawtooth");
     case Waveform::Spwm:
       return QStringLiteral("SPWM");
+    case Waveform::Noise:
+      return CSM_TR("Noise");
   }
   return {};
 }
@@ -623,6 +625,28 @@ double Component::signalValueAt(double t) const
         const double triangle =
           2.0 * std::abs(2.0 * (carrierFrac - std::floor(carrierFrac + 0.5))) - 1.0;
         return offset + (reference > triangle ? peak : -peak);
+      }
+    case Waveform::Noise: {
+        // 带限均匀白噪声：在 [-peak, +peak] 上均匀取值，叠加 offset。
+        // frequency 是采样更新率，每个 1/frequency 间隔保持同一个值（采样保持），
+        // 间隔内值恒定，牛顿迭代不会因为信号本身跳变而在一轮步内来回抖动。
+        //
+        // 值只由「采样序号」决定（确定性哈希，不用有状态的随机数发生器）：
+        // signalValueAt(t) 在牛顿迭代中会对同一个 t 被调用多次，必须是纯函数，
+        // 否则同一次迭代的矩阵和右端项对应的源值不一致，电路就收敛不了。
+        const double rate = frequency > 0.0 ? frequency : 1e6;
+        const double phaseCycles = phaseDeg / 360.0;
+        const double cycles = std::max(t - delayTime, 0.0) * rate + phaseCycles;
+        const qint64 index = static_cast<qint64>(std::floor(cycles));
+        // SplitMix 风格 32 位整数混合：相邻序号之间输出完全打散
+        quint32 h = static_cast<quint32>(index) ^ 0x9e3779b9u;
+        h ^= h >> 16;
+        h *= 0x85ebca6bu;
+        h ^= h >> 13;
+        h *= 0xc2b2ae35u;
+        h ^= h >> 16;
+        const double unit = static_cast<double>(h & 0xffffffu) / static_cast<double>(0x1000000u);
+        return offset + peak * (2.0 * unit - 1.0);
       }
   }
   return offset;

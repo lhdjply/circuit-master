@@ -316,6 +316,7 @@ void PropertyPanel::buildUi()
   m_waveform->addItem(CSM_TR("Triangle"), int(Waveform::Triangle));
   m_waveform->addItem(CSM_TR("Sawtooth"), int(Waveform::Sawtooth));
   m_waveform->addItem(QStringLiteral("SPWM"), int(Waveform::Spwm));
+  m_waveform->addItem(CSM_TR("Noise"), int(Waveform::Noise));
   m_form->addRow(CSM_TR("Waveform"), m_waveform);
 
   // 面板宽度只有 290 上下：所有下拉框都按「最短内容长度」定宽，
@@ -347,6 +348,7 @@ void PropertyPanel::buildUi()
   m_amplitude->setToolTip(CSM_TR("**RMS** value of the sine source; peak = RMS x 1.414"));
   m_form->addRow(CSM_TR("RMS"), m_amplitude);
   m_frequency = makeEdit();
+  m_frequency->setToolTip(CSM_TR("Signal frequency; for noise it is the sample update rate"));
   m_form->addRow(CSM_TR("Frequency"), m_frequency);
   m_carrierFrequency = makeEdit();
   m_carrierFrequency->setObjectName(QStringLiteral("carrierFrequencyEdit"));
@@ -1615,7 +1617,15 @@ void PropertyPanel::applyGenerator()
   }
 
   Component c = m_item->component();
+  // 刚切入噪声波形时默认采样更新率给 1 MHz，带宽够用；
+  // 已经在噪声里改参数或改频率时不覆盖用户的值。
+  const bool enteringNoise = selected == Waveform::Noise
+                             && c.waveform != Waveform::Noise;
   c.waveform = selected;
+  if(enteringNoise) {
+    c.frequency = 1e6;
+    m_frequency->setText(quantityText(c.frequency, UnitKind::Hertz));
+  }
   c.amplitude = std::max(0.0, peak);
   c.duty = std::clamp(duty / 100.0, 0.0, 1.0);
   c.phaseDeg = phase;

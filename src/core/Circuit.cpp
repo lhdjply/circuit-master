@@ -173,6 +173,8 @@ QString waveformToTag(Waveform waveform)
       return QStringLiteral("sawtooth");
     case Waveform::Spwm:
       return QStringLiteral("spwm");
+    case Waveform::Noise:
+      return QStringLiteral("noise");
   }
   return QStringLiteral("sine");
 }
@@ -183,6 +185,7 @@ Waveform tagToWaveform(const QString & tag)
   if(tag == QLatin1String("triangle")) return Waveform::Triangle;
   if(tag == QLatin1String("sawtooth")) return Waveform::Sawtooth;
   if(tag == QLatin1String("spwm"))     return Waveform::Spwm;
+  if(tag == QLatin1String("noise"))    return Waveform::Noise;
   return Waveform::Sine;
 }
 

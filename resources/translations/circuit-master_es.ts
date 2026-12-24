@@ -1269,6 +1269,10 @@ Añada un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecut
         <translation>Nodos %1, incógnitas de rama %2, componentes %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>Ruido</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>Condensador no polarizado</translation>
     </message>
@@ -1891,6 +1895,10 @@ para editar sus parámetros</translation>
     <message>
         <source>Show Grid</source>
         <translation>Mostrar rejilla</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>Frecuencia de la señal; para ruido es la velocidad de actualización</translation>
     </message>
     <message>
         <source>Signal generator</source>

@@ -1269,6 +1269,10 @@ Adicione um ponto de teste de tensão (TP) ou de corrente (IP) e execute novamen
         <translation>Nós %1, incógnitas de ramo %2, componentes %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>Ruído</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>Capacitor não polarizado</translation>
     </message>
@@ -1891,6 +1895,10 @@ para editar seus parâmetros</translation>
     <message>
         <source>Show Grid</source>
         <translation>Mostrar grade</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>Frequência do sinal; para ruído é a taxa de atualização</translation>
     </message>
     <message>
         <source>Signal generator</source>

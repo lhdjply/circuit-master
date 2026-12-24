@@ -1269,6 +1269,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
         <translation>노드 %1, 가지 미지수 %2, 부품 %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>노이즈</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>무극성 커패시터</translation>
     </message>
@@ -1891,6 +1895,10 @@ to edit its parameters</source>
     <message>
         <source>Show Grid</source>
         <translation>격자 표시</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>신호 주파수(노이즈의 경우 샘플 업데이트 속도)</translation>
     </message>
     <message>
         <source>Signal generator</source>

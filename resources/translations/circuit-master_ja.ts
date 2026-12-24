@@ -1269,6 +1269,10 @@ Add a voltage (TP) or current (IP) test point and run again.</source>
         <translation>ノード %1、枝の未知数 %2、部品 %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>ノイズ</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>無極性コンデンサ</translation>
     </message>
@@ -1891,6 +1895,10 @@ to edit its parameters</source>
     <message>
         <source>Show Grid</source>
         <translation>グリッドを表示</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>信号周波数（ノイズの場合はサンプリング更新レート）</translation>
     </message>
     <message>
         <source>Signal generator</source>

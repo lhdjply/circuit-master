@@ -1269,6 +1269,10 @@ Aggiungi un punto di test di tensione (TP) o di corrente (IP) e riavvia.</transl
         <translation>Nodi %1, incognite di ramo %2, componenti %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>Rumore</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>Condensatore non polarizzato</translation>
     </message>
@@ -1891,6 +1895,10 @@ per modificarne i parametri</translation>
     <message>
         <source>Show Grid</source>
         <translation>Mostra griglia</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>Frequenza del segnale; per il rumore è la velocità di aggiornamento</translation>
     </message>
     <message>
         <source>Signal generator</source>

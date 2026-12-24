@@ -1605,6 +1605,15 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   settle();
   QCOMPARE(item->component().carrierFrequency, 20000.0);
   QCOMPARE(item->component().modulationIndex, 0.6);
+
+  // 切到噪声：只留峰值、频率（采样更新率，默认 1 MHz）、偏置、相位；占空比和 SPWM 参数收起
+  waveform->setCurrentIndex(waveform->findData(int(Waveform::Noise)));
+  settle();
+  QCOMPARE(item->component().waveform, Waveform::Noise);
+  QCOMPARE(item->component().frequency, 1e6);
+  QVERIFY2(!duty->isVisible(), "噪声时不该显示占空比");
+  QVERIFY2(!carrier->isVisible(), "噪声时不该显示载波频率");
+  QVERIFY2(!modulation->isVisible(), "噪声时不该显示调制指数");
 }
 
 void UiPanelTest::spwmExampleInMenu()

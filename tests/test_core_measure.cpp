@@ -1245,6 +1245,79 @@ void CoreMeasureTest::signalGenerator()
   QCOMPARE(spwmBack.components.first().waveform, Waveform::Spwm);
   QCOMPARE(spwmBack.components.first().carrierFrequency, 2000.0);
   QCOMPARE(spwmBack.components.first().modulationIndex, 0.6);
+
+  // 噪声：采样保持、确定性（牛顿迭代多次求同一个 t 必须得到同一个值）、幅值有界
+  QCOMPARE(waveformName(Waveform::Noise), QStringLiteral("噪声"));
+  Component noise;
+  noise.type = ComponentType::SignalGenerator;
+  noise.waveform = Waveform::Noise;
+  noise.amplitude = 2.0;
+  noise.frequency = 1000.0;
+  noise.offset = 1.0;
+  const double nPeriod = 1.0 / noise.frequency;
+  QCOMPARE(noise.signalValueAt(0.0003), noise.signalValueAt(0.0003));
+  double nMin = 1e30;
+  double nMax = -1e30;
+  double nSum = 0.0;
+  int distinct = 0;
+  for(int i = 0; i < 200; ++i) {
+    const double inA = noise.signalValueAt((i + 0.1) * nPeriod);
+    const double inB = noise.signalValueAt((i + 0.9) * nPeriod);
+    QCOMPARE(inA, inB); // 同一个采样间隔内保持恒定
+    QVERIFY(inA >= 1.0 - 2.0 - 1e-12 && inA <= 1.0 + 2.0 + 1e-12);
+    nMin = std::min(nMin, inA);
+    nMax = std::max(nMax, inA);
+    nSum += inA;
+    if(i > 0 && std::abs(inA - noise.signalValueAt((i - 0.9) * nPeriod)) > 1e-6)
+      ++distinct;
+  }
+  // 200 个间隔内均匀分布应铺满正负两边，均值接近偏置 1 V，相邻间隔大多不同
+  QVERIFY2(nMin < -0.5 && nMax > 2.5, qPrintable(QStringLiteral("噪声范围 %1..%2").arg(nMin).arg(nMax)));
+  QVERIFY(std::abs(nSum / 200.0 - 1.0) < 0.2);
+  QVERIFY(distinct > 180);
+
+  // 频率作为采样更新率：100 Hz 时 1 ms 内不变，10 kHz 时 1 ms 跨了多个采样间隔
+  noise.frequency = 100.0;
+  QCOMPARE(noise.signalValueAt(0.0), noise.signalValueAt(0.009));
+  noise.frequency = 10000.0;
+  QVERIFY(noise.signalValueAt(0.0) != noise.signalValueAt(0.0001)
+          || noise.signalValueAt(0.0001) != noise.signalValueAt(0.0002));
+
+  // 相位 +360° 让序列前移一个采样间隔：t 时刻的值等于相位 0 时 t + nPeriod 的值
+  noise.frequency = 1000.0;
+  noise.phaseDeg = 0.0;
+  for(int i = 0; i < 10; ++i) {
+    const double t = (i + 0.37) * nPeriod;
+    const double base = noise.signalValueAt(t + nPeriod);
+    noise.phaseDeg = 360.0;
+    const double shifted = noise.signalValueAt(t);
+    noise.phaseDeg = 0.0;
+    QCOMPARE(shifted, base);
+  }
+
+  // 噪声电路建议步长跟着更新率收紧，且静态瞬态能正常收敛
+  Circuit noiseCircuit = circuit;
+  for(Component & comp : noiseCircuit.components) {
+    if(comp.refdes == QLatin1String("FG1")) {
+      comp.waveform = Waveform::Noise;
+      comp.frequency = 5000.0;
+      comp.amplitude = 2.0;
+      comp.offset = 0.0;
+    }
+  }
+  QVERIFY(noiseCircuit.suggestedMaxStep() <= 1.0 / (5000.0 * 20.0) + 1e-12);
+  const SimulationResult noiseResult = Simulator::run(noiseCircuit, options);
+  QVERIFY2(noiseResult.ok, qPrintable(noiseResult.error));
+
+  // JSON 存取只写噪声用到的字段，波形标签 "noise" 能往返
+  Circuit noiseJson;
+  noiseJson.components.append(noise);
+  const QJsonObject savedNoise = noiseJson.toJson().value(QStringLiteral("components")).toArray().at(0).toObject();
+  QCOMPARE(savedNoise.value(QStringLiteral("waveform")).toString(), QStringLiteral("noise"));
+  QVERIFY(!savedNoise.contains(QStringLiteral("duty")));
+  QVERIFY(!savedNoise.contains(QStringLiteral("carrierFrequency")));
+  const Circuit noiseBack = Circuit::fromJson(noiseJson.toJson());
+  QCOMPARE(noiseBack.components.first().waveform, Waveform::Noise);
 }
 
 int main(int argc, char ** argv)

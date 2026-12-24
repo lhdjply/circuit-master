@@ -1266,6 +1266,10 @@ Add a voltage (TP) or current (IP) test point and run again.</translation>
         <translation>Nodes %1, branch unknowns %2, components %3</translation>
     </message>
     <message>
+        <source>Noise</source>
+        <translation>Noise</translation>
+    </message>
+    <message>
         <source>Non-polarized capacitor</source>
         <translation>Non-polarized capacitor</translation>
     </message>
@@ -1888,6 +1892,10 @@ to edit its parameters</translation>
     <message>
         <source>Show Grid</source>
         <translation>Show Grid</translation>
+    </message>
+    <message>
+        <source>Signal frequency; for noise it is the sample update rate</source>
+        <translation>Signal frequency; for noise it is the sample update rate</translation>
     </message>
     <message>
         <source>Signal generator</source>

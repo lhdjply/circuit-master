@@ -37,7 +37,7 @@ enum class ComponentType {
   NetLabel,     ///< 网络标签：单引脚，同名标签在网表里并成一个网络
   LogicGate,    ///< 逻辑门：与 / 或 / 非 / 异或 / 同或，数字电平进出
   Ground,
-  SignalGenerator, ///< 信号发生器：两端元件，正弦 / 方波 / 三角波 / 锯齿波
+  SignalGenerator, ///< 信号发生器：两端元件，正弦 / 方波 / 三角波 / 锯齿波 / SPWM / 噪声
   DiffProbe,       ///< 差分电压测试点：量两个引脚之间的电压（两端，不接地）
   Potentiometer,   ///< 电位器：三端可变电阻（两端 + 滑臂），滑臂位置可调
   Vcvs,            ///< 电压控制电压源：Vo = gain · (Vc+ − Vc−)
@@ -93,9 +93,10 @@ enum class Waveform {
   Triangle,
   Sawtooth,
   Spwm,
+  Noise,
 };
 
-/// 波形的显示名（正弦 / 方波 / 三角波 / 锯齿波 / SPWM）
+/// 波形的显示名（正弦 / 方波 / 三角波 / 锯齿波 / SPWM / 噪声）
 QString waveformName(Waveform waveform);
 
 /// 元件在“局部坐标”下的引脚位置（未旋转、未平移）。
