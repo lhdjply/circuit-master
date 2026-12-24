@@ -6,16 +6,17 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v1.0.1] - 2026-12-24
 
 ### Changed
 
-- **Simulation performance**: transient solving and live-scope updates are faster; examples 08/09 start about twice as fast and live waveforms advance about 1.4–1.5× faster, with unchanged results.
+- **Simulation performance**: transient solving and live-scope updates are faster, so examples 08/09 start about twice as fast, with unchanged results.
 - **Schematic interaction during simulation**: zooming and panning while the live simulation runs are no longer blocked by solver work.
 - **Simultaneous simulations in multiple documents**: the current document's live waveform now gets priority while other simulations keep running at a reduced rate, so the visible waveform is no longer slowed by background simulations.
 
 ### Fixed
 
+- **Transient convergence**: improved MOSFET / op-amp switching iteration limiting fixes Newton non-convergence errors partway through transient analysis on some circuits.
 - **Live scope first frame**: the first waveform frame now appears immediately after starting or resuming a simulation instead of waiting for the next refresh tick.
 
 ## [v1.0.0] - 2026-12-21
