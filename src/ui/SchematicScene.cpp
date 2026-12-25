@@ -2118,6 +2118,33 @@ void SchematicScene::removeCollapsedWires()
       dead.append(wire);
   }
   for(WireItem * wire : dead) {
+    // 拖动途中引线缩成零长度（例如把 GND 往它接着的那根横线拖过去）：直接删掉的话，
+    // 继续往线另一侧拖时引线已经没了，元件会悄悄脱开。把它转成和「引脚搭在导线上」
+    // 一样的 PinLink 接管：贴合时不留重复线，再拖开时自动把分支线拉回连接点 other。
+    if(m_dragActive) {
+      const QVector<QPointF> pts = wire->scenePoints();
+      if(!pts.isEmpty()) {
+        const QPointF point = pts.first();
+        for(ComponentItem * item : componentItems()) {
+          if(!item->isSelected())
+            continue;
+          const QVector<QPointF> pinPositions = item->pinScenePositions();
+          for(int i = 0; i < pinPositions.size(); ++i) {
+            if(QLineF(pinPositions.at(i), point).length() > 0.5)
+              continue;
+            bool known = false;
+            for(const PinLink & link : m_dragPinLinks) {
+              if(link.item == item && link.pinIndex == i) {
+                known = true;
+                break;
+              }
+            }
+            if(!known)
+              m_dragPinLinks.append({item, i, point, nullptr});
+          }
+        }
+      }
+    }
     removeItem(wire);
     delete wire;
   }
@@ -2154,8 +2181,10 @@ void SchematicScene::updatePinLinks()
     const QVector<QPointF> points = Circuit::normalizeWire({link.other, elbow, now});
 
     if(!link.wire) {
-      // 拖动过程中新建：用 raw 版本，避免每动一下都往撤销栈里塞一条
+      // 拖动过程中新建：用 raw 版本，避免每动一下都往撤销栈里塞一条；
+      // 拖动途中不自动合并，免得 mergeDragWires 把它并掉后 link.wire 指针失效
       link.wire = addWireRaw(points);
+      link.wire->setNoAutoMerge(true);
     }
     else {
       link.wire->setScenePoints(points);
@@ -2178,8 +2207,10 @@ void SchematicScene::finishPinLinks()
   // 补出来的线可能和已有导线共线重叠（例如元件沿导线方向拖走）：
   // 松手后按普通导线一样合并 / 剪掉重复段
   for(WireItem * wire : wires) {
-    if(wire && wire->scene() == this)
+    if(wire && wire->scene() == this) {
+      wire->setNoAutoMerge(false);
       mergeWireWithNeighborsNow(wire);
+    }
   }
   if(created)
     commitEdit();   // 整次拖动只记一次历史

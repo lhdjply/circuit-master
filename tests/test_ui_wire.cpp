@@ -105,6 +105,7 @@ class UiWireTest : public QObject
     void pinAtWireCornerShowsJunctionAndPullsBranch();
     void pinCircleCoversWire();
     void gndDragUpDoesNotLeaveStub();
+    void gndDragThroughWireKeepsConnection();
 
   private:
 
@@ -3226,6 +3227,96 @@ void UiWireTest::gndDragUpDoesNotLeaveStub()
   QCOMPARE(scene->wireItems().size(), 1);
   QCOMPARE(scene->wireItems().first()->scenePoints(),
            QVector<QPointF>({QPointF(230, 260), QPointF(530, 260)}));
+}
+
+void UiWireTest::gndDragThroughWireKeepsConnection()
+{
+  // 复现 111.csm：GND 在底部横线 (270,530)-(650,530) 下方，经短引线 (450,550)-(450,530) 接地。
+  // 把 GND 往上拖过横线（中途会经过 y=530 让短引线缩成零长度）：
+  // 连接不应断掉，GND 与左侧回路仍应在同一个地上。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  Circuit circuit;
+  Component r1;
+  r1.id = 1;
+  r1.refdes = QStringLiteral("R1");
+  r1.type = ComponentType::Resistor;
+  r1.value = 1000.0;
+  r1.pos = QPointF(340, 350);
+  circuit.components.append(r1);
+  Component r2;
+  r2.id = 2;
+  r2.refdes = QStringLiteral("R2");
+  r2.type = ComponentType::Resistor;
+  r2.value = 1000.0;
+  r2.pos = QPointF(530, 350);
+  circuit.components.append(r2);
+  Component gndComp;
+  gndComp.id = 3;
+  gndComp.refdes = QStringLiteral("GND");
+  gndComp.type = ComponentType::Ground;
+  gndComp.pos = QPointF(450, 550);
+  circuit.components.append(gndComp);
+  Wire loopWire;
+  loopWire.points = {QPointF(310, 350), QPointF(270, 350), QPointF(270, 530),
+                     QPointF(650, 530), QPointF(650, 350), QPointF(560, 350)
+                    };
+  circuit.wires.append(loopWire);
+  circuit.wires.append(Wire{{QPointF(500, 350), QPointF(370, 350)}});
+  circuit.wires.append(Wire{{QPointF(450, 550), QPointF(450, 530)}});
+  scene->load(circuit);
+  scene->clearSelection();
+  settle();
+
+  ComponentItem * gnd = nullptr;
+  for(ComponentItem * item : scene->componentItems()) {
+    if(item->component().type == ComponentType::Ground)
+      gnd = item;
+  }
+  QVERIFY(gnd);
+
+  const auto groundNet = [&]() {
+    return scene->toCircuit().buildNetlist().nodeOf(1, 0); // R1 引脚所在节点号，接地则应为 0
+  };
+  QVERIFY2(groundNet() == 0, "初始状态回路应当接地");
+
+  // 连续多步把 GND 从 y=550 往上拖过 y=530 到 y=500
+  const QPoint grabStart = view->mapFromScene(gnd->component().pos + QPointF(0, 10));
+  const QPoint grabEnd = view->mapFromScene(QPointF(450, 500) + QPointF(0, 10));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, grabStart);
+  for(int step = 1; step <= 25; ++step) {
+    const QPoint pt = grabStart + (grabEnd - grabStart) * (double(step) / 25.0);
+    QTest::mouseMove(view->viewport(), pt);
+    QApplication::processEvents();
+  }
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, grabEnd);
+  settle();
+
+  QVERIFY2(gnd->component().pos.y() < 525.0,
+           qPrintable(QStringLiteral("GND 应已越过横线，当前位置 %1").arg(gnd->component().pos.y())));
+  QVERIFY2(groundNet() == 0,
+           "把 GND 往上拖过原来连接的横线后，短引线不应消失导致回路脱离地");
+
+  // 再拖回原位：照样连着，也不该多出残留的孤立短段
+  const QPoint backStart = view->mapFromScene(gnd->component().pos + QPointF(0, 10));
+  const QPoint backEnd = view->mapFromScene(QPointF(450, 550) + QPointF(0, 10));
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, backStart);
+  for(int step = 1; step <= 25; ++step) {
+    const QPoint pt = backStart + (backEnd - backStart) * (double(step) / 25.0);
+    QTest::mouseMove(view->viewport(), pt);
+    QApplication::processEvents();
+  }
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, backEnd);
+  settle();
+
+  QVERIFY2(groundNet() == 0, "把 GND 拖回原位后回路仍应接地");
 }
 
 void UiWireTest::pinCircleCoversWire()

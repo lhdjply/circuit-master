@@ -46,7 +46,7 @@ class SchematicScene : public QGraphicsScene
     struct PinLink {
       ComponentItem * item = nullptr;
       int pinIndex = 0;
-      QPointF other;            // 对方引脚的位置（它不动）
+      QPointF other;            // 连接对端的位置（引脚或导线分支点，拖动期间不动）
       WireItem * wire = nullptr; // 拖动过程中补出来的线（还没补就是空）
     };
     QVector<PinLink> m_dragPinLinks;
