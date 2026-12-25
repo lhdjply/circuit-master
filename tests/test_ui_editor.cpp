@@ -69,6 +69,7 @@ class UiEditorTest : public QObject
     void pushButtonActsOnlyWhileHeld();
     void rotationHitArea();
     void spaceRotatesSelection();
+    void xYFlipSelectionShortcuts();
     void undoRedoEdits();
     void dragComponentFromLibrary();
     void copyPasteAndMirror();
@@ -855,6 +856,95 @@ void UiEditorTest::spaceRotatesSelection()
   QVERIFY2(valueEdit->text().contains(QLatin1Char(' ')),
            qPrintable(valueEdit->text()));
   QCOMPARE(item->component().rotation, beforeTyping);
+}
+
+
+void UiEditorTest::xYFlipSelectionShortcuts()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  window.activateWindow();
+  settle();
+
+  QAction * flipH = window.findChild<QAction *>(QStringLiteral("actFlipH"));
+  QAction * flipV = window.findChild<QAction *>(QStringLiteral("actFlipV"));
+  QVERIFY(flipH && flipV);
+  QCOMPARE(flipH->shortcut(), QKeySequence(Qt::Key_X));
+  QCOMPARE(flipV->shortcut(), QKeySequence(Qt::Key_Y));
+  QVERIFY2(!flipH->isEnabled() && !flipV->isEnabled(), "没有选中元件时翻转快捷键不应激活");
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  ComponentItem * item = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
+  QVERIFY(item);
+  item->setSelected(true);
+  settle();
+  QVERIFY(flipH->isEnabled() && flipV->isEnabled());
+
+  // 右键菜单里也应当显示快捷键提示
+  if(auto * view = window.findChild<SchematicView *>()) {
+    QMenu * menu = view->buildContextMenu(view->mapFromScene(item->pos()));
+    QVERIFY(menu);
+    bool foundMenuFlip = false;
+    for(QAction * a : menu->actions()) {
+      if(a->text() == QStringLiteral("水平翻转")) {
+        foundMenuFlip = true;
+        QCOMPARE(a->shortcut(), QKeySequence(Qt::Key_X));
+      }
+    }
+    QVERIFY(foundMenuFlip);
+    delete menu;
+  }
+
+  // X = 水平翻转（mirrorX 来回切换，mirrorY 不变）；Y = 垂直翻转
+  QTest::keyClick(&window, Qt::Key_X);
+  settle();
+  QVERIFY(item->component().mirrorX);
+  QVERIFY(!item->component().mirrorY);
+  QCOMPARE(item->component().rotation, 0);
+
+  QTest::keyClick(&window, Qt::Key_X);
+  settle();
+  QVERIFY(!item->component().mirrorX);
+
+  QTest::keyClick(&window, Qt::Key_Y);
+  settle();
+  QVERIFY(!item->component().mirrorX && item->component().mirrorY);
+  QTest::keyClick(&window, Qt::Key_Y);
+  settle();
+  QVERIFY(!item->component().mirrorY);
+
+  // 多选时 X 把所有选中的元件一起翻转
+  ComponentItem * second = scene->placeComponent(ComponentType::Resistor, QPointF(350, 200));
+  QVERIFY(second);
+  scene->clearSelection();
+  item->setSelected(true);
+  second->setSelected(true);
+  settle();
+  QTest::keyClick(&window, Qt::Key_X);
+  settle();
+  QVERIFY(item->component().mirrorX && second->component().mirrorX);
+
+  // 在属性输入框里输入 x / y 必须进文本，不能翻转元件
+  QLineEdit * valueEdit = nullptr;
+  for(QLineEdit * edit : window.findChildren<QLineEdit * >()) {
+    if(edit->placeholderText().contains(QStringLiteral("10kΩ")))
+      valueEdit = edit;
+  }
+  QVERIFY(valueEdit);
+  valueEdit->setFocus();
+  settle();
+  valueEdit->setText(QStringLiteral("1k"));
+  const bool mirrorBefore = item->component().mirrorX;
+  QTest::keyClick(valueEdit, Qt::Key_X);
+  QTest::keyClick(valueEdit, Qt::Key_Y);
+  settle();
+  QVERIFY2(valueEdit->text().contains(QLatin1Char('x'))
+           && valueEdit->text().contains(QLatin1Char('y')),
+           qPrintable(valueEdit->text()));
+  QCOMPARE(item->component().mirrorX, mirrorBefore);
 }
 
 void UiEditorTest::undoRedoEdits()

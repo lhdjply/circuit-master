@@ -660,6 +660,10 @@ void MainWindow::switchToDocument(int index)
     m_actDelete->setEnabled(false);
   if(m_actRotate)
     m_actRotate->setEnabled(false);
+  if(m_actFlipH)
+    m_actFlipH->setEnabled(false);
+  if(m_actFlipV)
+    m_actFlipV->setEnabled(false);
   if(m_actPaste)
     m_actPaste->setEnabled(m_scene && m_scene->hasClipboard());
   updateRunAction();
@@ -766,6 +770,8 @@ void MainWindow::refreshKeyHints()
   for(Document * document : m_documents) {
     if(document && document->view) {
       document->view->setKeyHints(keyLabel(m_actRotate), keyLabel(m_actRun));
+      document->view->setFlipShortcuts(m_actFlipH ? m_actFlipH->shortcut() : QKeySequence(),
+                                       m_actFlipV ? m_actFlipV->shortcut() : QKeySequence());
       document->view->setZoomKeyHints(keyLabel(m_actZoomIn), keyLabel(m_actZoomOut));
     }
   }
@@ -812,7 +818,7 @@ void MainWindow::refreshKeyHints()
     m_actNew, m_actOpen, m_actSave, m_actSaveAs, m_actPageSetup, m_actPrint,
     m_actCloseTab, m_actNextTab, m_actPrevTab, m_actQuit,
     m_actUndo, m_actRedo, m_actCut, m_actCopy, m_actPaste, m_actDelete,
-    m_actRotate, m_actSelectAll, m_actSettings, m_actCancel
+    m_actRotate, m_actFlipH, m_actFlipV, m_actSelectAll, m_actSettings, m_actCancel
   })
     setActionKeyTip(action);
 }
@@ -965,6 +971,8 @@ void MainWindow::registerShortcutBindings()
     {QStringLiteral("edit.paste"), m_actPaste},
     {QStringLiteral("edit.delete"), m_actDelete},
     {QStringLiteral("edit.rotate"), m_actRotate},
+    {QStringLiteral("edit.flipH"), m_actFlipH},
+    {QStringLiteral("edit.flipV"), m_actFlipV},
     {QStringLiteral("edit.selectAll"), m_actSelectAll},
     {QStringLiteral("edit.settings"), m_actSettings},
     {QStringLiteral("view.zoomIn"), m_actZoomIn},
@@ -1018,7 +1026,7 @@ void MainWindow::attachCanvasActions(SchematicView * view)
     m_actUndo, m_actRedo, m_actCut, m_actCopy, m_actPaste, m_actDelete,
     m_actRotate, m_actSelectAll, m_actSelectTool, m_actWireTool,
     m_actGroundTool, m_actNetLabelTool, m_actTextBox, m_actRectTool,
-    m_actLineTool, m_actCircleTool, m_actCancel
+    m_actLineTool, m_actCircleTool, m_actCancel, m_actFlipH, m_actFlipV
   }) {
     if(!action)
       continue;   // 构造期间可能还没建出来
@@ -1054,6 +1062,8 @@ void MainWindow::createMenus()
   editMenu->addSeparator();
   editMenu->addAction(m_actDelete);
   editMenu->addAction(m_actRotate);
+  editMenu->addAction(m_actFlipH);
+  editMenu->addAction(m_actFlipV);
   editMenu->addSeparator();
 
   QMenu * arrangeMenu = editMenu->addMenu(CSM_TR("Align and Distribute"));
@@ -1889,6 +1899,17 @@ void MainWindow::onSelectionChanged()
       rotatable = true;
   }
   m_actRotate->setEnabled(rotatable);
+  bool hasComponent = false;
+  for(QGraphicsItem * g : selected) {
+    if(g->type() == ComponentItem::Type) {
+      hasComponent = true;
+      break;
+    }
+  }
+  if(m_actFlipH)
+    m_actFlipH->setEnabled(hasComponent);
+  if(m_actFlipV)
+    m_actFlipV->setEnabled(hasComponent);
 }
 
 bool MainWindow::monitorAvailable() const

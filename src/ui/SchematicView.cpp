@@ -205,6 +205,12 @@ void SchematicView::setKeyHints(const QString & rotate, const QString & run)
   updateCursorAndHint();
 }
 
+void SchematicView::setFlipShortcuts(const QKeySequence & horizontal, const QKeySequence & vertical)
+{
+  m_flipHSeq = horizontal;
+  m_flipVSeq = vertical;
+}
+
 void SchematicView::setZoomKeyHints(const QString & zoomIn, const QString & zoomOut)
 {
   if(m_hudZoomIn)
@@ -916,14 +922,16 @@ QMenu * SchematicView::buildContextMenu(const QPoint & pos)
     menu->addAction(themedIcon(QStringLiteral("rotate")), CSM_TR("Rotate 90°"), this, [component] {
       component->setRotationAngle(component->rotationAngle() - 90); // 逆时针
     });
-    menu->addAction(themedIcon(QStringLiteral("flip_h")), CSM_TR("Flip horizontally"), this,
-                    [component] {
+    QAction * flipH = menu->addAction(themedIcon(QStringLiteral("flip_h")),
+                                      CSM_TR("Flip horizontally"), this, [component] {
       component->setMirrored(!component->mirroredX(), component->mirroredY());
     });
-    menu->addAction(themedIcon(QStringLiteral("flip_v")), CSM_TR("Flip vertically"), this,
-                    [component] {
+    flipH->setShortcut(m_flipHSeq);
+    QAction * flipV = menu->addAction(themedIcon(QStringLiteral("flip_v")),
+                                      CSM_TR("Flip vertically"), this, [component] {
       component->setMirrored(component->mirroredX(), !component->mirroredY());
     });
+    flipV->setShortcut(m_flipVSeq);
     menu->addAction(themedIcon(QStringLiteral("reset_labels")),
                     CSM_TR("Reset label positions"), this,
                     [component] { component->resetLabelOffsets(); });
@@ -1212,6 +1220,29 @@ void SchematicView::zoomFitPage()
   if(horizontalScrollBar()->isVisible() || verticalScrollBar()->isVisible())
     fitInView(target, Qt::KeepAspectRatio);
   emit scaleChanged(transform().m11());
+}
+
+void SchematicView::flipHorizontalSelection()
+{
+  // 只翻转选中的元件；不弹菜单、不进输入框。每次独立记录一步撤销。
+  const QVector<ComponentItem *> comps = m_scene->selectedComponents();
+  if(comps.isEmpty())
+    return;
+  for(ComponentItem * item : comps)
+    item->setMirrored(!item->mirroredX(), item->mirroredY());
+  m_scene->refresh();
+  m_scene->commitEdit();
+}
+
+void SchematicView::flipVerticalSelection()
+{
+  const QVector<ComponentItem *> comps = m_scene->selectedComponents();
+  if(comps.isEmpty())
+    return;
+  for(ComponentItem * item : comps)
+    item->setMirrored(item->mirroredX(), !item->mirroredY());
+  m_scene->refresh();
+  m_scene->commitEdit();
 }
 
 void SchematicView::rotateSelection()

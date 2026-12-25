@@ -1938,6 +1938,8 @@ void UiPanelTest::shortcutSettingsIncludeAllTools()
   QStringList ids;
   QString settingsDefault;
   QString quitDefault;
+  QString flipHDefault;
+  QString flipVDefault;
   bool inspected = false;
   QTimer::singleShot(200, [&] {
     QWidget * dialog = QApplication::activeModalWidget();
@@ -1960,6 +1962,16 @@ void UiPanelTest::shortcutSettingsIncludeAllTools()
             if(edit)
               quitDefault = edit->property("defaultKey").toString();
           }
+          if(item->data(Qt::UserRole).toString() == QLatin1String("edit.flipH")) {
+            auto * edit = qobject_cast<QKeySequenceEdit *>(table->cellWidget(row, 1));
+            if(edit)
+              flipHDefault = edit->property("defaultKey").toString();
+          }
+          if(item->data(Qt::UserRole).toString() == QLatin1String("edit.flipV")) {
+            auto * edit = qobject_cast<QKeySequenceEdit *>(table->cellWidget(row, 1));
+            if(edit)
+              flipVDefault = edit->property("defaultKey").toString();
+          }
         }
       }
       inspected = true;
@@ -1976,11 +1988,14 @@ void UiPanelTest::shortcutSettingsIncludeAllTools()
     QStringLiteral("tool.ground"), QStringLiteral("tool.netLabel"),
     QStringLiteral("tool.text"), QStringLiteral("tool.rect"),
     QStringLiteral("tool.line"), QStringLiteral("tool.circle"),
-    QStringLiteral("file.quit"), QStringLiteral("edit.settings")
+    QStringLiteral("file.quit"), QStringLiteral("edit.settings"),
+    QStringLiteral("edit.flipH"), QStringLiteral("edit.flipV")
   }) {
     QVERIFY2(ids.contains(id),
              qPrintable(QStringLiteral("快捷键设置里缺少 %1").arg(id)));
   }
+  QCOMPARE(flipHDefault, QKeySequence(Qt::Key_X).toString(QKeySequence::NativeText));
+  QCOMPARE(flipVDefault, QKeySequence(Qt::Key_Y).toString(QKeySequence::NativeText));
 }
 
 void UiPanelTest::savedShortcutsApplyAtStartup()

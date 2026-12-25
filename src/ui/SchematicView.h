@@ -1,3 +1,4 @@
+#include <QKeySequence>
 #pragma once
 
 #include "core/Component.h"
@@ -34,6 +35,8 @@ class SchematicView : public QGraphicsView
     void setTool(Tool tool);
     /// 提示文字里的按键取自真实快捷键 —— 用户改过设置后要跟着变
     void setKeyHints(const QString & rotate, const QString & run);
+    /// 右键菜单里显示的翻转快捷键文本（跟随设置里的改键更新；菜单项自身不响应按键）
+    void setFlipShortcuts(const QKeySequence & horizontal, const QKeySequence & vertical);
     /// 右下角缩放 HUD 的 tooltip 里也要带当前快捷键
     void setZoomKeyHints(const QString & zoomIn, const QString & zoomOut);
     /// 由主窗口在实时仿真启停时同步：决定点击开关是「拨动」还是「选中」
@@ -63,6 +66,8 @@ class SchematicView : public QGraphicsView
     /// 靠模态 exec 是测不到的
     QMenu * buildContextMenu(const QPoint & pos);
     void rotateSelection();
+    void flipHorizontalSelection();
+    void flipVerticalSelection();
     void deleteSelection();
     void cancelWire();
     /// 结束正在画的那条线：已经有两段以上就保留（和右键一样），否则直接丢掉。
@@ -129,6 +134,8 @@ class SchematicView : public QGraphicsView
     SchematicScene * m_scene = nullptr;
     Tool m_tool = Tool::Select;
     QString m_rotateKey;   // 旋转的按键文本，如「空格」
+    QKeySequence m_flipHSeq = QKeySequence(Qt::Key_X);
+    QKeySequence m_flipVSeq = QKeySequence(Qt::Key_Y);
     QString m_runKey;      // 运行仿真的按键文本，如「F5」
     /// 实时仿真是否在跑。跑的时候左键点开关就是拨动它，不进入拖动
     bool m_liveRunning = false;

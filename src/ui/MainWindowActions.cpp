@@ -122,6 +122,22 @@ void MainWindow::createActions()
   m_actRotate->setShortcut(QKeySequence(Qt::Key_Space));
   m_actRotate->setShortcutContext(Qt::WindowShortcut);
 
+  m_actFlipH = new QAction(
+    actionIcon(QStringLiteral("flip_h"), QStringLiteral("object-flip-horizontal"), QStyle::SP_CustomBase),
+    CSM_TR("Flip horizontally"), this);
+  m_actFlipH->setObjectName(QStringLiteral("actFlipH"));
+  // X / Y 翻转与 KiCad 习惯一致；默认上下文和画布动作一样限定在画布焦点内，
+  // 属性面板里输入 x / y 不会误触发（由 attachCanvasActions 统一设置）。
+  m_actFlipH->setShortcut(QKeySequence(Qt::Key_X));
+  m_actFlipH->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
+  m_actFlipV = new QAction(
+    actionIcon(QStringLiteral("flip_v"), QStringLiteral("object-flip-vertical"), QStyle::SP_CustomBase),
+    CSM_TR("Flip vertically"), this);
+  m_actFlipV->setObjectName(QStringLiteral("actFlipV"));
+  m_actFlipV->setShortcut(QKeySequence(Qt::Key_Y));
+  m_actFlipV->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
   // 对齐与分布：按符号本体的外框算，位移仍会被网格吸附
   const QVector<QPair<QString, SchematicScene::AlignMode>> alignItems = {
     {CSM_TR("Align left"), SchematicScene::AlignMode::Left},
@@ -342,6 +358,14 @@ void MainWindow::createActions()
     refreshMeterWindows(); // 删掉万用表时顺手关掉它的读数窗口
   });
   connect(m_actRotate, &QAction::triggered, this, [this] { m_view->rotateSelection(); });
+  connect(m_actFlipH, &QAction::triggered, this, [this] {
+    if(m_view)
+      m_view->flipHorizontalSelection();
+  });
+  connect(m_actFlipV, &QAction::triggered, this, [this] {
+    if(m_view)
+      m_view->flipVerticalSelection();
+  });
   connect(m_actSelectAll, &QAction::triggered, this, [this] {
     for(QGraphicsItem * item : m_scene->items())
       item->setSelected(true);
@@ -461,6 +485,8 @@ void MainWindow::createActions()
 
   m_actDelete->setEnabled(false);
   m_actRotate->setEnabled(false);
+  m_actFlipH->setEnabled(false);
+  m_actFlipV->setEnabled(false);
 
   // 这些快捷键只在画布获得焦点时生效，避免与属性面板输入冲突
   attachCanvasActions(m_view);
