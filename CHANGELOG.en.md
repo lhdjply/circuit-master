@@ -14,6 +14,10 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Relays**: adds relays in six contact configurations (1 NO, 1 NC, 2 NO, 2 NC, 1 NO+1 NC SPDT pair, and 2 NO+2 NC pairs) in the Switches library category, with galvanically isolated coils and hysteresis pull-in/release driven by coil current; contact blades animate between pull-in and release with an energized coil highlight during simulation; coil rated voltage, resistance, inductance and contact resistances are adjustable.
 - **Noise on the signal generator**: adds a Noise waveform outputting bounded uniform white noise plus DC offset using sample-and-hold; Frequency sets the sample update rate (noise bandwidth, defaulting to 1 MHz when switched on), the sequence is reproducible, and the schematic symbol shows a noise icon.
 
+### Fixed
+
+- **Crosshair over pins**: fixed the cursor occasionally reverting to a normal arrow instead of showing a crosshair when hovering component pins in Select mode (more likely under heavy load or with parallel tasks).
+
 ## [v1.0.1] - 2026-12-24
 
 ### Changed

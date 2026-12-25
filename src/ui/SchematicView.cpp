@@ -24,6 +24,7 @@
 #include <QLineF>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QTimer>
 #include <QResizeEvent>
 #include <QScrollBar>
 #include <QToolButton>
@@ -112,6 +113,7 @@ SchematicView::SchematicView(SchematicScene * scene, QWidget * parent)
   setMouseTracking(true);
   setAcceptDrops(true);
   viewport()->setAcceptDrops(true);
+  viewport()->installEventFilter(this);
   setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   setBackgroundBrush(Qt::NoBrush);
@@ -217,6 +219,58 @@ void SchematicView::setZoomKeyHints(const QString & zoomIn, const QString & zoom
     m_hudZoomIn->setToolTip(CSM_TR("Zoom In (%1)").arg(zoomIn));
   if(m_hudZoomOut)
     m_hudZoomOut->setToolTip(CSM_TR("Zoom Out (%1)").arg(zoomOut));
+}
+
+bool SchematicView::eventFilter(QObject * watched, QEvent * event)
+{
+  const bool result = QGraphicsView::eventFilter(watched, event);
+  if(watched == viewport() && event->type() == QEvent::CursorChange && !m_enforcingCursor) {
+    enforceHoverCursor();
+    // 再补一次 0 ms 延迟复查：同一事件批次里延后的 hover 进入/离开可能连续
+    // 调用 unsetCursor 把光标冲掉，等它们全走完后我们最后落定一次。
+    if(!m_cursorCheckScheduled) {
+      m_cursorCheckScheduled = true;
+      QTimer::singleShot(0, this, [this] {
+        m_cursorCheckScheduled = false;
+        enforceHoverCursor();
+      });
+    }
+  }
+  return result;
+}
+
+void SchematicView::enforceHoverCursor()
+{
+  // QGraphicsScene 的 hover 事件会延后派发，元件自己的 hoverLeave 会触发
+  // viewport()->unsetCursor()，把我们在 mouseMoveEvent 里设的引脚十字冲掉。
+  // 这里按工具/位置规则把光标收回来；循环上界处理 setCursor 内部同步重入。
+  if(m_enforcingCursor || m_panning || !m_hasCursorViewPos)
+    return;
+  if(QGuiApplication::mouseButtons() != Qt::NoButton)
+    return;
+
+  m_enforcingCursor = true;
+  for(int pass = 0; pass < 4; ++pass) {
+    QCursor desired;
+    bool force = false;
+    if(m_tool != Tool::Select) {
+      desired = toolCursor();
+      force = true;
+    }
+    else if(pinNear(mapToScene(m_lastCursorViewPos))) {
+      desired = QCursor(Qt::CrossCursor);
+      force = true;
+    }
+    else if(!componentAt(m_lastCursorViewPos)) {
+      desired = QCursor(Qt::ArrowCursor);
+      force = true;
+    }
+
+    if(!force || viewport()->cursor().shape() == desired.shape())
+      break;
+    viewport()->setCursor(desired);
+  }
+  m_enforcingCursor = false;
 }
 
 QCursor SchematicView::toolCursor() const
@@ -589,6 +643,8 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
   emit scenePositionChanged(scenePos);
 
   m_lastCursorScenePos = scenePos;
+  m_lastCursorViewPos = event->pos();
+  m_hasCursorViewPos = true;
   if(m_tool == Tool::PlaceGround || m_tool == Tool::PlaceNetLabel)
     viewport()->update();
   if(m_textPreview) {

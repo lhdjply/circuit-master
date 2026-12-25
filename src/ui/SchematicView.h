@@ -55,6 +55,10 @@ class SchematicView : public QGraphicsView
     /// 当前工具该用的光标。元件 / 标注悬停时也要用它 ——
     /// 画图工具下必须一直是十字，不能被悬停光标顶掉
     QCursor toolCursor() const;
+    bool eventFilter(QObject * watched, QEvent * event) override;
+    /// 按最近一次画布内鼠标位置重新落实工具/悬停光标（消除 QGraphicsView 延后 hover
+    /// 派发 unsetCursor 时把光标恢复成默认箭头的竞态）
+    void enforceHoverCursor();
 
     void zoomBy(double factor);
     void zoomFit();
@@ -160,6 +164,10 @@ class SchematicView : public QGraphicsView
     QToolButton * m_hudZoomOut = nullptr;
     QToolButton * m_hudZoomIn = nullptr;
     QPointF m_lastCursorScenePos;
+    QPoint m_lastCursorViewPos{0, 0};
+    bool m_hasCursorViewPos = false;
+    bool m_enforcingCursor = false;
+    bool m_cursorCheckScheduled = false;
     QVector<QPointF> m_wirePoints;
     /// 已经落下的那几段：实线（点了左键就该看到确定的线）
     QGraphicsPathItem * m_wirePlaced = nullptr;
