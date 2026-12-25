@@ -22,7 +22,126 @@ env:
   BUILD_TYPE: "Release"
 
 jobs:
+  # 最先跑完的小任务：提前生成发布说明、对 tag 正式版做版本号/更新日志检查（不合格几秒内就失败，
+  # 不用等各平台打几十分钟包才报错），并把 GitHub Release 先建出来：
+  #   - 打 tag 的正式版：先建成「预发布」标记（Prerelease）。这样各平台包编译完一个就能往里面传一个，
+  #     用户能提前下载已完成的包；同时 /releases/latest 与客户端更新检查仍指向旧正式版，
+  #     直到最后的 create-release 任务确认必需平台齐全、上传完 latest.json 后才摘掉预发布标记。
+  #   - 普通分支推送（continuous_build）：清掉旧的同名 Release 与标签，按当前提交重建预发布占位，
+  #     后续包陆续往里传（全程不再删除已有 Release，避免把先传上去的包抹掉）。
+  prepare-release:
+    name: Prepare release (notes and placeholder)
+    runs-on: ubuntu-26.04
+    outputs:
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+      release_name: ${{ steps.meta.outputs.release_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Prepare release metadata and placeholder release
+        id: meta
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          : > "$NOTES_FILE"
+
+          if [ "${{ github.ref_type }}" == "tag" ]; then
+            TAG="${{ github.ref_name }}"
+            VERSION="${TAG#v}"
+
+            for f in VERSION CHANGELOG.md; do
+              if [ ! -f "$f" ]; then
+                echo "::error::$f is missing from the repository root; cannot generate release notes"
+                exit 1
+              fi
+            done
+
+            FILE_VERSION="$(sed 's/^[vV]//' VERSION | tr -d '[:space:]')"
+            if [ "$VERSION" != "$FILE_VERSION" ]; then
+              echo "::error::Tag ($TAG) does not match VERSION ($(cat VERSION)); set VERSION to v$VERSION before tagging"
+              exit 1
+            fi
+
+            RELEASE_NAME="${{ env.APP_NAME }} $TAG"
+            # 取 "## [<版本>]" 到下一个 "## [" 之间的内容（去首尾空行）
+            awk -v ver="$VERSION" '
+              $0 ~ "^## \\[v?" ver "\\]" { inside = 1; next }
+              inside && /^## \[/ { exit }
+              inside { lines[++n] = $0 }
+              END {
+                first = 1
+                while (first <= n && lines[first] ~ /^[[:space:]]*$/) first++
+                while (n >= first && lines[n] ~ /^[[:space:]]*$/) n--
+                for (i = first; i <= n; ++i) print lines[i]
+              }
+            ' CHANGELOG.md > "$NOTES_FILE"
+
+            # 英文版同一节（取不到留空，客户端退回中文）
+            awk -v ver="$VERSION" '
+              $0 ~ "^## \\[v?" ver "\\]" { inside = 1; next }
+              inside && /^## \[/ { exit }
+              inside { lines[++n] = $0 }
+              END {
+                first = 1
+                while (first <= n && lines[first] ~ /^[[:space:]]*$/) first++
+                while (n >= first && lines[n] ~ /^[[:space:]]*$/) n--
+                for (i = first; i <= n; ++i) print lines[i]
+              }
+            ' CHANGELOG.en.md > "$RUNNER_TEMP/release-notes.en.md" || true
+
+            if [ ! -s "$NOTES_FILE" ]; then
+              echo "::error::CHANGELOG.md has no ## [v$VERSION] (or ## [$VERSION]) section; add one before releasing"
+              exit 1
+            fi
+
+            # 已存在同名 Release（例如手动重跑）时只删 Release 不删 tag（本次运行靠 tag 触发）
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" &> /dev/null; then
+              gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
+            fi
+            # 先以 Prerelease 发布壳子：包陆续追加，全部齐了之后才转正式版
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_NAME" \
+              --notes-file "$NOTES_FILE" \
+              --prerelease
+          else
+            TAG="continuous_build"
+            RELEASE_NAME="Continuous build"
+
+            {
+              echo "Generated automatically by CI for commit [${{ github.sha }}](https://github.com/${{ github.repository }}/commit/${{ github.sha }})."
+              echo
+              echo "See [\`CHANGELOG.md\`](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/CHANGELOG.md) at the repository root for the full changelog."
+            } > "$NOTES_FILE"
+
+            if [ ! -s "$NOTES_FILE" ]; then
+              echo "::error::Release notes are empty"
+              exit 1
+            fi
+
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" &> /dev/null; then
+              gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            fi
+            # 带 --cleanup-tag 删掉的标签在这里按当前提交重建（--target 锁定本次 commit）
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_NAME" \
+              --notes-file "$NOTES_FILE" \
+              --prerelease \
+              --target "${{ github.sha }}"
+          fi
+
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release_name=$RELEASE_NAME" >> "$GITHUB_OUTPUT"
+          echo "Placeholder release ready: $TAG ($(wc -l < "$NOTES_FILE") lines of notes)"
+
   build-deb:
+    needs: prepare-release
     name: Package (Linux ${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
     continue-on-error: true
@@ -118,8 +237,32 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: warn
 
+      # 编完一个架构就先把包传到 Release 上追加；失败只警告，最后的 create-release 会兜底补齐。
+      - name: Publish Linux packages to release incrementally
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(deb_package/*.deb dist/*.tar.gz)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::warning::No Linux packages found for incremental upload"
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh release upload "${{ needs.prepare-release.outputs.tag_name }}" "${files[@]}" \
+                 --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "Uploaded incrementally: ${files[*]}"
+              exit 0
+            fi
+            echo "Retry $attempt ..."
+            sleep 5
+          done
+          echo "::warning::Incremental upload failed; final release job will backfill these packages."
+
 
   build-windows:
+    needs: prepare-release
     name: Package (Windows ${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
     continue-on-error: true
@@ -498,6 +641,28 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+      # zip 编好立刻发，不等后面的 Inno 安装包；安装包好了再追加进来
+      - name: Publish Windows zip to release incrementally
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.zip)
+          if [ ${#files[@]} -eq 0 ]; then
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh release upload "${{ needs.prepare-release.outputs.tag_name }}" "${files[@]}" \
+                 --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "Uploaded zip incrementally: ${files[*]}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::Incremental zip upload failed; final release job will backfill."
+
       # Inno Setup 安装包：给不想解压的普通用户一个双击安装的入口。
       # ISCC 通过 choco 安装；脚本由 msys2 shell 写出、Windows 侧执行，
       # 路径统一用正斜杠，Inno 两种都认。
@@ -624,9 +789,31 @@ jobs:
           path: dist/*-setup.exe
           if-no-files-found: error
 
+      - name: Publish Windows installer to release incrementally
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*-setup.exe)
+          if [ ${#files[@]} -eq 0 ]; then
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh release upload "${{ needs.prepare-release.outputs.tag_name }}" "${files[@]}" \
+                 --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "Uploaded installer incrementally: ${files[*]}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::Incremental installer upload failed; final release job will backfill."
+
   # macOS 包：一个 .dmg，里面是 CircuitMaster.app（已用 macdeployqt 带上 Qt 框架）。
   # hdiutil 是系统自带工具，不需要额外安装；挂载后把 .app 拖进「应用程序」即可。
   build-macos:
+    needs: prepare-release
     name: Package (macOS ${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
     continue-on-error: true
@@ -837,9 +1024,31 @@ jobs:
           path: dist/*-macos-*.dmg
           if-no-files-found: error
 
+      - name: Publish macOS dmg to release incrementally
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*-macos-*.dmg)
+          if [ ${#files[@]} -eq 0 ]; then
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh release upload "${{ needs.prepare-release.outputs.tag_name }}" "${files[@]}" \
+                 --repo "$GITHUB_REPOSITORY" --clobber; then
+              echo "Uploaded dmg incrementally: ${files[*]}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::Incremental dmg upload failed; final release job will backfill."
+
   create-release:
-    name: Publish release
+    name: Finalize release (verify and publish latest.json)
     runs-on: ubuntu-26.04
+    # 各平台包在各自编完后已经陆续传进 Release；这里等全部结束，做完整性校验、兜底补齐
+    # 漏传的包、生成并上传带完整 SHA-256 的 latest.json，最后把正式版从预发布标记转正。
     needs: [build-deb, build-windows, build-macos]
     # PR 只验证各平台能不能打包（Linux amd64/arm64/loong64/riscv64 + Windows x64/arm64
     # + macOS arm64），不建 Release
@@ -1108,40 +1317,49 @@ jobs:
             fi
           fi
 
-          # 清单只有正式版才生成；持续构建时为空，展开成空参数不影响命令
-          manifest_file=""
+          # 1) 兜底把本地产物里可能漏传的包也传上去（增量上传失败的会在这里补齐）。
+          #    不删除 Release，之前陆续传上去的包原样保留；--clobber 只覆盖同名文件。
+          clean_files=()
+          while IFS= read -r -d '' f; do
+            clean_files+=("$f")
+          done < <(find artifacts -type f \
+                     \( -name "*.deb" -o -name "*.tar.gz" -o -name "*.zip" \
+                        -o -name "*-setup.exe" -o -name "*.dmg" \) \
+                     ! -name "*.dbgsym.deb" ! -name "*.build-deps.deb" -print0 | sort -z)
           if [ -f "$RUNNER_TEMP/latest.json" ]; then
-            manifest_file="$RUNNER_TEMP/latest.json"
+            clean_files+=("$RUNNER_TEMP/latest.json")
           fi
 
-          # 同名 release 已存在就先删掉（continuous_build 连带删 tag）
-          if gh release view ${{ env.TAG_NAME }} --repo $GITHUB_REPOSITORY &> /dev/null; then
-            if [ "${{ env.TAG_NAME }}" == "continuous_build" ]; then
-              gh release delete ${{ env.TAG_NAME }} --repo $GITHUB_REPOSITORY --cleanup-tag --yes
-            else
-              gh release delete ${{ env.TAG_NAME }} --repo $GITHUB_REPOSITORY --yes
-            fi
-            echo "Deleted ${{ env.TAG_NAME }}"
+          if [ ${#clean_files[@]} -gt 0 ]; then
+            for attempt in 1 2 3; do
+              if gh release upload "$TAG_NAME" "${clean_files[@]}" \
+                   --repo "$GITHUB_REPOSITORY" --clobber; then
+                break
+              fi
+              if [ "$attempt" = "3" ]; then
+                echo "::error::Failed to upload final release assets"
+                exit 1
+              fi
+              sleep 5
+            done
           fi
 
-          gh release create ${{ env.TAG_NAME }} \
-                            $deb_files \
-                            $tar_files \
-                            $zip_files \
-                            $setup_files \
-                            $dmg_files \
-                            $manifest_file \
-                            ${{ env.PRERELEASE }} \
-                            --repo $GITHUB_REPOSITORY \
-                            --title "${{ env.RELEASE_NAME }}" \
-                            --notes-file "$NOTES_FILE"
+          # 2) 正式版此时确认包已齐、latest.json 也已就位，才从 Prerelease 转成正式 Release，
+          #    /releases/latest 与客户端更新检查随之切到新版本，绝不会下到缺包的半成品清单。
+          gh release edit "$TAG_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$RELEASE_NAME" \
+            --notes-file "$NOTES_FILE"
 
-          echo "Created release: ${{ env.TAG_NAME }}"
-          echo "Artifacts:"
-          echo "$deb_files"
-          echo "$tar_files"
-          echo "$zip_files"
-          echo "$setup_files"
-          echo "$manifest_file"
+          if [ "${{ github.ref_type }}" == "tag" ]; then
+            release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_NAME" --jq '.id')
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
+              -F prerelease=false > /dev/null
+            echo "Promoted $TAG_NAME from prerelease to official release"
+          fi
+
+          echo "Finalized release: $TAG_NAME"
+          echo "Assets uploaded in this batch:"
+          printf '%s\n' "${clean_files[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
