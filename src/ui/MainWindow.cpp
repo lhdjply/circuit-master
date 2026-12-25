@@ -97,15 +97,23 @@ QByteArray circuitSignature(const Circuit & circuit)
 {
   QStringList parts;
   for(const Component & comp : circuit.components) {
-    parts << QStringLiteral("C|%1|%2|%3|%4|%5|%6|%7|%8")
-          .arg(comp.id)
-          .arg(int(comp.type))
-          .arg(comp.pos.x())
-          .arg(comp.pos.y())
-          .arg(comp.rotation)
-          .arg(comp.refdes)
-          .arg(QString::number(comp.value, 'g', 12))
-          .arg(int(comp.mirrorX) | (int(comp.mirrorY) << 1));
+    // 编号 / 数值标签偏移、电位器滑臂、开关通断也属于可撤销的画布改动：
+    // 漏进签名会被 pushHistory 当成「内容没变」去重，拖完标签按 Ctrl+Z 就撤不动。
+    parts << (QStringLiteral("C|")
+              + QString::number(comp.id) + QLatin1Char('|')
+              + QString::number(int(comp.type)) + QLatin1Char('|')
+              + QString::number(comp.pos.x(), 'g', 12) + QLatin1Char('|')
+              + QString::number(comp.pos.y(), 'g', 12) + QLatin1Char('|')
+              + QString::number(comp.rotation) + QLatin1Char('|')
+              + comp.refdes + QLatin1Char('|')
+              + QString::number(comp.value, 'g', 12) + QLatin1Char('|')
+              + QString::number(int(comp.mirrorX) | (int(comp.mirrorY) << 1)) + QLatin1Char('|')
+              + QString::number(comp.refLabelOffset.x(), 'g', 12) + QLatin1Char('|')
+              + QString::number(comp.refLabelOffset.y(), 'g', 12) + QLatin1Char('|')
+              + QString::number(comp.valueLabelOffset.x(), 'g', 12) + QLatin1Char('|')
+              + QString::number(comp.valueLabelOffset.y(), 'g', 12) + QLatin1Char('|')
+              + QString::number(comp.wiper, 'g', 12) + QLatin1Char('|')
+              + QString::number(int(comp.closed)));
   }
   QStringList wires;
   for(const Wire & wire : circuit.wires) {

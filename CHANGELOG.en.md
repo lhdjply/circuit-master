@@ -19,6 +19,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Crosshair over pins**: fixed the cursor occasionally reverting to a normal arrow instead of showing a crosshair when hovering component pins in Select mode (more likely under heavy load or with parallel tasks).
 - **Save As default name**: fixed "Save As" on an already opened or saved `.csm` circuit appending `.csm` a second time (suggesting `xxx.csm.csm`) in the file dialog.
 - **Dragging GND detaching circuit**: fixed a ground symbol connected to a wire via a short branch losing that branch when dragged upward past the wire, leaving the circuit ungrounded. The ground branch now follows smoothly and reconnects cleanly.
+- **Undo after moving labels**: fixed undo (`Ctrl+Z`) not reverting a moved component reference or value label (and instead undoing an earlier edit); potentiometer wiper and switch state changes are also undoable now.
 
 ## [v1.0.1] - 2026-12-24
 

@@ -32,6 +32,7 @@
 #include <QTextCursor>
 #include <QGraphicsSceneMouseEvent>
 #include <QLineEdit>
+#include <QLineF>
 #include <QImage>
 #include <QLayout>
 #include <QMenu>
@@ -61,6 +62,7 @@ class UiEditorTest : public QObject
   private slots:
     void initTestCase();
     void componentLabelsCanBeDragged();
+    void labelMoveCanBeUndone();
     void gndLabelCanBeDragged();
     void logicGatePinsStayOnGrid();
     void alignAndDistributeDoTheExpectedThing();
@@ -242,6 +244,79 @@ void UiEditorTest::componentLabelsCanBeDragged()
   item->resetLabelOffsets();
   settle();
   QCOMPARE(item->component().refLabelOffset, QPointF());
+}
+
+void UiEditorTest::labelMoveCanBeUndone()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  window.activateWindow();
+  settle();
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+  auto * item = scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  QVERIFY(item);
+  item->setSelected(true);
+  settle();
+
+  const QPointF initialOffset = item->component().refLabelOffset;
+  const QPoint fromScene = item->mapToScene(item->refLabelRect().center()).toPoint();
+  const QPoint from = view->mapFromScene(fromScene);
+  const QPoint to = from + QPoint(40, -50);
+
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+  for(int step = 1; step <= 10; ++step) {
+    const QPoint pt = from + (to - from) * (double(step) / 10.0);
+    QTest::mouseMove(view->viewport(), pt);
+  }
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
+  settle();
+
+  const QPointF movedOffset = item->component().refLabelOffset;
+  QVERIFY2(movedOffset != initialOffset, "拖动编号标签后偏移应当变化");
+  const QString itemRefdes = item->component().refdes; // restoreSnapshot 会销毁旧 item，提前拷贝编号
+
+  // 撤销：restoreSnapshot 会重建场景图元，不能再用旧 item 指针
+  QAction * undoAction = nullptr;
+  QAction * redoAction = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text() == QStringLiteral("撤销"))
+      undoAction = action;
+    if(action->text() == QStringLiteral("重做"))
+      redoAction = action;
+  }
+  QVERIFY(undoAction && redoAction);
+  QVERIFY2(undoAction->isEnabled(), "移动编号标签后「撤销」应当可用");
+  undoAction->trigger();
+  settle();
+  ComponentItem * restored = nullptr;
+  for(ComponentItem * comp : scene->componentItems()) {
+    if(comp->component().refdes == itemRefdes)
+      restored = comp;
+  }
+  QVERIFY(restored);
+  QVERIFY2(QLineF(restored->component().refLabelOffset, initialOffset).length() < 0.5,
+           qPrintable(QStringLiteral("撤销后编号偏移为 %1,%2（应为 %3,%4）")
+                      .arg(restored->component().refLabelOffset.x())
+                      .arg(restored->component().refLabelOffset.y())
+                      .arg(initialOffset.x()).arg(initialOffset.y())));
+
+  // 重做：回到移动后的标签位置
+  QVERIFY(redoAction->isEnabled());
+  redoAction->trigger();
+  settle();
+  ComponentItem * redone = nullptr;
+  for(ComponentItem * comp : scene->componentItems()) {
+    if(comp->component().type == ComponentType::Resistor)
+      redone = comp;
+  }
+  QVERIFY(redone);
+  QVERIFY2(QLineF(redone->component().refLabelOffset, movedOffset).length() < 0.5,
+           "重做后编号应当回到移动后的位置");
 }
 
 void UiEditorTest::gndLabelCanBeDragged()
