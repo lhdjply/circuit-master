@@ -25,6 +25,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QIcon>
 #include <QJsonDocument>
@@ -64,6 +65,7 @@ class UiWorkflowTest : public QObject
     void builtinMenusAreChinese();
     void toolbarIconsAvailable();
     void opensFileFromCommandLinePath();
+    void saveAsDialogDoesNotDuplicateExtension();
     void tl431ExampleRunsWithOperatingPoint();
     void runningOperatingPointStillEntersRunState();
     void operatingPointExampleWithoutProbesEntersRunState();
@@ -820,6 +822,56 @@ void UiWorkflowTest::runningOperatingPointStillEntersRunState()
   run->trigger();
   settle();
   QVERIFY(!live->isLive());
+}
+
+void UiWorkflowTest::saveAsDialogDoesNotDuplicateExtension()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QAction * saveAs = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text().remove(QLatin1Char('&')).startsWith(QStringLiteral("另存为"))
+       || action->shortcut() == QKeySequence::SaveAs) {
+      saveAs = action;
+      if(action->text().remove(QLatin1Char('&')).startsWith(QStringLiteral("另存为")))
+        break;
+    }
+  }
+  QVERIFY(saveAs);
+
+  const auto grabPrefill = [&]() -> QString {
+    QString prefilled;
+    QTimer::singleShot(150, [&] {
+      auto * dlg = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+      if(!dlg)
+        return;
+      auto * edit = dlg->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+      if(edit)
+        prefilled = edit->text();
+      else if(!dlg->selectedFiles().isEmpty())
+        prefilled = QFileInfo(dlg->selectedFiles().constFirst()).fileName();
+      dlg->reject();
+    });
+    saveAs->trigger();
+    return prefilled;
+  };
+
+  // 未命名文档：默认是「未命名.csm」，只有一个 .csm
+  const QString untitledPrefill = grabPrefill();
+  QVERIFY2(!untitledPrefill.isEmpty(), "未命名另存为对话框未正常返回文件名");
+  QVERIFY2(untitledPrefill.endsWith(QStringLiteral(".csm"), Qt::CaseInsensitive)
+           && untitledPrefill.count(QStringLiteral(".csm"), Qt::CaseInsensitive) == 1,
+           qPrintable(untitledPrefill));
+
+  // 打开已有 .csm 再另存为：doc()->name 本身已带 .csm，默认名不能变成 xxx.csm.csm
+  const QString example = QStringLiteral(CSM_SOURCE_DIR "/resources/examples/01_rc_charge.csm");
+  QVERIFY2(window.openPath(example), "打开示例失败");
+  settle();
+  const QString reopenedPrefill = grabPrefill();
+  QCOMPARE(reopenedPrefill, QStringLiteral("01_rc_charge.csm"));
 }
 
 void UiWorkflowTest::runStartsAndStopEndsSimulation()

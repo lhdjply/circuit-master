@@ -2249,7 +2249,12 @@ bool MainWindow::saveCircuitAs()
   dialog.setNameFilters({CSM_TR("Circuit Master circuit (*.csm)"),
                          CSM_TR("PNG image (*.png)"),
                          CSM_TR("PDF document (*.pdf)")});
-  dialog.selectFile(doc()->name + QStringLiteral(".csm"));
+  // 保存/打开过的文档 doc()->name 已带 .csm（如 "foo.csm"），只剥掉末尾 .csm 再补一次，
+  // 否则默认文件名会变成 "foo.csm.csm"（对话框选中最后一段扩展名时显示为 "foo.csm" + ".csm"）
+  QString defaultName = doc()->name;
+  if(defaultName.endsWith(QStringLiteral(".csm"), Qt::CaseInsensitive))
+    defaultName.chop(4);
+  dialog.selectFile(defaultName + QStringLiteral(".csm"));
   if(dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty())
     return false;
 

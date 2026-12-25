@@ -17,6 +17,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 ### Fixed
 
 - **Crosshair over pins**: fixed the cursor occasionally reverting to a normal arrow instead of showing a crosshair when hovering component pins in Select mode (more likely under heavy load or with parallel tasks).
+- **Save As default name**: fixed "Save As" on an already opened or saved `.csm` circuit appending `.csm` a second time (suggesting `xxx.csm.csm`) in the file dialog.
 
 ## [v1.0.1] - 2026-12-24
 
