@@ -157,6 +157,30 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0–100 %</translation>
     </message>
     <message>
+        <source>1 NC contact</source>
+        <translation>NC 접점 1개</translation>
+    </message>
+    <message>
+        <source>1 NO + 1 NC pair</source>
+        <translation>NO+NC 1쌍(SPDT)</translation>
+    </message>
+    <message>
+        <source>1 NO contact</source>
+        <translation>NO 접점 1개</translation>
+    </message>
+    <message>
+        <source>2 NC contacts</source>
+        <translation>NC 접점 2개</translation>
+    </message>
+    <message>
+        <source>2 NO + 2 NC pairs</source>
+        <translation>NO+NC 2쌍(2×SPDT)</translation>
+    </message>
+    <message>
+        <source>2 NO contacts</source>
+        <translation>NO 접점 2개</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;시뮬레이션까지 세 단계&lt;/b&gt;&lt;ol&gt;&lt;li&gt;왼쪽 &lt;b&gt;라이브러리&lt;/b&gt;에서 부품을 캔버스로 끌어다 놓고, 하나를 선택해 &lt;b&gt;%1&lt;/b&gt;을 눌러 회전합니다.&lt;/li&gt;&lt;li&gt;부품의 &lt;b&gt;핀&lt;/b&gt;을 클릭하면 배선이 시작됩니다(또는 &lt;b&gt;배선&lt;/b&gt; %2). 클릭해 꺾는 점을 추가하고 두 번 클릭해 마칩니다.&lt;br&gt;배선 끝은 핀에 붙고 접속점이 자동으로 생깁니다.&lt;/li&gt;&lt;li&gt;부품을 두 번 클릭해 값을 바꾸고(10kΩ, 4.7µF, 1mH처럼 단위와 함께 입력할 수 있으며 생략하면 기본 단위) &lt;b&gt;%3&lt;/b&gt;을 눌러 실행하면 파형이 보입니다.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;참고&lt;/b&gt;: 회로에 GND 기호가 없으면 기준 전위가 정해지지 않습니다.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;팁: 시뮬레이션 → 예제 회로에 바로 실행할 수 있는 예제가 있습니다.&lt;/span&gt;</translation>
     </message>
@@ -523,6 +547,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Closed</source>
         <translation>닫힘</translation>
+    </message>
+    <message>
+        <source>Coil inductance</source>
+        <translation>코일 인덕턴스</translation>
+    </message>
+    <message>
+        <source>Coil rated voltage</source>
+        <translation>코일 정격 전압</translation>
+    </message>
+    <message>
+        <source>Coil resistance</source>
+        <translation>코일 저항</translation>
     </message>
     <message>
         <source>Collapse</source>
@@ -1001,6 +1037,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>IGBT</source>
         <translation>IGBT</translation>
+    </message>
+    <message>
+        <source>Inductance must not be negative</source>
+        <translation>인덕턴스는 음수일 수 없습니다</translation>
     </message>
     <message>
         <source>Inductor</source>
@@ -1703,6 +1743,34 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>기준 전압 Vref</translation>
     </message>
     <message>
+        <source>Relay</source>
+        <translation>릴레이</translation>
+    </message>
+    <message>
+        <source>Relay 1 NC</source>
+        <translation>릴레이（NC 1개）</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO</source>
+        <translation>릴레이（NO 1개）</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO + 1 NC</source>
+        <translation>릴레이（NO+NC 1쌍）</translation>
+    </message>
+    <message>
+        <source>Relay 2 NC</source>
+        <translation>릴레이（NC 2개）</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO</source>
+        <translation>릴레이（NO 2개）</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO + 2 NC</source>
+        <translation>릴레이（NO+NC 2쌍）</translation>
+    </message>
+    <message>
         <source>Request timed out</source>
         <translation>요청 시간이 초과되었습니다</translation>
     </message>
@@ -2313,6 +2381,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Voltage (V)</source>
         <translation>전압(V)</translation>
+    </message>
+    <message>
+        <source>Voltage must be greater than 0</source>
+        <translation>전압은 0보다 커야 합니다</translation>
     </message>
     <message>
         <source>Voltage probe</source>

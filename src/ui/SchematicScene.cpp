@@ -554,6 +554,9 @@ ComponentItem * SchematicScene::placeComponent(ComponentType type, const QPointF
     case ComponentType::DiffProbe:
     case ComponentType::CurrentProbe:
     case ComponentType::Multimeter:
+    case ComponentType::Relay:
+      // 默认一个常开、12 V 线圈（400 Ω / 0.5 H），从元件库拖入时可带具体触点配置
+      break;
     case ComponentType::Diode:
     case ComponentType::Ground:
       break;

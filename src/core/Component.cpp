@@ -50,6 +50,9 @@ QVector<QPointF> pinOffsets(const Component & comp)
     pins.append(QPointF(30.0, 0.0));
     return pins;
   }
+  // 继电器：0/1 是左侧线圈，右侧按触点配置排触点引脚（全部 10 px 整数倍）
+  if(comp.type == ComponentType::Relay)
+    return relayPinOffsets(comp.relayKind);
   return pinOffsets(comp.type);
 }
 
@@ -66,6 +69,8 @@ QVector<QPointF> pinOffsets(ComponentType type)
   // 运放：默认三端（−IN 上、+IN 下、输出右）。打开电源引脚后多出 V+（上）与 V−（下）
   if(type == ComponentType::OpAmp)
     return {QPointF(-30.0, -20.0), QPointF(-30.0, 20.0), QPointF(30.0, 0.0)};
+  if(type == ComponentType::Relay)
+    return relayPinOffsets(RelayKind::OneNo);
   // 变压器：0/1 = 初级 +/−（左），2/3 = 次级 +/−（右）
   if(type == ComponentType::Transformer)
     return {QPointF(-30.0, -10.0), QPointF(-30.0, 10.0), QPointF(30.0, -10.0),
@@ -158,6 +163,8 @@ int pinCount(ComponentType type)
       return 1;
     case ComponentType::NetLabel:
       return 1;
+    case ComponentType::Relay:
+      return 4;
     case ComponentType::SpdtSwitch:
       return 3;
     case ComponentType::DpdtSwitch:
@@ -224,6 +231,98 @@ QString groundKindName(GroundKind kind)
   return QStringLiteral("GND");
 }
 
+QString relayKindName(RelayKind kind)
+{
+  switch(kind) {
+    case RelayKind::OneNo:
+      return CSM_TR("1 NO contact");
+    case RelayKind::OneNc:
+      return CSM_TR("1 NC contact");
+    case RelayKind::TwoNo:
+      return CSM_TR("2 NO contacts");
+    case RelayKind::TwoNc:
+      return CSM_TR("2 NC contacts");
+    case RelayKind::OneSpdt:
+      return CSM_TR("1 NO + 1 NC pair");
+    case RelayKind::TwoSpdt:
+      return CSM_TR("2 NO + 2 NC pairs");
+  }
+  return QString();
+}
+
+QString relayKindShortTag(RelayKind kind)
+{
+  switch(kind) {
+    case RelayKind::OneNo:
+      return QStringLiteral("1NO");
+    case RelayKind::OneNc:
+      return QStringLiteral("1NC");
+    case RelayKind::TwoNo:
+      return QStringLiteral("2NO");
+    case RelayKind::TwoNc:
+      return QStringLiteral("2NC");
+    case RelayKind::OneSpdt:
+      return QStringLiteral("1NO+1NC");
+    case RelayKind::TwoSpdt:
+      return QStringLiteral("2NO+2NC");
+  }
+  return QString();
+}
+
+bool relayIsSpdtKind(RelayKind kind)
+{
+  return kind == RelayKind::OneSpdt || kind == RelayKind::TwoSpdt;
+}
+
+QVector<QPointF> relayPinOffsets(RelayKind kind)
+{
+  // 布局参考单刀/双刀双掷开关：触点刀口画在上方，线圈画在触点下方；
+  // 线圈两根引脚（0、1）从线圈盒左右水平引出，触点引脚左右出线。
+  // 所有坐标都是 10 的整数倍，保证吸附在画布网格上。
+  switch(kind) {
+    case RelayKind::OneNo:
+    case RelayKind::OneNc:
+      // 上方一组水平触点（y = −20），下方线圈（y = +20）
+      return {QPointF(-30.0, 20.0), QPointF(30.0, 20.0),
+              QPointF(-30.0, -20.0), QPointF(30.0, -20.0)};
+    case RelayKind::TwoNo:
+    case RelayKind::TwoNc:
+      // 两组水平触点（y = −40、−10），下方线圈（y = +20）
+      return {QPointF(-30.0, 20.0), QPointF(30.0, 20.0),
+              QPointF(-30.0, -40.0), QPointF(30.0, -40.0),
+              QPointF(-30.0, -10.0), QPointF(30.0, -10.0)};
+    case RelayKind::OneSpdt:
+      // 上方 SPDT（COM 在左，NO 右上、NC 右下），下方线圈（y = +30）
+      return {QPointF(-30.0, 30.0), QPointF(30.0, 30.0),
+              QPointF(-30.0, -10.0), QPointF(30.0, -30.0), QPointF(30.0, 10.0)};
+    case RelayKind::TwoSpdt:
+      // 上方两组 SPDT（与双刀双掷开关一致），下方线圈（y = +40）
+      return {QPointF(-30.0, 40.0), QPointF(30.0, 40.0),
+              QPointF(-30.0, -30.0), QPointF(30.0, -40.0), QPointF(30.0, -20.0),
+              QPointF(-30.0, 0.0), QPointF(30.0, -10.0), QPointF(30.0, 10.0)};
+  }
+  return {QPointF(-30.0, 20.0), QPointF(30.0, 20.0)};
+}
+
+QVector<RelayContactGroup> relayContactGroups(RelayKind kind)
+{
+  switch(kind) {
+    case RelayKind::OneNo:
+      return {{false, true, 2, 3, -1, -1, -1}};
+    case RelayKind::OneNc:
+      return {{false, false, 2, 3, -1, -1, -1}};
+    case RelayKind::TwoNo:
+      return {{false, true, 2, 3, -1, -1, -1}, {false, true, 4, 5, -1, -1, -1}};
+    case RelayKind::TwoNc:
+      return {{false, false, 2, 3, -1, -1, -1}, {false, false, 4, 5, -1, -1, -1}};
+    case RelayKind::OneSpdt:
+      return {{true, false, -1, -1, 2, 3, 4}};
+    case RelayKind::TwoSpdt:
+      return {{true, false, -1, -1, 2, 3, 4}, {true, false, -1, -1, 5, 6, 7}};
+  }
+  return {};
+}
+
 QString typeName(ComponentType type)
 {
   switch(type) {
@@ -268,6 +367,8 @@ QString typeName(ComponentType type)
       return CSM_TR("SPDT switch");
     case ComponentType::DpdtSwitch:
       return CSM_TR("DPDT switch");
+    case ComponentType::Relay:
+      return CSM_TR("Relay");
     case ComponentType::VoltageSource:
       return CSM_TR("Voltage source");
     case ComponentType::CurrentSource:
@@ -348,6 +449,8 @@ QString typeSymbol(ComponentType type)
     case ComponentType::SpdtSwitch:
     case ComponentType::DpdtSwitch:
       return QStringLiteral("S");
+    case ComponentType::Relay:
+      return QStringLiteral("K");
     case ComponentType::VoltageSource:
       return QStringLiteral("V");
     case ComponentType::CurrentSource:
@@ -692,6 +795,7 @@ QString Component::unitName() const
     case ComponentType::PushButton:
     case ComponentType::SpdtSwitch:
     case ComponentType::DpdtSwitch:
+    case ComponentType::Relay:
       return QStringLiteral("Ω");
     case ComponentType::Probe:
     case ComponentType::DiffProbe:
@@ -823,6 +927,10 @@ QString Component::displayValue() const
     case ComponentType::DpdtSwitch:
       // 画布上直接显示当前接到哪一掷
       return closed ? QStringLiteral("1") : QStringLiteral("2");
+
+    case ComponentType::Relay:
+      return formatEng(coilVoltage, QStringLiteral("V"), 3)
+             + QStringLiteral(" ") + relayKindShortTag(relayKind);
 
     case ComponentType::Probe:
     case ComponentType::CurrentProbe:

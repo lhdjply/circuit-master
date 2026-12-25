@@ -59,6 +59,7 @@ class PropertyPanel : public QWidget
     void applyDc();
     void applySine();
     void applyGenerator();
+    void applyRelay();
     void applyPulse();
     void markInvalid(QLineEdit * edit, const QString & reason = QString(),
                      bool takeFocus = true);
@@ -118,6 +119,9 @@ class PropertyPanel : public QWidget
     QLineEdit * m_opRin = nullptr;
     QLineEdit * m_opRout = nullptr;
     QComboBox * m_windings = nullptr;  // 变压器绕组形式
+    QLineEdit * m_coilVoltage = nullptr;
+    QLineEdit * m_coilResistance = nullptr;
+    QLineEdit * m_coilInductance = nullptr;
     QComboBox * m_polarity = nullptr;  // 变压器次级同名端
     QComboBox * m_groundKind = nullptr; // 接地种类 / 测试点参考地
     QComboBox * m_meterMode = nullptr; // 万用表档位

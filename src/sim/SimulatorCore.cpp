@@ -87,6 +87,7 @@ Problem buildProblem(const Circuit & circuit, const Netlist & net)
     const bool needsBranch = comp.type == ComponentType::VoltageSource
                              || comp.type == ComponentType::SignalGenerator
                              || comp.type == ComponentType::Inductor || comp.type == ComponentType::OpAmp
+                             || comp.type == ComponentType::Relay   // 线圈是 R+L 串联支路，引脚 0/1 两端
                              || comp.type == ComponentType::CurrentProbe
                              || (comp.type == ComponentType::Multimeter
                                  && (comp.multimeterMode == MultimeterMode::Current
@@ -183,6 +184,9 @@ Problem buildProblem(const Circuit & circuit, const Netlist & net)
         break;
       case ComponentType::Inductor:
         p.inductors.append(comp);
+        break;
+      case ComponentType::Relay:
+        p.relays.append(comp);
         break;
       case ComponentType::Transformer:
         p.transformers.append(comp);

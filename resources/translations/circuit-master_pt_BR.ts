@@ -157,6 +157,30 @@ A forma de onda excede a faixa (escala travada), clique em Escala automática pa
         <translation>0–100 %</translation>
     </message>
     <message>
+        <source>1 NC contact</source>
+        <translation>1 contato NC</translation>
+    </message>
+    <message>
+        <source>1 NO + 1 NC pair</source>
+        <translation>1 par NO + NC</translation>
+    </message>
+    <message>
+        <source>1 NO contact</source>
+        <translation>1 contato NO</translation>
+    </message>
+    <message>
+        <source>2 NC contacts</source>
+        <translation>2 contatos NC</translation>
+    </message>
+    <message>
+        <source>2 NO + 2 NC pairs</source>
+        <translation>2 pares NO + NC</translation>
+    </message>
+    <message>
+        <source>2 NO contacts</source>
+        <translation>2 contatos NO</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;Três passos para simular&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Arraste componentes da &lt;b&gt;biblioteca&lt;/b&gt; à esquerda para a tela; selecione um e pressione &lt;b&gt;%1&lt;/b&gt; para girar.&lt;/li&gt;&lt;li&gt;Clique em um &lt;b&gt;pino&lt;/b&gt; para começar um fio (ou em &lt;b&gt;Fio&lt;/b&gt;, %2); clique para adicionar cantos e clique duplo para terminar.&lt;br&gt;As extremidades se encaixam nos pinos e um ponto de conexão aparece automaticamente.&lt;/li&gt;&lt;li&gt;Dê um clique duplo em um componente para mudar seu valor (pode digitar 10kΩ, 4,7µF ou 1mH; sem unidade vale a padrão) e pressione &lt;b&gt;%3&lt;/b&gt; para executar e ver as formas de onda.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Observação&lt;/b&gt;: o circuito precisa ter um símbolo GND, senão o potencial de referência fica indefinido.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Dica: em Simulação → Circuitos de exemplo há vários exemplos executáveis.&lt;/span&gt;</translation>
     </message>
@@ -523,6 +547,18 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>Closed</source>
         <translation>Fechado</translation>
+    </message>
+    <message>
+        <source>Coil inductance</source>
+        <translation>Indutância da bobina</translation>
+    </message>
+    <message>
+        <source>Coil rated voltage</source>
+        <translation>Tensão nominal da bobina</translation>
+    </message>
+    <message>
+        <source>Coil resistance</source>
+        <translation>Resistência da bobina</translation>
     </message>
     <message>
         <source>Collapse</source>
@@ -1001,6 +1037,10 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
     <message>
         <source>IGBT</source>
         <translation>IGBT</translation>
+    </message>
+    <message>
+        <source>Inductance must not be negative</source>
+        <translation>A indutância não pode ser negativa</translation>
     </message>
     <message>
         <source>Inductor</source>
@@ -1703,6 +1743,34 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Referência Vref</translation>
     </message>
     <message>
+        <source>Relay</source>
+        <translation>Relé</translation>
+    </message>
+    <message>
+        <source>Relay 1 NC</source>
+        <translation>Relé (1 NC)</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO</source>
+        <translation>Relé (1 NO)</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO + 1 NC</source>
+        <translation>Relé (1 NO + 1 NC)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NC</source>
+        <translation>Relé (2 NC)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO</source>
+        <translation>Relé (2 NO)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO + 2 NC</source>
+        <translation>Relé (2 NO + 2 NC)</translation>
+    </message>
+    <message>
         <source>Request timed out</source>
         <translation>A solicitação expirou</translation>
     </message>
@@ -2313,6 +2381,10 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
     <message>
         <source>Voltage (V)</source>
         <translation>Tensão (V)</translation>
+    </message>
+    <message>
+        <source>Voltage must be greater than 0</source>
+        <translation>A tensão deve ser maior que 0</translation>
     </message>
     <message>
         <source>Voltage probe</source>

@@ -157,6 +157,30 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0–100 %</translation>
     </message>
     <message>
+        <source>1 NC contact</source>
+        <translation>一个常闭（1NC）</translation>
+    </message>
+    <message>
+        <source>1 NO + 1 NC pair</source>
+        <translation>一对常开常闭（SPDT）</translation>
+    </message>
+    <message>
+        <source>1 NO contact</source>
+        <translation>一个常开（1NO）</translation>
+    </message>
+    <message>
+        <source>2 NC contacts</source>
+        <translation>两个常闭（2NC）</translation>
+    </message>
+    <message>
+        <source>2 NO + 2 NC pairs</source>
+        <translation>两对常开常闭（2×SPDT）</translation>
+    </message>
+    <message>
+        <source>2 NO contacts</source>
+        <translation>两个常开（2NO）</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;三步完成一次仿真&lt;/b&gt;&lt;ol&gt;&lt;li&gt;从左侧&lt;b&gt;元件库&lt;/b&gt;把元件拖到画布上；选中后按 &lt;b&gt;%1&lt;/b&gt; 旋转。&lt;/li&gt;&lt;li&gt;点击元件的&lt;b&gt;引脚&lt;/b&gt;即可开始连线（或按&lt;b&gt;连线&lt;/b&gt; %2），单击加拐点，双击结束。&lt;br&gt;导线端点吸附到引脚后会自动出现连接点。&lt;/li&gt;&lt;li&gt;双击元件修改数值（可直接写 10kΩ、4.7µF、1mH，不写单位按默认单位），按 &lt;b&gt;%3&lt;/b&gt; 运行仿真，波形显示在查看器中。&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;注意&lt;/b&gt;：电路必须包含接地符号（GND），否则无法确定参考电位。&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;提示：菜单「仿真 → 示例电路」内置多个可直接运行的例子。&lt;/span&gt;</translation>
     </message>
@@ -523,6 +547,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Closed</source>
         <translation>闭合</translation>
+    </message>
+    <message>
+        <source>Coil inductance</source>
+        <translation>线圈电感</translation>
+    </message>
+    <message>
+        <source>Coil rated voltage</source>
+        <translation>线圈额定电压</translation>
+    </message>
+    <message>
+        <source>Coil resistance</source>
+        <translation>线圈电阻</translation>
     </message>
     <message>
         <source>Collapse</source>
@@ -1000,6 +1036,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>IGBT</source>
         <translation>IGBT</translation>
+    </message>
+    <message>
+        <source>Inductance must not be negative</source>
+        <translation>电感不能为负</translation>
     </message>
     <message>
         <source>Inductor</source>
@@ -1702,6 +1742,34 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>基准电压 Vref</translation>
     </message>
     <message>
+        <source>Relay</source>
+        <translation>继电器</translation>
+    </message>
+    <message>
+        <source>Relay 1 NC</source>
+        <translation>继电器（一常闭）</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO</source>
+        <translation>继电器（一常开）</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO + 1 NC</source>
+        <translation>继电器（一对常开常闭）</translation>
+    </message>
+    <message>
+        <source>Relay 2 NC</source>
+        <translation>继电器（两个常闭）</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO</source>
+        <translation>继电器（两个常开）</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO + 2 NC</source>
+        <translation>继电器（两对常开常闭）</translation>
+    </message>
+    <message>
         <source>Request timed out</source>
         <translation>请求超时</translation>
     </message>
@@ -2312,6 +2380,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Voltage (V)</source>
         <translation>电压 (V)</translation>
+    </message>
+    <message>
+        <source>Voltage must be greater than 0</source>
+        <translation>电压必须大于 0</translation>
     </message>
     <message>
         <source>Voltage probe</source>

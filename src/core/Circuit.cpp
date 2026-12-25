@@ -63,6 +63,8 @@ QString typeToTag(ComponentType type)
       return QStringLiteral("SPDT");
     case ComponentType::DpdtSwitch:
       return QStringLiteral("DPDT");
+    case ComponentType::Relay:
+      return QStringLiteral("RELAY");
     case ComponentType::VoltageSource:
       return QStringLiteral("V");
     case ComponentType::CurrentSource:
@@ -124,6 +126,7 @@ ComponentType tagToType(const QString & tag, bool * known)
   if(tag == QLatin1String("PB")) return ComponentType::PushButton;
   if(tag == QLatin1String("SPDT")) return ComponentType::SpdtSwitch;
   if(tag == QLatin1String("DPDT")) return ComponentType::DpdtSwitch;
+  if(tag == QLatin1String("RELAY")) return ComponentType::Relay;
   if(tag == QLatin1String("V")) return ComponentType::VoltageSource;
   if(tag == QLatin1String("I")) return ComponentType::CurrentSource;
   if(tag == QLatin1String("SG")) return ComponentType::SignalGenerator;
@@ -223,6 +226,40 @@ Component * Circuit::find(int id)
   }
   return nullptr;
 }
+
+namespace
+{
+
+QString relayKindToTag(RelayKind kind)
+{
+  switch(kind) {
+    case RelayKind::OneNo:
+      return QStringLiteral("one-no");
+    case RelayKind::OneNc:
+      return QStringLiteral("one-nc");
+    case RelayKind::TwoNo:
+      return QStringLiteral("two-no");
+    case RelayKind::TwoNc:
+      return QStringLiteral("two-nc");
+    case RelayKind::OneSpdt:
+      return QStringLiteral("one-spdt");
+    case RelayKind::TwoSpdt:
+      return QStringLiteral("two-spdt");
+  }
+  return QStringLiteral("one-no");
+}
+
+RelayKind tagToRelayKind(const QString & tag)
+{
+  if(tag == QLatin1String("one-nc"))   return RelayKind::OneNc;
+  if(tag == QLatin1String("two-no"))   return RelayKind::TwoNo;
+  if(tag == QLatin1String("two-nc"))   return RelayKind::TwoNc;
+  if(tag == QLatin1String("one-spdt")) return RelayKind::OneSpdt;
+  if(tag == QLatin1String("two-spdt")) return RelayKind::TwoSpdt;
+  return RelayKind::OneNo;
+}
+
+} // namespace
 
 QString Circuit::nextRefdes(ComponentType type) const
 {
@@ -373,6 +410,14 @@ void writeComponentFields(QJsonObject & o, const Component & c)
     case ComponentType::PushButton:
       o.insert(QStringLiteral("closed"), c.closed);
       o.insert(QStringLiteral("normallyClosed"), c.normallyClosed);
+      put("switchOnResistance", c.switchOnResistance);
+      put("switchOffResistance", c.switchOffResistance);
+      break;
+    case ComponentType::Relay:
+      o.insert(QStringLiteral("relayKind"), relayKindToTag(c.relayKind));
+      put("coilVoltage", c.coilVoltage);
+      put("coilResistance", c.coilResistance);
+      put("coilInductance", c.coilInductance);
       put("switchOnResistance", c.switchOnResistance);
       put("switchOffResistance", c.switchOffResistance);
       break;
@@ -635,6 +680,16 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
       c.carrierFrequency = 10000.0;
     c.modulationIndex = std::clamp(num("modulationIndex", 0.8), 0.0, 1.0);
     c.closed = o.value(QStringLiteral("closed")).toBool(true);
+    c.relayKind = tagToRelayKind(o.value(QStringLiteral("relayKind")).toString());
+    c.coilVoltage = num("coilVoltage", 12.0);
+    if(!(c.coilVoltage > 0.0))
+      c.coilVoltage = 12.0;
+    c.coilResistance = num("coilResistance", 400.0);
+    if(!(c.coilResistance > 0.0))
+      c.coilResistance = 400.0;
+    c.coilInductance = num("coilInductance", 0.5);
+    if(!(c.coilInductance >= 0.0))
+      c.coilInductance = 0.5;
     // 开关 / 按钮的导通 / 断开电阻：坏数据回退到默认值，别让求解器除零
     c.switchOnResistance = num("switchOnResistance", Component::kDefaultSwitchOnResistance);
     if(!(c.switchOnResistance > 0.0))

@@ -350,7 +350,8 @@ void MainWindow::applyLedStates(const SimulationResult & result)
   };
 
   for(ComponentItem * item : m_scene->componentItems()) {
-    if(item->component().type != ComponentType::Led)
+    const ComponentType t = item->component().type;
+    if(t != ComponentType::Led && t != ComponentType::Relay)
       continue;
     const QString name = QStringLiteral("I(%1)").arg(item->component().refdes);
     double current = 0.0;
@@ -361,7 +362,17 @@ void MainWindow::applyLedStates(const SimulationResult & result)
     else {
       current = result.elementCurrents.value(name, 0.0);
     }
-    item->setLedBrightness(brightnessFor(current));
+    if(t == ComponentType::Led) {
+      item->setLedBrightness(brightnessFor(current));
+    }
+    else {
+      // 继电器静态结果显示在稳态吸合位置（与动态首帧一致）
+      const Component & c = item->component();
+      const double ratedI = c.coilVoltage / std::max(c.coilResistance, 1e-6);
+      const double iMag = std::abs(current);
+      const bool on = iMag >= 0.6 * ratedI || (item->relayPull() > 0.5 && iMag >= 0.15 * ratedI);
+      item->setRelayEnergizedNow(on);
+    }
   }
 }
 
@@ -468,6 +479,8 @@ void MainWindow::clearLedStates()
   for(ComponentItem * item : m_scene->componentItems()) {
     if(item->component().type == ComponentType::Led && item->ledBrightness() > 0.0)
       item->setLedBrightness(0.0);
+    else if(item->component().type == ComponentType::Relay)
+      item->resetRelayVisual();
   }
 }
 

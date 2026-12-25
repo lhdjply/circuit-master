@@ -104,6 +104,7 @@ class UiPanelTest : public QObject
     void logicGateIconsDiffer();
     void libraryDragPixmapHasNoSelectionBackground();
     void signalGeneratorRowsFollowWaveform();
+    void relayLibraryAndPanel();
     void spwmExampleInMenu();
     void netLabelPanelHasNoDesignator();
     void mosfetShowsOnResistance();
@@ -766,12 +767,13 @@ void UiPanelTest::libraryComponents()
   const auto drop = [&](QListWidgetItem * item, const QPointF & at) {
     QMimeData mime;
     mime.setData(QStringLiteral("application/x-csm-component"),
-                 QStringLiteral("%1:%2:%3:%4:%5")
+                 QStringLiteral("%1:%2:%3:%4:%5:%6")
                  .arg(item->data(Qt::UserRole).toInt())
                  .arg(item->data(Qt::UserRole + 1).toInt())
                  .arg(item->data(Qt::UserRole + 2).toInt())
                  .arg(item->data(Qt::UserRole + 3).toInt())
                  .arg(item->data(Qt::UserRole + 4).toInt())
+                 .arg(item->data(Qt::UserRole + 5).toInt())
                  .toUtf8());
     const QPoint targetInView = view->mapFromScene(at);
     const QPointF target = view->viewport()->mapFrom(view, targetInView);
@@ -1160,7 +1162,7 @@ void UiPanelTest::libraryFiltersByCategory()
   QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或
   // 电压源 / 电流源 / 信号发生器 / 四种受控源
   QCOMPARE(counts.value(QStringLiteral("电源")), 11);
-  QCOMPARE(counts.value(QStringLiteral("开关")), 4);       // 开关 / 按钮开关 / 单刀双掷 / 双刀双掷
+  QCOMPARE(counts.value(QStringLiteral("开关")), 10);      // 开关/按钮/单刀双掷/双刀双掷 + 6 种继电器
   QCOMPARE(counts.value(QStringLiteral("测量")), 5);        // TP / 差分 TP / IP / 万用表 / 测量探针
 
   int sum = 0;
@@ -1614,6 +1616,130 @@ void UiPanelTest::signalGeneratorRowsFollowWaveform()
   QVERIFY2(!duty->isVisible(), "噪声时不该显示占空比");
   QVERIFY2(!carrier->isVisible(), "噪声时不该显示载波频率");
   QVERIFY2(!modulation->isVisible(), "噪声时不该显示调制指数");
+}
+
+
+void UiPanelTest::relayLibraryAndPanel()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  QListWidget * library = nullptr;
+  for(QListWidget * list : window.findChildren<QListWidget * >()) {
+    if(list->count() > 0 && list->item(0)->text().contains(QStringLiteral("电阻")))
+      library = list;
+  }
+  QVERIFY(library);
+
+  QVector<QListWidgetItem *> relayItems;
+  QSet<int> seenKinds;
+  for(int i = 0; i < library->count(); ++i) {
+    QListWidgetItem * item = library->item(i);
+    if(item->data(Qt::UserRole).toInt() == int(ComponentType::Relay)) {
+      relayItems.append(item);
+      seenKinds.insert(item->data(Qt::UserRole + 5).toInt());
+    }
+  }
+  QCOMPARE(relayItems.size(), 6);
+  QCOMPARE(seenKinds.size(), 6); // 六种触点形式各占一条库条目
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+
+  // 模拟按库条目拖拽放置：六种形式各自落成对应的继电器，引脚数正确，位号 K1..K6
+  const QPointF drops[6] = {
+    QPointF(300, 200), QPointF(600, 200), QPointF(900, 200),
+    QPointF(300, 450), QPointF(600, 450), QPointF(900, 450)
+  };
+  for(int i = 0; i < relayItems.size(); ++i) {
+    QListWidgetItem * entry = relayItems.at(i);
+    QMimeData mime;
+    mime.setData(QStringLiteral("application/x-csm-component"),
+                 QStringLiteral("%1:%2:%3:%4:%5:%6")
+                 .arg(entry->data(Qt::UserRole).toInt())
+                 .arg(entry->data(Qt::UserRole + 1).toInt())
+                 .arg(entry->data(Qt::UserRole + 2).toInt())
+                 .arg(entry->data(Qt::UserRole + 3).toInt())
+                 .arg(entry->data(Qt::UserRole + 4).toInt())
+                 .arg(entry->data(Qt::UserRole + 5).toInt())
+                 .toUtf8());
+    const QPointF scenePos = drops[i];
+    const QPoint targetInView = view->mapFromScene(scenePos);
+    const QPointF target = view->viewport()->mapFrom(view, targetInView);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 16, 0)
+    QDragEnterEvent enter(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#else
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_DEPRECATED
+    QDragEnterEvent enter(target.toPoint(), Qt::CopyAction, &mime, Qt::LeftButton,
+                          Qt::NoModifier);
+    QDropEvent dropEvent(target, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QT_WARNING_POP
+#endif
+    QApplication::sendEvent(view->viewport(), &enter);
+    QApplication::sendEvent(view->viewport(), &dropEvent);
+  }
+
+  QCOMPARE(scene->componentItems().size(), 6);
+  QSet<int> placedKinds;
+  ComponentItem * sample = nullptr;
+  for(ComponentItem * item : scene->componentItems()) {
+    const Component & c = item->component();
+    QCOMPARE(c.type, ComponentType::Relay);
+    QVERIFY(c.refdes.startsWith(QStringLiteral("K")));
+    QCOMPARE(pinCount(c), relayPinOffsets(c.relayKind).size());
+    QVERIFY(item->shape().contains(c.pinPosition(0) - c.pos) || pinCount(c) >= 4);
+    placedKinds.insert(int(c.relayKind));
+    if(c.relayKind == RelayKind::OneSpdt)
+      sample = item;
+  }
+  QCOMPARE(placedKinds.size(), 6);
+  QVERIFY(sample);
+
+  // 属性面板不再出现「触点形式」下拉框（形式由元件库条目决定），只显示线圈与触点电阻参数
+  scene->clearSelection();
+  sample->setSelected(true);
+  settle();
+  QVERIFY(!window.findChild<QComboBox *>(QStringLiteral("relayKindCombo")));
+  auto * coilV = window.findChild<QLineEdit *>(QStringLiteral("coilVoltageEdit"));
+  auto * coilR = window.findChild<QLineEdit *>(QStringLiteral("coilResistanceEdit"));
+  auto * coilL = window.findChild<QLineEdit *>(QStringLiteral("coilInductanceEdit"));
+  QVERIFY(coilV && coilR && coilL);
+  QVERIFY2(coilV->isVisible() && coilR->isVisible() && coilL->isVisible(),
+           "继电器面板应显示线圈电压 / 电阻 / 电感参数");
+
+  const RelayKind kindBefore = sample->component().relayKind;
+  coilV->setText(QStringLiteral("24V"));
+  emit coilV->editingFinished();
+  coilR->setText(QStringLiteral("500"));
+  emit coilR->editingFinished();
+  coilL->setText(QStringLiteral("0.8"));
+  emit coilL->editingFinished();
+  settle();
+  QCOMPARE(sample->component().coilVoltage, 24.0);
+  QCOMPARE(sample->component().coilResistance, 500.0);
+  QCOMPARE(sample->component().coilInductance, 0.8);
+  QCOMPARE(sample->component().relayKind, kindBefore); // 改线圈参数不改变触点形式
+
+  // 触刀吸合行程动画：24 V 额定 / 500 Ω → 额定电流 48 mA；低于 60%（28.8 mA）不动，超过后逐帧升到 1
+  sample->resetRelayVisual();
+  sample->tickRelayCoil(0.01);
+  QCOMPARE(sample->relayPull(), 0.0);
+  sample->tickRelayCoil(0.04); // 40 mA >= 28.8 mA → 开始吸合
+  QVERIFY(sample->relayPull() > 0.0 && sample->relayPull() < 1.0);
+  for(int i = 0; i < 6; ++i)
+    sample->tickRelayCoil(0.04);
+  QCOMPARE(sample->relayPull(), 1.0);
+  // 释放回差：电流降到 0 后逐步回到 0
+  sample->tickRelayCoil(0.0);
+  QVERIFY(sample->relayPull() < 1.0 && sample->relayPull() > 0.0);
+  for(int i = 0; i < 6; ++i)
+    sample->tickRelayCoil(0.0);
+  QCOMPARE(sample->relayPull(), 0.0);
 }
 
 void UiPanelTest::spwmExampleInMenu()

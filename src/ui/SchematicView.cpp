@@ -756,6 +756,7 @@ void SchematicView::dropEvent(QDropEvent * event)
   const int gateKind = parts.size() > 2 ? parts.at(2).toInt() : 0;
   const int polarized = parts.size() > 3 ? parts.at(3).toInt() : 0;
   const int function = parts.size() > 4 ? parts.at(4).toInt() : 0;
+  const int relayKind = parts.size() > 5 ? parts.at(5).toInt() : 0;
   if(!ok) {
     event->ignore();
     return;
@@ -786,6 +787,11 @@ void SchematicView::dropEvent(QDropEvent * event)
        && function != int(SourceFunction::Constant)) {
       Component comp = item->component();
       comp.function = static_cast<SourceFunction>(function);
+      item->setComponent(comp);
+    }
+    if(item->component().type == ComponentType::Relay) {
+      Component comp = item->component();
+      comp.relayKind = static_cast<RelayKind>(std::clamp(relayKind, 0, int(RelayKind::TwoSpdt)));
       item->setComponent(comp);
     }
     m_scene->clearSelection();

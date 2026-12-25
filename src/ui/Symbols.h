@@ -52,13 +52,16 @@ QRectF symbolBounds(const Component & comp);
 
 /// 元件的可点击区域（局部坐标）。
 QPainterPath symbolShape(ComponentType type);
+/// 按具体实例参数（如继电器的触点形式）给出可点击区域
+QPainterPath symbolShape(const Component & comp);
 
 /// 在局部坐标系中绘制元件符号（调用者负责旋转/平移）。
 /// glow：发光二极管的亮度（0 = 灭，1 = 最亮），其它元件忽略
 /// heat：0~1，把符号自身的颜色烧红（击穿前的红温效果）
+/// relayPull：继电器吸合行程（0 = 未吸合静止位置，1 = 完全吸合），只影响继电器触刀与线圈高亮
 void paintSymbol(QPainter * painter, const Component & component, bool selected, bool showPins,
                  int rotation = 0, bool mirrorX = false, bool mirrorY = false,
-                 double glow = 0.0, double heat = 0.0);
+                 double glow = 0.0, double heat = 0.0, double relayPull = 0.0);
 
 /// 加载内置 SVG 图标。
 ///

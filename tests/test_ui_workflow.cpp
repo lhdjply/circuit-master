@@ -76,6 +76,7 @@ class UiWorkflowTest : public QObject
     void changelogIsBuiltInAndReachable();
     void secondLaunchOpensInExistingWindow();
     void ledLightsUpAfterSimulation();
+    void relayPullsInVisuallyWhileRunning();
     void switchToggleUpdatesLedWhileRunning();
     void reversedPolarizedCapacitorExplodes();
     void overvoltedCapacitorExplodes();
@@ -1405,6 +1406,45 @@ void UiWorkflowTest::secondLaunchOpensInExistingWindow()
   settle();
   QCOMPARE(tabs->count(), before + 1);
   QCOMPARE(currentScene(window)->componentItems().size(), 1);
+}
+
+void UiWorkflowTest::relayPullsInVisuallyWhileRunning()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * source = scene->placeComponent(ComponentType::VoltageSource, QPointF(100, 200));
+  Component src = source->component();
+  src.function = SourceFunction::Constant;
+  src.dcValue = 12.0;
+  source->setComponent(src);
+
+  auto * relayItem = scene->placeComponent(ComponentType::Relay, QPointF(350, 200));
+  QVERIFY(relayItem);
+  QCOMPARE(relayItem->relayPull(), 0.0); // 未仿真时静止（未吸合）
+
+  auto * g1 = scene->placeComponent(ComponentType::Ground, QPointF(100, 380));
+  auto * g2 = scene->placeComponent(ComponentType::Ground, QPointF(320, 380));
+  scene->addWire({source->component().pinPosition(0), relayItem->component().pinPosition(0)});
+  scene->addWire({source->component().pinPosition(1), g1->component().pinPosition(0)});
+  scene->addWire({relayItem->component().pinPosition(1), g2->component().pinPosition(0)});
+  settle();
+
+  window.runSimulation();
+  settle();
+
+  // 12 V 直接驱动 12 V 线圈 → 稳态吸合：画布触刀行程到 1，运行停止后回到静止 0
+  QTRY_VERIFY_WITH_TIMEOUT(relayItem->relayPull() > 0.99, 5000);
+
+  QAction * run = window.findChild<QAction *>(QStringLiteral("actRun"));
+  QVERIFY(run);
+  run->trigger();
+  settle();
+  QCOMPARE(relayItem->relayPull(), 0.0);
 }
 
 void UiWorkflowTest::ledLightsUpAfterSimulation()

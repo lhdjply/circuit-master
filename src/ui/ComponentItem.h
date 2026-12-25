@@ -60,6 +60,19 @@ class ComponentItem : public QGraphicsObject
     /// 发光二极管的亮度（0 = 灭，1 = 最亮），仿真后由主窗口写入
     void setLedBrightness(double brightness);
 
+    /// 继电器吸合行程显示（0 = 静止触点位置，1 = 完全吸合）。纯视觉状态，不进工程文件。
+    double relayPull() const
+    {
+      return m_relayPull;
+    }
+    void setRelayPull(double pull);
+    /// 静态仿真结果：直接落到末次计算的吸合/释放位置
+    void setRelayEnergizedNow(bool energized);
+    /// 动态仿真每拍调用：按线圈电流回差决定目标，并把触刀行程往目标平滑推进一段
+    void tickRelayCoil(double coilAmps);
+    /// 停止仿真 / 清除结果：触刀回到未吸合静止位置
+    void resetRelayVisual();
+
     /// 测量探针的读数面板（每行一条，例如 "V(峰-峰): 3.42 V"）。
     /// 传空列表即隐藏面板。
     void setProbeReadout(const QStringList & lines);
@@ -166,6 +179,8 @@ class ComponentItem : public QGraphicsObject
     QPointF m_labelStartOffset; // 按下时该标签的偏移
     bool m_hover = false;
     double m_ledBrightness = 0.0;
+    double m_relayPull = 0.0;
+    bool m_relayLatched = false;
     bool m_blown = false;
     QStringList m_probeReadout;
     bool m_probeOnWire = false;

@@ -40,6 +40,7 @@ enum class ComponentType {
   SignalGenerator, ///< 信号发生器：两端元件，正弦 / 方波 / 三角波 / 锯齿波 / SPWM / 噪声
   DiffProbe,       ///< 差分电压测试点：量两个引脚之间的电压（两端，不接地）
   Potentiometer,   ///< 电位器：三端可变电阻（两端 + 滑臂），滑臂位置可调
+  Relay,           ///< 电磁继电器：线圈驱动触点，relayKind 决定触点配置
   Vcvs,            ///< 电压控制电压源：Vo = gain · (Vc+ − Vc−)
   Vccs,            ///< 电压控制电流源：Io = gain · (Vc+ − Vc−)，gain 单位 A/V
   Ccvs,            ///< 电流控制电压源：Vo = gain · Ictrl，gain 单位 V/A
@@ -74,6 +75,32 @@ enum class GateKind {
 };
 
 /// 变压器的绕组形式
+/// 继电器触点配置（引脚 0/1 恒为线圈，其余为触点）：
+///   OneNo    一个常开：引脚 2、3
+///   OneNc    一个常闭：引脚 2、3
+///   TwoNo    两个常开：引脚 2/3（第 1 组）、4/5（第 2 组）
+///   TwoNc    两个常闭：引脚 2/3（第 1 组）、4/5（第 2 组）
+///   OneSpdt  一对常开常闭：引脚 2 = COM、3 = NO、4 = NC
+///   TwoSpdt  两对常开常闭：引脚 2/3/4 = 第 1 组 COM/NO/NC，5/6/7 = 第 2 组 COM/NO/NC
+enum class RelayKind {
+  OneNo = 0,
+  OneNc,
+  TwoNo,
+  TwoNc,
+  OneSpdt,
+  TwoSpdt,
+};
+
+struct RelayContactGroup {
+  bool isSpdt = false;
+  bool noContact = true;  // 非 SPDT 时：true 常开 / false 常闭
+  int pinA = -1;          // 非 SPDT：触点一端
+  int pinB = -1;          // 非 SPDT：触点另一端
+  int com = -1;           // SPDT 公共端
+  int no = -1;            // SPDT 常开
+  int nc = -1;            // SPDT 常闭
+};
+
 enum class TransformerKind {
   Single,        ///< 一个初级 + 一个次级（4 引脚）
   PrimaryAuxSecondary, ///< 初级 + 辅助绕组 + 次级（6 引脚）
@@ -98,6 +125,13 @@ enum class Waveform {
 
 /// 波形的显示名（正弦 / 方波 / 三角波 / 锯齿波 / SPWM / 噪声）
 QString waveformName(Waveform waveform);
+
+/// 继电器触点配置名（属性面板 / 库提示用）与画布简写
+QString relayKindName(RelayKind kind);
+QString relayKindShortTag(RelayKind kind);
+QVector<QPointF> relayPinOffsets(RelayKind kind);
+QVector<RelayContactGroup> relayContactGroups(RelayKind kind);
+bool relayIsSpdtKind(RelayKind kind);
 
 /// 元件在“局部坐标”下的引脚位置（未旋转、未平移）。
 /// 两端元件在 x 轴 ±30 处；运放为三引脚（同相、反相、输出）；接地只有一个原点引脚。
@@ -213,6 +247,10 @@ struct Component {
   }
   /// 变压器的绕组形式（单绕组 / 初级 + 辅助 + 次级）
   TransformerKind transformerKind = TransformerKind::Single;
+  RelayKind relayKind = RelayKind::OneNo;
+  double coilVoltage = 12.0;       // 额定线圈电压（决定吸合 / 释放电流阈值）
+  double coilResistance = 400.0;   // 线圈直流电阻 Ω
+  double coilInductance = 0.5;     // 线圈电感 H
   /// 次级同名端画在下方（反相）：耦合系数取负，次级电压反 180°
   bool secondaryInverted = false;
   /// 辅助绕组的匝数比（相对初级）；三绕组变压器才有意义

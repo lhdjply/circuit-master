@@ -157,6 +157,30 @@ La forme d'onde dépasse la plage (échelle verrouillée), cliquez sur Échelle 
         <translation>0–100 %</translation>
     </message>
     <message>
+        <source>1 NC contact</source>
+        <translation>1 contact NC</translation>
+    </message>
+    <message>
+        <source>1 NO + 1 NC pair</source>
+        <translation>1 paire NO + NC (SPDT)</translation>
+    </message>
+    <message>
+        <source>1 NO contact</source>
+        <translation>1 contact NO</translation>
+    </message>
+    <message>
+        <source>2 NC contacts</source>
+        <translation>2 contacts NC</translation>
+    </message>
+    <message>
+        <source>2 NO + 2 NC pairs</source>
+        <translation>2 paires NO + NC</translation>
+    </message>
+    <message>
+        <source>2 NO contacts</source>
+        <translation>2 contacts NO</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;Trois étapes pour simuler&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Faites glisser des composants depuis la &lt;b&gt;bibliothèque&lt;/b&gt; à gauche vers le canevas ; sélectionnez-en un et appuyez sur &lt;b&gt;%1&lt;/b&gt; pour le faire pivoter.&lt;/li&gt;&lt;li&gt;Cliquez sur une &lt;b&gt;broche&lt;/b&gt; pour commencer un fil (ou sur &lt;b&gt;Fil&lt;/b&gt;, %2) ; cliquez pour ajouter des angles, double-cliquez pour terminer.&lt;br&gt;Les extrémités s'aimantent aux broches et un point de connexion apparaît automatiquement.&lt;/li&gt;&lt;li&gt;Double-cliquez sur un composant pour changer sa valeur (10kΩ, 4,7µF ou 1mH sont acceptés ; sans unité, l'unité par défaut s'applique), puis appuyez sur &lt;b&gt;%3&lt;/b&gt; pour lancer et voir les formes d'onde.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Remarque&lt;/b&gt; : le schéma doit contenir un symbole GND, sinon le potentiel de référence n'est pas défini.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Astuce : Simulation → Circuits d'exemple contient plusieurs exemples exécutables.&lt;/span&gt;</translation>
     </message>
@@ -523,6 +547,18 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>Closed</source>
         <translation>Fermé</translation>
+    </message>
+    <message>
+        <source>Coil inductance</source>
+        <translation>Inductance de la bobine</translation>
+    </message>
+    <message>
+        <source>Coil rated voltage</source>
+        <translation>Tension nominale de la bobine</translation>
+    </message>
+    <message>
+        <source>Coil resistance</source>
+        <translation>Résistance de la bobine</translation>
     </message>
     <message>
         <source>Collapse</source>
@@ -1001,6 +1037,10 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
     <message>
         <source>IGBT</source>
         <translation>IGBT</translation>
+    </message>
+    <message>
+        <source>Inductance must not be negative</source>
+        <translation>L’inductance ne peut pas être négative</translation>
     </message>
     <message>
         <source>Inductor</source>
@@ -1703,6 +1743,34 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Référence Vref</translation>
     </message>
     <message>
+        <source>Relay</source>
+        <translation>Relais</translation>
+    </message>
+    <message>
+        <source>Relay 1 NC</source>
+        <translation>Relais (1 NC)</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO</source>
+        <translation>Relais (1 NO)</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO + 1 NC</source>
+        <translation>Relais (1 NO + 1 NC)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NC</source>
+        <translation>Relais (2 NC)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO</source>
+        <translation>Relais (2 NO)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO + 2 NC</source>
+        <translation>Relais (2 NO + 2 NC)</translation>
+    </message>
+    <message>
         <source>Request timed out</source>
         <translation>La requête a expiré</translation>
     </message>
@@ -2313,6 +2381,10 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
     <message>
         <source>Voltage (V)</source>
         <translation>Tension (V)</translation>
+    </message>
+    <message>
+        <source>Voltage must be greater than 0</source>
+        <translation>La tension doit être supérieure à 0</translation>
     </message>
     <message>
         <source>Voltage probe</source>

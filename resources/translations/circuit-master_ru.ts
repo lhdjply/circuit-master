@@ -157,6 +157,30 @@ Waveform exceeds the range (scale locked), click Auto Scale to restore</source>
         <translation>0–100 %</translation>
     </message>
     <message>
+        <source>1 NC contact</source>
+        <translation>1 контакт НЗ</translation>
+    </message>
+    <message>
+        <source>1 NO + 1 NC pair</source>
+        <translation>1 пара НО + НЗ</translation>
+    </message>
+    <message>
+        <source>1 NO contact</source>
+        <translation>1 контакт НО</translation>
+    </message>
+    <message>
+        <source>2 NC contacts</source>
+        <translation>2 контакта НЗ</translation>
+    </message>
+    <message>
+        <source>2 NO + 2 NC pairs</source>
+        <translation>2 пары НО + НЗ</translation>
+    </message>
+    <message>
+        <source>2 NO contacts</source>
+        <translation>2 контакта НО</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;Three steps to a simulation&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Drag parts from the &lt;b&gt;library&lt;/b&gt; on the left onto the canvas; select one and press &lt;b&gt;%1&lt;/b&gt; to rotate.&lt;/li&gt;&lt;li&gt;Click a &lt;b&gt;pin&lt;/b&gt; to start wiring (or press &lt;b&gt;Wire&lt;/b&gt;, %2), click to add corners and double-click to finish.&lt;br&gt;Wire ends snap to pins and a junction dot appears automatically.&lt;/li&gt;&lt;li&gt;Double-click a part to change its value (you can type 10kΩ, 4.7µF or 1mH; the default unit applies if omitted), then press &lt;b&gt;%3&lt;/b&gt; to run and see the waveforms.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Note&lt;/b&gt;: the circuit must contain a GND symbol, otherwise the reference potential is undefined.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Tip: Simulate → Example Circuits has several runnable examples.&lt;/span&gt;</source>
         <translation>&lt;b&gt;Три шага до моделирования&lt;/b&gt;&lt;ol&gt;&lt;li&gt;Перетащите компоненты из &lt;b&gt;библиотеки&lt;/b&gt; слева на холст; выберите один и нажмите &lt;b&gt;%1&lt;/b&gt;, чтобы повернуть.&lt;/li&gt;&lt;li&gt;Щёлкните по &lt;b&gt;выводу&lt;/b&gt;, чтобы начать провод (или нажмите &lt;b&gt;Провод&lt;/b&gt;, %2); щелчки добавляют изломы, двойной щелчок завершает.&lt;br&gt;Концы провода притягиваются к выводам, точка соединения появляется автоматически.&lt;/li&gt;&lt;li&gt;Дважды щёлкните по компоненту, чтобы изменить значение (можно вводить 10kΩ, 4,7µF или 1mH; без единицы применяется единица по умолчанию), затем нажмите &lt;b&gt;%3&lt;/b&gt;, чтобы запустить расчёт и увидеть сигналы.&lt;/li&gt;&lt;/ol&gt;&lt;b&gt;Примечание&lt;/b&gt;: в схеме должен быть символ GND, иначе опорный потенциал не определён.&lt;br&gt;&lt;br&gt;&lt;span style='color:%4'&gt;Совет: в разделе «Моделирование → Примеры схем» есть несколько готовых примеров.&lt;/span&gt;</translation>
     </message>
@@ -523,6 +547,18 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>Closed</source>
         <translation>Замкнут</translation>
+    </message>
+    <message>
+        <source>Coil inductance</source>
+        <translation>Индуктивность катушки</translation>
+    </message>
+    <message>
+        <source>Coil rated voltage</source>
+        <translation>Номинальное напряжение катушки</translation>
+    </message>
+    <message>
+        <source>Coil resistance</source>
+        <translation>Сопротивление катушки</translation>
     </message>
     <message>
         <source>Collapse</source>
@@ -1001,6 +1037,10 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     <message>
         <source>IGBT</source>
         <translation>IGBT</translation>
+    </message>
+    <message>
+        <source>Inductance must not be negative</source>
+        <translation>Индуктивность не может быть отрицательной</translation>
     </message>
     <message>
         <source>Inductor</source>
@@ -1703,6 +1743,34 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Опорное напряжение Vref</translation>
     </message>
     <message>
+        <source>Relay</source>
+        <translation>Реле</translation>
+    </message>
+    <message>
+        <source>Relay 1 NC</source>
+        <translation>Реле (1 НЗ)</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO</source>
+        <translation>Реле (1 НО)</translation>
+    </message>
+    <message>
+        <source>Relay 1 NO + 1 NC</source>
+        <translation>Реле (1 НО + 1 НЗ)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NC</source>
+        <translation>Реле (2 НЗ)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO</source>
+        <translation>Реле (2 НО)</translation>
+    </message>
+    <message>
+        <source>Relay 2 NO + 2 NC</source>
+        <translation>Реле (2 НО + 2 НЗ)</translation>
+    </message>
+    <message>
         <source>Request timed out</source>
         <translation>Время ожидания запроса истекло</translation>
     </message>
@@ -2313,6 +2381,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Voltage (V)</source>
         <translation>Напряжение (В)</translation>
+    </message>
+    <message>
+        <source>Voltage must be greater than 0</source>
+        <translation>Напряжение должно быть больше 0</translation>
     </message>
     <message>
         <source>Voltage probe</source>

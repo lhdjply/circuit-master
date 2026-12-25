@@ -1281,6 +1281,7 @@ void UiEditorTest::everyComponentTypeHasASymbol()
     {ComponentType::Vccs, QStringLiteral("Vccs")},
     {ComponentType::Ccvs, QStringLiteral("Ccvs")},
     {ComponentType::Cccs, QStringLiteral("Cccs")},
+    {ComponentType::Relay, QStringLiteral("Relay")},
   };
 
   for(const auto & entry : types) {

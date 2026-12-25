@@ -162,6 +162,8 @@ QRectF ComponentItem::boundingRect() const
   const int rot = ((m_comp.rotation % 360) + 360) % 360;
   QRectF base = (rot == 90 || rot == 270) ? QRectF(-168.0, -42.0, 336.0, 84.0)
                 : QRectF(-86.0, -48.0, 172.0, 96.0);
+  if(m_comp.type == ComponentType::Relay)
+    base = base.united(symbolBounds(m_comp));
   // 标号 / 数值可以被拖到别处，包围盒要跟着放大，否则会被裁掉
   if(!m_comp.refdes.isEmpty())
     base = base.united(refLabelRect());
@@ -192,7 +194,7 @@ QPainterPath ComponentItem::shape() const
     path.addRect(probePanelRect());
   }
   else {
-    path = symbolTransform.map(symbolShape(m_comp.type));
+    path = symbolTransform.map(symbolShape(m_comp));
   }
   if(m_comp.type == ComponentType::NetLabel) {
     const QFont baseFont = scene() ? scene()->font() : QApplication::font();
@@ -301,6 +303,42 @@ void ComponentItem::setLedBrightness(double brightness)
   update();
 }
 
+void ComponentItem::setRelayPull(double pull)
+{
+  const double clamped = std::max(0.0, std::min(pull, 1.0));
+  if(qFuzzyCompare(clamped + 1.0, m_relayPull + 1.0))
+    return;
+  m_relayPull = clamped;
+  update();
+}
+
+void ComponentItem::setRelayEnergizedNow(bool energized)
+{
+  m_relayLatched = energized;
+  setRelayPull(energized ? 1.0 : 0.0);
+}
+
+void ComponentItem::tickRelayCoil(double coilAmps)
+{
+  // 回差阈值与求解器 newtonSolve 保持一致：60% 额定电流吸合、15% 以下释放
+  const double ratedI = m_comp.coilVoltage / std::max(m_comp.coilResistance, 1e-6);
+  const double iMag = std::abs(coilAmps);
+  if(!m_relayLatched && iMag >= 0.6 * ratedI)
+    m_relayLatched = true;
+  else if(m_relayLatched && iMag < 0.15 * ratedI)
+    m_relayLatched = false;
+
+  // 机械动作有行程过程：每拍（约 33 ms）挪 0.25，约 4 拍走完一次完整吸合/释放
+  const double target = m_relayLatched ? 1.0 : 0.0;
+  setRelayPull(m_relayPull + std::clamp(target - m_relayPull, -0.25, 0.25));
+}
+
+void ComponentItem::resetRelayVisual()
+{
+  m_relayLatched = false;
+  setRelayPull(0.0);
+}
+
 void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
 {
   Q_UNUSED(option);
@@ -366,7 +404,7 @@ void ComponentItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * o
   painter->scale(m_comp.mirrorX ? -1.0 : 1.0, m_comp.mirrorY ? -1.0 : 1.0);
   painter->rotate(double(m_comp.rotation));
   paintSymbol(painter, m_comp, selected, true, m_comp.rotation, m_comp.mirrorX,
-              m_comp.mirrorY, m_ledBrightness, heat);
+              m_comp.mirrorY, m_ledBrightness, heat, m_relayPull);
 
   // 电位器：符号下方画一根滑臂条，直接拖着就能改百分比
   if(m_comp.type == ComponentType::Potentiometer) {
@@ -590,7 +628,7 @@ void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * value
 {
   // 标签位置按符号实际占的范围算：贴着符号、留 5 px 缝，不再统一写死 ±43/±25。
   // 这样大符号（运放、三极管）不会离得老远，小符号（电阻）也不会压上去。
-  QRectF bounds = symbolShape(m_comp.type).boundingRect();
+  QRectF bounds = symbolShape(m_comp).boundingRect();
   // 电感的弧线只画到 ±7（命中区是 ±12），按命中区排会让标签空出一截。
   // 电容的极板本来就是 ±13，不用动
   if(m_comp.type == ComponentType::Inductor)
@@ -620,7 +658,16 @@ void ComponentItem::labelLayout(QRectF * refRect, int * refAlign, QRectF * value
     //  - 测试点与接地按原来的位置，它们的读数框/文字另有安排
     const bool tallTransformer = m_comp.type == ComponentType::Transformer
                                  && m_comp.transformerKind == TransformerKind::PrimaryAuxSecondary;
-    if(tallTransformer) {
+    if(m_comp.type == ComponentType::Relay) {
+      double yMin = 0.0, yMax = 0.0;
+      for(const QPointF & pin : pinOffsets(m_comp)) {
+        yMin = std::min(yMin, pin.y());
+        yMax = std::max(yMax, pin.y());
+      }
+      top = yMin - 26.0;      // 让开上方触点引线、圆点与常开触刀翘起 12 px 的顶端
+      bottom = yMax + 14.0;   // 线圈盒比线圈引脚还往下伸 10 px，数值标签再让开一段
+    }
+    else if(tallTransformer) {
       top = -76.0;
       bottom = 62.0;
     }
@@ -881,6 +928,7 @@ void ComponentItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
 void ComponentItem::setComponent(const Component & comp)
 {
   const bool geometryChanged = comp.rotation != m_comp.rotation
+                               || comp.relayKind != m_comp.relayKind
                                || comp.refLabelOffset != m_comp.refLabelOffset
                                || comp.valueLabelOffset != m_comp.valueLabelOffset;
   if(geometryChanged)

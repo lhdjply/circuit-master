@@ -1442,6 +1442,7 @@ void MainWindow::buildLibrary()
     GateKind gateKind = GateKind::And;       // 逻辑门的种类
     bool polarized = false;                  // 有极性电容（电解）
     SourceFunction function = SourceFunction::Constant; // 电压源 / 电流源的波形
+    RelayKind relayKind = RelayKind::OneNo;    // 继电器的触点形式
   };
   const QVector<Entry> entries = {
     // 按分类排好，同类的挨在一起，「全部」列表也有顺序
@@ -1526,6 +1527,30 @@ void MainWindow::buildLibrary()
     {ComponentType::PushButton, CSM_TR("Push button"), CSM_TR("Switches")},
     {ComponentType::SpdtSwitch, CSM_TR("SPDT switch"), CSM_TR("Switches")},
     {ComponentType::DpdtSwitch, CSM_TR("DPDT switch"), CSM_TR("Switches")},
+    {
+      ComponentType::Relay, CSM_TR("Relay 1 NO"), CSM_TR("Switches"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant, RelayKind::OneNo
+    },
+    {
+      ComponentType::Relay, CSM_TR("Relay 1 NC"), CSM_TR("Switches"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant, RelayKind::OneNc
+    },
+    {
+      ComponentType::Relay, CSM_TR("Relay 2 NO"), CSM_TR("Switches"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant, RelayKind::TwoNo
+    },
+    {
+      ComponentType::Relay, CSM_TR("Relay 2 NC"), CSM_TR("Switches"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant, RelayKind::TwoNc
+    },
+    {
+      ComponentType::Relay, CSM_TR("Relay 1 NO + 1 NC"), CSM_TR("Switches"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant, RelayKind::OneSpdt
+    },
+    {
+      ComponentType::Relay, CSM_TR("Relay 2 NO + 2 NC"), CSM_TR("Switches"),
+      GroundKind::Gnd, GateKind::And, false, SourceFunction::Constant, RelayKind::TwoSpdt
+    },
 
     {ComponentType::MeasureProbe, CSM_TR("Measurement probe"), CSM_TR("Measurement")},
     {ComponentType::Probe, CSM_TR("Voltage probe"), CSM_TR("Measurement")},
@@ -1553,12 +1578,14 @@ void MainWindow::buildLibrary()
     proto.groundKind = entry.groundKind;
     proto.polarized = entry.polarized;
     proto.function = entry.function;
+    proto.relayKind = entry.relayKind;
     auto* item = new QListWidgetItem(componentIcon(proto), entry.text, m_library);
     item->setData(Qt::UserRole, int(entry.type));
     item->setData(Qt::UserRole + 1, int(entry.groundKind));
     item->setData(Qt::UserRole + 2, int(entry.gateKind));
     item->setData(Qt::UserRole + 3, entry.polarized ? 1 : 0);
     item->setData(Qt::UserRole + 4, int(entry.function));
+    item->setData(Qt::UserRole + 5, int(entry.relayKind));
     item->setToolTip(entry.text);
     const bool compact = m_library->viewMode() == QListView::ListMode;
     item->setTextAlignment(compact ? (Qt::AlignLeft | Qt::AlignVCenter)
@@ -3105,6 +3132,13 @@ void MainWindow::refreshDocumentLeds(Document * document)
     const double amps = std::abs(scope->liveValue(name));
     item->setLedBrightness(amps < 1e-4 ? 0.0
                            : std::min(1.0, std::log10(amps / 1e-4) / 2.0));
+  }
+
+  // 继电器触点吸合/释放动画：按当前线圈电流步进触刀行程（liveValue 同拍已缓存，成本很低）
+  for(ComponentItem * item : document->scene->componentItems()) {
+    if(item->component().type != ComponentType::Relay)
+      continue;
+    item->tickRelayCoil(scope->liveValue(QStringLiteral("I(%1)").arg(item->component().refdes)));
   }
 
   // 实时仿真里也可能把电解电容接反，或把电容电压顶过额定值

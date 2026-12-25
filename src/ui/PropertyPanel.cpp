@@ -257,6 +257,16 @@ void PropertyPanel::buildUi()
                       int(TransformerKind::PrimaryAuxSecondary));
   m_form->addRow(CSM_TR("Windings"), m_windings);
 
+  m_coilVoltage = makeEdit();
+  m_coilVoltage->setObjectName(QStringLiteral("coilVoltageEdit"));
+  m_form->addRow(CSM_TR("Coil rated voltage"), m_coilVoltage);
+  m_coilResistance = makeEdit();
+  m_coilResistance->setObjectName(QStringLiteral("coilResistanceEdit"));
+  m_form->addRow(CSM_TR("Coil resistance"), m_coilResistance);
+  m_coilInductance = makeEdit();
+  m_coilInductance->setObjectName(QStringLiteral("coilInductanceEdit"));
+  m_form->addRow(CSM_TR("Coil inductance"), m_coilInductance);
+
   m_meterMode = new QComboBox(page);
   m_meterMode->setObjectName(QStringLiteral("multimeterModeCombo"));
   // 下拉项只写档位名。原来「直流电压档（并联，10 MΩ 内阻）」这种长条目
@@ -616,6 +626,10 @@ void PropertyPanel::buildUi()
     applyGenerator();
   });
   for(QLineEdit * edit : {
+    m_coilVoltage, m_coilResistance, m_coilInductance
+  })
+    connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applyRelay);
+  for(QLineEdit * edit : {
     m_pulseV1, m_pulseV2, m_rise, m_fall, m_width, m_period
   })
     connect(edit, &QLineEdit::editingFinished, this, &PropertyPanel::applyPulse);
@@ -870,6 +884,9 @@ void PropertyPanel::refreshFromItem()
   m_opRin->setText(quantityText(c.rin, UnitKind::Ohm));
   m_opRout->setText(quantityText(c.rout, UnitKind::Ohm));
   m_windings->setCurrentIndex(m_windings->findData(int(c.transformerKind)));
+  m_coilVoltage->setText(quantityText(c.coilVoltage, UnitKind::Volt));
+  m_coilResistance->setText(quantityText(c.coilResistance, UnitKind::Ohm));
+  m_coilInductance->setText(quantityText(c.coilInductance, UnitKind::Henry));
   m_meterMode->setCurrentIndex(m_meterMode->findData(int(c.multimeterMode)));
   m_logicHigh->setText(quantityText(c.logicHigh, UnitKind::Volt));
   m_netLabel->setText(c.netLabel);
@@ -1050,6 +1067,9 @@ void PropertyPanel::updateVisibility()
                         && isAcMeterMode(c.multimeterMode));
   m_form->setRowVisible(m_meterMode, c.type == ComponentType::Multimeter);
   m_form->setRowVisible(m_windings, c.type == ComponentType::Transformer);
+  m_form->setRowVisible(m_coilVoltage, c.type == ComponentType::Relay);
+  m_form->setRowVisible(m_coilResistance, c.type == ComponentType::Relay);
+  m_form->setRowVisible(m_coilInductance, c.type == ComponentType::Relay);
   m_form->setRowVisible(m_polarity, c.type == ComponentType::Transformer);
   m_form->setRowVisible(m_groundKind, c.type == ComponentType::Ground
                         || c.type == ComponentType::Probe);
@@ -1059,7 +1079,8 @@ void PropertyPanel::updateVisibility()
                     : CSM_TR("Switch closed"));
   m_form->setRowVisible(m_closed, isSwitch(c.type));
   m_form->setRowVisible(m_normallyClosed, c.type == ComponentType::PushButton);
-  const bool switchResistance = isSwitch(c.type) || c.type == ComponentType::PushButton;
+  const bool switchResistance = isSwitch(c.type) || c.type == ComponentType::PushButton
+                                || c.type == ComponentType::Relay;
   m_form->setRowVisible(m_switchOnResistance, switchResistance);
   m_form->setRowVisible(m_switchOffResistance, switchResistance);
 
@@ -1448,7 +1469,8 @@ void PropertyPanel::applySwitchOnResistance()
   if(!m_item || m_updating)
     return;
   Component c = m_item->component();
-  if(!isSwitch(c.type) && c.type != ComponentType::PushButton)
+  if(!isSwitch(c.type) && c.type != ComponentType::PushButton
+     && c.type != ComponentType::Relay)
     return;
   QString reason;
   bool ok = false;
@@ -1482,7 +1504,8 @@ void PropertyPanel::applySwitchOffResistance()
   if(!m_item || m_updating)
     return;
   Component c = m_item->component();
-  if(!isSwitch(c.type) && c.type != ComponentType::PushButton)
+  if(!isSwitch(c.type) && c.type != ComponentType::PushButton
+     && c.type != ComponentType::Relay)
     return;
   QString reason;
   bool ok = false;
@@ -1638,6 +1661,58 @@ void PropertyPanel::applyGenerator()
   // 否则得重新选中元件（重走 refreshFromItem）才出现
   updateVisibility();
   updateSubtitle();
+  emit changed();
+}
+
+void PropertyPanel::applyRelay()
+{
+  if(!m_item || m_updating)
+    return;
+  if(m_item->component().type != ComponentType::Relay)
+    return;
+
+  double coilV = 0.0, coilR = 0.0, coilL = 0.0;
+  QString reason;
+  if(!parseField(m_coilVoltage, UnitKind::Volt, &coilV, &reason)) {
+    markInvalid(m_coilVoltage, reason);
+    return;
+  }
+  if(!(coilV > 0.0)) {
+    markInvalid(m_coilVoltage, CSM_TR("Voltage must be greater than 0"));
+    return;
+  }
+  markValid(m_coilVoltage);
+
+  if(!parseField(m_coilResistance, UnitKind::Ohm, &coilR, &reason)) {
+    markInvalid(m_coilResistance, reason);
+    return;
+  }
+  if(!(coilR > 0.0)) {
+    markInvalid(m_coilResistance, CSM_TR("Resistance must be greater than 0"));
+    return;
+  }
+  markValid(m_coilResistance);
+
+  if(!parseField(m_coilInductance, UnitKind::Henry, &coilL, &reason)) {
+    markInvalid(m_coilInductance, reason);
+    return;
+  }
+  if(coilL < 0.0) {
+    markInvalid(m_coilInductance, CSM_TR("Inductance must not be negative"));
+    return;
+  }
+  markValid(m_coilInductance);
+
+  Component c = m_item->component();
+  c.coilVoltage = coilV;
+  c.coilResistance = coilR;
+  c.coilInductance = coilL;
+  m_coilVoltage->setText(quantityText(coilV, UnitKind::Volt));
+  m_coilResistance->setText(quantityText(coilR, UnitKind::Ohm));
+  m_coilInductance->setText(quantityText(coilL, UnitKind::Henry));
+  m_item->setComponent(c);
+  updateSubtitle();
+  updateVisibility();
   emit changed();
 }
 

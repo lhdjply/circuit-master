@@ -46,6 +46,37 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           addI(b, n1, n2, -g * st.capV.value(comp.id, 0.0));
           break;
         }
+      case ComponentType::Relay: {
+          // 触点状态在一个时间步内固定（由 st.relayOn 决定），对牛顿迭代只是线性电导，
+          // 不会和非线性限幅抢收敛。吸合 = 常开闭合、常闭断开。
+          const bool on = st.relayOn.value(comp.id, false);
+          const double rOn = comp.effectiveSwitchOnResistance();
+          const double rOff = comp.effectiveSwitchOffResistance();
+          for(const RelayContactGroup & g : relayContactGroups(comp.relayKind)) {
+            if(g.isSpdt) {
+              const int com = p.nodeOf(comp.id, g.com);
+              const int no = p.nodeOf(comp.id, g.no);
+              const int nc = p.nodeOf(comp.id, g.nc);
+              const int active = on ? no : nc;
+              const int idle = on ? nc : no;
+              addG(a, com, active, 1.0 / rOn);
+              addG(a, com, idle, 1.0 / rOff);
+            }
+            else {
+              const bool closedNow = g.noContact ? on : !on;
+              addG(a, p.nodeOf(comp.id, g.pinA), p.nodeOf(comp.id, g.pinB),
+                   1.0 / (closedNow ? rOn : rOff));
+            }
+          }
+          // 线圈：R_coil + L_coil 串联支路，电流从引脚 0 流向引脚 1。
+          // 后向欧拉：V0 − V1 = R·i + (L/h)·(i − i_prev) = (R + L/h)·i − (L/h)·i_prev
+          const double r = std::max(comp.coilResistance, 1e-6);
+          const double l = std::max(comp.coilInductance, 0.0);
+          const double rEq = r + (transient ? l / h : 0.0);
+          const double vRhs = transient ? -(l / h) * st.relayCoilI.value(comp.id, 0.0) : 0.0;
+          addBranch(a, b, p, comp.id, rEq, vRhs);
+          break;
+        }
       case ComponentType::Inductor: {
           const double l = std::max(comp.value, 1e-12);
           const double r = transient ? l / h : 0.0;
@@ -539,6 +570,26 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
       case ComponentType::Inductor:
         addBranch(a, b, p, comp.id, Cx(0.0, omega * std::max(comp.value, 1e-12)), Cx(0.0, 0.0));
         break;
+      case ComponentType::Relay: {
+          // 交流小信号：触点按直流工作点确定的通断状态当电阻，线圈是 R + jωL 串联
+          const bool on = st.relayOn.value(comp.id, false);
+          const Cx gOn = Cx(1.0 / comp.effectiveSwitchOnResistance(), 0.0);
+          const Cx gOff = Cx(1.0 / comp.effectiveSwitchOffResistance(), 0.0);
+          for(const RelayContactGroup & g : relayContactGroups(comp.relayKind)) {
+            if(g.isSpdt) {
+              addG(a, p.nodeOf(comp.id, g.com), p.nodeOf(comp.id, g.no), on ? gOn : gOff);
+              addG(a, p.nodeOf(comp.id, g.com), p.nodeOf(comp.id, g.nc), on ? gOff : gOn);
+            }
+            else {
+              const bool closedNow = g.noContact ? on : !on;
+              addG(a, p.nodeOf(comp.id, g.pinA), p.nodeOf(comp.id, g.pinB), closedNow ? gOn : gOff);
+            }
+          }
+          const double r = std::max(comp.coilResistance, 1e-6);
+          const double wL = omega * std::max(comp.coilInductance, 0.0);
+          addBranch(a, b, p, comp.id, Cx(r, wL), Cx(0.0, 0.0));
+          break;
+        }
       case ComponentType::Transformer: {
           const QVector<int> branches = p.windingBranches.value(comp.id);
           const QVector<double> inds = transformerInductances(comp);

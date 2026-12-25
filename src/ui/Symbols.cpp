@@ -198,6 +198,16 @@ QRectF symbolBounds(const Component & comp)
     bounds = bounds.united(probeReadoutBox());
   else if(comp.type == ComponentType::DpdtSwitch)
     bounds = QRectF(-35.0, -35.0, 70.0, 70.0);
+  else if(comp.type == ComponentType::Relay) {
+    const QVector<QPointF> pins = pinOffsets(comp);
+    double yMin = 0.0, yMax = 0.0;
+    for(const QPointF & pin : pins) {
+      yMin = std::min(yMin, pin.y());
+      yMax = std::max(yMax, pin.y());
+    }
+    // 底部线圈盒比线圈引脚还要往下伸 10 px，外框多留一点
+    bounds = QRectF(-38.0, yMin - 10.0, 76.0, (yMax - yMin) + 28.0);
+  }
   return bounds;
 }
 
@@ -272,6 +282,22 @@ void paintProbeText(QPainter * p, const QRectF & box, const QStringList & lines,
     y += lineHeight;
   }
   p->restore();
+}
+
+QPainterPath symbolShape(const Component & comp)
+{
+  if(comp.type != ComponentType::Relay)
+    return symbolShape(comp.type);
+  // 命中区覆盖线圈、引线、触点与所有引脚端点，高度随触点形式变化
+  const QVector<QPointF> pins = pinOffsets(comp);
+  double yMin = 0.0, yMax = 0.0;
+  for(const QPointF & pin : pins) {
+    yMin = std::min(yMin, pin.y());
+    yMax = std::max(yMax, pin.y());
+  }
+  QPainterPath path;
+  path.addRoundedRect(QRectF(-34.0, yMin - 6.0, 68.0, (yMax - yMin) + 24.0), 4.0, 4.0);
+  return path;
 }
 
 QPainterPath symbolShape(ComponentType type)
@@ -385,7 +411,7 @@ QPainterPath symbolShape(ComponentType type)
 }
 
 void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showPins, int rotation,
-                 bool mirrorX, bool mirrorY, double glow, double heat)
+                 bool mirrorX, bool mirrorY, double glow, double heat, double relayPull)
 {
   QColor color = selected ? Theme::selected() : Theme::symbol();
   if(heat > 0.01) {
@@ -1069,6 +1095,88 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         p->save();
         p->setPen(QPen(color, 1.2, Qt::DashLine));
         p->drawLine(mid0, mid1);
+        p->restore();
+        break;
+      }
+
+    case ComponentType::Relay: {
+        // 参考单刀 / 双刀双掷开关画法：上方是刀口开关触点组，下方是矩形线圈，
+        // 机械虚线连接线圈与触刀。relayPull = 0 为静止位置（NO 断、NC 通、SPDT 接 NC），
+        // relayPull = 1 为吸合位置，中间行程平滑插值。
+        const double pull = std::clamp(relayPull, 0.0, 1.0);
+        const QVector<QPointF> pins = pinOffsets(comp);
+        const double yCoil = pins.at(0).y();
+        const QRectF coilRect(-16.0, yCoil - 10.0, 32.0, 20.0);
+
+        p->setBrush(Theme::symbolFill());
+        p->drawRect(coilRect);
+        if(pull > 0.01) {
+          // 线圈带电提示：柔和的暖黄色填充随吸合程度加深
+          p->save();
+          p->setPen(Qt::NoPen);
+          p->setBrush(QColor(255, 176, 46, int(115 * pull)));
+          p->drawRect(coilRect.adjusted(0.8, 0.8, -0.8, -0.8));
+          p->restore();
+        }
+        p->setBrush(Qt::NoBrush);
+        p->drawLine(pins.at(0), QPointF(-16.0, yCoil));
+        p->drawLine(QPointF(16.0, yCoil), pins.at(1));
+
+        const auto dot = [&](const QPointF & at) {
+          p->save();
+          p->setBrush(color);
+          p->drawEllipse(at, 2.5, 2.5);
+          p->restore();
+        };
+
+        QVector<QPointF> mids;
+        double bottomY = -1000.0;   // 最下面一组触点的参考 y（用于接到线圈的机械虚线）
+        for(const RelayContactGroup & g : relayContactGroups(comp.relayKind)) {
+          if(g.isSpdt) {
+            // 与 SpdtSwitch 完全一致的画法：公共端在左、两个掷在右
+            const double yC = pins.at(g.com).y();
+            const double yNo = pins.at(g.no).y();
+            const double yNc = pins.at(g.nc).y();
+            const QPointF pivot(-10.0, yC);
+            const QPointF throw1(12.0, yNo);
+            const QPointF throw2(12.0, yNc);
+            p->drawLine(pins.at(g.com), pivot);
+            p->drawLine(throw1, pins.at(g.no));
+            p->drawLine(throw2, pins.at(g.nc));
+            // 静止接常闭（throw2），吸合后转到常开（throw1）
+            const QPointF bladeEnd = throw2 + (throw1 - throw2) * pull;
+            p->drawLine(pivot, bladeEnd);
+            dot(pivot);
+            dot(throw1);
+            dot(throw2);
+            mids.append(0.5 * (pivot + bladeEnd));
+            bottomY = std::max(bottomY, yNc);
+          }
+          else {
+            // 与两端开关 Switch 完全一致的画法：左右引脚、中间刀口
+            const double y = pins.at(g.pinA).y();
+            const QPointF leftDot(-12.0, y);
+            const QPointF rightDot(12.0, y);
+            p->drawLine(pins.at(g.pinA), leftDot);
+            p->drawLine(rightDot, pins.at(g.pinB));
+            const QPointF openEnd(9.0, y - 12.0);
+            const QPointF bladeEnd = g.noContact
+                                     ? openEnd + (rightDot - openEnd) * pull
+                                     : rightDot + (openEnd - rightDot) * pull;
+            p->drawLine(leftDot, bladeEnd);
+            dot(leftDot);
+            dot(rightDot);
+            mids.append(0.5 * (leftDot + bladeEnd));
+            bottomY = std::max(bottomY, y);
+          }
+        }
+
+        // 机械联动虚线：多组触点之间竖直连起来（同双刀双掷），再向下连到线圈盒顶
+        p->save();
+        p->setPen(QPen(color, 1.2, Qt::DashLine));
+        if(mids.size() >= 2)
+          p->drawLine(mids.first(), mids.last());
+        p->drawLine(QPointF(-4.0, bottomY + 4.0), QPointF(-4.0, coilRect.top()));
         p->restore();
         break;
       }

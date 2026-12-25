@@ -81,6 +81,7 @@ struct Problem {
   QVector<const Component *> inductors;
   QVector<const Component *> transformers;
   QVector<const Component *> obControllers;
+  QVector<const Component *> relays;
   QVector<const Component *> acMeters;
   QVector<const Component *> multimeters;
   QVector<const Component *> diffProbes;
@@ -130,6 +131,8 @@ struct Problem {
 struct ElementState {
   QHash<int, double> capV;    // 上一步电容电压
   QHash<int, double> indI;    // 上一步电感电流（变压器：初级）
+  QHash<int, double> relayCoilI; // 继电器：上一步线圈支路电流（用于线圈电感的伴随源）
+  QHash<int, bool> relayOn;      // 继电器：线圈是否已吸合（决定触点导通/断开）
   QHash<int, QVector<double>> windingI;  // 变压器：各绕组上一步电流
   QHash<int, double> diodeV;  // 上一次牛顿迭代的二极管电压
   QHash<int, double> bjtVbe;  // 三极管：上一次迭代的 vbe

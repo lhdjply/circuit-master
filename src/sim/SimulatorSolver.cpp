@@ -203,13 +203,33 @@ bool newtonSolve(const Problem & p, ElementState & st, bool transient, double h,
       st.gateLevel.insert(cp->id, level);
     }
 
+    // 继电器吸合回差：线圈电流幅值达到额定值 60% 吸合，降到 15% 以下释放。
+    // 回差带宽 4 倍，不会在一个迭代里来回翻转；一旦翻转就再做一轮牛顿迭代，
+    // 保证工作点与触点状态自洽（直流工作点也能一次算对初始触点位置）。
+    bool relayFlipped = false;
+    for(const Component * cp : p.relays) {
+      const bool wasOn = st.relayOn.value(cp->id, false);
+      const double iRated = std::max(cp->coilVoltage, 0.1)
+                            / std::max(cp->coilResistance, 1e-6);
+      const int br = p.branchOfComponent(cp->id);
+      const double iMag = br >= 0 ? std::abs(x[size_t(p.nNodes + br)]) : 0.0;
+      bool on = wasOn;
+      if(!on && iMag >= 0.6 * iRated)
+        on = true;
+      else if(on && iMag < 0.15 * iRated)
+        on = false;
+      if(on != wasOn)
+        relayFlipped = true;
+      st.relayOn.insert(cp->id, on);
+    }
+
     const bool nodeConverged = maxDelta <= reltol * (1.0 + maxAbs) + abstol;
     // 器件限幅量收敛到 1e-5 V 即可。以前卡 1e-7 V 会让带开关的电路
     // 每步多迭代十来次，而波形差异只在 1e-6 V 量级。
     const bool diodeConverged = !hasNonlinear || diodeDelta <= 1e-5;
     // 门电平只要还在翻转就说明逻辑还没稳定，接着迭代
     const bool gateConverged = gateDelta <= 1e-9;
-    if(nodeConverged && diodeConverged && gateConverged && iter >= 1) {
+    if(nodeConverged && diodeConverged && gateConverged && !relayFlipped && iter >= 1) {
       if(maxAbs > 1e9) {
         if(error)
           *error = CSM_TR("Node voltages exceed a sane range (>1 GV); check the circuit wiring.");
@@ -287,7 +307,8 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
       case ComponentType::OpAmp:
       case ComponentType::Vcvs:
       case ComponentType::Ccvs:
-      case ComponentType::CurrentProbe: {
+      case ComponentType::CurrentProbe:
+      case ComponentType::Relay: {
           const int br = p.branchOfComponent(comp.id);
           if(br >= 0)
             current = x[size_t(p.nNodes + br)];
@@ -565,6 +586,11 @@ void updateState(const Problem & p, ElementState & st, const std::vector<double>
     const int br = p.branchOfComponent(cp->id);
     if(br >= 0)
       st.indI.insert(cp->id, x[size_t(p.nNodes + br)]);
+  }
+  for(const Component * cp : p.relays) {
+    const int br = p.branchOfComponent(cp->id);
+    if(br >= 0)
+      st.relayCoilI.insert(cp->id, x[size_t(p.nNodes + br)]);
   }
   for(const Component * cp : p.opamps) {
     // 极点已经在牛顿迭代里推进过（存于 opampYIter），这里只补「每步」的

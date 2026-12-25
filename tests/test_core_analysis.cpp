@@ -9,6 +9,7 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSet>
 #include <QTest>
 #include <cmath>
 
@@ -117,6 +118,7 @@ class CoreAnalysisTest : public QObject
     void fourier();
     void switchTypes();
     void switchResistance();
+    void relayCoilDrivesContacts();
 };
 
 void CoreAnalysisTest::suggestedStep()
@@ -676,6 +678,266 @@ void CoreAnalysisTest::opAmpDynamics()
   QVERIFY2(slow > fast * 3.0, "压摆率调大十倍，边沿应当明显变陡");
 }
 
+
+void CoreAnalysisTest::relayCoilDrivesContacts()
+{
+  const RelayKind kinds[6] = {
+    RelayKind::OneNo, RelayKind::OneNc, RelayKind::TwoNo,
+    RelayKind::TwoNc, RelayKind::OneSpdt, RelayKind::TwoSpdt
+  };
+  const int expectedPins[6] = {4, 4, 6, 6, 5, 8};
+  for(int k = 0; k < 6; ++k)
+    QCOMPARE(relayPinOffsets(kinds[k]).size(), expectedPins[k]);
+
+  const auto addPart = [](Circuit & c, Component comp, const QString & ref) -> int {
+    int maxId = 0;
+    for(const Component & other : c.components)
+      maxId = std::max(maxId, other.id);
+    comp.id = maxId + 1;
+    comp.refdes = ref;
+    c.components.append(comp);
+    return comp.id;
+  };
+  const auto wire = [](Circuit & c, const QPointF & a, const QPointF & b) {
+    Wire w;
+    w.points = {a, b};
+    c.wires.append(w);
+  };
+  const auto groundPin = [&](Circuit & c, const QPointF & at) -> QPointF {
+    Component g = makeComp(ComponentType::Ground, at, 0.0);
+    const int gid = addPart(c, g, QStringLiteral("GND"));
+    return c.find(gid)->pinPosition(0);
+  };
+
+  // 引脚坐标全部落在 10 px 网格上；JSON 存取往返保持参数与触点形式
+  for(int k = 0; k < 6; ++k) {
+    Circuit c;
+    Component r;
+    r.type = ComponentType::Relay;
+    r.relayKind = kinds[k];
+    r.pos = QPointF(500.0, 300.0);
+    r.coilVoltage = 24.0;
+    r.coilResistance = 600.0;
+    r.coilInductance = 0.8;
+    r.switchOnResistance = 0.05;
+    const int rid = addPart(c, r, QStringLiteral("K1"));
+    const QVector<QPointF> pins = c.find(rid)->pinPositions();
+    QCOMPARE(pins.size(), expectedPins[k]);
+    for(const QPointF & pin : pins) {
+      QVERIFY(std::abs(std::fmod(pin.x(), 10.0)) < 1e-6);
+      QVERIFY(std::abs(std::fmod(pin.y(), 10.0)) < 1e-6);
+    }
+
+    QString err;
+    const Circuit back = Circuit::fromJson(c.toJson(), &err);
+    QVERIFY2(err.isEmpty(), qPrintable(err));
+    const Component & rb = back.components.first();
+    QCOMPARE(rb.type, ComponentType::Relay);
+    QCOMPARE(rb.relayKind, kinds[k]);
+    QCOMPARE(rb.coilVoltage, 24.0);
+    QCOMPARE(rb.coilResistance, 600.0);
+    QCOMPARE(rb.coilInductance, 0.8);
+    QCOMPARE(rb.switchOnResistance, 0.05);
+    QCOMPARE(rb.pinPositions().size(), expectedPins[k]);
+  }
+
+  // 搭电路：左侧触点引脚向左水平引线、右侧触点引脚向右水平引线，线圈在下方左右引脚分别向左/向右
+  // （线圈引脚 y 在所有触点引脚之下，左右两侧的触点引线 y 各自互不相同 → 所有测试线纯水平、零交叉）。
+  Circuit liveSampleCircuit;
+  for(int k = 0; k < 6; ++k) {
+    Circuit c;
+    Component r;
+    r.type = ComponentType::Relay;
+    r.relayKind = kinds[k];
+    r.pos = QPointF(500.0, 300.0);
+    const int rid = addPart(c, r, QStringLiteral("K1"));
+    const QVector<QPointF> rpins = c.find(rid)->pinPositions();
+
+    // 线圈左端（引脚 0）向左接脉冲源 +，脉冲源 − 接地
+    Component vc;
+    vc.type = ComponentType::VoltageSource;
+    vc.function = SourceFunction::Pulse;
+    vc.pulseV1 = 0.0;
+    vc.pulseV2 = 12.0;
+    vc.pulseWidth = 0.02;
+    vc.pulsePeriod = 0.04;
+    vc.pulseRise = 1e-5;
+    vc.pulseFall = 1e-5;
+    vc.rotation = 180; // 使 pin0 在右侧朝继电器
+    vc.pos = QPointF(rpins.at(0).x() - 170.0, rpins.at(0).y());
+    const int vid = addPart(c, vc, QStringLiteral("VC"));
+    const QPointF vp0 = c.find(vid)->pinPosition(0);
+    const QPointF vp1 = c.find(vid)->pinPosition(1);
+    wire(c, rpins.at(0), vp0);
+    wire(c, vp1, groundPin(c, QPointF(vp1.x() - 60.0, vp1.y())));
+    // 线圈右端（引脚 1）向右直接接地（与其它右侧引线不同 y 行）
+    wire(c, rpins.at(1), groundPin(c, QPointF(rpins.at(1).x() + 100.0, rpins.at(1).y())));
+
+    // 左侧测试源工厂：在 (470, y) 的引脚左边串 R（可选）接到 5 V 电源正端，电源负端接地
+    const auto pullTo5VLeft = [&](const QPointF & p, double rOhm) {
+      Component res = makeComp(ComponentType::Resistor, QPointF(p.x() - 220.0, p.y()), rOhm);
+      res.rotation = 0;
+      const int rrid = addPart(c, res, QStringLiteral("R"));
+      wire(c, p, c.find(rrid)->pinPosition(1));
+      Component v5;
+      v5.type = ComponentType::VoltageSource;
+      v5.function = SourceFunction::Constant;
+      v5.dcValue = 5.0;
+      v5.rotation = 180; // pin0（+）在右侧朝电阻
+      v5.pos = QPointF(p.x() - 360.0, p.y());
+      const int v5id = addPart(c, v5, QStringLiteral("VL"));
+      wire(c, c.find(rrid)->pinPosition(0), c.find(v5id)->pinPosition(0));
+      wire(c, c.find(v5id)->pinPosition(1), groundPin(c, QPointF(c.find(v5id)->pinPosition(1).x() - 60.0, p.y())));
+    };
+    const auto groundRight = [&](const QPointF & p) {
+      wire(c, p, groundPin(c, QPointF(p.x() + 100.0, p.y())));
+    };
+
+    struct ProbeCheck {
+      int pinForVoltage;
+      double expectRest;
+      double expectOn;
+    };
+    QVector<ProbeCheck> checks;
+
+    for(const RelayContactGroup & grp : relayContactGroups(r.relayKind)) {
+      if(grp.isSpdt) {
+        // NO 向右接 5 V、NC 向右接地；COM 在左侧经 10 kΩ 下拉接地后测电压
+        const QPointF pNo = rpins.at(grp.no);
+        Component v5;
+        v5.type = ComponentType::VoltageSource;
+        v5.function = SourceFunction::Constant;
+        v5.dcValue = 5.0;
+        v5.rotation = 0; // pin0（+）在左端朝继电器
+        v5.pos = QPointF(pNo.x() + 320.0, pNo.y());
+        const int v5id = addPart(c, v5, QStringLiteral("V5"));
+        wire(c, pNo, c.find(v5id)->pinPosition(0));
+        wire(c, c.find(v5id)->pinPosition(1),
+             groundPin(c, QPointF(c.find(v5id)->pinPosition(1).x() + 60.0, pNo.y())));
+        groundRight(rpins.at(grp.nc));
+        pullTo5VLeft(rpins.at(grp.com), 10000.0);
+        checks.append({grp.com, 0.0, 5.0});
+      }
+      else {
+        // 左端子 pinA 向左串 1 kΩ 上拉到 5 V，右端子 pinB 向右接地
+        pullTo5VLeft(rpins.at(grp.pinA), 1000.0);
+        groundRight(rpins.at(grp.pinB));
+        checks.append({grp.pinA, grp.noContact ? 5.0 : 0.0, grp.noContact ? 0.0 : 5.0});
+      }
+    }
+
+    if(k == 0)
+      liveSampleCircuit = c;
+    const Netlist net = c.buildNetlist();
+    QVERIFY2(net.valid, qPrintable(net.error));
+    SimulationOptions opt;
+    opt.kind = AnalysisKind::Transient;
+    opt.tStop = 0.04;
+    opt.tStep = 5e-6;
+    const SimulationResult res = Simulator::run(c, opt);
+    QVERIFY2(res.ok, qPrintable(res.error));
+
+    const auto vAt = [&](int pin, double t) -> double {
+      const int node = net.nodeOf(rid, pin);
+      const Signal * s = res.signal(QStringLiteral("V(%1)").arg(node));
+      if(!s || s->y.isEmpty())
+        return -999.0;
+      int idx = 0;
+      while(idx + 1 < s->x.size() && s->x.at(idx) < t)
+        ++idx;
+      return s->y.at(idx);
+    };
+    const Signal * iCoil = res.signal(QStringLiteral("I(K1)"));
+    QVERIFY(iCoil && !iCoil->y.isEmpty());
+
+    for(const ProbeCheck & chk : checks) {
+      const double vRest0 = vAt(chk.pinForVoltage, 0.0);
+      const double vOn = vAt(chk.pinForVoltage, 0.01);
+      const double vRest1 = vAt(chk.pinForVoltage, 0.03);
+      QVERIFY2(std::abs(vRest0 - chk.expectRest) < 0.2,
+               qPrintable(QStringLiteral("kind %1 初始电压 %2（期望 %3）")
+                          .arg(int(r.relayKind)).arg(vRest0).arg(chk.expectRest)));
+      QVERIFY2(std::abs(vRest1 - chk.expectRest) < 0.2,
+               qPrintable(QStringLiteral("kind %1 释放后电压 %2（期望 %3）")
+                          .arg(int(r.relayKind)).arg(vRest1).arg(chk.expectRest)));
+      QVERIFY2(std::abs(vOn - chk.expectOn) < 0.2,
+               qPrintable(QStringLiteral("kind %1 吸合时电压 %2（期望 %3）")
+                          .arg(int(r.relayKind)).arg(vOn).arg(chk.expectOn)));
+    }
+
+    auto iAt = [&](double t) {
+      int idx = 0;
+      while(idx + 1 < iCoil->x.size() && iCoil->x.at(idx) < t)
+        ++idx;
+      return iCoil->y.at(idx);
+    };
+    QVERIFY2(std::abs(iAt(0.01)) > 0.02 && std::abs(iAt(0.01)) < 0.045,
+             qPrintable(QStringLiteral("吸合线圈电流 %1 A").arg(iAt(0.01))));
+    QVERIFY2(std::abs(iAt(0.03)) < 1e-3,
+             qPrintable(QStringLiteral("释放线圈电流 %1 A").arg(iAt(0.03))));
+  }
+
+  // 动态示波器增量求解器同样支持继电器线圈支路与触点回差
+  LiveTransient live;
+  QString liveErr;
+  QVERIFY2(live.start(liveSampleCircuit, liveSampleCircuit.suggestedMaxStep(), &liveErr),
+           qPrintable(liveErr));
+  while(live.time() < 0.015)
+    QVERIFY2(live.advance(50, &liveErr), qPrintable(liveErr));
+  QVERIFY(live.signalNames().contains(QStringLiteral("I(K1)")));
+
+  // 线圈电压不足（3 V → 7.5 mA < 60% 额定电流 18 mA）：继电器不吸合，常开保持断开
+  Circuit weak;
+  Component r2;
+  r2.type = ComponentType::Relay;
+  r2.relayKind = RelayKind::OneNo;
+  r2.pos = QPointF(500.0, 300.0);
+  const int rid2 = addPart(weak, r2, QStringLiteral("K1"));
+  const QPointF wp0 = weak.find(rid2)->pinPosition(0);
+  const QPointF wp1 = weak.find(rid2)->pinPosition(1);
+  Component vLow;
+  vLow.type = ComponentType::VoltageSource;
+  vLow.function = SourceFunction::Constant;
+  vLow.dcValue = 3.0;
+  vLow.rotation = 180;
+  vLow.pos = QPointF(wp0.x() - 170.0, wp0.y());
+  const int vlid = addPart(weak, vLow, QStringLiteral("VL"));
+  wire(weak, wp0, weak.find(vlid)->pinPosition(0));
+  const QPointF wv1 = weak.find(vlid)->pinPosition(1);
+  wire(weak, wv1, groundPin(weak, QPointF(wv1.x() - 60.0, wv1.y())));
+  wire(weak, wp1, groundPin(weak, QPointF(wp1.x() + 100.0, wp1.y())));
+
+  const QPointF pa = weak.find(rid2)->pinPosition(2);
+  const QPointF pb = weak.find(rid2)->pinPosition(3);
+  Component rw = makeComp(ComponentType::Resistor, QPointF(pa.x() - 220.0, pa.y()), 1000.0);
+  rw.rotation = 0;
+  const int rwid = addPart(weak, rw, QStringLiteral("RW"));
+  wire(weak, pa, weak.find(rwid)->pinPosition(1));
+  Component v5w;
+  v5w.type = ComponentType::VoltageSource;
+  v5w.function = SourceFunction::Constant;
+  v5w.dcValue = 5.0;
+  v5w.rotation = 180;
+  v5w.pos = QPointF(pa.x() - 360.0, pa.y());
+  const int v5wid = addPart(weak, v5w, QStringLiteral("VW"));
+  wire(weak, weak.find(rwid)->pinPosition(0), weak.find(v5wid)->pinPosition(0));
+  const QPointF wv5p1 = weak.find(v5wid)->pinPosition(1);
+  wire(weak, wv5p1, groundPin(weak, QPointF(wv5p1.x() - 60.0, pa.y())));
+  wire(weak, pb, groundPin(weak, QPointF(pb.x() + 100.0, pb.y())));
+
+  const Netlist netW = weak.buildNetlist();
+  SimulationOptions optW;
+  optW.kind = AnalysisKind::Transient;
+  optW.tStop = 0.02;
+  optW.tStep = 1e-5;
+  const SimulationResult resW = Simulator::run(weak, optW);
+  QVERIFY2(resW.ok, qPrintable(resW.error));
+  const Signal * vw = resW.signal(QStringLiteral("V(%1)").arg(netW.nodeOf(rid2, 2)));
+  QVERIFY(vw && !vw->y.isEmpty());
+  QVERIFY2(vw->y.last() > 4.8,
+           qPrintable(QStringLiteral("低驱动下常开不应闭合，测得 %1 V").arg(vw->y.last())));
+}
+
 void CoreAnalysisTest::componentJsonOnlyHasItsOwnFields()
 {
   // .csm 里每个元件只写自己用得到的参数：电阻不该带运放的 vos / gbw，
@@ -1031,16 +1293,18 @@ void CoreAnalysisTest::allPinsLandOnGrid()
     ComponentType::PushButton,  ComponentType::SpdtSwitch, ComponentType::DpdtSwitch,
     ComponentType::VoltageSource, ComponentType::CurrentSource,
     ComponentType::Probe,       ComponentType::CurrentProbe,
-    ComponentType::Ground,
+    ComponentType::Ground,     ComponentType::Relay,
   };
   for(ComponentType type : types) {
-    for(int kind = 0; kind <= 1; ++kind) {
+    for(int kind = 0; kind < (type == ComponentType::Relay ? 6 : 2); ++kind) {
       Component comp;
       comp.type = type;
       comp.pos = QPointF(100, 100); // 网格上
       if(type == ComponentType::Transformer)
         comp.transformerKind = kind == 0 ? TransformerKind::Single
                                : TransformerKind::PrimaryAuxSecondary;
+      if(type == ComponentType::Relay)
+        comp.relayKind = static_cast<RelayKind>(kind);
       for(int i = 0; i < comp.pinPositions().size(); ++i) {
         const QPointF pin = comp.pinPosition(i);
         const bool onGrid = std::abs(pin.x() - std::round(pin.x() / 10.0) * 10.0) < 1e-6
