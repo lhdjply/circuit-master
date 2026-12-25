@@ -146,7 +146,7 @@ ctest --test-dir build --output-on-failure       # 14 个测试二进制
 
 | 操作 | 键 | 操作 | 键 |
 | --- | --- | --- | --- |
-| 新建 / 打开 / 保存 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | 撤销 / 重做 | `Ctrl+Z` / `Ctrl+Shift+Z` |
+| 新建 / 打开 / 保存 | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | 撤销 / 重做 | `Ctrl+Z` / `Ctrl+Y` |
 | 剪切 / 复制 / 粘贴 / 删除 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Del` | 全选 | `Ctrl+A` |
 | 选择 / 连线 | `V` / `W` | 旋转 90°（逆时针） | `Space` |
 | 水平翻转 / 垂直翻转 | `X` / `Y` | 快捷键设置 | 编辑 → 设置 → 快捷键 |

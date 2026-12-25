@@ -305,9 +305,12 @@ void UiEditorTest::labelMoveCanBeUndone()
                       .arg(restored->component().refLabelOffset.y())
                       .arg(initialOffset.x()).arg(initialOffset.y())));
 
-  // 重做：回到移动后的标签位置
+  // 重做默认快捷键是 Ctrl+Y：按 Ctrl+Y 回到移动后的标签位置
   QVERIFY(redoAction->isEnabled());
-  redoAction->trigger();
+  QCOMPARE(redoAction->shortcut(), QKeySequence(QStringLiteral("Ctrl+Y")));
+  window.activateWindow();
+  settle();
+  QTest::keyClick(&window, Qt::Key_Y, Qt::ControlModifier);
   settle();
   ComponentItem * redone = nullptr;
   for(ComponentItem * comp : scene->componentItems()) {

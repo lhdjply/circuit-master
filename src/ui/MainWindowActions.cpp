@@ -93,7 +93,8 @@ void MainWindow::createActions()
   m_actRedo = new QAction(
     actionIcon(QStringLiteral("redo"), QStringLiteral("edit-redo"), QStyle::SP_ArrowForward),
     CSM_TR("Redo"), this);
-  m_actRedo->setShortcut(QKeySequence::Redo);
+  // 默认统一用 Ctrl+Y（各平台一致，中文用户也最熟悉；可在设置 → 快捷键里改）
+  m_actRedo->setShortcut(QKeySequence(QStringLiteral("Ctrl+Y")));
   m_actRedo->setEnabled(false);
 
   m_actCut = new QAction(
