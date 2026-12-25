@@ -13,6 +13,9 @@
 #include <QGraphicsPathItem>
 #include <QGraphicsTextItem>
 #include <QContextMenuEvent>
+#include <QCursor>
+#include <QEvent>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QDragEnterEvent>
 #include <QDropEvent>
