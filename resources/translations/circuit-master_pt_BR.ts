@@ -1735,10 +1735,6 @@ Coloque um ponto de teste de tensão (TP) ou de corrente (IP) e execute novament
         <translation>Refazer</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Refeito (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Referência Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
     <message>
         <source>Undo</source>
         <translation>Desfazer</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Desfeito (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

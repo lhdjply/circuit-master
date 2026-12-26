@@ -1832,9 +1832,6 @@ void MainWindow::undo()
   --doc()->historyIndex;
   restoreSnapshot(doc()->history.at(doc()->historyIndex));
   updateHistoryActions();
-  appendLog(CSM_TR("Undone (%1/%2)")
-            .arg(doc()->historyIndex + 1)
-            .arg(doc()->history.size()));
 }
 
 void MainWindow::redo()
@@ -1844,9 +1841,6 @@ void MainWindow::redo()
   ++doc()->historyIndex;
   restoreSnapshot(doc()->history.at(doc()->historyIndex));
   updateHistoryActions();
-  appendLog(CSM_TR("Redone (%1/%2)")
-            .arg(doc()->historyIndex + 1)
-            .arg(doc()->history.size()));
 }
 
 void MainWindow::updateHistoryActions()

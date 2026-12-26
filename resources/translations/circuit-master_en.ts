@@ -1732,10 +1732,6 @@ Place a voltage (TP) or current (IP) test point and run again</translation>
         <translation>Redo</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Redone (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Reference Vref</translation>
     </message>
@@ -2302,10 +2298,6 @@ Checked: normally closed, opens while held.</translation>
     <message>
         <source>Undo</source>
         <translation>Undo</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Undone (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

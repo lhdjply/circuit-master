@@ -25,6 +25,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 - **Save As default name**: fixed "Save As" on an already opened or saved `.csm` circuit appending `.csm` a second time (suggesting `xxx.csm.csm`) in the file dialog.
 - **Dragging GND detaching circuit**: fixed a ground symbol connected to a wire via a short branch losing that branch when dragged upward past the wire, leaving the circuit ungrounded. The ground branch now follows smoothly and reconnects cleanly.
 - **Undo after moving labels**: fixed undo (`Ctrl+Z`) not reverting a moved component reference or value label (and instead undoing an earlier edit); potentiometer wiper and switch state changes are also undoable now.
+- **Cleaner console log**: undo and redo no longer append repeated Undo/Redo messages to the bottom console log.
 
 ## [v1.0.1] - 2026-12-24
 

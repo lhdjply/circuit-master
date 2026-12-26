@@ -1735,10 +1735,6 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Повторено (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Опорное напряжение Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Undo</source>
         <translation>Отменить</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Отменено (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

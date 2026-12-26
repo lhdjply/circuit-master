@@ -1735,10 +1735,6 @@ Posiziona un punto di test di tensione (TP) o di corrente (IP) e riavvia</transl
         <translation>Ripristina</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Ripristinato (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Riferimento Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Selezionato: normalmente chiuso, si apre mentre è premuto.</translation>
     <message>
         <source>Undo</source>
         <translation>Annulla</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Annullato (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

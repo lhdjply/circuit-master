@@ -1735,10 +1735,6 @@ Placez un point de test de tension (TP) ou de courant (IP) et relancez</translat
         <translation>Rétablir</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Rétabli (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Référence Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
     <message>
         <source>Undo</source>
         <translation>Annuler</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Annulé (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

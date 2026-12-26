@@ -32,6 +32,7 @@
 #include <QTextCursor>
 #include <QGraphicsSceneMouseEvent>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QLineF>
 #include <QImage>
 #include <QLayout>
@@ -291,6 +292,16 @@ void UiEditorTest::labelMoveCanBeUndone()
   }
   QVERIFY(undoAction && redoAction);
   QVERIFY2(undoAction->isEnabled(), "移动编号标签后「撤销」应当可用");
+  QPlainTextEdit * logBox = nullptr;
+  for(QPlainTextEdit * edit : window.findChildren<QPlainTextEdit *>()) {
+    if(edit->toPlainText().contains(QStringLiteral("Circuit Master"))
+       || edit->toPlainText().contains(QStringLiteral("电路仿真大师"))) {
+      logBox = edit;
+      break;
+    }
+  }
+  const int logLinesBefore = logBox ? logBox->document()->lineCount() : -1;
+
   undoAction->trigger();
   settle();
   ComponentItem * restored = nullptr;
@@ -311,6 +322,10 @@ void UiEditorTest::labelMoveCanBeUndone()
   window.activateWindow();
   settle();
   QTest::keyClick(&window, Qt::Key_Y, Qt::ControlModifier);
+  settle();
+  if(logBox) {
+    QCOMPARE(logBox->document()->lineCount(), logLinesBefore); // 撤销/重做不应刷控制台日志
+  }
   settle();
   ComponentItem * redone = nullptr;
   for(ComponentItem * comp : scene->componentItems()) {

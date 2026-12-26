@@ -1735,10 +1735,6 @@ Fügen Sie einen Spannungs- (TP) oder Strommesspunkt (IP) hinzu und starten Sie 
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Wiederholt (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Referenz Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
     <message>
         <source>Undo</source>
         <translation>Rückgängig</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Rückgängig gemacht (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

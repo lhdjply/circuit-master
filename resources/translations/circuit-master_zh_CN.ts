@@ -1734,10 +1734,6 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>重做</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>已重做（%1/%2）</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>基准电压 Vref</translation>
     </message>
@@ -2304,10 +2300,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Undo</source>
         <translation>撤销</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>已撤销（%1/%2）</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

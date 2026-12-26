@@ -1735,10 +1735,6 @@ Coloque un punto de prueba de tensión (TP) o de corriente (IP) y vuelva a ejecu
         <translation>Rehacer</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>Rehecho (%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>Referencia Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
     <message>
         <source>Undo</source>
         <translation>Deshacer</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>Deshecho (%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>

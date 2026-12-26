@@ -1735,10 +1735,6 @@ Place a voltage (TP) or current (IP) test point and run again</source>
         <translation>다시 실행</translation>
     </message>
     <message>
-        <source>Redone (%1/%2)</source>
-        <translation>다시 실행됨(%1/%2)</translation>
-    </message>
-    <message>
         <source>Reference Vref</source>
         <translation>기준 전압 Vref</translation>
     </message>
@@ -2305,10 +2301,6 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>Undo</source>
         <translation>실행 취소</translation>
-    </message>
-    <message>
-        <source>Undone (%1/%2)</source>
-        <translation>실행 취소됨(%1/%2)</translation>
     </message>
     <message>
         <source>Unit mismatch, expected %1</source>
