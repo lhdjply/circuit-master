@@ -48,6 +48,12 @@ class SchematicView : public QGraphicsView
     {
       return m_liveRunning;
     }
+    /// 用户是否已经在画布上主动交互过（按鼠标 / 滚轮 / 按键）。
+    /// 启动期延迟自动适应图纸的回调据此判断：用户已经动手了就绝不再抢视口缩放。
+    bool hasUserInteracted() const
+    {
+      return m_userInteracted;
+    }
     Tool tool() const
     {
       return m_tool;
@@ -143,6 +149,7 @@ class SchematicView : public QGraphicsView
     QString m_runKey;      // 运行仿真的按键文本，如「F5」
     /// 实时仿真是否在跑。跑的时候左键点开关就是拨动它，不进入拖动
     bool m_liveRunning = false;
+    bool m_userInteracted = false;
     /// 当前被按住的那个按钮开关（松开时用来还原）；同时只会有一个
     ComponentItem * m_pressedButton = nullptr;
 

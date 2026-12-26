@@ -409,7 +409,11 @@ QTabBar::close-button:hover {
   m_startupFitTimer->setInterval(80);
   connect(m_startupFitTimer, &QTimer::timeout, this, [this] {
     m_startupFitPending = false;
-    if(m_view)
+    if(m_startupFitTimer)
+      m_startupFitTimer->stop();
+    // 用户已经在画布上点鼠标 / 移动或缩放过了：不再执行延迟自动适配，
+    // 否则画布会在鼠标操作中途突然缩放，把光标下的引脚挪走
+    if(m_view && !m_view->hasUserInteracted())
       m_view->zoomFitPage();
   });
 
@@ -524,7 +528,7 @@ Document * MainWindow::addDocument(const QString& name, const QString& path)
   QTimer::singleShot(0, this, [this, document, view] {
     if(!view)
       return;
-    if(document == doc() && m_view == view)
+    if(document == doc() && m_view == view && !view->hasUserInteracted())
       view->zoomFitPage();
     view->setUpdatesEnabled(true);
   });
@@ -1308,7 +1312,8 @@ void MainWindow::resizeEvent(QResizeEvent* event)
   QMainWindow::resizeEvent(event);
   positionDocTitle();
   // 启动阶段窗口尺寸还在被窗口管理器调整：每次变化都重新等一等
-  if(m_startupFitPending && m_startupFitTimer)
+  if(m_startupFitPending && m_startupFitTimer
+     && (!m_view || !m_view->hasUserInteracted()))
     m_startupFitTimer->start();
 }
 
@@ -2168,7 +2173,7 @@ Document * MainWindow::loadCircuitData(const Circuit & circuit, const QString & 
   // 不按纸来适配的话小图会缩在角落、大图又会超出视野。
   // 延到事件循环下一轮再做 —— 这时标签页才真正显示出来，视口尺寸才是对的
   QTimer::singleShot(0, this, [this, target] {
-    if(target == doc() && m_view)
+    if(target == doc() && m_view && !m_view->hasUserInteracted())
       m_view->zoomFitPage();
   });
   return target;

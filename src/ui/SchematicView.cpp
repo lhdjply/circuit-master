@@ -337,6 +337,7 @@ void SchematicView::updateZoomHud()
 
 void SchematicView::applyHudZoom()
 {
+  m_userInteracted = true;
   if(!m_hudZoomEdit)
     return;
   QString text = m_hudZoomEdit->text().trimmed();
@@ -432,6 +433,7 @@ bool SchematicView::pinNear(const QPointF & scenePos, QPointF * out) const
 
 void SchematicView::mousePressEvent(QMouseEvent * event)
 {
+  m_userInteracted = true;
   m_scene->setCursorScenePos(mapToScene(event->pos()));
   m_rubberActive = false;
   // 中键、右键都能拖着走图纸
@@ -641,6 +643,9 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
     return;
   }
 
+  // 鼠标已经在画布内移动（用户正在指向某个位置）：标记已交互，
+  // 取消尚未执行的启动延迟自动缩放，避免引脚在鼠标下移位。
+  m_userInteracted = true;
   const QPointF scenePos = mapToScene(event->pos());
   m_scene->setCursorScenePos(scenePos);
   emit scenePositionChanged(scenePos);
@@ -781,6 +786,7 @@ void SchematicView::mouseDoubleClickEvent(QMouseEvent * event)
 
 void SchematicView::wheelEvent(QWheelEvent * event)
 {
+  m_userInteracted = true;
   const double factor = event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15;
   zoomBy(factor);
   event->accept();
@@ -1057,6 +1063,7 @@ void SchematicView::showContextMenuAt(const QPoint & pos)
 
 void SchematicView::keyPressEvent(QKeyEvent * event)
 {
+  m_userInteracted = true;
   if(event->matches(QKeySequence::Cut)) {
     m_scene->cutSelection();
     event->accept();
@@ -1234,6 +1241,7 @@ void SchematicView::cancelWire()
 
 void SchematicView::zoomBy(double factor)
 {
+  m_userInteracted = true;
   const double current = transform().m11();
   const double target = current * factor;
   if(target < 0.15 || target > 4.0)
