@@ -891,15 +891,15 @@ void addArrangeMenu(QMenu * menu, SchematicScene * scene)
   // 图标名与主窗口「编辑 → 对齐与分布」用的是同一套
   const QVector<QPair<QString, SchematicScene::AlignMode>> aligns = {
     {QStringLiteral("align_left"), SchematicScene::AlignMode::Left},
-    {QStringLiteral("align_center_h"), SchematicScene::AlignMode::CenterH},
     {QStringLiteral("align_right"), SchematicScene::AlignMode::Right},
     {QStringLiteral("align_top"), SchematicScene::AlignMode::Top},
-    {QStringLiteral("align_center_v"), SchematicScene::AlignMode::CenterV},
     {QStringLiteral("align_bottom"), SchematicScene::AlignMode::Bottom},
+    {QStringLiteral("align_center_h"), SchematicScene::AlignMode::CenterH},
+    {QStringLiteral("align_center_v"), SchematicScene::AlignMode::CenterV},
   };
   const QStringList alignLabels = {
-    CSM_TR("Align left"), CSM_TR("Center horizontally"), CSM_TR("Right align"),
-    CSM_TR("Align top"), CSM_TR("Center vertically"), CSM_TR("Align bottom"),
+    CSM_TR("Align left"), CSM_TR("Right align"), CSM_TR("Align top"),
+    CSM_TR("Align bottom"), CSM_TR("Center horizontally"), CSM_TR("Center vertically"),
   };
   for(int i = 0; i < aligns.size(); ++i) {
     QAction * action = arrange->addAction(themedIcon(aligns.at(i).first), alignLabels.at(i));

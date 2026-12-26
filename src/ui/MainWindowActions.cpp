@@ -140,13 +140,19 @@ void MainWindow::createActions()
   m_actFlipV->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 
   // 对齐与分布：按符号本体的外框算，位移仍会被网格吸附
-  const QVector<QPair<QString, SchematicScene::AlignMode>> alignItems = {
-    {CSM_TR("Align left"), SchematicScene::AlignMode::Left},
-    {CSM_TR("Center horizontally"), SchematicScene::AlignMode::CenterH},
-    {CSM_TR("Right align"), SchematicScene::AlignMode::Right},
-    {CSM_TR("Align top"), SchematicScene::AlignMode::Top},
-    {CSM_TR("Center vertically"), SchematicScene::AlignMode::CenterV},
-    {CSM_TR("Align bottom"), SchematicScene::AlignMode::Bottom},
+  struct AlignEntry {
+    QString label;
+    SchematicScene::AlignMode mode;
+    const char * objectName;
+    const char * defaultKey;
+  };
+  const QVector<AlignEntry> alignItems = {
+    {CSM_TR("Align left"), SchematicScene::AlignMode::Left, "actAlignLeft", "Ctrl+Shift+L"},
+    {CSM_TR("Right align"), SchematicScene::AlignMode::Right, "actAlignRight", "Ctrl+Shift+R"},
+    {CSM_TR("Align top"), SchematicScene::AlignMode::Top, "actAlignTop", "Ctrl+Shift+O"},
+    {CSM_TR("Align bottom"), SchematicScene::AlignMode::Bottom, "actAlignBottom", "Ctrl+Shift+B"},
+    {CSM_TR("Center horizontally"), SchematicScene::AlignMode::CenterH, "actAlignCenterH", "Alt+Shift+E"},
+    {CSM_TR("Center vertically"), SchematicScene::AlignMode::CenterV, "actAlignCenterV", "Alt+Shift+H"},
   };
   // 每种对齐有自己的图标，一眼能分出来
   const auto alignIcon = [](SchematicScene::AlignMode mode) {
@@ -174,10 +180,14 @@ void MainWindow::createActions()
     }
     return QIcon();
   };
-  for(const auto& entry : alignItems) {
-    auto* action = new QAction(alignIcon(entry.second), entry.first, this);
+  for(const auto & entry : alignItems) {
+    auto* action = new QAction(alignIcon(entry.mode), entry.label, this);
+    action->setObjectName(QString::fromLatin1(entry.objectName));
+    // 都带修饰键（Ctrl/Alt），不会与输入框打字冲突；WindowShortcut 全窗口可用
+    action->setShortcut(QKeySequence(QString::fromLatin1(entry.defaultKey)));
+    action->setShortcutContext(Qt::WindowShortcut);
     action->setEnabled(false);
-    const SchematicScene::AlignMode mode = entry.second;
+    const SchematicScene::AlignMode mode = entry.mode;
     connect(action, &QAction::triggered, this, [this, mode] {
       if(m_scene)
         m_scene->alignSelection(mode);
@@ -185,19 +195,28 @@ void MainWindow::createActions()
     m_alignActions.append(action);
   }
 
-  const QVector<QPair<QString, Qt::Orientation>> distributeItems = {
-    {CSM_TR("Distribute horizontally"), Qt::Horizontal},
-    {CSM_TR("Distribute vertically"), Qt::Vertical},
+  struct DistributeEntry {
+    QString label;
+    Qt::Orientation orientation;
+    const char * objectName;
+    const char * defaultKey;
   };
-  for(const auto& entry : distributeItems) {
-    const Qt::Orientation orientation = entry.second;
+  const QVector<DistributeEntry> distributeItems = {
+    {CSM_TR("Distribute horizontally"), Qt::Horizontal, "actDistributeH", "Ctrl+Shift+H"},
+    {CSM_TR("Distribute vertically"), Qt::Vertical, "actDistributeV", "Ctrl+Shift+E"},
+  };
+  for(const auto & entry : distributeItems) {
+    const Qt::Orientation orientation = entry.orientation;
     auto* action = new QAction(
       orientation == Qt::Horizontal
       ? actionIcon(QStringLiteral("distribute_h"), QStringLiteral("format-justify-fill"),
                    QStyle::SP_CustomBase)
       : actionIcon(QStringLiteral("distribute_v"), QStringLiteral("format-justify-fill"),
                    QStyle::SP_CustomBase),
-      entry.first, this);
+      entry.label, this);
+    action->setObjectName(QString::fromLatin1(entry.objectName));
+    action->setShortcut(QKeySequence(QString::fromLatin1(entry.defaultKey)));
+    action->setShortcutContext(Qt::WindowShortcut);
     action->setEnabled(false);
     connect(action, &QAction::triggered, this, [this, orientation] {
       if(m_scene)

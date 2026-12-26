@@ -150,6 +150,8 @@ ctest --test-dir build --output-on-failure       # 14 个测试二进制
 | 剪切 / 复制 / 粘贴 / 删除 | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Del` | 全选 | `Ctrl+A` |
 | 选择 / 连线 | `V` / `W` | 旋转 90°（逆时针） | `Space` |
 | 水平翻转 / 垂直翻转 | `X` / `Y` | 快捷键设置 | 编辑 → 设置 → 快捷键 |
+| 左对齐 / 右对齐 | `Ctrl+Shift+L` / `Ctrl+Shift+R` | 左右居中 / 上下居中 | `Shift+Alt+E` / `Shift+Alt+H` |
+| 顶部对齐 / 底部对齐 | `Ctrl+Shift+O` / `Ctrl+Shift+B` | 水平等距 / 垂直等距 | `Ctrl+Shift+H` / `Ctrl+Shift+E` |
 | 矩形框 / 直线 / 圆形 / 文本框 | `R` / `L` / `C` / `T` | 取消 / 清空选择 | `Esc` |
 | 运行仿真 / 波形监控 | `F5` / `F6` | 适应窗口 / 适应图纸 | `Ctrl+0` / `Ctrl+Shift+0` |
 | 页面设置 / 打印 | `Ctrl+Shift+P` / `Ctrl+P` | 关闭 / 切换标签 | `Ctrl+W` / `Ctrl+Tab` |

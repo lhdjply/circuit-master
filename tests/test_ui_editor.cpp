@@ -48,6 +48,8 @@
 #include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QPainter>
+#include <QDialog>
+#include <QTableWidget>
 #include <QTest>
 #include <QTimer>
 #include <QWidget>
@@ -67,6 +69,7 @@ class UiEditorTest : public QObject
     void gndLabelCanBeDragged();
     void logicGatePinsStayOnGrid();
     void alignAndDistributeDoTheExpectedThing();
+    void alignDistributeShortcutsWorkAndAreConfigurable();
     void selectedComponentValueUsesSelectionColour();
     void switchTogglesOnClickOnlyWhileSimulating();
     void pushButtonActsOnlyWhileHeld();
@@ -453,6 +456,99 @@ void UiEditorTest::logicGatePinsStayOnGrid()
     ++index;
   }
 }
+
+
+void UiEditorTest::alignDistributeShortcutsWorkAndAreConfigurable()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  window.activateWindow();
+  settle();
+
+  struct Spec {
+    const char * objectName;
+    const char * id;
+    const char * seq;
+  };
+  const QVector<Spec> specs = {
+    {"actAlignLeft", "align.left", "Ctrl+Shift+L"},
+    {"actAlignRight", "align.right", "Ctrl+Shift+R"},
+    {"actAlignTop", "align.top", "Ctrl+Shift+O"},
+    {"actAlignBottom", "align.bottom", "Ctrl+Shift+B"},
+    {"actAlignCenterH", "align.centerH", "Alt+Shift+E"}, // Shift+Alt+E（QKeySequence 规范化顺序）
+    {"actAlignCenterV", "align.centerV", "Alt+Shift+H"}, // Shift+Alt+H
+    {"actDistributeH", "align.distributeH", "Ctrl+Shift+H"},
+    {"actDistributeV", "align.distributeV", "Ctrl+Shift+E"},
+  };
+
+  QSet<QString> allSeqs;
+  for(const Spec & spec : specs) {
+    QAction * action = window.findChild<QAction *>(QString::fromLatin1(spec.objectName));
+    QVERIFY2(action != nullptr, spec.objectName);
+    QCOMPARE(action->shortcut(), QKeySequence(QString::fromLatin1(spec.seq)));
+    QVERIFY2(!allSeqs.contains(action->shortcut().toString()), "对齐默认快捷键不应互相重复");
+    allSeqs.insert(action->shortcut().toString());
+  }
+
+  // 三个元件错开排：选中全部时按快捷键实际触发对齐/等距
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  auto * a = scene->placeComponent(ComponentType::Resistor, QPointF(200, 200));
+  auto * b = scene->placeComponent(ComponentType::Resistor, QPointF(350, 300));
+  auto * c = scene->placeComponent(ComponentType::Resistor, QPointF(500, 260));
+  QVERIFY(a && b && c);
+  scene->clearSelection();
+  a->setSelected(true);
+  b->setSelected(true);
+  c->setSelected(true);
+  settle();
+
+  // Ctrl+Shift+L 左对齐：三个元件的 symbolRect 左边缘一致
+  QTest::keyClick(&window, Qt::Key_L, Qt::ControlModifier | Qt::ShiftModifier);
+  settle();
+  const qreal left0 = a->symbolRect().left();
+  QVERIFY(qAbs(b->symbolRect().left() - left0) < 0.5);
+  QVERIFY(qAbs(c->symbolRect().left() - left0) < 0.5);
+
+  // Ctrl+Shift+B 底对齐：下边缘一致
+  QTest::keyClick(&window, Qt::Key_B, Qt::ControlModifier | Qt::ShiftModifier);
+  settle();
+  const qreal bottom0 = a->symbolRect().bottom();
+  QVERIFY(qAbs(b->symbolRect().bottom() - bottom0) < 0.5);
+  QVERIFY(qAbs(c->symbolRect().bottom() - bottom0) < 0.5);
+
+  // 打开「设置 → 快捷键」确认这 8 个命令都在表里（默认键在 defaultKey 属性里）
+  QString settingsLabel = QStringLiteral("设置…");
+  QAction * settingsAction = nullptr;
+  for(QAction * action : window.findChildren<QAction * >()) {
+    if(action->text() == settingsLabel || action->shortcut().toString() == QStringLiteral("Ctrl+,"))
+      settingsAction = action;
+  }
+  QVERIFY(settingsAction);
+  QSet<QString> seenIds;
+  QTimer::singleShot(200, [&] {
+    QDialog * dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+    if(!dlg)
+      return;
+    auto * table = dlg->findChild<QTableWidget *>(QStringLiteral("shortcutTable"));
+    if(table)
+    {
+      for(int row = 0; row < table->rowCount(); ++row) {
+        const QString id = table->item(row, 0)->data(Qt::UserRole).toString();
+        if(id.startsWith(QLatin1String("align.")))
+          seenIds.insert(id);
+      }
+    }
+    dlg->reject();
+  });
+  settingsAction->trigger();
+  settle();
+  for(const Spec & spec : specs)
+    QVERIFY2(seenIds.contains(QString::fromLatin1(spec.id)), spec.id);
+}
+
 
 void UiEditorTest::alignAndDistributeDoTheExpectedThing()
 {

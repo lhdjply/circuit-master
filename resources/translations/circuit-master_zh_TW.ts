@@ -268,7 +268,7 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     </message>
     <message>
         <source>Align bottom</source>
-        <translation>底對齊</translation>
+        <translation>底部對齊</translation>
     </message>
     <message>
         <source>Align left</source>
@@ -276,7 +276,7 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     </message>
     <message>
         <source>Align top</source>
-        <translation>頂對齊</translation>
+        <translation>頂部對齊</translation>
     </message>
     <message>
         <source>All</source>
@@ -454,11 +454,11 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
     </message>
     <message>
         <source>Center horizontally</source>
-        <translation>水平居中</translation>
+        <translation>左右居中</translation>
     </message>
     <message>
         <source>Center vertically</source>
-        <translation>垂直居中</translation>
+        <translation>上下居中</translation>
     </message>
     <message>
         <source>Changelog</source>

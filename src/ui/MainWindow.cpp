@@ -1002,6 +1002,15 @@ void MainWindow::registerShortcutBindings()
     {QStringLiteral("tool.cancel"), m_actCancel},
     {QStringLiteral("sim.run"), m_actRun},
     {QStringLiteral("sim.monitor"), m_actMonitor},
+    // 对齐与分布（顺序与 createActions 里 alignItems / distributeItems 一致）
+    {QStringLiteral("align.left"), m_alignActions.value(0)},
+    {QStringLiteral("align.right"), m_alignActions.value(1)},
+    {QStringLiteral("align.top"), m_alignActions.value(2)},
+    {QStringLiteral("align.bottom"), m_alignActions.value(3)},
+    {QStringLiteral("align.centerH"), m_alignActions.value(4)},
+    {QStringLiteral("align.centerV"), m_alignActions.value(5)},
+    {QStringLiteral("align.distributeH"), m_distributeActions.value(0)},
+    {QStringLiteral("align.distributeV"), m_distributeActions.value(1)},
   };
   for(const auto & entry : entries) {
     if(!entry.second)
