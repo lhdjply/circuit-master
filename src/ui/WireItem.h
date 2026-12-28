@@ -168,6 +168,10 @@ class WireItem : public QGraphicsObject
       /// Free：搭在别的导线 T 形接头上的顶点（下标, 那根导线是否竖直）。
       /// 这种顶点只能沿那根导线滑动，不能横向拖开，否则接头会断开。
       QVector<QPair<int, bool>> freeRails;
+      /// Step 的自由端 / Endpoint 的端点搭在别的导线的 T 形接头上时（只能沿那根
+      /// 导线滑动）。按下时记下，拖动中接头跟着端点移动也不会丢。
+      bool freeRail = false;
+      bool freeRailVertical = false;
       QPointF startScene;        // 按下时的场景坐标（位移基准）
       QVector<QPointF> origin;   // 按下时的顶点快照（图元坐标）
       /// Step：固定端搭着的垂直导线，以及它按下时的形状。每次移动都从这份

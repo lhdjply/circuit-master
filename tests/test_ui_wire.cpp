@@ -3254,6 +3254,42 @@ void UiWireTest::draggingSegmentDownKeepsBranchConnected()
     settle();
     QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(650, 610)}), "松手后水平段仍完整");
   }
+
+  // 5) 先往下拖（支路延长），再抓住接头处的端点往上、再往右下拖：
+  //    端点要一直受支路约束，不能变成 R9 引脚上的一根竖线
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(660, 610)));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(660, 650)));
+    settle();
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(QPointF(660, 650)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(650, 650), QPointF(670, 650), QPointF(670, 610)}),
+             "右边那段应先折到 y=650");
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 650)}),
+             "支路应延长到 (650,650)");
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(650, 650)));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(660, 640)));
+    settle();
+    QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(670, 650)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(650, 650), QPointF(670, 650), QPointF(670, 610)}),
+             "端点被支路约束，不能变成 R9 引脚上的竖线");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(QPointF(670, 650)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(650, 650), QPointF(670, 650), QPointF(670, 610)}),
+             "松手后走线保持完整");
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 650)}),
+             "支路保持延长");
+  }
 }
 void UiWireTest::draggingHorizontalSegmentSlidesJunctionDot()
 {

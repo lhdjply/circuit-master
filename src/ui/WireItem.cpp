@@ -894,6 +894,13 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
   // 抓住端点：这一下不整体移动，改为拖这个顶点（可以主动拖开与引脚的连接）
   const int index = endpointAt(event->pos());
   if(index >= 0) {
+    if(auto * sc = qobject_cast<SchematicScene *>(scene())) {
+      bool vertical = false;
+      if(branchDirectionAt(sc, this, mapToScene(m_points.at(index)), &vertical)) {
+        m_plan.freeRail = true;
+        m_plan.freeRailVertical = vertical;
+      }
+    }
     m_plan.mode = DragPlan::Mode::Endpoint;
     m_plan.endpoint = index;
     m_plan.startScene = event->scenePos();
@@ -977,6 +984,16 @@ bool WireItem::planDrag(SchematicScene * sc, const QVector<QPointF> & scenePts)
           m_plan.rail = perpendicularRailAt(sc, this, scenePts.at(m_plan.pinned), horizontal);
           if(m_plan.rail)
             m_plan.railOrigin = m_plan.rail->scenePoints();
+        }
+        // 自由端搭在别的导线的 T 形接头上：只能沿那根导线滑动（按下时记下，
+        // 拖动中接头会跟着端点移动，事后再找就找不到了）
+        const int freeEnd = (m_plan.pinned == seg) ? seg + 1 : seg;
+        if(sc) {
+          bool vertical = false;
+          if(branchDirectionAt(sc, this, scenePts.at(freeEnd), &vertical)) {
+            m_plan.freeRail = true;
+            m_plan.freeRailVertical = vertical;
+          }
         }
         return true;
       }
@@ -1084,9 +1101,9 @@ void WireItem::applyEndpointDrag(const QPointF & scenePos)
     target = sc->snapToPin(target);
   QVector<QPointF> points = m_plan.origin;
   // 端点搭在别的导线的 T 形接头上时只能沿那根导线滑动，横向拖开会把接头拉断
-  bool railVertical = false;
+  const bool railVertical = m_plan.freeRailVertical;
   const QPointF original = mapToScene(m_plan.origin.at(m_plan.endpoint));
-  if(sc && branchDirectionAt(sc, this, original, &railVertical)) {
+  if(m_plan.freeRail) {
     if(railVertical)
       target.setX(original.x());
     else
@@ -1155,9 +1172,8 @@ void WireItem::applyStepDrag(const QPointF & delta)
     auto * sc = qobject_cast<SchematicScene *>(scene());
     // 自由端搭在别的导线的 T 形接头上时只能沿那根导线滑动：横向拖开会把接头拉断
     QPointF freeDelta = delta;
-    bool freeRailVertical = false;
-    if(sc && branchDirectionAt(sc, this, mapToScene(m_plan.origin.at(freeIdx)), &freeRailVertical))
-      freeDelta = freeRailVertical ? QPointF(0.0, delta.y()) : QPointF(delta.x(), 0.0);
+    if(m_plan.freeRail)
+      freeDelta = m_plan.freeRailVertical ? QPointF(0.0, delta.y()) : QPointF(delta.x(), 0.0);
     points[freeIdx] += freeDelta;
     const QPointF freePoint = points.at(freeIdx);
     const QPointF pinnedPoint = points.at(m_plan.pinned);
@@ -1292,6 +1308,7 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
     event->accept();
     return;
   }
+
   emit wireChanged();
   if(auto * sc = qobject_cast<SchematicScene *>(scene()))
     sc->finishWireDrag(this, mode == DragPlan::Mode::Bridge);
