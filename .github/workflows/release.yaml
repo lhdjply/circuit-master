@@ -1353,8 +1353,10 @@ jobs:
 
           if [ "${{ github.ref_type }}" == "tag" ]; then
             release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_NAME" --jq '.id')
+            # 创建时是预发布，latest 标记是 false；摘掉预发布的同时要显式设为 latest，
+            # 否则 /releases/latest 仍指向上一个正式版
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
-              -F prerelease=false > /dev/null
+              -F prerelease=false -F make_latest=true > /dev/null
             echo "Promoted $TAG_NAME from prerelease to official release"
           fi
 
