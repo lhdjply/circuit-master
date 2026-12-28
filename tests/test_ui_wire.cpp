@@ -86,6 +86,10 @@ class UiWireTest : public QObject
     void draggingAComponentDoesNotPullUnrelatedWires();
     void pinClickWiring();
     void pinHoverShowsCrosshair();
+    void bridgeSpanDragKeepsBothEndsConnected();
+    void componentDragTrimsOverlappingWire();
+    void deletingBranchMergesRemainingCollinearWires();
+    void draggingVerticalWireWithPinEndMovesJunctionLive();
     void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
@@ -2250,6 +2254,517 @@ void UiWireTest::multiSelectDragDoesNotPullUnselectedNeighborWires()
   QVERIFY2(foundOriginalFeedback, "C7 未选中时其左下反馈竖线不应被拖动右边的元件改乱");
 }
 
+
+namespace
+{
+/// 某个点上有几个方向（上下左右）真的连着导线
+int wireDirectionsAt(SchematicScene * scene, const QPointF & j)
+{
+  bool left = false, right = false, up = false, down = false;
+  for(WireItem * w : scene->wireItems()) {
+    const QVector<QPointF> pts = w->scenePoints();
+    for(int i = 0; i + 1 < pts.size(); ++i) {
+      const QPointF a = pts.at(i), b = pts.at(i + 1);
+      const double cross = (b.x() - a.x()) * (j.y() - a.y()) - (b.y() - a.y()) * (j.x() - a.x());
+      if(std::abs(cross) > 0.5)
+        continue;
+      if(std::min(a.x(), b.x()) - 0.5 > j.x() || std::max(a.x(), b.x()) + 0.5 < j.x())
+        continue;
+      if(std::min(a.y(), b.y()) - 0.5 > j.y() || std::max(a.y(), b.y()) + 0.5 < j.y())
+        continue;
+      if(std::abs(a.y() - j.y()) < 0.5 && a.x() - j.x() < -0.5) left = true;
+      if(std::abs(b.y() - j.y()) < 0.5 && b.x() - j.x() > 0.5) right = true;
+      if(std::abs(a.x() - j.x()) < 0.5 && a.y() - j.y() < -0.5) up = true;
+      if(std::abs(a.x() - j.x()) < 0.5 && a.y() - j.y() > 0.5) down = true;
+      if(std::abs(b.y() - j.y()) < 0.5 && b.x() - j.x() < -0.5) left = true;
+      if(std::abs(a.y() - j.y()) < 0.5 && a.x() - j.x() > 0.5) right = true;
+      if(std::abs(b.x() - j.x()) < 0.5 && b.y() - j.y() > 0.5) down = true;
+      if(std::abs(a.x() - j.x()) < 0.5 && a.y() - j.y() > 0.5) up = true;
+    }
+  }
+  return int(left) + int(right) + int(up) + int(down);
+}
+} // namespace
+
+void UiWireTest::bridgeSpanDragKeepsBothEndsConnected()
+{
+  // 复刻 111.csm：运放输出经 L 形线往上接到反馈节点（R7 右端 / C6 下端），再往右是 R9。
+  // 点选 L 形线里的竖段往左 / 往右拖动：竖段移动，上下水平干线伸缩合并成一条，
+  // 全程电气连通、无重叠双线、无假圆点、无悬空尾巴、上方竖直干线不动。
+  const auto buildCircuit = [](MainWindow & window, SchematicScene * scene) {
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+    scene->placeComponent(ComponentType::OpAmp, QPointF(780, 540));     // 输出 (810,540)
+    scene->placeComponent(ComponentType::Resistor, QPointF(790, 430)); // 右引脚 (820,430)
+    scene->placeComponent(ComponentType::Capacitor, QPointF(780, 350)); // 右引脚 (810,350)
+    scene->placeComponent(ComponentType::Resistor, QPointF(900, 540)); // 左引脚 (870,540)
+    scene->placeComponent(ComponentType::Ground, QPointF(400, 700));   // 独立参考 GND，让网表有效
+    scene->addWire({QPointF(810, 350), QPointF(840, 350), QPointF(840, 430)});
+    scene->addWire({QPointF(840, 430), QPointF(820, 430)});
+    scene->addWire({QPointF(840, 430), QPointF(840, 540), QPointF(810, 540)});
+    scene->addWire({QPointF(870, 540), QPointF(840, 540)});
+    settle();
+  };
+
+  const auto verify = [](SchematicScene * scene, double tag, int round) {
+    const Circuit circuit = scene->toCircuit();
+    const Netlist net = circuit.buildNetlist();
+    QVERIFY2(net.valid, "网表应有效");
+    int idU4 = -1, idR7 = -1, idR9 = -1;
+    for(const Component & c : circuit.components) {
+      if(c.type == ComponentType::OpAmp)
+        idU4 = c.id;
+      if(c.type == ComponentType::Resistor && std::abs(c.pos.x() - 790.0) < 1.0)
+        idR7 = c.id;
+      if(c.type == ComponentType::Resistor && std::abs(c.pos.x() - 900.0) < 1.0)
+        idR9 = c.id;
+    }
+    const int nU4 = net.nodeOf(idU4, 2), nR7 = net.nodeOf(idR7, 1), nR9 = net.nodeOf(idR9, 0);
+    QVERIFY2(nU4 > 0 && nU4 == nR7 && nU4 == nR9,
+             qPrintable(QStringLiteral("tag=%1 r=%2 断开 U4=%3 R7=%4 R9=%5")
+                        .arg(tag).arg(round).arg(nU4).arg(nR7).arg(nR9)));
+
+    // 上方竖直干线（从 C6 下来到 840,430）必须不动
+    bool upperTrunkFound = false;
+    for(WireItem * w : scene->wireItems()) {
+      const QVector<QPointF> pts = w->scenePoints();
+      if(pts.size() == 3 && QLineF(pts.first(), QPointF(810, 350)).length() < 0.5
+         && QLineF(pts.at(1), QPointF(840, 350)).length() < 0.5) {
+        QVERIFY2(QLineF(pts.last(), QPointF(840, 430)).length() < 0.5,
+                 qPrintable(QStringLiteral("tag=%1 r=%2 上方干线被移动").arg(tag).arg(round)));
+        upperTrunkFound = true;
+      }
+    }
+    QVERIFY2(upperTrunkFound, "上方干线应保持原样");
+
+    // 非引脚圆点处必须是真分支（>=3 个方向）
+    for(const QPointF & j : scene->junctions()) {
+      if(scene->isPinPoint(j, 0.5))
+        continue;
+      QVERIFY2(wireDirectionsAt(scene, j) >= 3,
+               qPrintable(QStringLiteral("tag=%1 r=%2 假圆点 (%3,%4)")
+                          .arg(tag).arg(round).arg(j.x()).arg(j.y())));
+    }
+
+    // 任意两根导线之间不能有共线重叠区间（重叠必须合并成一条，不能两根线）
+    const QVector<WireItem *> wires = scene->wireItems();
+    for(int a = 0; a < wires.size(); ++a) {
+      const QVector<QPointF> pa = wires.at(a)->scenePoints();
+      if(pa.size() < 2)
+        continue;
+      for(int b = a + 1; b < wires.size(); ++b) {
+        const QVector<QPointF> pb = wires.at(b)->scenePoints();
+        if(pb.size() < 2)
+          continue;
+        for(int i = 1; i < pa.size(); ++i) {
+          for(int j = 1; j < pb.size(); ++j) {
+            const QPointF a1 = pa.at(i - 1), a2 = pa.at(i), b1 = pb.at(j - 1), b2 = pb.at(j);
+            if(std::abs(a1.y() - a2.y()) < 0.5 && std::abs(b1.y() - b2.y()) < 0.5
+               && std::abs(a1.y() - b1.y()) < 0.5) {
+              const double lo = std::max(std::min(a1.x(), a2.x()), std::min(b1.x(), b2.x()));
+              const double hi = std::min(std::max(a1.x(), a2.x()), std::max(b1.x(), b2.x()));
+              QVERIFY2(hi - lo < 0.5,
+                       qPrintable(QStringLiteral("tag=%1 r=%2 水平重叠 [%3,%4]@%5")
+                                  .arg(tag).arg(round).arg(lo).arg(hi).arg(a1.y())));
+            }
+            if(std::abs(a1.x() - a2.x()) < 0.5 && std::abs(b1.x() - b2.x()) < 0.5
+               && std::abs(a1.x() - b1.x()) < 0.5) {
+              const double lo = std::max(std::min(a1.y(), a2.y()), std::min(b1.y(), b2.y()));
+              const double hi = std::min(std::max(a1.y(), a2.y()), std::max(b1.y(), b2.y()));
+              QVERIFY2(hi - lo < 0.5,
+                       qPrintable(QStringLiteral("tag=%1 r=%2 竖直重叠 [%3,%4]@%5")
+                                  .arg(tag).arg(round).arg(lo).arg(hi).arg(a1.x())));
+            }
+          }
+        }
+      }
+    }
+
+    // 不能有悬空尾巴：每根导线的两个端点都要接引脚，或落在别的导线上
+    for(WireItem * w : wires) {
+      const QVector<QPointF> pts = w->scenePoints();
+      if(pts.size() < 2)
+        continue;
+      for(const QPointF & ep : {pts.first(), pts.last()}) {
+        bool ok = scene->isPinPoint(ep, 0.5);
+        for(WireItem * other : wires) {
+          if(other == w)
+            continue;
+          const QVector<QPointF> op = other->scenePoints();
+          for(int i = 0; i + 1 < op.size(); ++i) {
+            const QPointF a = op.at(i), b = op.at(i + 1);
+            const double cr = (b.x() - a.x()) * (ep.y() - a.y()) - (b.y() - a.y()) * (ep.x() - a.x());
+            if(std::abs(cr) < 0.5 && ep.x() >= std::min(a.x(), b.x()) - 0.5
+               && ep.x() <= std::max(a.x(), b.x()) + 0.5
+               && ep.y() >= std::min(a.y(), b.y()) - 0.5
+               && ep.y() <= std::max(a.y(), b.y()) + 0.5)
+              ok = true;
+          }
+        }
+        QVERIFY2(ok, qPrintable(QStringLiteral("tag=%1 r=%2 悬空尾巴 (%3,%4)")
+                                .arg(tag).arg(round).arg(ep.x()).arg(ep.y())));
+      }
+    }
+  };
+
+  // 1) 单次左右多距离：未松手与松手后都要满足
+  const double dxs[] = {-60, -40, -20, 20, 40, 60};
+  for(double dx : dxs) {
+    MainWindow window;
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    buildCircuit(window, scene);
+    const QPointF start(840, 485);
+    const QPoint vpF = view->mapFromScene(start), vpT = view->mapFromScene(start + QPointF(dx, 0));
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, vpF);
+    QTest::mouseMove(view->viewport(), vpT);
+    settle();
+    verify(scene, dx, 0);
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, vpT);
+    settle();
+    verify(scene, dx, 1);
+  }
+
+  // 2) 多轮「拖 → 松手 → 反向再拖」序列
+  const QVector<QVector<double>> sequences = {
+    {40, -40}, {40, -60}, {-40, 40}, {20, -20, 40, -40, 60, -60}, {-10, 30, -50, 50}
+  };
+  for(const QVector<double> & seq : sequences) {
+    MainWindow window;
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    buildCircuit(window, scene);
+    QPointF grab(840, 485);
+    for(int r = 0; r < seq.size(); ++r) {
+      const QPointF target = grab + QPointF(seq.at(r), 0);
+      QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(grab));
+      QTest::mouseMove(view->viewport(), view->mapFromScene(target));
+      settle();
+      verify(scene, seq.at(r), r * 2);
+      QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(target));
+      settle();
+      verify(scene, seq.at(r), r * 2 + 1);
+      // 找到移动后的竖段中点作为下一次抓取点
+      QPointF nextGrab = target;
+      bool found = false;
+      for(WireItem * w : scene->wireItems()) {
+        const QVector<QPointF> pts = w->scenePoints();
+        for(int i = 0; i + 1 < pts.size(); ++i) {
+          if(std::abs(pts.at(i).x() - pts.at(i + 1).x()) < 0.5
+             && std::abs(pts.at(i).x() - target.x()) < 0.5
+             && std::min(pts.at(i).y(), pts.at(i + 1).y()) <= 460
+             && std::max(pts.at(i).y(), pts.at(i + 1).y()) >= 510) {
+            nextGrab = (pts.at(i) + pts.at(i + 1)) / 2.0;
+            found = true;
+          }
+        }
+      }
+      QVERIFY2(found, qPrintable(QStringLiteral("第 %1 轮后找不到目标竖段").arg(r)));
+      grab = nextGrab;
+    }
+  }
+}
+
+void UiWireTest::componentDragTrimsOverlappingWire()
+{
+  // 复刻 111.csm 左半边：R5 左右引脚各经一小段横线接到两条竖直导线。
+  // 把 R5 往下拖：接在引脚上的横线会折弯，折出来的竖直段与竖导线重叠 ——
+  // 重叠部分必须自动合并掉，不能留下两根叠在一起的线或旧位置的圆点。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  // 用 Circuit 建电路再 scene->load：这样 T 形接头处切开的导线会带上「不自动合并」标记，
+  // 与打开 111.csm 时的状态一致（否则测不出这个问题）。
+  Circuit circuit;
+  const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref) {
+    Component comp;
+    comp.id = circuit.components.size() + 1;
+    comp.type = type;
+    comp.pos = pos;
+    comp.refdes = ref;
+    circuit.components.append(comp);
+  };
+  addComp(ComponentType::Capacitor, QPointF(540, 330), QStringLiteral("C4"));
+  addComp(ComponentType::OpAmp, QPointF(530, 520), QStringLiteral("U3"));
+  addComp(ComponentType::Ground, QPointF(480, 540), QStringLiteral("GND"));
+  addComp(ComponentType::Resistor, QPointF(540, 410), QStringLiteral("R5"));
+  circuit.wires = {
+    Wire{{QPointF(510, 330), QPointF(480, 330), QPointF(480, 500), QPointF(500, 500)}},
+    Wire{{QPointF(510, 410), QPointF(480, 410)}},
+    Wire{{QPointF(570, 330), QPointF(590, 330), QPointF(590, 410)}},
+    Wire{{QPointF(590, 410), QPointF(590, 520)}},
+    Wire{{QPointF(570, 410), QPointF(590, 410)}},
+    Wire{{QPointF(560, 520), QPointF(590, 520)}},
+    Wire{{QPointF(500, 540), QPointF(480, 540)}},
+  };
+  scene->load(circuit);
+  ComponentItem * r5 = nullptr;
+  for(ComponentItem * item : scene->componentItems())
+    if(item->component().refdes == QLatin1String("R5"))
+      r5 = item;
+  QVERIFY(r5);
+  settle();
+
+  const QPointF from = r5->scenePos();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(from));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(from + QPointF(0, 40)));
+  settle();
+
+  const auto checkState = [&](const char * phase) {
+    // 1. 不能有两根导线共线重叠
+    const QVector<WireItem *> wires = scene->wireItems();
+    for(int a = 0; a < wires.size(); ++a) {
+      const QVector<QPointF> pa = wires.at(a)->scenePoints();
+      if(pa.size() < 2)
+        continue;
+      for(int b = a + 1; b < wires.size(); ++b) {
+        const QVector<QPointF> pb = wires.at(b)->scenePoints();
+        if(pb.size() < 2)
+          continue;
+        for(int i = 1; i < pa.size(); ++i) {
+          for(int j = 1; j < pb.size(); ++j) {
+            const QPointF a1 = pa.at(i - 1), a2 = pa.at(i), b1 = pb.at(j - 1), b2 = pb.at(j);
+            if(std::abs(a1.x() - a2.x()) < 0.5 && std::abs(b1.x() - b2.x()) < 0.5
+               && std::abs(a1.x() - b1.x()) < 0.5) {
+              const double lo = std::max(std::min(a1.y(), a2.y()), std::min(b1.y(), b2.y()));
+              const double hi = std::min(std::max(a1.y(), a2.y()), std::max(b1.y(), b2.y()));
+              QVERIFY2(hi - lo < 0.5,
+                       qPrintable(QStringLiteral("%1 存在未合并的竖直重叠线 [%2,%3]@%4")
+                                  .arg(phase).arg(lo).arg(hi).arg(a1.x())));
+            }
+            if(std::abs(a1.y() - a2.y()) < 0.5 && std::abs(b1.y() - b2.y()) < 0.5
+               && std::abs(a1.y() - b1.y()) < 0.5) {
+              const double lo = std::max(std::min(a1.x(), a2.x()), std::min(b1.x(), b2.x()));
+              const double hi = std::min(std::max(a1.x(), a2.x()), std::max(b1.x(), b2.x()));
+              QVERIFY2(hi - lo < 0.5,
+                       qPrintable(QStringLiteral("%1 存在未合并的水平重叠线 [%2,%3]@%4")
+                                  .arg(phase).arg(lo).arg(hi).arg(a1.y())));
+            }
+          }
+        }
+      }
+    }
+    // 2. 不能有悬空线头
+    for(WireItem * w : wires) {
+      const QVector<QPointF> pts = w->scenePoints();
+      if(pts.size() < 2)
+        continue;
+      for(const QPointF & ep : {pts.first(), pts.last()}) {
+        bool ok = scene->isPinPoint(ep, 0.5);
+        for(WireItem * other : wires) {
+          if(other == w)
+            continue;
+          const QVector<QPointF> op = other->scenePoints();
+          for(int i = 0; i + 1 < op.size(); ++i) {
+            const QPointF a = op.at(i), b = op.at(i + 1);
+            const double cr = (b.x() - a.x()) * (ep.y() - a.y()) - (b.y() - a.y()) * (ep.x() - a.x());
+            if(std::abs(cr) < 0.5 && ep.x() >= std::min(a.x(), b.x()) - 0.5
+               && ep.x() <= std::max(a.x(), b.x()) + 0.5
+               && ep.y() >= std::min(a.y(), b.y()) - 0.5
+               && ep.y() <= std::max(a.y(), b.y()) + 0.5)
+              ok = true;
+          }
+        }
+        QVERIFY2(ok, qPrintable(QStringLiteral("%1 悬空线头 (%2,%3)").arg(phase).arg(ep.x()).arg(ep.y())));
+      }
+    }
+    // 3. R5 两个引脚仍然接在左右竖线上（引脚位置落在导线上）
+    QVERIFY2(scene->isWirePoint(r5->pinScenePositions().value(0), 0.5),
+             qPrintable(QStringLiteral("%1 左引脚脱开").arg(phase)));
+    QVERIFY2(scene->isWirePoint(r5->pinScenePositions().value(1), 0.5),
+             qPrintable(QStringLiteral("%1 右引脚脱开").arg(phase)));
+    // 4. 旧连接点 (590,410) 不应再残留圆点；新连接点 (590,450) 应成为 T 形交点
+    QVERIFY2(!scene->junctions().contains(QPointF(590, 410)),
+             qPrintable(QStringLiteral("%1 旧位置残留圆点").arg(phase)));
+    QVERIFY2(scene->junctions().contains(QPointF(590, 450)),
+             qPrintable(QStringLiteral("%1 新位置缺少交点圆点").arg(phase)));
+  };
+
+  checkState("拖动未松手");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(from + QPointF(0, 40)));
+  settle();
+  checkState("松手后");
+}
+
+void UiWireTest::deletingBranchMergesRemainingCollinearWires()
+{
+  // 复刻 111.csm 右半边：C6 右引脚 → 竖直导线 → U4 输出，R7 右引脚经一小段横线搭在竖线上。
+  // 删掉那段横线后，竖线上原来的 T 形接头消失，两段共线的竖线必须并回一条。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  auto * scene = currentScene(window);
+  QVERIFY(scene);
+
+  Circuit circuit;
+  const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref) {
+    Component comp;
+    comp.id = circuit.components.size() + 1;
+    comp.type = type;
+    comp.pos = pos;
+    comp.refdes = ref;
+    circuit.components.append(comp);
+  };
+  addComp(ComponentType::Capacitor, QPointF(780, 350), QStringLiteral("C6")); // 右引脚 (810,350)
+  addComp(ComponentType::Resistor, QPointF(790, 430), QStringLiteral("R7"));  // 右引脚 (820,430)
+  addComp(ComponentType::OpAmp, QPointF(780, 540), QStringLiteral("U4"));     // 输出 (810,540)
+  circuit.wires = {
+    Wire{{QPointF(810, 350), QPointF(840, 350), QPointF(840, 430)}},
+    Wire{{QPointF(840, 430), QPointF(820, 430)}},   // 要删掉的横支路
+    Wire{{QPointF(840, 430), QPointF(840, 540), QPointF(810, 540)}},
+  };
+  scene->load(circuit);
+  settle();
+
+  // 选中那段横支路并删除
+  scene->clearSelection();
+  WireItem * branch = nullptr;
+  for(WireItem * w : scene->wireItems()) {
+    const QVector<QPointF> pts = w->scenePoints();
+    if(pts.size() == 2 && QLineF(pts.at(0), QPointF(840, 430)).length() < 0.5
+       && QLineF(pts.at(1), QPointF(820, 430)).length() < 0.5)
+      branch = w;
+  }
+  QVERIFY2(branch, "找不到要删的横支路");
+  branch->setSelected(true);
+  settle();
+  scene->deleteSelection();
+  settle();
+
+  // 删掉支路后，剩下的两段竖线应当并成一条折线：(810,350)-(840,350)-(840,540)-(810,540)
+  bool mergedFound = false;
+  int wiresAtJunction = 0;
+  for(WireItem * w : scene->wireItems()) {
+    const QVector<QPointF> pts = w->scenePoints();
+    if(pts.size() == 4
+       && QLineF(pts.at(0), QPointF(810, 350)).length() < 0.5
+       && QLineF(pts.at(1), QPointF(840, 350)).length() < 0.5
+       && QLineF(pts.at(2), QPointF(840, 540)).length() < 0.5
+       && QLineF(pts.at(3), QPointF(810, 540)).length() < 0.5)
+      mergedFound = true;
+    for(const QPointF & p : pts)
+      if(QLineF(p, QPointF(840, 430)).length() < 0.5)
+        ++wiresAtJunction;
+  }
+  QVERIFY2(mergedFound, "删掉横支路后，两段共线竖线应当合并成一条");
+  QCOMPARE(wiresAtJunction, 0); // 旧的 T 形接头点不再残留成导线顶点
+  QVERIFY2(!scene->junctions().contains(QPointF(840, 430)),
+           "接头消失后不应残留交点圆点");
+}
+
+void UiWireTest::draggingVerticalWireWithPinEndMovesJunctionLive()
+{
+  // 复刻 22.csm：V1 负极的横线（260,420)-(390,420) 上搭着一根竖线 (300,420)-(300,510)，
+  // 竖线下端接 R11 右引脚。把竖线往右拖：竖线滑到新位置，上端交点在拖动过程中就要实时
+  // 跟到新位置（旧圆点立即消失），下端用一段水平短线接回 R11 引脚；再拖回去也一样。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  Circuit circuit;
+  const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref,
+                                  int rotation = 0) {
+    Component comp;
+    comp.id = circuit.components.size() + 1;
+    comp.type = type;
+    comp.pos = pos;
+    comp.refdes = ref;
+    comp.rotation = rotation;
+    circuit.components.append(comp);
+  };
+  addComp(ComponentType::VoltageSource, QPointF(230, 420), QStringLiteral("V1"));
+  addComp(ComponentType::Resistor, QPointF(190, 510), QStringLiteral("R10"));
+  addComp(ComponentType::Resistor, QPointF(270, 510), QStringLiteral("R11"));
+  addComp(ComponentType::Resistor, QPointF(300, 590), QStringLiteral("R13"), 270);
+  addComp(ComponentType::VoltageSource, QPointF(250, 640), QStringLiteral("V2"), 180);
+  addComp(ComponentType::Ground, QPointF(220, 680), QStringLiteral("GND"));
+  circuit.wires = {
+    Wire{{QPointF(260, 420), QPointF(390, 420)}},
+    Wire{{QPointF(220, 510), QPointF(240, 510)}},
+    Wire{{QPointF(220, 640), QPointF(220, 680)}},
+    Wire{{QPointF(200, 420), QPointF(160, 420), QPointF(160, 510)}},
+    Wire{{QPointF(300, 560), QPointF(300, 510)}},
+    Wire{{QPointF(300, 620), QPointF(300, 640), QPointF(280, 640)}},
+    Wire{{QPointF(220, 640), QPointF(220, 510)}},
+    Wire{{QPointF(300, 510), QPointF(300, 420)}}, // 被拖的竖线
+  };
+  scene->load(circuit);
+  settle();
+
+  const auto hasWire = [&](const QVector<QPointF> & expect) {
+    for(WireItem * w : scene->wireItems())
+      if(w->scenePoints() == expect)
+        return true;
+    return false;
+  };
+  const auto nodeOfPinAt = [&](const QPointF & pos) {
+    const Circuit c = scene->toCircuit();
+    const Netlist net = c.buildNetlist();
+    for(const Component & comp : c.components) {
+      for(int i = 0; i < comp.pinPositions().size(); ++i)
+        if(QLineF(comp.pinPosition(i), pos).length() < 0.5)
+          return net.nodeOf(comp.id, i);
+    }
+    return -1;
+  };
+  const auto checkConnected = [&](const char * phase) {
+    const int nV1 = nodeOfPinAt(QPointF(260, 420));
+    const int nR11 = nodeOfPinAt(QPointF(300, 510));
+    const int nR13 = nodeOfPinAt(QPointF(300, 560));
+    QVERIFY2(nV1 > 0 && nV1 == nR11 && nV1 == nR13,
+             qPrintable(QStringLiteral("%1 断开 V1=%2 R11=%3 R13=%4").arg(phase).arg(nV1).arg(nR11).arg(nR13)));
+  };
+
+  const QPointF start(300, 465);
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+  settle();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(40, 0)));
+  settle();
+  // 拖动未松手：竖线已经滑到 x=340，上端交点实时跟过去，旧交点消失，下端有水平短线接回引脚
+  QVERIFY2(hasWire({QPointF(340, 510), QPointF(340, 420)}), "拖动中竖线应已移到 x=340");
+  QVERIFY2(hasWire({QPointF(300, 510), QPointF(340, 510)}), "拖动中下端应有水平短线接回 R11");
+  QVERIFY2(scene->junctions().contains(QPointF(340, 420)), "拖动中上端新交点圆点应实时出现");
+  QVERIFY2(!scene->junctions().contains(QPointF(300, 420)), "拖动中旧位置圆点应实时消失");
+  checkConnected("拖动中");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(start + QPointF(40, 0)));
+  settle();
+  QVERIFY2(scene->junctions().contains(QPointF(340, 420)), "松手后上端新交点应保留");
+  QVERIFY2(!scene->junctions().contains(QPointF(300, 420)), "松手后旧位置不应有圆点");
+  checkConnected("松手后");
+
+  // 再往左拖回原位：下端的水平短线退化消失，竖线回到 x=300
+  const QPointF start2(340, 465);
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start2));
+  settle();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start2));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(start2 + QPointF(-40, 0)));
+  settle();
+  QVERIFY2(hasWire({QPointF(300, 510), QPointF(300, 420)}), "拖回原位后竖线应回到 x=300");
+  QVERIFY2(!hasWire({QPointF(300, 510), QPointF(340, 510)}), "拖回原位后水平短线应收掉");
+  QVERIFY2(scene->junctions().contains(QPointF(300, 420)), "拖回原位后旧交点圆点应回来");
+  QVERIFY2(!scene->junctions().contains(QPointF(340, 420)), "拖回原位后新位置不应有圆点");
+  checkConnected("拖回原位");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(start2 + QPointF(-40, 0)));
+  settle();
+  checkConnected("拖回松手后");
+}
 
 void UiWireTest::pinHoverShowsCrosshair()
 {

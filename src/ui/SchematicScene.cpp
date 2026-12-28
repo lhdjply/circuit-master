@@ -834,6 +834,24 @@ void SchematicScene::distributeSelection(Qt::Orientation orientation)
   commitEdit();
 }
 
+void SchematicScene::mergeCollinearAfterDelete()
+{
+  // 删掉一根导线后，原来靠它成 T 形的两条共线线段会只剩彼此首尾相接：这时应当并回一条线，
+  // 否则画面上看是一根线，实际是两根（再拖 / 再删都会出问题）。
+  // 先按当前几何重新判定 T 形接头（仍有三根及以上汇聚的保留切开标记），再合并可并的线。
+  for(WireItem * wire : wireItems())
+    wire->setNoAutoMerge(false);
+  protectSplitJunctions();
+  QVector<QPointer<WireItem>> snapshot;
+  for(WireItem * wire : wireItems())
+    snapshot.append(QPointer<WireItem>(wire));
+  for(const QPointer<WireItem> & wire : snapshot) {
+    if(wire && wire->scene() == this)
+      mergeWireWithNeighborsNow(wire.data());
+  }
+  refresh();
+}
+
 void SchematicScene::deleteSelection()
 {
   const QList<QGraphicsItem *> selected = selectedItems();
@@ -861,6 +879,7 @@ void SchematicScene::deleteSelection()
     removeItem(item);
     delete item;
   }
+  mergeCollinearAfterDelete();
   refresh();
   emit circuitChanged();
   commitEdit();
@@ -1089,6 +1108,102 @@ void SchematicScene::commitEdit()
   emit editCommitted();
 }
 
+WireItem * SchematicScene::setBridgeTrunk(double y, double lo, double hi,
+                                          const QVector<WireItem *> & candidates,
+                                          WireItem * vertical)
+{
+  if(hi - lo < 0.5) {
+    // 新位置就在原连接点上：水平干线退化成一点，直接收掉，不留零长度残骸
+    for(WireItem * w : candidates) {
+      if(!w || w == vertical || w->scene() != this)
+        continue;
+      removeItem(w);
+      w->deleteLater();
+    }
+    return nullptr;
+  }
+  WireItem * keep = nullptr;
+  for(WireItem * w : candidates) {
+    if(!w || w == vertical || w->scene() != this)
+      continue;
+    if(!keep) {
+      keep = w;
+      continue;
+    }
+    // 共线重叠的多余水平线并进同一条，不能留两根叠在一起
+    removeItem(w);
+    w->deleteLater();
+  }
+  if(!keep) {
+    keep = addWireRaw({QPointF(lo, y), QPointF(hi, y)});
+  }
+  else {
+    keep->setScenePoints({QPointF(lo, y), QPointF(hi, y)});
+  }
+  return keep;
+}
+
+void SchematicScene::mergePureCollinearDuplicates()
+{
+  // 只合并「真正重叠」的纯 2 点水平线 / 纯 2 点竖线（首尾相接不合并）
+  for(int axisPass = 0; axisPass < 2; ++axisPass) {
+    const bool horiz = (axisPass == 0);
+    QHash<int, QVector<WireItem *>> byCoord;
+    for(WireItem * w : wireItems()) {
+      if(!w || w->scene() != this)
+        continue;
+      const QVector<QPointF> pts = w->scenePoints();
+      if(pts.size() != 2)
+        continue;
+      if(horiz) {
+        if(std::abs(pts[0].y() - pts[1].y()) > 0.5 || std::abs(pts[0].x() - pts[1].x()) < 0.5)
+          continue;
+        byCoord[qRound(pts[0].y())].append(w);
+      }
+      else {
+        if(std::abs(pts[0].x() - pts[1].x()) > 0.5 || std::abs(pts[0].y() - pts[1].y()) < 0.5)
+          continue;
+        byCoord[qRound(pts[0].x())].append(w);
+      }
+    }
+    for(auto it = byCoord.begin(); it != byCoord.end(); ++it) {
+      QVector<WireItem *> group = it.value();
+      bool changed = true;
+      while(changed) {
+        changed = false;
+        for(int i = 0; i < group.size() && !changed; ++i) {
+          for(int j = i + 1; j < group.size() && !changed; ++j) {
+            WireItem * a = group[i];
+            WireItem * b = group[j];
+            if(!a || !b || a->scene() != this || b->scene() != this)
+              continue;
+            const double a1 = horiz ? a->scenePoints()[0].x() : a->scenePoints()[0].y();
+            const double a2 = horiz ? a->scenePoints()[1].x() : a->scenePoints()[1].y();
+            const double b1 = horiz ? b->scenePoints()[0].x() : b->scenePoints()[0].y();
+            const double b2 = horiz ? b->scenePoints()[1].x() : b->scenePoints()[1].y();
+            const double lo = std::max(std::min(a1, a2), std::min(b1, b2));
+            const double hi = std::min(std::max(a1, a2), std::max(b1, b2));
+            if(hi - lo > 0.5) {
+              const double nlo = std::min({a1, a2, b1, b2});
+              const double nhi = std::max({a1, a2, b1, b2});
+              const double fixed = horiz ? a->scenePoints()[0].y() : a->scenePoints()[0].x();
+              if(horiz)
+                a->setScenePoints({QPointF(nlo, fixed), QPointF(nhi, fixed)});
+              else
+                a->setScenePoints({QPointF(fixed, nlo), QPointF(fixed, nhi)});
+              removeItem(b);
+              b->deleteLater();
+              group.removeAt(j);
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+  }
+  refresh();
+}
+
 void SchematicScene::hookWire(WireItem * item)
 {
   connect(item, &WireItem::wireChanged, this, [this, item] {
@@ -1100,9 +1215,17 @@ void SchematicScene::hookWire(WireItem * item)
     QTimer::singleShot(0, this, [this, guard] {
       if(guard && guard->scene() == this)
       {
-        mergeWireWithNeighbors(guard.data());
-        if(guard->noAutoMerge())
-          adjustTjunctionBranches();
+        if(m_collinearOnlyMerge) {
+          m_collinearOnlyMerge = false;
+          // 桥接平移松手：只合并共线重叠的纯水平 / 纯竖线段，不把竖支路与上下干线拼成
+          // 混合折线，否则下一次再抓这根线时它已经失去独立竖段结构（往返拖动会断线）
+          mergePureCollinearDuplicates();
+        }
+        else {
+          mergeWireWithNeighbors(guard.data());
+          if(guard->noAutoMerge())
+            adjustTjunctionBranches();
+        }
       }
     });
   });
@@ -1588,13 +1711,17 @@ bool SchematicScene::trimWireOverlaps(WireItem * wire, QVector<WireItem *> * fol
     return false;
 
   QVector<WireItem *> addedPieces;
+  const bool wasNoAutoMerge = wire->noAutoMerge();
   for(const QVector<QPointF> & piece : pieces) {
     const QVector<QPointF> normalized = Circuit::normalizeWire(piece);
     if(normalized.size() < 2)
       continue;
     WireItem * item = addWireRaw(normalized);
-    if(item)
+    if(item) {
+      if(wasNoAutoMerge)
+        item->setNoAutoMerge(true); // 剪完仍保持 T 形切开段独立，不被自动拼回一根折线
       addedPieces.append(item);
+    }
   }
 
   removeItem(wire);
@@ -1626,12 +1753,11 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
 {
   if(!wire)
     return;
-  // T 形接头按下时切开的各段保持独立，不自动合并/剪枝回一根线。
-  if(wire->noAutoMerge())
-    return;
 
   // 整根线都已经被别的导线共线覆盖（例如把一根线拖到另一根线上）：
-  // 它就是重复的线，直接并掉，不留下两根重叠的导线
+  // 它就是重复的线，直接并掉，不留下两根重叠的导线。
+  // 这一步与下面的重叠裁剪对 noAutoMerge 的线也生效：拖元件时导线被折弯会跟原导线
+  // 重叠出一段重复线，不剪掉就会留成两根叠在一起的线。
   if(isWireFullyCovered(wire)) {
     removeItem(wire);
     wire->deleteLater();
@@ -1642,6 +1768,10 @@ void SchematicScene::mergeWireWithNeighbors(WireItem * wire,
 
   // 只有一部分被别的导线盖住：把被盖住的那几段剪掉，剩下的保留
   if(trimWireOverlaps(wire, followUpOut))
+    return;
+
+  // T 形接头按下时切开的各段保持独立，不自动合并/剪枝回一根线（只跳过拼接，重叠已剪掉）。
+  if(wire->noAutoMerge())
     return;
 
   const auto keyOf = [](const QPointF & p) {

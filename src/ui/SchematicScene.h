@@ -38,6 +38,15 @@ class SchematicScene : public QGraphicsScene
     /// 避免共享的导线锚点被每个选中元件各加一遍 delta。
     void beginDragWireBatch();
     void endDragWireBatch();
+    /// 桥接支路水平拖动：把某一水平层级上参与合并的纯水平导线合并成一条覆盖 [lo,hi] 的
+    /// 水平干线（必要时新建），返回合并后的那一条。被拖的竖支路（vertical）不参与合并。
+    WireItem * setBridgeTrunk(double y, double lo, double hi,
+                              const QVector<WireItem *> & candidates, WireItem * vertical);
+    /// 下一次导线整理只做同轴共线去重，不把竖支路和水平干线混合拼成折线（桥接拖动松手用）
+    void requestCollinearOnlyMerge()
+    {
+      m_collinearOnlyMerge = true;
+    }
     /// 拖动元件前锁定「哪些导线顶点跟着走」：只在真正接着引脚的那些顶点上生效，
     /// 拖动过程中经过的其它导线不会被顺手牵走。
     QVector<QPointF> m_dragAnchors;   // 本次拖动要带着走的导线顶点
@@ -187,6 +196,10 @@ class SchematicScene : public QGraphicsScene
     WireItem * addWireRaw(const QVector<QPointF> & points);
     /// 给导线接上信号：几何改动后顺带做一次合并（合并推迟到事件循环，避免删掉正在发信号的对象）
     void hookWire(WireItem * item);
+    /// 只把共线重叠的纯水平 / 纯竖导线合并（不拼成折线）
+    void mergePureCollinearDuplicates();
+    /// 删除导线后：重新判定哪些线头还需要保持切开，并把不再有分支的共线相接导线并回一条
+    void mergeCollinearAfterDelete();
     /// 在 point 处把导线切成两段（point 落在段中间时先插入顶点）
     bool splitWireAt(WireItem * wire, const QPointF & point);
     /// 在多个连接点处把一根导线切成多段
@@ -217,6 +230,7 @@ class SchematicScene : public QGraphicsScene
     QPointF m_cursorScenePos;   // 最近的鼠标位置，粘贴时作为落点
     bool m_hasCursorPos = false;
     bool m_geometryDirty = false;  // 导线几何被改过，commitEdit 时值得整理一次
+    bool m_collinearOnlyMerge = false; // 下一次导线整理只做共线去重（桥接拖动松手）
     bool m_showGrid = true;
     bool m_printMode = false;
     PageSetup m_page;

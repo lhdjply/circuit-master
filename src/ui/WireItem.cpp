@@ -199,6 +199,9 @@ QVariant WireItem::itemChange(GraphicsItemChange change, const QVariant & value)
       m_pressLocal = QPointF();
       m_selectedSegments.clear();
       m_stepDrag = false;
+      m_bridgeSegment = -1;
+      m_bridgeTop = BridgeEnd();
+      m_bridgeBottom = BridgeEnd();
       m_followers.clear();
       m_followersApplied = false;
     }
@@ -480,6 +483,88 @@ void WireItem::hoverLeaveEvent(QGraphicsSceneHoverEvent * event)
   QGraphicsObject::hoverLeaveEvent(event);
 }
 
+
+// ---------------------------------------------------------------- 桥接支路拖动
+// 竖直小段两端都搭在别的导线上时，平移这一段：上下两条水平干线各自伸缩合并成一条，
+// 竖段保持独立的一条线（这样再拖一次时结构不变）。合并只针对同一高度上真正相交的
+// 纯水平导线，不按整张图的同高度引脚乱扩区间。
+struct BridgeLevelInfo {
+  double y = 0.0;
+  QVector<double> anchors;
+  QVector<WireItem *> group;
+  bool valid = false;
+};
+
+static BridgeLevelInfo collectBridgeLevel(SchematicScene * sc, WireItem * self, const QPointF & end,
+                                          const QPointF & ownFar, bool hasOwnPiece)
+{
+  BridgeLevelInfo out;
+  out.y = end.y();
+  double lo = 0.0, hi = 0.0;
+  bool any = false;
+  const auto includeRange = [&](double x0, double x1) {
+    const double a = std::min(x0, x1), b = std::max(x0, x1);
+    if(!any) {
+      lo = a;
+      hi = b;
+      any = true;
+    }
+    else {
+      lo = std::min(lo, a);
+      hi = std::max(hi, b);
+    }
+  };
+  for(WireItem * w : sc->wireItems()) {
+    if(!w || w == self || w->scene() != sc)
+      continue;
+    const QVector<QPointF> pts = w->scenePoints();
+    if(pts.size() != 2)
+      continue;
+    if(std::abs(pts.at(0).y() - out.y) > 0.5 || std::abs(pts.at(1).y() - out.y) > 0.5)
+      continue;
+    const double wlo = std::min(pts.at(0).x(), pts.at(1).x());
+    const double whi = std::max(pts.at(0).x(), pts.at(1).x());
+    if(end.x() < wlo - 0.5 || end.x() > whi + 0.5)
+      continue;
+    out.group.append(w);
+    includeRange(wlo, whi);
+  }
+  if(hasOwnPiece)
+    includeRange(end.x(), ownFar.x());
+  if(!any) {
+    // 这一端没有水平导线（例如直接接在引脚上、或搭在竖直导线上）：把端点自身作为锚点，
+    // 拖动后由一条水平短线把它接回原处（新位置离原处太近时这条短线会退化消失）。
+    out.anchors.append(end.x());
+    out.valid = true;
+    return out;
+  }
+
+  for(ComponentItem * item : sc->componentItems()) {
+    for(const QPointF & pin : item->pinScenePositions()) {
+      if(std::abs(pin.y() - out.y) < 0.5 && pin.x() >= lo - 0.5 && pin.x() <= hi + 0.5)
+        out.anchors.append(pin.x());
+    }
+  }
+  for(WireItem * w : sc->wireItems()) {
+    if(!w || w == self || w->scene() != sc)
+      continue;
+    const bool inGroup = out.group.contains(w);
+    for(const QPointF & v : w->scenePoints()) {
+      if(std::abs(v.y() - out.y) > 0.5)
+        continue;
+      if(v.x() < lo - 0.5 || v.x() > hi + 0.5)
+        continue;
+      if(inGroup && std::abs(v.x() - end.x()) < 0.5)
+        continue; // 旧搭接点：拖动后由新的干线端点取代
+      out.anchors.append(v.x());
+    }
+  }
+  if(hasOwnPiece && std::abs(ownFar.x() - end.x()) > 0.5)
+    out.anchors.append(ownFar.x());
+  out.valid = true;
+  return out;
+}
+
 void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
 {
   if(event->button() == Qt::LeftButton) {
@@ -566,7 +651,46 @@ void WireItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
       m_bodyOrigin = m_points;
       m_bodyStart = event->scenePos();
       m_freeIndices.clear();
+      m_bridgeSegment = -1;
+      m_bridgeTop = BridgeEnd();
+      m_bridgeBottom = BridgeEnd();
       const QVector<QPointF> scenePts = scenePoints();
+
+      // 桥接支路：竖直线段两端都搭在别的导线（或引脚）上、且形状是「竖段 + 最多一段
+      // 接引脚的水平尾」。平移这一竖段，上下水平干线由 setBridgeTrunk 伸缩合并成一条。
+      if(sc && m_selectedSegments.size() == 1) {
+        const int seg = *m_selectedSegments.constBegin();
+        const bool simpleShape = seg == 0
+                                 && (scenePts.size() == 2
+                                     || (scenePts.size() == 3
+                                         && std::abs(scenePts.at(2).y() - scenePts.at(1).y()) < 0.5));
+        const bool vertical = seg >= 0 && seg + 1 < scenePts.size()
+                              && std::abs(scenePts.at(seg).x() - scenePts.at(seg + 1).x()) < 0.5
+                              && std::abs(scenePts.at(seg).y() - scenePts.at(seg + 1).y()) > 0.5;
+        const bool pinA = sc->isPinPoint(scenePts.value(seg), 0.5);
+        const bool pinB = sc->isPinPoint(scenePts.value(seg + 1), 0.5);
+        const bool connA = pinA || sc->isWirePoint(scenePts.value(seg), 0.5, this);
+        const bool connB = pinB || sc->isWirePoint(scenePts.value(seg + 1), 0.5, this);
+        if(vertical && simpleShape && connA && connB && !(pinA && pinB)) {
+          const bool hasOwnBottom = scenePts.size() == 3;
+          const BridgeLevelInfo top = collectBridgeLevel(sc, this, scenePts.at(seg), QPointF(), false);
+          const BridgeLevelInfo bottom = collectBridgeLevel(sc, this, scenePts.at(seg + 1),
+                                                            scenePts.value(2), hasOwnBottom);
+          if(top.valid && bottom.valid) {
+            m_bridgeSegment = seg;
+            m_bridgeTop.y = top.y;
+            m_bridgeTop.anchors = top.anchors;
+            m_bridgeTop.group = top.group;
+            m_bridgeBottom.y = bottom.y;
+            m_bridgeBottom.anchors = bottom.anchors;
+            m_bridgeBottom.group = bottom.group;
+            m_bodyDrag = true;
+            m_selectedSegments.clear();
+            event->accept();
+            return;
+          }
+        }
+      }
       // 只选了一段、且这段只有一端接着引脚：拖动时在抓取点折成直角台阶，
       // 让「接引脚的那一侧」留在原处，另一侧跟着抬高 / 压低
       m_stepDrag = false;
@@ -647,6 +771,32 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
     const QPointF raw = event->scenePos() - m_bodyStart;
     // 位移吸附到网格，保证顶点落在格点上
     QPointF delta(std::round(raw.x() / 10.0) * 10.0, std::round(raw.y() / 10.0) * 10.0);
+
+    if(m_bridgeSegment >= 0 && m_bridgeSegment + 1 < m_bodyOrigin.size()) {
+      auto * sc = qobject_cast<SchematicScene *>(scene());
+      const QPointF aNewLocal = m_bodyOrigin.at(m_bridgeSegment) + QPointF(delta.x(), 0.0);
+      const QPointF bNewLocal = m_bodyOrigin.at(m_bridgeSegment + 1) + QPointF(delta.x(), 0.0);
+      // 竖段独立成一条线；原来的水平尾段由水平干线合并线承担
+      setPoints({aNewLocal, bNewLocal});
+      if(sc) {
+        const auto applyLevel = [&](BridgeEnd & end, double xNew) {
+          double lo = xNew, hi = xNew;
+          for(double x : end.anchors) {
+            lo = std::min(lo, x);
+            hi = std::max(hi, x);
+          }
+          WireItem * trunk = sc->setBridgeTrunk(end.y, lo, hi, end.group, this);
+          // 合并后只剩这一条，后续步骤复用它；退化成一点（拖回原位）时没有干线
+          end.group = trunk ? QVector<WireItem *> {trunk} : QVector<WireItem *> {};
+        };
+        applyLevel(m_bridgeTop, mapToScene(aNewLocal).x());
+        applyLevel(m_bridgeBottom, mapToScene(bNewLocal).x());
+        sc->refresh();
+      }
+      updateTjunctionBranchesLive();
+      event->accept();
+      return;
+    }
 
     // 只选中某几段时按段的方向约束：横段只能上下拖，竖段只能左右拖。
     // 这样拖回形导线的底边不会把左右两条竖边带歪（否则中途会出现斜段 / 拐点，
@@ -774,6 +924,9 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
     for(int i = 0; i < m_points.size() && !moved; ++i)
       moved = QLineF(m_points.at(i), m_bodyOrigin.at(i)).length() > 0.5;
     if(!moved) {
+      m_bridgeSegment = -1;
+      m_bridgeTop = BridgeEnd();
+      m_bridgeBottom = BridgeEnd();
       m_followers.clear();
       m_followersApplied = false;
       event->accept();
@@ -785,6 +938,14 @@ void WireItem::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
       local.append(mapFromScene(p));
     setPoints(local);
     releaseFollowers();
+    if(m_bridgeSegment >= 0) {
+      m_bridgeSegment = -1;
+      m_bridgeTop = BridgeEnd();
+      m_bridgeBottom = BridgeEnd();
+      // 松手后只做共线去重，别把竖段与水平干线又拼成一根折线（否则下一次再拖会断）
+      if(auto * sc = qobject_cast<SchematicScene *>(scene()))
+        sc->requestCollinearOnlyMerge();
+    }
     emit wireChanged();
     event->accept();
     return;

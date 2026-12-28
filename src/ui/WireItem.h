@@ -135,6 +135,14 @@ class WireItem : public QGraphicsObject
     QVector<QPointF> m_dragOrigin;  // 端点拖动开始时的顶点快照
     QVector<int> m_freeIndices;    // 整体拖动时允许移动的顶点下标
     bool m_spanRoute = false;      // 两端都钉在引脚上：按直角走线在中间撑开一段
+    /// 桥接支路拖动：竖直小段两端都搭在别的导线上，平移这一段并让上下水平干线伸缩合并。
+    int m_bridgeSegment = -1;      // 正在桥接拖动的段下标；-1 = 未启用
+    struct BridgeEnd {
+      double y = 0.0;
+      QVector<double> anchors;     // 该水平层级上必须保留连接的 x（引脚 / 外部导线顶点 / 远端）
+      QVector<WireItem *> group;   // 该层级参与合并的纯水平导线（移动后只剩一条）
+    };
+    BridgeEnd m_bridgeTop, m_bridgeBottom;
     /// 接在这根线上的其它导线：整体平移时让它们的连接点跟着走
     struct FollowWire {
       WireItem * wire = nullptr;

@@ -22,6 +22,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Dragging wires**: fixed dragging branch segments, parts or pin-ended vertical wires disconnecting wires, leaving overlapping segments unmerged, or junction dots not updating live / lingering at old positions; overlapping segments are now merged into one.
 - **Multi-selection drag pulling neighbor wires**: fixed dragging a box-selected group of parts causing wires on an unselected neighboring part to be displaced repeatedly and stretched out of place.
 - **Cursor on rotated parts**: fixed labels beside a part rotated by 90° showing the crosshair (pin) cursor instead of the normal move cursor.
 - **Crosshair over pins**: fixed the cursor occasionally reverting to a normal arrow instead of showing a crosshair when hovering component pins in Select mode (more likely under heavy load or with parallel tasks).
