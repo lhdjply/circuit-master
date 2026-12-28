@@ -488,6 +488,123 @@ void WireItem::hoverLeaveEvent(QGraphicsSceneHoverEvent * event)
 // 竖直小段两端都搭在别的导线上时，平移这一段：上下两条水平干线各自伸缩合并成一条，
 // 竖段保持独立的一条线（这样再拖一次时结构不变）。合并只针对同一高度上真正相交的
 // 纯水平导线，不按整张图的同高度引脚乱扩区间。
+
+/// 把搭接的那根垂直导线延长到覆盖新位置（拖出原两端之外时），并剪掉其它导线因此重叠的部分
+static void extendPerpendicularWire(SchematicScene * sc, const WireItem * self,
+                                    const QPointF & pinned, const QPointF & step,
+                                    bool horizontalSegment)
+{
+  if(!sc)
+    return;
+  for(WireItem * other : sc->wireItems()) {
+    if(!other || other == self)
+      continue;
+    const QVector<QPointF> pts = other->scenePoints();
+    if(pts.size() != 2)
+      continue;
+    bool extended = false;
+    if(horizontalSegment) {
+      if(std::abs(pts.at(0).x() - pts.at(1).x()) > 0.5)
+        continue; // 只处理纯竖线
+      if(std::abs(pts.at(0).x() - pinned.x()) > 0.5)
+        continue;
+      const double lo = std::min({pts.at(0).y(), pts.at(1).y(), step.y()});
+      const double hi = std::max({pts.at(0).y(), pts.at(1).y(), step.y()});
+      if(lo < std::min(pts.at(0).y(), pts.at(1).y()) - 0.5
+         || hi > std::max(pts.at(0).y(), pts.at(1).y()) + 0.5)
+        extended = true;
+      other->setScenePoints({QPointF(pts.at(0).x(), lo), QPointF(pts.at(0).x(), hi)});
+    }
+    else {
+      if(std::abs(pts.at(0).y() - pts.at(1).y()) > 0.5)
+        continue; // 只处理纯横线
+      if(std::abs(pts.at(0).y() - pinned.y()) > 0.5)
+        continue;
+      const double lo = std::min({pts.at(0).x(), pts.at(1).x(), step.x()});
+      const double hi = std::max({pts.at(0).x(), pts.at(1).x(), step.x()});
+      if(lo < std::min(pts.at(0).x(), pts.at(1).x()) - 0.5
+         || hi > std::max(pts.at(0).x(), pts.at(1).x()) + 0.5)
+        extended = true;
+      other->setScenePoints({QPointF(lo, pts.at(0).y()), QPointF(hi, pts.at(0).y())});
+    }
+    if(extended)
+      sc->trimWiresOverlapping(other); // 被延长导线盖住的其它导线要剪掉重叠部分
+  }
+}
+
+/// 固定端搭在另一根垂直导线上、但新位置超出那根导线两端时返回 true（需要把导线延长）
+static bool stepBeyondPerpendicularWire(SchematicScene * sc, const WireItem * self,
+                                        const QPointF & pinned, const QPointF & step,
+                                        bool horizontalSegment)
+{
+  if(!sc)
+    return false;
+  for(WireItem * other : sc->wireItems()) {
+    if(!other || other == self)
+      continue;
+    const QVector<QPointF> pts = other->scenePoints();
+    for(int k = 1; k < pts.size(); ++k) {
+      const QPointF a = pts.at(k - 1), b = pts.at(k);
+      const bool segVertical = std::abs(a.x() - b.x()) < 0.5 && std::abs(a.y() - b.y()) > 0.5;
+      const bool segHorizontal = std::abs(a.y() - b.y()) < 0.5 && std::abs(a.x() - b.x()) > 0.5;
+      if(horizontalSegment ? !segVertical : !segHorizontal)
+        continue;
+      if(!pointOnPolyline({a, b}, pinned))
+        continue;
+      if(horizontalSegment) {
+        if(std::abs(a.x() - step.x()) < 0.5
+           && (step.y() < std::min(a.y(), b.y()) - 0.5
+               || step.y() > std::max(a.y(), b.y()) + 0.5))
+          return true;
+      }
+      else {
+        if(std::abs(a.y() - step.y()) < 0.5
+           && (step.x() < std::min(a.x(), b.x()) - 0.5
+               || step.x() > std::max(a.x(), b.x()) + 0.5))
+          return true;
+      }
+    }
+  }
+  return false;
+}
+
+/// 固定端搭在另一根垂直导线上、且新位置仍落在那根导线范围内时返回 true
+/// （这时可以让端点沿那根导线滑动，而不是保留旧端点再折一段重叠的台阶）
+static bool canSlideAlongPerpendicularWire(SchematicScene * sc, const WireItem * self,
+                                           const QPointF & pinned, const QPointF & step,
+                                           bool horizontalSegment)
+{
+  if(!sc)
+    return false;
+  for(WireItem * other : sc->wireItems()) {
+    if(!other || other == self)
+      continue;
+    const QVector<QPointF> pts = other->scenePoints();
+    for(int k = 1; k < pts.size(); ++k) {
+      const QPointF a = pts.at(k - 1), b = pts.at(k);
+      const bool segVertical = std::abs(a.x() - b.x()) < 0.5 && std::abs(a.y() - b.y()) > 0.5;
+      const bool segHorizontal = std::abs(a.y() - b.y()) < 0.5 && std::abs(a.x() - b.x()) > 0.5;
+      if(horizontalSegment ? !segVertical : !segHorizontal)
+        continue;
+      if(!pointOnPolyline({a, b}, pinned))
+        continue;
+      if(horizontalSegment) {
+        if(std::abs(a.x() - step.x()) < 0.5
+           && step.y() >= std::min(a.y(), b.y()) - 0.5
+           && step.y() <= std::max(a.y(), b.y()) + 0.5)
+          return true;
+      }
+      else {
+        if(std::abs(a.y() - step.y()) < 0.5
+           && step.x() >= std::min(a.x(), b.x()) - 0.5
+           && step.x() <= std::max(a.x(), b.x()) + 0.5)
+          return true;
+      }
+    }
+  }
+  return false;
+}
+
 struct BridgeLevelInfo {
   double y = 0.0;
   QVector<double> anchors;
@@ -846,7 +963,25 @@ void WireItem::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
         const QPointF step = horizontal
                              ? QPointF(pinnedPoint.x(), freePoint.y())
                              : QPointF(freePoint.x(), pinnedPoint.y());
-        points.insert(i + 1, step);
+        auto * sc = qobject_cast<SchematicScene *>(scene());
+        bool slid = false;
+        if(sc && !sc->isPinPoint(pinnedPoint, 0.5)) {
+          if(canSlideAlongPerpendicularWire(sc, this, pinnedPoint, step, horizontal)) {
+            // 固定端搭在另一根垂直导线上（不是引脚），新位置仍在那根导线范围内：
+            // 让端点沿着那根导线滑到新位置，不再保留旧端点折一段重叠的台阶 ——
+            // 那样拖动中会多留一个旧交点圆点，要等松手才消失。
+            points[m_stepPinned] = step;
+            slid = true;
+          }
+          else if(stepBeyondPerpendicularWire(sc, this, pinnedPoint, step, horizontal)) {
+            // 拖出了那根垂直导线的两端：把它延长到新位置，端点同样滑过去
+            points[m_stepPinned] = step;
+            extendPerpendicularWire(sc, this, pinnedPoint, step, horizontal);
+            slid = true;
+          }
+        }
+        if(!slid)
+          points.insert(i + 1, step);
       }
       setPoints(withRightAngles(points));
       updateTjunctionBranchesLive();

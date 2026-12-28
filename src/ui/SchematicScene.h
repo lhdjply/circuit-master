@@ -47,6 +47,8 @@ class SchematicScene : public QGraphicsScene
     {
       m_collinearOnlyMerge = true;
     }
+    /// 某根导线延长 / 移动后，把它周围与它共线重叠的其它导线裁剪掉（被盖住的部分剪掉）
+    void trimWiresOverlapping(WireItem * wire);
     /// 拖动元件前锁定「哪些导线顶点跟着走」：只在真正接着引脚的那些顶点上生效，
     /// 拖动过程中经过的其它导线不会被顺手牵走。
     QVector<QPointF> m_dragAnchors;   // 本次拖动要带着走的导线顶点

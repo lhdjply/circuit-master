@@ -1146,6 +1146,19 @@ WireItem * SchematicScene::setBridgeTrunk(double y, double lo, double hi,
   return keep;
 }
 
+void SchematicScene::trimWiresOverlapping(WireItem * wire)
+{
+  if(!wire || wire->scene() != this)
+    return;
+  const QVector<WireItem *> snapshot = wireItems();
+  for(WireItem * other : snapshot) {
+    if(!other || other == wire || other->scene() != this)
+      continue;
+    trimWireOverlaps(other, nullptr);
+  }
+  refresh();
+}
+
 void SchematicScene::mergePureCollinearDuplicates()
 {
   // 只合并「真正重叠」的纯 2 点水平线 / 纯 2 点竖线（首尾相接不合并）
