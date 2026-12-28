@@ -23,6 +23,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Dragging a segment at a three-wire junction disconnecting the wire**: fixed the junction endpoint being dragged away (e.g. a horizontal segment meeting the vertical wire to GND) and breaking the connection; the junction end now stays anchored while the vertical wire extends or shrinks.
 - **Junction dot not following a dragged wire segment**: fixed dragging a horizontal segment attached to a vertical wire leaving a stale junction dot at the old spot until release; the endpoint now slides along the vertical wire (extending it when dragged past its ends) so only the current junction is shown.
 - **Junction dots not updating live while dragging a wire**: fixed junction dots only recomputing on release when dragging a segment of an ordinary wire; they now update during the drag.
 - **Undo after wires merge**: fixed `Ctrl+Z` after dragging two wires together (auto-merged into one) restoring an intermediate state with the two wires touching instead of their original positions.

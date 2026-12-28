@@ -290,12 +290,18 @@ static bool isAnchored(SchematicScene * scene, WireItem * self, const QPointF & 
         return true;
     }
   }
-  // 接在别的导线上（T 形 / 拐角）也算锚住：拖这根线的身体应当延长 / 缩短，
-  // 而不是把连接点一起拖走
-  // T 形接头按下切开的段是例外：拖动时允许连接点离开，支路跟着走，
-  // 不再把连接点钉在原处留下旧交点 / 悬空支路。
-  if(self->noAutoMerge())
-    return false;
+  // 接在别的导线上（T 形 / 拐角）也算锚住：拖动时应延长 / 缩短而不是把连接点带走；
+  // 例外是按下切开的 T 形段：接头上有支路接头会跟着调整，端点允许离开。
+  if(self->noAutoMerge()) {
+    for(WireItem * other : scene->wireItems()) {
+      if(other == self)
+        continue;
+      for(const QPointF & joint : other->branchJoints()) {
+        if(QLineF(joint, scenePoint).length() <= 0.5)
+          return false;
+      }
+    }
+  }
   return scene->isWirePoint(scenePoint, 0.5, self);
 }
 

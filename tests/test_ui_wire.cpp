@@ -93,6 +93,7 @@ class UiWireTest : public QObject
     void undoAfterWireMergeRestoresOriginalWires();
     void draggingWireSegmentRefreshesJunctionsLive();
     void draggingHorizontalSegmentSlidesJunctionDot();
+    void draggingHorizontalSegmentExtendsVerticalWire();
     void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
@@ -2896,6 +2897,78 @@ void UiWireTest::draggingWireSegmentRefreshesJunctionsLive()
   QVERIFY2(scene->junctions().contains(QPointF(550, 460)), "松手后 U1 接点圆点应在 (550,460)");
 }
 
+void UiWireTest::draggingHorizontalSegmentExtendsVerticalWire()
+{
+  // 复刻 test.csm：U1 的 + 输入经 (590,460)-(590,490)-(550,490) 接到 (550,490)，
+  // 这里同时是 CT1 的 L 形线和通往 GND 引脚的短竖线 (550,490)-(550,500) 的端点。
+  // 三根导线端点凑成的接头没有支路接头：点选水平段往上拖时，接头端要锚在竖线上
+  // （竖线跟着延长），不能把端点一起拖走留下断开的线头。
+  const auto buildCircuit = [](MainWindow & window, SchematicScene * scene) {
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+    Circuit circuit;
+    const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref,
+                                    bool mirrorY = false) {
+      Component comp;
+      comp.id = circuit.components.size() + 1;
+      comp.type = type;
+      comp.pos = pos;
+      comp.refdes = ref;
+      comp.mirrorY = mirrorY;
+      circuit.components.append(comp);
+    };
+    addComp(ComponentType::OpAmp, QPointF(620, 440), QStringLiteral("U1"), true);
+    addComp(ComponentType::Ground, QPointF(550, 500), QStringLiteral("GND"));
+    addComp(ComponentType::Resistor, QPointF(510, 420), QStringLiteral("R2"));
+    addComp(ComponentType::CurrentTransformer, QPointF(420, 430), QStringLiteral("CT1"));
+    circuit.wires = {
+      Wire{{QPointF(480, 420), QPointF(450, 420)}},
+      Wire{{QPointF(590, 460), QPointF(590, 490), QPointF(550, 490)}}, // 被拖的水平段
+      Wire{{QPointF(540, 420), QPointF(590, 420)}},
+      Wire{{QPointF(550, 490), QPointF(550, 500)}},                   // 通往 GND 引脚的竖线
+      Wire{{QPointF(550, 490), QPointF(450, 490), QPointF(450, 440)}}, // CT1 的 L 形线
+    };
+    scene->load(circuit);
+    settle();
+  };
+  const auto hasWire = [](SchematicScene * scene, const QVector<QPointF> & expect) {
+    for(WireItem * w : scene->wireItems())
+      if(w->scenePoints() == expect)
+        return true;
+    return false;
+  };
+
+  MainWindow window;
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+  buildCircuit(window, scene);
+  QVERIFY2(scene->junctions().contains(QPointF(550, 490)), "初始交点应在 (550,490)");
+
+  const QPointF start(570, 490);
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+  settle();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, -20)));
+  settle();
+  QVERIFY2(hasWire(scene, {QPointF(590, 460), QPointF(590, 470), QPointF(550, 470)}),
+           "拖动中水平段应升到 y=470");
+  QVERIFY2(hasWire(scene, {QPointF(550, 470), QPointF(550, 500)}),
+           "拖动中通往 GND 的竖线应延长到 y=470（接头不能断开）");
+  QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(450, 490), QPointF(450, 440)}),
+           "CT1 的 L 形线应保持原位");
+  QVERIFY2(scene->junctions().contains(QPointF(550, 490)),
+           "CT1 的 L 形线仍应接在竖线上（(550,490) 有交点）");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(start + QPointF(0, -20)));
+  settle();
+  QVERIFY2(hasWire(scene, {QPointF(590, 460), QPointF(590, 470), QPointF(550, 470)}),
+           "松手后走线保持");
+  QVERIFY2(hasWire(scene, {QPointF(550, 470), QPointF(550, 500)}),
+           "松手后竖线保持延长");
+  QVERIFY2(scene->junctions().contains(QPointF(550, 490)), "松手后 CT1 仍接在竖线上");
+}
 void UiWireTest::draggingHorizontalSegmentSlidesJunctionDot()
 {
   // 复刻新版 3.csm：CT1 次级下端经 L 形线接到 GND 竖线上（竖线 (550,470)-(550,500) 下端是 GND），
