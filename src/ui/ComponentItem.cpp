@@ -1074,10 +1074,14 @@ void ComponentItem::updateHoverCursor(const QPointF & itemPos)
   }
   // 选择模式下把光标停在引脚上：十字光标，提示「点这里可以直接连线」。
   // 抓取半径与 SchematicView::pinNear 一致，免得看着是十字、点下去却没反应。
-  // 取 9，和导线端点的抓手半径一致 —— 引脚很小，默认缩放下太难点中
+  // 取 9，和导线端点的抓手半径一致 —— 引脚很小，默认缩放下太难点中。
+  // 注意：itemPos 在未旋转的 QGraphicsItem 局部坐标系里，而符号是按 m_comp.rotation
+  // 旋转后画出来的 —— 必须先映射到场景坐标再跟 pinScenePositions() 比，否则旋转 90° 后
+  // 元件两侧标签的位置会被误判成「未旋转的左右引脚」而错误显示十字光标。
   constexpr double kPinGrab = 9.0;
-  for(const QPointF & pin : pinOffsets(m_comp)) {
-    if(QLineF(pin, itemPos).length() <= kPinGrab) {
+  const QPointF scenePos = mapToScene(itemPos);
+  for(const QPointF & pin : pinScenePositions()) {
+    if(QLineF(pin, scenePos).length() <= kPinGrab) {
       setCursor(QCursor(Qt::CrossCursor));
       return;
     }

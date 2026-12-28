@@ -22,6 +22,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Cursor on rotated parts**: fixed labels beside a part rotated by 90° showing the crosshair (pin) cursor instead of the normal move cursor.
 - **Crosshair over pins**: fixed the cursor occasionally reverting to a normal arrow instead of showing a crosshair when hovering component pins in Select mode (more likely under heavy load or with parallel tasks).
 - **Delayed auto-zoom after startup**: fixed a delayed startup fit-to-page scaling the canvas while the mouse was already hovering over a target, shifting the point under the cursor.
 - **Save As default name**: fixed "Save As" on an already opened or saved `.csm` circuit appending `.csm` a second time (suggesting `xxx.csm.csm`) in the file dialog.

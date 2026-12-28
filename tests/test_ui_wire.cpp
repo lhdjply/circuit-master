@@ -86,6 +86,7 @@ class UiWireTest : public QObject
     void draggingAComponentDoesNotPullUnrelatedWires();
     void pinClickWiring();
     void pinHoverShowsCrosshair();
+    void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
     void deletingWireSegmentKeepsRest();
     void ctrlClickMultiSelect();
@@ -2091,6 +2092,55 @@ void UiWireTest::pinClickWiring()
   QCOMPARE(view->tool(), SchematicView::Tool::Select);
   QCOMPARE(scene->wireItems().size(), 2);
 }
+
+
+void UiWireTest::rotatedLabelHoverIsNotCrosshair()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  window.activateWindow();
+  for(int i = 0; i < 10; ++i)
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+  auto * item = scene->placeComponent(ComponentType::Resistor, QPointF(300, 300));
+  QVERIFY(item);
+  Component c = item->component();
+  c.rotation = 90; // 旋转后引脚在上下 (300,270)/(300,330)，标签在左右两侧
+  item->setComponent(c);
+  item->setRotationAngle(90);
+  view->zoomFitPage();
+  for(int i = 0; i < 10; ++i)
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+
+  auto hoverAt = [&](const QPointF & scenePt) {
+    const QPoint vp = view->mapFromScene(scenePt);
+    QMouseEvent ev(QEvent::MouseMove, QPointF(vp),
+                   QPointF(view->viewport()->mapToGlobal(vp)),
+                   Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &ev);
+    for(int i = 0; i < 5; ++i)
+      QApplication::processEvents(QEventLoop::AllEvents, 10);
+    return view->viewport()->cursor().shape();
+  };
+
+  // 先在真实引脚上悬停得到十字光标，再移到左侧数值标签上 —— 标签绝不能残留十字
+  const QPointF pinTop = item->pinScenePositions().value(0);
+  QCOMPARE(hoverAt(pinTop), Qt::CrossCursor);
+
+  const QRectF labelScene = item->mapRectToScene(item->valueLabelRect());
+  QVERIFY(!labelScene.isEmpty());
+  const QPointF labelPt = labelScene.center() + QPointF(-4.0, 0.0); // 「1」字附近
+  QVERIFY(QLineF(labelPt, pinTop).length() > 20.0);                  // 离真实引脚足够远
+  QCOMPARE(hoverAt(labelPt), Qt::PointingHandCursor);
+
+  // 另一个真实引脚（下方）同样要是十字
+  QCOMPARE(hoverAt(item->pinScenePositions().value(1)), Qt::CrossCursor);
+}
+
 
 void UiWireTest::pinHoverShowsCrosshair()
 {
