@@ -42,12 +42,13 @@ class SchematicScene : public QGraphicsScene
     /// 水平干线（必要时新建），返回合并后的那一条。被拖的竖支路（vertical）不参与合并。
     WireItem * setBridgeTrunk(double y, double lo, double hi,
                               const QVector<WireItem *> & candidates, WireItem * vertical);
-    /// 下一次导线整理只做同轴共线去重，不把竖支路和水平干线混合拼成折线（桥接拖动松手用）
-    void requestCollinearOnlyMerge()
-    {
-      m_collinearOnlyMerge = true;
-    }
-    /// 某根导线延长 / 移动后，把它周围与它共线重叠的其它导线裁剪掉（被盖住的部分剪掉）
+    /// 拖动过程中即时调整 T 形支路长度、重算交点圆点并刷新画面（「拖动中刷新」入口）。
+    /// 不触发 circuitChanged：拖动中不发信号，松手才记一次编辑。
+    void refreshWireDrag();
+    /// 松手收尾：把这次拖动后的合并 / 重叠裁剪立刻做掉（「松手合并」入口）。
+    /// 桥接拖动（collinearOnly）只做共线去重，不把竖段与水平干线拼成混合折线。
+    void finishWireDrag(WireItem * wire, bool collinearOnly);
+    /// 某根导线延长 / 移动后，把它周围与它共线重叠的其它导线裁剪掉（「重叠裁剪」入口）
     void trimWiresOverlapping(WireItem * wire);
     /// 拖动元件前锁定「哪些导线顶点跟着走」：只在真正接着引脚的那些顶点上生效，
     /// 拖动过程中经过的其它导线不会被顺手牵走。
@@ -178,8 +179,6 @@ class SchematicScene : public QGraphicsScene
     /// 这个点是否落在已有导线上（顶点或某段中间）——画线点到它也算接完这一笔
     bool isWirePoint(const QPointF & point, double tolerance = 0.5,
                      const WireItem * exclude = nullptr) const;
-    /// 拖动过程中即时调整 T 形支路长度（不触发 circuitChanged）
-    void updateTjunctionBranchesLive();
     /// 元件移动后，把连在它引脚上的导线顶点一起带过去
     void followComponent(ComponentItem * item, const QPointF & delta);
 

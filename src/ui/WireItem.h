@@ -7,6 +7,8 @@
 namespace csm
 {
 
+class SchematicScene;
+
 /// 原理图导线（折线）。
 class WireItem : public QGraphicsObject
 {
@@ -43,7 +45,7 @@ class WireItem : public QGraphicsObject
     /// 端点拖拽：抓取半径内的首个/末个顶点会被单独拖动，其余位置整体平移
     int draggedEndpoint() const
     {
-      return m_dragIndex;
+      return m_plan.mode == DragPlan::Mode::Endpoint ? m_plan.endpoint : -1;
     }
     /// 点中时高亮的那一段（-1 表示整条高亮，例如框选）
     int activeSegment() const;
@@ -109,13 +111,30 @@ class WireItem : public QGraphicsObject
     void collectFollowers();
     void applyFollowers(const QPointF & delta);
     void releaseFollowers();
-    void updateTjunctionBranchesLive();
+    /// 拖动中几何变了：让场景重算交点圆点并刷新画面
+    void notifyDragGeometryChanged();
+    /// 按下时一次算好这次拖动的模式与锚点 / 滑轨（返回 false = 没有可拖的东西，交给基类）
+    bool planDrag(SchematicScene * sc, const QVector<QPointF> & scenePts);
+    /// 按计划执行一次移动（delta 已吸附网格并做了方向约束）
+    void applyDrag(const QPointF & delta);
+    /// 把事件位置换算成吸附网格后的位移（多段线按段方向约束）
+    QPointF dragDelta(const QPointF & scenePos) const;
+    void applyEndpointDrag(const QPointF & scenePos);
+    void applyBridgeDrag(const QPointF & delta);
+    void applyStepDrag(const QPointF & delta);
+    void applySpanDrag(const QPointF & delta);
+    void applyFreeDrag(const QPointF & delta);
+    /// 这次拖动有没有改过顶点
+    bool dragMoved() const;
+    /// 把当前顶点规整成横平竖直并去掉重复点
+    void normalizePoints();
+    /// 把 segments 里连续的线段拼成折线（空集合返回整条线）
+    QVector<QVector<QPointF>> runsForSegments(const QSet<int> & segments) const;
 
     QVector<QPointF> m_points;
     QPainterPath m_path;
     QRectF m_bounds;
     bool m_hover = false;
-    int m_dragIndex = -1;    // 正在拖的端点下标，-1 表示整体移动
     int m_hoverIndex = -1;   // 鼠标悬停的端点，用于画抓手
     QPointF m_pressLocal;      // 最近一次按下的位置（图元坐标），按需换算成线段下标
     bool m_hasPress = false;
@@ -123,26 +142,33 @@ class WireItem : public QGraphicsObject
     bool m_noAutoMerge = false;     // 按下切开后保留独立，不再自动合并
     QVector<QPointF> m_branchJoints; // 支路与主线相接的 T 形接头点
     bool m_ctrlClick = false;       // 这次按下是 Ctrl+点线段（只选不拖）
-    bool m_stepDrag = false;        // 拖动带一个引脚端点的线段：在抓取点折出直角
-    int m_stepSegment = -1;         // 正在做台阶的线段下标
-    int m_stepPinned = -1;          // 该线段接在引脚上的端点下标
-    /// 把 segments 里连续的线段拼成折线（空集合返回整条线）
-    QVector<QVector<QPointF>> runsForSegments(const QSet<int> & segments) const;
-    QPointF m_dragStartPos;  // 按下时的场景坐标，用来区分点击与拖拽
-    bool m_bodyDrag = false;      // 正在整体拖动（只动没有连到引脚的顶点）
-    QPointF m_bodyStart;          // 整体拖动起点（场景坐标）
-    QVector<QPointF> m_bodyOrigin;  // 整体拖动开始时的顶点快照
-    QVector<QPointF> m_dragOrigin;  // 端点拖动开始时的顶点快照
-    QVector<int> m_freeIndices;    // 整体拖动时允许移动的顶点下标
-    bool m_spanRoute = false;      // 两端都钉在引脚上：按直角走线在中间撑开一段
-    /// 桥接支路拖动：竖直小段两端都搭在别的导线上，平移这一段并让上下水平干线伸缩合并。
-    int m_bridgeSegment = -1;      // 正在桥接拖动的段下标；-1 = 未启用
+
+    /// 桥接支路拖动的一个水平层级：必须保留连接的 x 锚点 + 参与合并的水平导线
     struct BridgeEnd {
       double y = 0.0;
       QVector<double> anchors;     // 该水平层级上必须保留连接的 x（引脚 / 外部导线顶点 / 远端）
       QVector<WireItem *> group;   // 该层级参与合并的纯水平导线（移动后只剩一条）
     };
-    BridgeEnd m_bridgeTop, m_bridgeBottom;
+    /// 一次拖动的「计划」：按下时算好模式 + 锚点 / 滑轨，移动与松开只按计划执行。
+    struct DragPlan {
+      enum class Mode {
+        None,
+        Endpoint, // 拖一个端点（可以主动拖开与引脚的连接）
+        Free,     // 整体拖动：只动没接引脚的顶点；整根平移时带动接在它上面的导线
+        Step,     // 单段、只有一端固定：在固定端折直角台阶（固定端搭在导线上时沿导线滑）
+        Span,     // 整根两点线两端都固定：按直角在中间撑开一段
+        Bridge,   // 两端都接在导线上的竖段：平移该段，上下水平干线伸缩合并
+      };
+      Mode mode = Mode::None;
+      int endpoint = -1;         // Endpoint：被拖的端点下标
+      int segment = -1;          // Step / Bridge：被拖的段下标
+      int pinned = -1;           // Step：固定端下标
+      QVector<int> freeIndices;  // Free：可以移动的顶点下标
+      QPointF startScene;        // 按下时的场景坐标（位移基准）
+      QVector<QPointF> origin;   // 按下时的顶点快照（图元坐标）
+      BridgeEnd top, bottom;     // Bridge：上下两个水平层级
+    };
+    DragPlan m_plan;
     /// 接在这根线上的其它导线：整体平移时让它们的连接点跟着走
     struct FollowWire {
       WireItem * wire = nullptr;

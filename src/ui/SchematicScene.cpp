@@ -1481,11 +1481,37 @@ void SchematicScene::protectSplitJunctions()
   }
 }
 
-void SchematicScene::updateTjunctionBranchesLive()
+void SchematicScene::refreshWireDrag()
 {
+  // 「拖动中刷新」入口：调整 T 形支路端点，并重算交点圆点 ——
+  // 拖动侧离开旧交点后旧圆点要立即消失、新位置要立即出现，不能等松手。
   adjustTjunctionBranches(true);
-  // 支路没变时也要重算交点圆点：拖动侧离开旧交点后，旧圆点要立即消失，
-  // 新位置要立即出现，不能等松手。
+  refresh();
+}
+
+void SchematicScene::finishWireDrag(WireItem * wire, bool collinearOnly)
+{
+  // 「松手合并」入口：把这次拖动排队的合并 / 重叠裁剪立刻做掉（撤销历史因此记的是
+  // 合并后的状态，一步撤销就能回到拖动前）。
+  if(collinearOnly) {
+    // 桥接拖动松手：只合并共线重叠的纯线段，不把竖段与上下干线拼成混合折线，
+    // 否则下一次再抓这根线时它已经失去独立竖段结构（往返拖动会断线）
+    m_collinearOnlyMerge = true;
+    flushPendingWireMerges();
+    refresh();
+    return;
+  }
+  // 这根线松手时刚发过 wireChanged，正常已经在排队里；没排队时补做一次
+  bool queued = false;
+  for(const QPointer<WireItem> & pending : m_pendingWireMerges) {
+    if(pending.data() == wire) {
+      queued = true;
+      break;
+    }
+  }
+  flushPendingWireMerges();
+  if(!queued && wire && wire->scene() == this)
+    mergeWireWithNeighbors(wire);
   refresh();
 }
 
