@@ -198,6 +198,9 @@ class SchematicScene : public QGraphicsScene
     void hookWire(WireItem * item);
     /// 只把共线重叠的纯水平 / 纯竖导线合并（不拼成折线）
     void mergePureCollinearDuplicates();
+    /// 把 wireChanged 之后排队的「合并共线相接导线」立刻做完（记录撤销历史前调用，
+    /// 这样一次拖动 + 随后的自动合并只记成一步历史）
+    void flushPendingWireMerges();
     /// 删除导线后：重新判定哪些线头还需要保持切开，并把不再有分支的共线相接导线并回一条
     void mergeCollinearAfterDelete();
     /// 在 point 处把导线切成两段（point 落在段中间时先插入顶点）
@@ -231,6 +234,7 @@ class SchematicScene : public QGraphicsScene
     bool m_hasCursorPos = false;
     bool m_geometryDirty = false;  // 导线几何被改过，commitEdit 时值得整理一次
     bool m_collinearOnlyMerge = false; // 下一次导线整理只做共线去重（桥接拖动松手）
+    QVector<QPointer<WireItem>> m_pendingWireMerges; // 等事件循环做的导线合并
     bool m_showGrid = true;
     bool m_printMode = false;
     PageSetup m_page;

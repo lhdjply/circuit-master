@@ -90,6 +90,7 @@ class UiWireTest : public QObject
     void componentDragTrimsOverlappingWire();
     void deletingBranchMergesRemainingCollinearWires();
     void draggingVerticalWireWithPinEndMovesJunctionLive();
+    void undoAfterWireMergeRestoresOriginalWires();
     void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
@@ -2764,6 +2765,66 @@ void UiWireTest::draggingVerticalWireWithPinEndMovesJunctionLive()
                       view->mapFromScene(start2 + QPointF(-40, 0)));
   settle();
   checkConnected("拖回松手后");
+}
+
+void UiWireTest::undoAfterWireMergeRestoresOriginalWires()
+{
+  // 画两条竖线，把第二条拖到第一条正下方 → 两条首尾相接自动合并成一条。
+  // 这时按 Ctrl+Z 应当撤销整次拖动，回到原来两条线各自的位置（不能停在「合并前、
+  // 两条线贴在一起」的中间状态）。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  scene->addWire({QPointF(300, 300), QPointF(300, 400)}); // 竖线 1
+  scene->addWire({QPointF(300, 500), QPointF(300, 600)}); // 竖线 2
+  settle();
+
+  // 点选竖线 2，往上拖 100 → 变成 (300,400)-(300,500)，与竖线 1 首尾相接并合并
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(QPointF(300, 550)));
+  settle();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(QPointF(300, 550)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(300, 450)));
+  settle();
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(QPointF(300, 450)));
+  settle();
+
+  const auto hasWire = [&](const QVector<QPointF> & expect) {
+    for(WireItem * w : scene->wireItems())
+      if(w->scenePoints() == expect)
+        return true;
+    return false;
+  };
+  QCOMPARE(scene->wireItems().size(), 1);
+  QVERIFY2(hasWire({QPointF(300, 300), QPointF(300, 500)}), "拖动后两条竖线应合并成一条");
+
+  // 点一下合并后的线，再撤销
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(QPointF(300, 450)));
+  settle();
+  QAction * undoAction = nullptr;
+  QAction * redoAction = nullptr;
+  for(QAction * action : window.findChildren<QAction *>())
+    if(action->text() == QStringLiteral("撤销"))
+      undoAction = action;
+  for(QAction * action : window.findChildren<QAction *>())
+    if(action->text() == QStringLiteral("重做"))
+      redoAction = action;
+  QVERIFY(undoAction && redoAction);
+  QVERIFY2(undoAction->isEnabled(), "撤销应当可用");
+  undoAction->trigger();
+  settle();
+  QVERIFY2(hasWire({QPointF(300, 300), QPointF(300, 400)})
+           && hasWire({QPointF(300, 500), QPointF(300, 600)}),
+           "撤销后应回到原来两条竖线各自的位置");
+
+  // 重做回到合并后的状态
+  redoAction->trigger();
+  settle();
+  QVERIFY2(hasWire({QPointF(300, 300), QPointF(300, 500)}), "重做后应回到合并后的一条线");
 }
 
 void UiWireTest::pinHoverShowsCrosshair()

@@ -1105,6 +1105,9 @@ bool SchematicScene::connectWiresAt(const QPointF & pos)
 
 void SchematicScene::commitEdit()
 {
+  // 先把排队的导线合并做掉：否则撤销历史记的是「合并前」的状态，
+  // 拖完自动合并后再按 Ctrl+Z 会退回合并前的中间状态（两条线贴在一起），而不是拖动前。
+  flushPendingWireMerges();
   emit editCommitted();
 }
 
@@ -1210,25 +1213,34 @@ void SchematicScene::hookWire(WireItem * item)
     refresh();
     emit circuitChanged();
     // 拖动/改完几何后再整理一次：让共线相接的导线并起来。
-    // 推迟到下个事件循环，因为合并会删掉当前正在发信号的图元。
-    QPointer<WireItem> guard(item);
-    QTimer::singleShot(0, this, [this, guard] {
-      if(guard && guard->scene() == this)
-      {
-        if(m_collinearOnlyMerge) {
-          m_collinearOnlyMerge = false;
-          // 桥接平移松手：只合并共线重叠的纯水平 / 纯竖线段，不把竖支路与上下干线拼成
-          // 混合折线，否则下一次再抓这根线时它已经失去独立竖段结构（往返拖动会断线）
-          mergePureCollinearDuplicates();
-        }
-        else {
-          mergeWireWithNeighbors(guard.data());
-          if(guard->noAutoMerge())
-            adjustTjunctionBranches();
-        }
-      }
-    });
+    // 推迟到下个事件循环，因为合并会删掉当前正在发信号的图元；
+    // 记录撤销历史前会先 flushPendingWireMerges()，把这次合并算进同一笔编辑。
+    m_pendingWireMerges.append(QPointer<WireItem>(item));
+    QTimer::singleShot(0, this, [this] { flushPendingWireMerges(); });
   });
+}
+
+void SchematicScene::flushPendingWireMerges()
+{
+  if(m_pendingWireMerges.isEmpty())
+    return;
+  const QVector<QPointer<WireItem>> pending = m_pendingWireMerges;
+  m_pendingWireMerges.clear();
+  for(const QPointer<WireItem> & guard : pending) {
+    if(!guard || guard->scene() != this)
+      continue;
+    if(m_collinearOnlyMerge) {
+      m_collinearOnlyMerge = false;
+      // 桥接平移松手：只合并共线重叠的纯水平 / 纯竖线段，不把竖支路与上下干线拼成
+      // 混合折线，否则下一次再抓这根线时它已经失去独立竖段结构（往返拖动会断线）
+      mergePureCollinearDuplicates();
+    }
+    else {
+      mergeWireWithNeighbors(guard.data());
+      if(guard->noAutoMerge())
+        adjustTjunctionBranches();
+    }
+  }
 }
 
 WireItem * SchematicScene::addWireRaw(const QVector<QPointF> & points)
