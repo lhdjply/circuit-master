@@ -1538,11 +1538,14 @@ void SchematicScene::adjustTjunctionBranches(bool live)
         continue;
       const int otherIndex = jointIndex == 0 ? int(pts.size()) - 1 : 0;
       const QPointF other = pts.at(otherIndex);
-      const bool vertical = std::abs(joint.x() - other.x()) <= 0.5;
-      const bool horizontal = std::abs(joint.y() - other.y()) <= 0.5;
+      // 方向看接头相邻的那一段：L 形支路线（如 R7 右端经 (650,500) 下来）首尾
+      // 连线是斜的，用首尾判断会直接跳过，支路就不再跟着伸缩、接头断开。
+      const QPointF neighbor = pts.at(jointIndex == 0 ? 1 : int(pts.size()) - 2);
+      const bool vertical = std::abs(joint.x() - neighbor.x()) <= 0.5;
+      const bool horizontal = std::abs(joint.y() - neighbor.y()) <= 0.5;
       if(!vertical && !horizontal)
         continue;
-      const bool jointIsStart = vertical ? (joint.y() < other.y()) : (joint.x() < other.x());
+      const bool jointIsStart = vertical ? (joint.y() < neighbor.y()) : (joint.x() < neighbor.x());
       double best = 0.0;
       bool found = false;
       for(WireItem * main : wires) {

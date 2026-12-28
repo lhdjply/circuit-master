@@ -95,6 +95,7 @@ class UiWireTest : public QObject
     void draggingHorizontalSegmentSlidesJunctionDot();
     void draggingHorizontalSegmentExtendsVerticalWire();
     void draggingHorizontalSegmentLeavesNoStub();
+    void draggingSegmentDownKeepsBranchConnected();
     void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
@@ -3122,6 +3123,92 @@ void UiWireTest::draggingHorizontalSegmentLeavesNoStub()
   }
 }
 
+void UiWireTest::draggingSegmentDownKeepsBranchConnected()
+{
+  // 复刻用户电路：U4 输出经 (610,610)-(670,610) 接 R9，R7 右端经 L 形线
+  // (640,500)-(650,500)-(650,610) 搭在这段水平线中间 (650,610) 形成 T 形接头。
+  // 把水平段往下拖 20：R7 的 L 形支路要跟着延长到 (650,630)，不能停在 610 让接头断开。
+  const auto loadScene = [](MainWindow & window) {
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+    Circuit circuit;
+    const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref,
+                                    bool mirrorY = false) {
+      Component comp;
+      comp.id = circuit.components.size() + 1;
+      comp.type = type;
+      comp.pos = pos;
+      comp.refdes = ref;
+      comp.mirrorY = mirrorY;
+      circuit.components.append(comp);
+    };
+    addComp(ComponentType::Resistor, QPointF(610, 500), QStringLiteral("R7"));
+    addComp(ComponentType::OpAmp, QPointF(580, 610), QStringLiteral("U4"), true);
+    addComp(ComponentType::Resistor, QPointF(700, 610), QStringLiteral("R9"));
+    circuit.wires = {
+      Wire{{QPointF(580, 500), QPointF(550, 500), QPointF(550, 590)}}, // R7 左端 → U4 的 - 输入
+      Wire{{QPointF(610, 610), QPointF(670, 610)}},                   // U4 输出 → R9，被拖的水平段
+      Wire{{QPointF(640, 500), QPointF(650, 500), QPointF(650, 610)}}, // R7 右端下来的 L 形支路
+    };
+    currentScene(window)->load(circuit);
+    settle();
+  };
+  const auto hasWire = [](SchematicScene * scene, const QVector<QPointF> & expect) {
+    for(WireItem * w : scene->wireItems())
+      if(w->scenePoints() == expect)
+        return true;
+    return false;
+  };
+
+  // 1) 按在接头左侧（(625,610)）往下拖：左边折到 y=630，支路延长到 (650,630)
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    const QPointF start(625, 610);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(610, 630), QPointF(650, 630)}),
+             "拖动中左侧水平段应折到 y=630");
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 630)}),
+             "拖动中 R7 的 L 形支路应延长到 (650,630)");
+    QVERIFY2(hasWire(scene, {QPointF(650, 610), QPointF(670, 610)}), "R9 那一侧应保持不动");
+    QVERIFY2(scene->junctions().contains(QPointF(650, 610)), "R9 一侧的接头仍在 (650,610)");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 630)}),
+             "松手后支路保持延长，接头没有断开");
+    QVERIFY2(scene->junctions().contains(QPointF(650, 610)), "松手后 R9 一侧的接头仍在");
+  }
+
+  // 2) 按在接头右侧（(660,610)）往下拖：右边折到 y=630，支路同样要延长
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    const QPointF start(660, 610);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(650, 630), QPointF(670, 630), QPointF(670, 610)}),
+             "拖动中右侧水平段应折到 y=630");
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 630)}),
+             "拖动中 R7 的 L 形支路应延长到 (650,630)");
+    QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(650, 610)}), "U4 那一侧应保持不动");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 630)}),
+             "松手后支路保持延长，接头没有断开");
+  }
+}
 void UiWireTest::draggingHorizontalSegmentSlidesJunctionDot()
 {
   // 复刻新版 3.csm：CT1 次级下端经 L 形线接到 GND 竖线上（竖线 (550,470)-(550,500) 下端是 GND），
