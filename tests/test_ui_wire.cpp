@@ -91,6 +91,7 @@ class UiWireTest : public QObject
     void deletingBranchMergesRemainingCollinearWires();
     void draggingVerticalWireWithPinEndMovesJunctionLive();
     void undoAfterWireMergeRestoresOriginalWires();
+    void draggingWireSegmentRefreshesJunctionsLive();
     void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
@@ -2825,6 +2826,73 @@ void UiWireTest::undoAfterWireMergeRestoresOriginalWires()
   redoAction->trigger();
   settle();
   QVERIFY2(hasWire({QPointF(300, 300), QPointF(300, 500)}), "重做后应回到合并后的一条线");
+}
+
+void UiWireTest::draggingWireSegmentRefreshesJunctionsLive()
+{
+  // 复刻 3.csm：CT1 次级下端经 L 形线接到 GND，U1 的 + 输入也经一小段线接到 GND。
+  // 点选 L 形线的水平段往上拖：拖动过程中交点圆点就要实时跟着重算
+  // （新接头立即出现），不能等松手才刷新。
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+  auto * scene = currentScene(window);
+  auto * view = currentView(window);
+  QVERIFY(scene && view);
+
+  Circuit circuit;
+  const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref,
+                                  bool mirrorY = false) {
+    Component comp;
+    comp.id = circuit.components.size() + 1;
+    comp.type = type;
+    comp.pos = pos;
+    comp.refdes = ref;
+    comp.mirrorY = mirrorY;
+    circuit.components.append(comp);
+  };
+  addComp(ComponentType::OpAmp, QPointF(620, 440), QStringLiteral("U1"), true);
+  addComp(ComponentType::Ground, QPointF(550, 470), QStringLiteral("GND"));
+  addComp(ComponentType::Resistor, QPointF(510, 420), QStringLiteral("R2"));
+  addComp(ComponentType::CurrentTransformer, QPointF(420, 430), QStringLiteral("CT1"));
+  circuit.wires = {
+    Wire{{QPointF(540, 420), QPointF(590, 420)}},
+    Wire{{QPointF(590, 460), QPointF(550, 460), QPointF(550, 470)}},
+    Wire{{QPointF(480, 420), QPointF(450, 420)}},
+    Wire{{QPointF(450, 440), QPointF(450, 470), QPointF(550, 470)}}, // 被拖的 L 形线
+  };
+  scene->load(circuit);
+  settle();
+  QVERIFY2(scene->junctions().contains(QPointF(550, 470)), "初始 GND 处应有交点圆点");
+
+  // 点选 L 形线的水平段，往上拖 30
+  const QPointF start(500, 470);
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+  settle();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, -30)));
+  settle();
+
+  // 拖动未松手：水平段抬到 y=440，CT1 引脚处和 (550,460) 处的新交点必须已经出现
+  QVERIFY2(scene->junctions().contains(QPointF(450, 440)), "拖动中 CT1 引脚处的新交点应实时出现");
+  QVERIFY2(scene->junctions().contains(QPointF(550, 460)), "拖动中 (550,460) 的新交点应实时出现");
+
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(start + QPointF(0, -30)));
+  settle();
+
+  // 松手后：被拖线合并成 (450,440)-(550,440)-(550,470)，U1 那段重叠的竖线被剪掉
+  bool movedWireFound = false;
+  for(WireItem * w : scene->wireItems()) {
+    const QVector<QPointF> pts = w->scenePoints();
+    if(pts.size() == 3 && QLineF(pts.at(0), QPointF(450, 440)).length() < 0.5
+       && QLineF(pts.at(1), QPointF(550, 440)).length() < 0.5
+       && QLineF(pts.at(2), QPointF(550, 470)).length() < 0.5)
+      movedWireFound = true;
+  }
+  QVERIFY2(movedWireFound, "松手后应得到 (450,440)-(550,440)-(550,470) 的走线");
+  QVERIFY2(scene->junctions().contains(QPointF(550, 460)), "松手后 U1 接点圆点应在 (550,460)");
 }
 
 void UiWireTest::pinHoverShowsCrosshair()

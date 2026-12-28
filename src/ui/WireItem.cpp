@@ -404,8 +404,8 @@ void WireItem::releaseFollowers()
 
 void WireItem::updateTjunctionBranchesLive()
 {
-  if(!noAutoMerge())
-    return;
+  // 拖动过程中只要导线几何变了，交点圆点就要立刻重算（不只带 noAutoMerge 的支路线）：
+  // 否则普通导线拖动时旧圆点停在原地、新接头要等松手才出现。
   if(auto * sc = qobject_cast<SchematicScene *>(scene()))
     sc->updateTjunctionBranchesLive();
 }
