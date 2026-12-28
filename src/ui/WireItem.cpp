@@ -570,8 +570,114 @@ static bool stepBeyondPerpendicularWire(SchematicScene * sc, const WireItem * se
   return false;
 }
 
+/// 搭接点沿垂直导线滑动后，把导线原来那一端收掉：那一端正好是原来的搭接点、
+/// 又没有别的连接时，收到它和搭接点之间最近的连接点（引脚 / 其它导线 / 搭接点），
+/// 避免拖过去以后多出一截线头。
+static void trimPerpendicularWireEnd(SchematicScene * sc, const WireItem * self,
+                                     const QPointF & pinned, const QPointF & step,
+                                     bool horizontalSegment)
+{
+  if(!sc || sc->isPinPoint(pinned, 0.5))
+    return;
+  for(WireItem * other : sc->wireItems()) {
+    if(!other || other == self)
+      continue;
+    QVector<QPointF> pts = other->scenePoints();
+    if(pts.size() != 2)
+      continue;
+    const bool vertical = std::abs(pts.at(0).x() - pts.at(1).x()) < 0.5
+                          && std::abs(pts.at(0).y() - pts.at(1).y()) > 0.5;
+    const bool horizontal = std::abs(pts.at(0).y() - pts.at(1).y()) < 0.5
+                            && std::abs(pts.at(0).x() - pts.at(1).x()) > 0.5;
+    if(horizontalSegment ? !vertical : !horizontal)
+      continue;
+    int end = -1;
+    if(QLineF(pts.at(0), pinned).length() <= 0.5)
+      end = 0;
+    else if(QLineF(pts.at(1), pinned).length() <= 0.5)
+      end = 1;
+    if(end < 0)
+      continue; // 搭接点在导线中间，没有多余的端头
+    const QPointF keep = pts.at(1 - end);
+    // 搭接点得落在这根导线上（沿它滑动），否则不收
+    if(horizontalSegment ? std::abs(keep.x() - step.x()) > 0.5
+       : std::abs(keep.y() - step.y()) > 0.5)
+      continue;
+    // 这一端还接着别的导线（不只是被拖的这根）就不能动，否则会把它们甩开
+    bool connected = false;
+    for(WireItem * third : sc->wireItems()) {
+      if(!third || third == self || third == other)
+        continue;
+      if(pointOnPolyline(third->scenePoints(), pinned)) {
+        connected = true;
+        break;
+      }
+    }
+    if(connected)
+      continue;
+    // 从这一端往搭接点找最近的连接点（引脚 / 其它导线 / 搭接点本身）
+    const auto onSpan = [](const QPointF & a, const QPointF & b, const QPointF & p) {
+      return p.x() >= std::min(a.x(), b.x()) - 0.5 && p.x() <= std::max(a.x(), b.x()) + 0.5
+             && p.y() >= std::min(a.y(), b.y()) - 0.5 && p.y() <= std::max(a.y(), b.y()) + 0.5;
+    };
+    QPointF target = step;
+    double best = QLineF(pinned, step).length();
+    const auto consider = [&](const QPointF & p) {
+      if(!onSpan(pinned, step, p))
+        return;
+      const double d = QLineF(pinned, p).length();
+      if(d > 0.5 && d < best) {
+        best = d;
+        target = p;
+      }
+    };
+    for(ComponentItem * item : sc->componentItems()) {
+      for(const QPointF & pin : item->pinScenePositions())
+        consider(pin);
+    }
+    for(WireItem * third : sc->wireItems()) {
+      if(!third || third == self || third == other)
+        continue;
+      for(const QPointF & p : third->scenePoints())
+        consider(p);
+    }
+    if(QLineF(target, keep).length() <= 0.5) {
+      // 收成一个点：这段导线已经多余。拖动中先收成零长度（下次移动还能从原始
+      // 形状恢复），松手后由场景的 removeCollapsedWires() 删掉。
+      pts[end] = target;
+      other->setScenePoints(pts);
+      continue;
+    }
+    pts[end] = target;
+    other->setScenePoints(pts);
+  }
+}
+
 /// 固定端搭在另一根垂直导线上、且新位置仍落在那根导线范围内时返回 true
 /// （这时可以让端点沿那根导线滑动，而不是保留旧端点再折一段重叠的台阶）
+/// 固定端搭着的那根垂直导线（台阶拖动时它会跟着收短 / 延长）
+static WireItem * perpendicularRailAt(SchematicScene * sc, const WireItem * self,
+                                      const QPointF & pinned, bool horizontalSegment)
+{
+  if(!sc)
+    return nullptr;
+  for(WireItem * other : sc->wireItems()) {
+    if(!other || other == self)
+      continue;
+    const QVector<QPointF> pts = other->scenePoints();
+    for(int k = 1; k < pts.size(); ++k) {
+      const QPointF a = pts.at(k - 1), b = pts.at(k);
+      const bool vertical = std::abs(a.x() - b.x()) < 0.5 && std::abs(a.y() - b.y()) > 0.5;
+      const bool horizontal = std::abs(a.y() - b.y()) < 0.5 && std::abs(a.x() - b.x()) > 0.5;
+      if(horizontalSegment ? !vertical : !horizontal)
+        continue;
+      if(pointOnPolyline({a, b}, pinned))
+        return other;
+    }
+  }
+  return nullptr;
+}
+
 static bool canSlideAlongPerpendicularWire(SchematicScene * sc, const WireItem * self,
                                            const QPointF & pinned, const QPointF & step,
                                            bool horizontalSegment)
@@ -834,6 +940,13 @@ bool WireItem::planDrag(SchematicScene * sc, const QVector<QPointF> & scenePts)
         m_plan.mode = DragPlan::Mode::Step;
         m_plan.segment = seg;
         m_plan.pinned = anchorA ? seg : seg + 1;
+        // 固定端搭在别的导线上：记下那根导线和它现在的形状，拖动中由它跟着收短 / 延长
+        if(sc && !sc->isPinPoint(scenePts.at(m_plan.pinned), 0.5)) {
+          const bool horizontal = std::abs(scenePts.at(seg).y() - scenePts.at(seg + 1).y()) < 0.5;
+          m_plan.rail = perpendicularRailAt(sc, this, scenePts.at(m_plan.pinned), horizontal);
+          if(m_plan.rail)
+            m_plan.railOrigin = m_plan.rail->scenePoints();
+        }
         return true;
       }
     }
@@ -1001,17 +1114,25 @@ void WireItem::applyStepDrag(const QPointF & delta)
                          ? QPointF(pinnedPoint.x(), freePoint.y())
                          : QPointF(freePoint.x(), pinnedPoint.y());
     auto * sc = qobject_cast<SchematicScene *>(scene());
+    // 先把搭接的垂直导线恢复成按下时的形状，再按当前落点重算收短 / 延长。
+    // 不恢复的话，同一次拖动里先拖到 480（导线收到 480）再拖到 490 时，固定端
+    // 470 已经不在导线上了，滑动逻辑失效、退回折台阶，就会留下线头。
+    if(sc && m_plan.rail && m_plan.rail->scene() == sc)
+      m_plan.rail->setScenePoints(m_plan.railOrigin);
     bool slid = false;
     if(sc && !sc->isPinPoint(pinnedPoint, 0.5)) {
       if(canSlideAlongPerpendicularWire(sc, this, pinnedPoint, step, horizontal)) {
-        // 固定端搭在另一根垂直导线上、新位置仍在那根导线范围内：端点沿导线滑过去
+        // 固定端搭在另一根垂直导线上、新位置仍在那根导线范围内：端点沿导线滑过去；
+        // 如果那根导线的一端原来就在搭接点上，这一端也要跟着收回来（不能留下线头）
         points[m_plan.pinned] = step;
+        trimPerpendicularWireEnd(sc, this, pinnedPoint, step, horizontal);
         slid = true;
       }
       else if(stepBeyondPerpendicularWire(sc, this, pinnedPoint, step, horizontal)) {
         // 拖出了那根垂直导线的两端：把它延长到新位置，端点同样滑过去
         points[m_plan.pinned] = step;
         extendPerpendicularWire(sc, this, pinnedPoint, step, horizontal);
+        trimPerpendicularWireEnd(sc, this, pinnedPoint, step, horizontal);
         slid = true;
       }
     }

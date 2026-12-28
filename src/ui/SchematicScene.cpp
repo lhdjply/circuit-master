@@ -1512,6 +1512,7 @@ void SchematicScene::finishWireDrag(WireItem * wire, bool collinearOnly)
   flushPendingWireMerges();
   if(!queued && wire && wire->scene() == this)
     mergeWireWithNeighbors(wire);
+  removeCollapsedWires(); // 拖动中收成零长度的导线（搭接竖线收没了）在这里删掉
   refresh();
 }
 

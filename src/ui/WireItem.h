@@ -2,6 +2,7 @@
 
 #include <QGraphicsObject>
 #include <QPainterPath>
+#include <QPointer>
 #include <QSet>
 
 namespace csm
@@ -166,6 +167,10 @@ class WireItem : public QGraphicsObject
       QVector<int> freeIndices;  // Free：可以移动的顶点下标
       QPointF startScene;        // 按下时的场景坐标（位移基准）
       QVector<QPointF> origin;   // 按下时的顶点快照（图元坐标）
+      /// Step：固定端搭着的垂直导线，以及它按下时的形状。每次移动都从这份
+      /// 原始形状重算，免得同一次拖动里先收短再移回去时固定端已经不在导线上了。
+      QPointer<WireItem> rail;
+      QVector<QPointF> railOrigin;
       BridgeEnd top, bottom;     // Bridge：上下两个水平层级
     };
     DragPlan m_plan;

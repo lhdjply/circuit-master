@@ -94,6 +94,7 @@ class UiWireTest : public QObject
     void draggingWireSegmentRefreshesJunctionsLive();
     void draggingHorizontalSegmentSlidesJunctionDot();
     void draggingHorizontalSegmentExtendsVerticalWire();
+    void draggingHorizontalSegmentLeavesNoStub();
     void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
@@ -2968,7 +2969,159 @@ void UiWireTest::draggingHorizontalSegmentExtendsVerticalWire()
   QVERIFY2(hasWire(scene, {QPointF(550, 470), QPointF(550, 500)}),
            "松手后竖线保持延长");
   QVERIFY2(scene->junctions().contains(QPointF(550, 490)), "松手后 CT1 仍接在竖线上");
+
+  // 再拖回 y=490：竖线要跟着收回去，不能多出一截悬空的线头
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(570, 470)));
+  settle();
+  QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                    view->mapFromScene(QPointF(570, 470)));
+  QTest::mouseMove(view->viewport(), view->mapFromScene(QPointF(570, 490)));
+  settle();
+  QVERIFY2(hasWire(scene, {QPointF(590, 460), QPointF(590, 490), QPointF(550, 490)}),
+           "拖回 y=490 后水平段回到原位");
+  QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+           "拖回后竖线应收回原位（不能多出一截线头）");
+  QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(570, 490)));
+  settle();
+  QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+           "松手后竖线保持原位");
+  QVERIFY2(scene->junctions().contains(QPointF(550, 490)), "松手后交点回到 (550,490)");
 }
+void UiWireTest::draggingHorizontalSegmentLeavesNoStub()
+{
+  // 三个场景共用同一份初始电路：水平段在 y=470，通往 GND 的竖线是
+  // (550,470)-(550,500)，CT1 的 L 形线接在 (550,490)。
+  const auto loadScene = [](MainWindow & window) {
+    window.resize(1200, 800);
+    window.show();
+    waitShown(window);
+    Circuit circuit;
+    const auto addComp = [&circuit](ComponentType type, const QPointF & pos, const QString & ref,
+                                    bool mirrorY = false) {
+      Component comp;
+      comp.id = circuit.components.size() + 1;
+      comp.type = type;
+      comp.pos = pos;
+      comp.refdes = ref;
+      comp.mirrorY = mirrorY;
+      circuit.components.append(comp);
+    };
+    addComp(ComponentType::OpAmp, QPointF(620, 440), QStringLiteral("U1"), true);
+    addComp(ComponentType::Ground, QPointF(550, 500), QStringLiteral("GND"));
+    addComp(ComponentType::Resistor, QPointF(510, 420), QStringLiteral("R2"));
+    addComp(ComponentType::CurrentTransformer, QPointF(420, 430), QStringLiteral("CT1"));
+    circuit.wires = {
+      Wire{{QPointF(480, 420), QPointF(450, 420)}},
+      Wire{{QPointF(590, 460), QPointF(590, 470), QPointF(550, 470)}}, // 被拖的水平段
+      Wire{{QPointF(540, 420), QPointF(590, 420)}},
+      Wire{{QPointF(550, 470), QPointF(550, 500)}},                   // 通往 GND 的竖线
+      Wire{{QPointF(550, 490), QPointF(450, 490), QPointF(450, 440)}}, // CT1 的 L 形线
+    };
+    currentScene(window)->load(circuit);
+    settle();
+  };
+  const auto hasWire = [](SchematicScene * scene, const QVector<QPointF> & expect) {
+    for(WireItem * w : scene->wireItems())
+      if(w->scenePoints() == expect)
+        return true;
+    return false;
+  };
+  const auto hasPoint = [](SchematicScene * scene, const QPointF & point) {
+    for(WireItem * w : scene->wireItems())
+      for(const QPointF & p : w->scenePoints())
+        if(QLineF(p, point).length() <= 0.5)
+          return true;
+    return false;
+  };
+
+  // 1) 往下拖过接头（y=470 → 500）：竖线端头要收到最近的连接点 (550,490)
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    const QPointF start(570, 470);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    settle();
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, 30)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(590, 460), QPointF(590, 500), QPointF(550, 500)}),
+             "拖动中水平段应降到 y=500");
+    QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+             "拖动中 GND 竖线应收到 CT1 的接头处 (550,490)");
+    QVERIFY2(!hasPoint(scene, QPointF(550, 470)), "拖动中不应再留着 (550,470) 的悬空线头");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(0, 30)));
+    settle();
+    QVERIFY2(!hasPoint(scene, QPointF(550, 470)), "松手后不应出现悬空线头");
+    QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+             "松手后 GND 竖线仍接在 CT1 的接头与 GND 引脚之间");
+    QVERIFY2(scene->junctions().contains(QPointF(550, 500)), "松手后 GND 引脚处应有交点");
+  }
+
+  // 2) 先点竖线（在 T 形接头 (550,490) 处切成两段），再把水平段拖回 y=490：
+  //    上方那一段 (550,470)-(550,490) 已经多余，必须删掉
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->mapFromScene(QPointF(550, 480)));
+    settle();
+    const QPointF start(570, 470);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(590, 460), QPointF(590, 490), QPointF(550, 490)}),
+             "拖动中水平段应回到 y=490");
+    QVERIFY2(!hasPoint(scene, QPointF(550, 470)),
+             "拖动中多余的 (550,470)-(550,490) 那一段应已删掉");
+    QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+             "拖动中 GND 竖线应只剩 (550,490)-(550,500)");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(!hasPoint(scene, QPointF(550, 470)), "松手后不应留着悬空线头");
+    QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+             "松手后 GND 竖线保持 (550,490)-(550,500)");
+    QVERIFY2(scene->junctions().contains(QPointF(550, 490)), "松手后接头圆点在 (550,490)");
+  }
+
+  // 3) 同一次拖动里分两步（先到 480，再到 490）：每次都要从按下时的竖线形状重算，
+  //    否则固定端 470 已经不在竖线上，滑动失效、退回折台阶而留下线头
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    const QPointF start(570, 470);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, 10)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(550, 480), QPointF(550, 500)}),
+             "拖到 y=480 时竖线应收到 (550,480)-(550,500)");
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(590, 460), QPointF(590, 490), QPointF(550, 490)}),
+             "再拖到 y=490 时水平段应回到原位");
+    QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}),
+             "再拖到 y=490 时竖线应收到 (550,490)-(550,500)");
+    QVERIFY2(!hasPoint(scene, QPointF(550, 470)), "拖动中不应留下 (550,470) 的线头");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(0, 20)));
+    settle();
+    QVERIFY2(!hasPoint(scene, QPointF(550, 470)), "松手后不应留下 (550,470) 的线头");
+    QVERIFY2(hasWire(scene, {QPointF(550, 490), QPointF(550, 500)}), "松手后竖线保持原位");
+  }
+}
+
 void UiWireTest::draggingHorizontalSegmentSlidesJunctionDot()
 {
   // 复刻新版 3.csm：CT1 次级下端经 L 形线接到 GND 竖线上（竖线 (550,470)-(550,500) 下端是 GND），
