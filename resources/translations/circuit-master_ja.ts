@@ -617,8 +617,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>電流プローブ</translation>
     </message>
     <message>
+        <source>Current ratio K (I1/I2)</source>
+        <translation>変流比 K (I1/I2)</translation>
+    </message>
+    <message>
         <source>Current source</source>
         <translation>電流源</translation>
+    </message>
+    <message>
+        <source>Current transformer</source>
+        <translation>変流器</translation>
     </message>
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
@@ -2521,6 +2529,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>e.g. 100</source>
         <translation>例: 100</translation>
+    </message>
+    <message>
+        <source>e.g. 100:1</source>
+        <translation>例: 100:1</translation>
     </message>
     <message>
         <source>e.g. 100k</source>

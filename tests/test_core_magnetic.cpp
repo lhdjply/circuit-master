@@ -76,6 +76,7 @@ class CoreMagneticTest : public QObject
 
   private slots:
     void transformerStepsVoltageByTurnsRatio();
+    void currentTransformerScalesCurrentByRatio();
     void primaryAuxTransformerWindings();
     void transformerThreeWindingsHaveOwnRatios();
     void transformerPolarityFlipsPhase();
@@ -84,6 +85,125 @@ class CoreMagneticTest : public QObject
     void switchingControllerSuggestsFineStep();
     void tl431RegulatesToReference();
 };
+
+
+void CoreMagneticTest::currentTransformerScalesCurrentByRatio()
+{
+  // 1 kHz 交流电压源经 1 Ω 限流电阻推动 CT 初级（约 10 A 峰值）；
+  // 次级接 10 Ω burden 电阻，变比 K = 100 → 次级电流约为初级的 1/100。
+  auto build = [](bool inverted) {
+    Circuit c;
+    Component v = makeComp(ComponentType::VoltageSource, QPointF(100, 300), 0.0, 90);
+    v.refdes = QStringLiteral("V1");
+    v.function = SourceFunction::Sine;
+    v.amplitude = 10.0 / std::sqrt(2.0); // 10 V 峰值
+    v.frequency = 1000.0;
+    addComponent(c, v);
+
+    Component rs = makeComp(ComponentType::Resistor, QPointF(200, 250), 1.0);
+    rs.refdes = QStringLiteral("RS");
+    addComponent(c, rs);
+
+    Component ct;
+    ct.type = ComponentType::CurrentTransformer;
+    ct.pos = QPointF(300, 300);
+    ct.refdes = QStringLiteral("CT1");
+    ct.value = 100.0;  // 100:1
+    ct.lpri = 10.0;    // 次级励磁电感 10 H
+    ct.secondaryInverted = inverted;
+    addComponent(c, ct);
+
+    Component rb = makeComp(ComponentType::Resistor, QPointF(450, 300), 10.0, 90);
+    rb.refdes = QStringLiteral("RB");
+    addComponent(c, rb);
+
+    Component g1 = makeComp(ComponentType::Ground, QPointF(100, 360), 0.0);
+    addComponent(c, g1);
+    Component g2 = makeComp(ComponentType::Ground, QPointF(450, 400), 0.0);
+    addComponent(c, g2);
+
+    c.wires = {
+      Wire{{QPointF(100, 270), QPointF(100, 250), QPointF(170, 250)}},
+      Wire{{QPointF(230, 250), QPointF(270, 250), QPointF(270, 290)}},
+      Wire{{QPointF(270, 310), QPointF(270, 360), QPointF(100, 360)}},
+      Wire{{QPointF(100, 330), QPointF(100, 360)}},
+      Wire{{QPointF(330, 290), QPointF(330, 250), QPointF(450, 250), QPointF(450, 270)}},
+      Wire{{QPointF(330, 310), QPointF(330, 350), QPointF(450, 350)}},
+      Wire{{QPointF(450, 330), QPointF(450, 350)}},
+      Wire{{QPointF(450, 350), QPointF(450, 400)}},
+    };
+    return c;
+  };
+
+  for(bool inverted : {false, true}) {
+    const Circuit c = build(inverted);
+    const Netlist net = c.buildNetlist();
+    SimulationOptions tr;
+    tr.kind = AnalysisKind::Transient;
+    tr.tStop = 0.005;
+    tr.tStep = 1e-5;
+    const SimulationResult r = Simulator::run(c, tr);
+    QVERIFY2(r.ok, qPrintable(r.error));
+
+    const Signal * iPri = r.signal(QStringLiteral("I(CT1)"));
+    const Signal * iSecWinding = r.signal(QStringLiteral("I(CT1.2)"));
+    const Signal * vBurden = r.signal(QStringLiteral("V(%1)").arg(net.nodeOf(3, 2)));
+    QVERIFY(iPri && iSecWinding && vBurden);
+
+    double maxPri = 0.0;
+    for(double y : iPri->y)
+      maxPri = std::max(maxPri, std::abs(y));
+    QVERIFY(maxPri > 9.0); // 10 V / ~1 Ω 量级，未被 CT 显著压低
+
+    // 取后半周稳态段：流过 RB 的负载电流 = −I(CT1.2)，电压 V(RB 上端) = 负载电流 × 10 Ω
+    double maxSecLoad = 0.0;
+    for(int k = iPri->y.size() / 2; k < iPri->y.size(); ++k) {
+      const double is = -iSecWinding->y.at(k); // 流出 S1（同名端）的负载电流
+      maxSecLoad = std::max(maxSecLoad, std::abs(is));
+      QVERIFY(std::abs(vBurden->y.at(k) - is * 10.0) < 1e-3); // burden 欧姆定律成立
+    }
+    QVERIFY(maxSecLoad > 0.05);
+    // 变比：峰值次级电流与初级电流之比接近 1/100（误差 < 3%）
+    const double measuredRatio = maxPri / maxSecLoad;
+    QVERIFY2(std::abs(measuredRatio - 100.0) / 100.0 < 0.03,
+             qPrintable(QStringLiteral("ratio=%1").arg(measuredRatio)));
+    // 极性：正相时流出 S1 的电流与初级电流同号，反相时反号
+    double dotProd = 0.0;
+    for(int k = iPri->y.size() / 2; k < iPri->y.size(); ++k)
+      dotProd += iPri->y.at(k) * (-iSecWinding->y.at(k));
+    QVERIFY(inverted ? (dotProd < 0.0) : (dotProd > 0.0));
+  }
+
+  // 直流传不到次级：直流工作点下次级绕组电流应为 0，初级直流正常导通
+  Circuit dc = build(false);
+  for(Component & comp : dc.components) {
+    if(comp.type == ComponentType::VoltageSource) {
+      comp.function = SourceFunction::Constant;
+      comp.dcValue = 10.0;
+    }
+  }
+  SimulationOptions dcOpts;
+  dcOpts.kind = AnalysisKind::OperatingPoint;
+  const SimulationResult dcRes = Simulator::run(dc, dcOpts);
+  QVERIFY2(dcRes.ok, qPrintable(dcRes.error));
+  QVERIFY(dcRes.elementCurrents.contains(QStringLiteral("I(CT1.2)")));
+  QVERIFY(std::abs(dcRes.elementCurrents.value(QStringLiteral("I(CT1.2)"))) < 1e-6);
+
+  // 存盘 / 读盘保留型号、变比、励磁电感与极性
+  const Circuit loaded = Circuit::fromJson(dc.toJson());
+  QCOMPARE(loaded.components.size(), dc.components.size());
+  bool foundCt = false;
+  for(const Component & comp : loaded.components) {
+    if(comp.type != ComponentType::CurrentTransformer)
+      continue;
+    foundCt = true;
+    QCOMPARE(comp.refdes, QStringLiteral("CT1"));
+    QCOMPARE(comp.value, 100.0);
+    QCOMPARE(comp.lpri, 10.0);
+    QVERIFY(comp.secondaryInverted == false);
+  }
+  QVERIFY(foundCt);
+}
 
 void CoreMagneticTest::transformerStepsVoltageByTurnsRatio()
 {

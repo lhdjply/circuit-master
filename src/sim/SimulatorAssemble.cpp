@@ -132,6 +132,47 @@ void assembleReal(const Problem & p, const ElementState & st, bool transient, do
           break;
         }
 
+      case ComponentType::CurrentTransformer: {
+          // 电流互感器：耦合系数为 1 的双绕组电感模型，value = 变比 K = N2/N1 = I1/I2。
+          // 次级自感 L2 = 次级励磁电感 lpri，初级自感 L1 = L2/K²，互感 M = L2/K。
+          // 后向欧拉方程：V(a_i) − V(b_i) − rs_i·i_i − Σ_j (M_ij/h)(i_j − i_j^prev) = 0。
+          // 直流稳态下电感压降为 0，次级绕组电流被外接负载闭合约束为 0（直流传不到次级），
+          // 初级只表现几毫欧的直流铜阻。
+          const QVector<int> branches = p.windingBranches.value(comp.id);
+          const QVector<double> inds = transformerInductances(comp);
+          if(branches.size() != 2 || inds.size() != 2)
+            break;
+          const QVector<double> prev = st.windingI.value(comp.id);
+          const double pol = comp.secondaryInverted ? -1.0 : 1.0;
+          const double rs[2] = {0.01, 0.5}; // 初级 10 mΩ、次级 0.5 Ω 铜阻
+          const double mutual = pol * std::sqrt(inds.at(0) * inds.at(1));
+          for(int i = 0; i < 2; ++i) {
+            const int row = p.nNodes + branches.at(i);
+            const int a1 = p.branchNodes.at(branches.at(i)).first;
+            const int a2 = p.branchNodes.at(branches.at(i)).second;
+            if(a1 > 0) {
+              a(a1 - 1, row) += 1.0;
+              a(row, a1 - 1) += 1.0;
+            }
+            if(a2 > 0) {
+              a(a2 - 1, row) -= 1.0;
+              a(row, a2 - 1) -= 1.0;
+            }
+            a(row, row) -= rs[i];
+            double rhs = 0.0;
+            if(transient) {
+              const double self = inds.at(i) / h;
+              const double m = mutual / h;
+              const int other = 1 - i;
+              a(row, p.nNodes + branches.at(i)) -= self;
+              a(row, p.nNodes + branches.at(other)) -= m;
+              rhs -= self * prev.value(i, 0.0) + m * prev.value(other, 0.0);
+            }
+            b[size_t(row)] = rhs;
+          }
+          break;
+        }
+
       case ComponentType::VoltageSource:
         addBranch(a, b, p, comp.id, 0.0, comp.sourceValueAt(t));
         break;
@@ -614,6 +655,35 @@ void assembleAc(const Problem & p, const ElementState & st, double omega, Matrix
           }
           break;
         }
+      case ComponentType::CurrentTransformer: {
+          const QVector<int> branches = p.windingBranches.value(comp.id);
+          const QVector<double> inds = transformerInductances(comp);
+          if(branches.size() != 2 || inds.size() != 2)
+            break;
+          const double pol = comp.secondaryInverted ? -1.0 : 1.0;
+          const double rs[2] = {0.01, 0.5};
+          const double mutual = pol * std::sqrt(inds.at(0) * inds.at(1));
+          for(int i = 0; i < 2; ++i) {
+            const int row = p.nNodes + branches.at(i);
+            const int a1 = p.branchNodes.at(branches.at(i)).first;
+            const int a2 = p.branchNodes.at(branches.at(i)).second;
+            if(a1 > 0) {
+              a(a1 - 1, row) += Cx(1.0, 0.0);
+              a(row, a1 - 1) += Cx(1.0, 0.0);
+            }
+            if(a2 > 0) {
+              a(a2 - 1, row) -= Cx(1.0, 0.0);
+              a(row, a2 - 1) -= Cx(1.0, 0.0);
+            }
+            a(row, row) -= Cx(rs[i], 0.0);
+            for(int j = 0; j < 2; ++j) {
+              const double lij = (i == j) ? inds.at(i) : mutual;
+              a(row, p.nNodes + branches.at(j)) -= Cx(0.0, omega * lij);
+            }
+          }
+          break;
+        }
+
       case ComponentType::Ob2362:
         addBranch(a, b, p, comp.id, Cx(0.0, 0.0), Cx(0.0, 0.0));
         break;

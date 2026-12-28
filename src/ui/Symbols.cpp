@@ -349,7 +349,7 @@ QPainterPath symbolShape(ComponentType type)
     path.addRoundedRect(QRectF(-24.0, -18.0, 48.0, 36.0), 4.0, 4.0);
     return path;
   }
-  if(type == ComponentType::Transformer) {
+  if(type == ComponentType::Transformer || type == ComponentType::CurrentTransformer) {
     path.addRoundedRect(QRectF(-30.0, -22.0, 60.0, 44.0), 4.0, 4.0);
     return path;
   }
@@ -898,6 +898,39 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
           p->drawText(QRectF(-8.0, -5.0, 16.0, 10.0), Qt::AlignCenter, mark.second);
           p->restore();
         }
+        break;
+      }
+
+    case ComponentType::CurrentTransformer: {
+        // 电流互感器：左侧 1 匝穿心初级 + 右侧多匝次级，共用一对铁芯，
+        // 圆点标同名端（P1 与 S1，次级反相时 S 侧圆点移到下方）
+        p->setPen(symbolPen(color, 1.6));
+        p->drawLine(QPointF(-30.0, -10.0), QPointF(-15.0, -10.0));
+        p->drawLine(QPointF(-15.0, -10.0), QPointF(-15.0, 10.0));
+        p->drawLine(QPointF(-15.0, 10.0), QPointF(-30.0, 10.0));
+        p->drawLine(QPointF(30.0, -10.0), QPointF(16.0, -10.0));
+        p->drawLine(QPointF(16.0, -10.0), QPointF(16.0, 10.0));
+        p->drawLine(QPointF(16.0, 10.0), QPointF(30.0, 10.0));
+
+        p->setPen(symbolPen(color, 2.0));
+        // 初级：1 大匝（穿心导体一圈）
+        p->drawArc(QRectF(-16.0, -10.0, 9.0, 20.0), 90 * 16, 180 * 16);
+        // 次级：5 小匝
+        for(int i = 0; i < 5; ++i) {
+          const double y = -10.0 + i * 4.0;
+          p->drawArc(QRectF(8.0, y, 8.0, 4.0), 90 * 16, 180 * 16);
+        }
+        // 铁芯
+        p->setPen(symbolPen(color, 2.4));
+        p->drawLine(QPointF(-2.0, -13.0), QPointF(-2.0, 13.0));
+        p->drawLine(QPointF(2.0, -13.0), QPointF(2.0, 13.0));
+
+        p->setPen(Qt::NoPen);
+        p->setBrush(color);
+        p->drawEllipse(QPointF(-21.0, -10.0), 2.4, 2.4);
+        p->drawEllipse(comp.secondaryInverted ? QPointF(21.0, 10.0)
+                       : QPointF(21.0, -10.0),
+                       2.4, 2.4);
         break;
       }
 

@@ -604,6 +604,9 @@ VerticalLabelGaps verticalLabelGaps(const Component & comp, int rot, const QRect
     // 三绕组竖起来横向到 ±60；普通双绕组只到 ±26（同名端编号）
     right = left = tall ? 66.0 : 28.0;
   }
+  else if(comp.type == ComponentType::CurrentTransformer) {
+    right = left = 28.0; // 与双绕组变压器相同的圆点 / 绕组外沿
+  }
   else if(comp.type == ComponentType::Tl431) {
     right = left = 36.0;   // 引脚端还有个小圆点
   }

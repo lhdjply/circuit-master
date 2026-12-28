@@ -45,6 +45,7 @@ enum class ComponentType {
   Vccs,            ///< 电压控制电流源：Io = gain · (Vc+ − Vc−)，gain 单位 A/V
   Ccvs,            ///< 电流控制电压源：Vo = gain · Ictrl，gain 单位 V/A
   Cccs,            ///< 电流控制电流源：Io = gain · Ictrl
+  CurrentTransformer, ///< 电流互感器：0/1 初级穿心绕组，2/3 次级绕组，value 为变比 K = I1/I2
 };
 
 /// 万用表的档位
@@ -211,7 +212,8 @@ struct Component {
   double ctr = 3.0;
   /// 光耦输出侧饱和压降：Vce 低于此值时输出按电阻性收窄（LTV-817 max 0.2 V）
   double vceSat = 0.2;
-  /// 变压器初级电感（H）；次级电感 = lpri · n²，耦合系数按理想 1 处理
+  /// 变压器初级电感（H）；次级电感 = lpri · n²，耦合系数按理想 1 处理。
+  /// 电流互感器里复用为次级励磁电感 Lm（H）：次级自感 = lpri，初级自感 = lpri / K²
   double lpri = 1.0;
   /// 接地符号的种类（Ground）；测试点的参考地也用它（Probe）
   GroundKind groundKind = GroundKind::Gnd;
@@ -256,7 +258,8 @@ struct Component {
   /// 辅助绕组的匝数比（相对初级）；三绕组变压器才有意义
   double auxRatio = 1.0;
   /// 初级匝数：只用于显示 —— 比值仍按「相对初级」存（value = N次/N初），
-  /// 但用户填 2:1 时应当原样显示 2:1，而不是归一化成 1:0.5
+  /// 但用户填 2:1 时应当原样显示 2:1，而不是归一化成 1:0.5。
+  /// 电流互感器里复用为变比第一个数（如填 100:5 时存 100，画布与面板原样显示 100:5）
   double turnsPrimary = 1.0;
 
   // 运放（OpAmp）：value 是开环增益 A0，其余是让它不再「理想」的参数

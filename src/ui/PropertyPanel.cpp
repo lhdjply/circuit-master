@@ -22,6 +22,7 @@
 #include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
+#include <QRegularExpression>
 #include <QStackedWidget>
 #include <QString>
 #include <QVBoxLayout>
@@ -859,6 +860,9 @@ void PropertyPanel::refreshFromItem()
                          : QStringLiteral("%1:%2").arg(n1, n3));
         break;
       }
+    case ComponentType::CurrentTransformer:
+      m_value->setText(c.displayValue()); // 按用户输入原样显示 100:5 或 100:1
+      break;
     case ComponentType::Nmos:
     case ComponentType::Pmos:
     case ComponentType::Igbt:
@@ -951,6 +955,7 @@ void PropertyPanel::updateVisibility()
                       || c.type == ComponentType::Led
                       || c.type == ComponentType::Optocoupler
                       || c.type == ComponentType::Tl431 || c.type == ComponentType::Transformer
+                      || c.type == ComponentType::CurrentTransformer
                       || isThreeTerminalDevice(c.type);
 
   const bool mos = c.type == ComponentType::Nmos || c.type == ComponentType::Pmos;
@@ -1036,6 +1041,10 @@ void PropertyPanel::updateVisibility()
                               : CSM_TR("Turns ratio N1:N2"));
         m_value->setPlaceholderText(CSM_TR("e.g. 2"));
         break;
+      case ComponentType::CurrentTransformer:
+        m_valueLabel->setText(CSM_TR("Current ratio K (I1/I2)"));
+        m_value->setPlaceholderText(CSM_TR("e.g. 100:1"));
+        break;
       default:
         m_valueLabel->setText(CSM_TR("Value"));
         break;
@@ -1070,7 +1079,8 @@ void PropertyPanel::updateVisibility()
   m_form->setRowVisible(m_coilVoltage, c.type == ComponentType::Relay);
   m_form->setRowVisible(m_coilResistance, c.type == ComponentType::Relay);
   m_form->setRowVisible(m_coilInductance, c.type == ComponentType::Relay);
-  m_form->setRowVisible(m_polarity, c.type == ComponentType::Transformer);
+  m_form->setRowVisible(m_polarity, c.type == ComponentType::Transformer
+                        || c.type == ComponentType::CurrentTransformer);
   m_form->setRowVisible(m_groundKind, c.type == ComponentType::Ground
                         || c.type == ComponentType::Probe);
   m_form->setRowVisible(m_dc, source && c.function == SourceFunction::Constant);
@@ -1271,6 +1281,47 @@ void PropertyPanel::applyValue()
     m_item->setComponent(c);
     updateSubtitle();
     emit changed();
+    return;
+  }
+
+  if(type == ComponentType::CurrentTransformer) {
+    Component c = m_item->component();
+    QString reason;
+    bool ok = false;
+
+    // 变比支持直接填 K（如 100 表示 100:1），也支持填 100:5 或 100/5 电流比
+    const QString text = m_value->text().trimmed();
+    const QStringList parts = text.split(QRegularExpression(QStringLiteral("[:/]")));
+    double kRatio = 0.0;
+    double i1Entered = 0.0;
+    if(parts.size() == 1) {
+      i1Entered = parseQuantity(parts.first(), UnitKind::None, &ok, &reason);
+      kRatio = i1Entered; // 只填一个数时视为 K:1
+    }
+    else if(parts.size() == 2) {
+      i1Entered = parseQuantity(parts.at(0), UnitKind::None, &ok, &reason);
+      const double i2 = ok ? parseQuantity(parts.at(1), UnitKind::None, &ok, &reason) : 0.0;
+      if(ok && i1Entered > 0.0 && i2 > 0.0)
+        kRatio = i1Entered / i2;
+      else
+        ok = false;
+    }
+    if(!ok || !(i1Entered > 0.0) || !(kRatio > 0.0) || !std::isfinite(kRatio)
+       || !std::isfinite(i1Entered)) {
+      markInvalid(m_value, CSM_TR("The turns ratio must be positive"));
+      return;
+    }
+    markValid(m_value);
+    c.value = kRatio;
+    c.turnsPrimary = i1Entered; // 记住用户填的第一个数，100:5 不归一化成 20:1
+    // 励磁电感 lpri 不开放给用户填：保持元件内部默认值（模型用它保证电流精度）
+    if(m_polarity)
+      c.secondaryInverted = m_polarity->currentData().toInt() != 0;
+
+    m_item->setComponent(c);
+    updateSubtitle();
+    emit changed();
+    refreshFromItem(); // 同步显示原样的 I1:I2（如 100:5）
     return;
   }
 

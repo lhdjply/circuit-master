@@ -617,8 +617,16 @@ Con ellos conectados, la excursión de salida sigue los raíles reales de alimen
         <translation>Sonda de corriente</translation>
     </message>
     <message>
+        <source>Current ratio K (I1/I2)</source>
+        <translation>Relación de corriente K (I1/I2)</translation>
+    </message>
+    <message>
         <source>Current source</source>
         <translation>Fuente de corriente</translation>
+    </message>
+    <message>
+        <source>Current transformer</source>
+        <translation>Transformador de corriente</translation>
     </message>
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
@@ -2521,6 +2529,10 @@ Marcado: normalmente cerrado, se abre mientras se mantiene pulsado.</translation
     <message>
         <source>e.g. 100</source>
         <translation>p. ej. 100</translation>
+    </message>
+    <message>
+        <source>e.g. 100:1</source>
+        <translation>p. ej. 100:1</translation>
     </message>
     <message>
         <source>e.g. 100k</source>

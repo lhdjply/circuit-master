@@ -296,7 +296,7 @@ void CoreModelTest::everyComponentTypeSurvivesSaveAndLoad()
     ComponentType::Multimeter,    ComponentType::NetLabel,      ComponentType::LogicGate,
     ComponentType::Ground,        ComponentType::SignalGenerator, ComponentType::Vcvs,
     ComponentType::Vccs,          ComponentType::Ccvs,          ComponentType::Cccs,
-    ComponentType::Potentiometer, ComponentType::Relay,
+    ComponentType::Potentiometer, ComponentType::Relay, ComponentType::CurrentTransformer,
   };
 
   for(ComponentType type : kTypes) {

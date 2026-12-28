@@ -24,6 +24,11 @@ QVector<QPointF> pinOffsets(const Component & comp)
     return {QPointF(-30.0, -20.0), QPointF(-30.0, 20.0), QPointF(30.0, 0.0),
             QPointF(0.0, -30.0), QPointF(0.0, 30.0)};
   }
+  // 电流互感器固定四引脚：左 0/1 为初级（P1、P2），右 2/3 为次级（S1、S2）
+  if(comp.type == ComponentType::CurrentTransformer) {
+    return {QPointF(-30.0, -10.0), QPointF(-30.0, 10.0), QPointF(30.0, -10.0),
+            QPointF(30.0, 10.0)};
+  }
   // 变压器按绕组形式给不同的引脚布局：三绕组时左边初级 + 辅助、右边次级
   if(comp.type == ComponentType::Transformer) {
     if(comp.transformerKind == TransformerKind::PrimaryAuxSecondary) {
@@ -72,7 +77,7 @@ QVector<QPointF> pinOffsets(ComponentType type)
   if(type == ComponentType::Relay)
     return relayPinOffsets(RelayKind::OneNo);
   // 变压器：0/1 = 初级 +/−（左），2/3 = 次级 +/−（右）
-  if(type == ComponentType::Transformer)
+  if(type == ComponentType::Transformer || type == ComponentType::CurrentTransformer)
     return {QPointF(-30.0, -10.0), QPointF(-30.0, 10.0), QPointF(30.0, -10.0),
             QPointF(30.0, 10.0)};
   // OB2362（SOT23-6）：0 = GND、1 = FB、2 = PRT、3 = CS、4 = VCC、5 = GATE
@@ -184,6 +189,7 @@ int pinCount(ComponentType type)
     case ComponentType::Tl431:
       return 3;
     case ComponentType::Transformer:
+    case ComponentType::CurrentTransformer:
       return 4;
     case ComponentType::Ob2362:
       return 6;
@@ -356,6 +362,8 @@ QString typeName(ComponentType type)
       return CSM_TR("TL431 reference");
     case ComponentType::Transformer:
       return CSM_TR("Transformer");
+    case ComponentType::CurrentTransformer:
+      return CSM_TR("Current transformer");
     case ComponentType::Ob2362:
       return CSM_TR("OB2362 controller");
 
@@ -439,6 +447,8 @@ QString typeSymbol(ComponentType type)
       return QStringLiteral("VR");
     case ComponentType::Transformer:
       return QStringLiteral("T");
+    case ComponentType::CurrentTransformer:
+      return QStringLiteral("CT");
     case ComponentType::Ob2362:
       return QStringLiteral("U");
 
@@ -791,6 +801,8 @@ QString Component::unitName() const
     case ComponentType::Ob2362:
     case ComponentType::Transformer:
       return QStringLiteral("V");
+    case ComponentType::CurrentTransformer:
+      return QStringLiteral("A/A");
     case ComponentType::Switch:
     case ComponentType::PushButton:
     case ComponentType::SpdtSwitch:
@@ -908,6 +920,14 @@ QString Component::displayValue() const
                       QString::number(n1 * value, 'g', 4));
         return QStringLiteral("%1:%2")
                .arg(QString::number(n1, 'g', 4), QString::number(n1 * value, 'g', 4));
+      }
+
+    case ComponentType::CurrentTransformer: {
+        // value 存变比 K = I1/I2；turnsPrimary 记用户填的第一个数，按原比例显示 100:5 或 100:1
+        const double i1 = turnsPrimary > 0.0 ? turnsPrimary : 100.0;
+        const double i2 = value > 0.0 ? i1 / value : 1.0;
+        return QStringLiteral("%1:%2")
+               .arg(QString::number(i1, 'g', 6), QString::number(i2, 'g', 6));
       }
 
     case ComponentType::SignalGenerator:

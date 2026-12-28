@@ -617,8 +617,16 @@ Une fois câblées, l'excursion de sortie suit les rails d'alimentation réels (
         <translation>Sonde de courant</translation>
     </message>
     <message>
+        <source>Current ratio K (I1/I2)</source>
+        <translation>Rapport de courant K (I1/I2)</translation>
+    </message>
+    <message>
         <source>Current source</source>
         <translation>Source de courant</translation>
+    </message>
+    <message>
+        <source>Current transformer</source>
+        <translation>Transformateur de courant</translation>
     </message>
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
@@ -2521,6 +2529,10 @@ Coché : normalement fermé, s'ouvre pendant l'appui.</translation>
     <message>
         <source>e.g. 100</source>
         <translation>par ex. 100</translation>
+    </message>
+    <message>
+        <source>e.g. 100:1</source>
+        <translation>ex. 100:1</translation>
     </message>
     <message>
         <source>e.g. 100k</source>

@@ -1293,7 +1293,7 @@ void CoreAnalysisTest::allPinsLandOnGrid()
     ComponentType::PushButton,  ComponentType::SpdtSwitch, ComponentType::DpdtSwitch,
     ComponentType::VoltageSource, ComponentType::CurrentSource,
     ComponentType::Probe,       ComponentType::CurrentProbe,
-    ComponentType::Ground,     ComponentType::Relay,
+    ComponentType::Ground,     ComponentType::Relay, ComponentType::CurrentTransformer,
   };
   for(ComponentType type : types) {
     for(int kind = 0; kind < (type == ComponentType::Relay ? 6 : 2); ++kind) {

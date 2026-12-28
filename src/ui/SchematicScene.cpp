@@ -524,6 +524,11 @@ ComponentItem * SchematicScene::placeComponent(ComponentType type, const QPointF
       comp.value = 2.0;  // 匝数比 1:2
       comp.lpri = 1.0;   // 初级电感 1 H
       break;
+    case ComponentType::CurrentTransformer:
+      comp.value = 100.0;      // 变比 K = 100:1
+      comp.turnsPrimary = 100.0;
+      comp.lpri = 10.0;   // 次级励磁电感 10 H
+      break;
     case ComponentType::Optocoupler:
       // 默认按 LTV-817S-TA1-C：Vf 典型 1.2 V，CTR 档位 C 为 200~400%（取 300%）
       comp.vf = 1.2;

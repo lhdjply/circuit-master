@@ -260,7 +260,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
 
     // 变压器一个绕组一路电流：初级是 I(T1)，其余 I(T1.2) / I(T1.3)。
     // 每条绕组支路本身就是一个未知量，直接取即可。
-    if(comp.type == ComponentType::Transformer) {
+    if(comp.type == ComponentType::Transformer || comp.type == ComponentType::CurrentTransformer) {
       const QVector<int> branches = p.windingBranches.value(comp.id);
       if(branches.isEmpty()) {
         out.append(0.0);   // 没登记上也要占一路，保持布局一致
@@ -301,6 +301,7 @@ void sample(const Problem & p, const std::vector<double> & x, const ElementState
         break;
       case ComponentType::Inductor:
       case ComponentType::Transformer:
+      case ComponentType::CurrentTransformer:
       case ComponentType::Ob2362:
       case ComponentType::SignalGenerator:
       case ComponentType::VoltageSource:

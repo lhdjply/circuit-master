@@ -617,8 +617,16 @@ Com eles ligados, a excursão de saída segue os trilhos reais de alimentação 
         <translation>Ponta de prova de corrente</translation>
     </message>
     <message>
+        <source>Current ratio K (I1/I2)</source>
+        <translation>Relação de corrente K (I1/I2)</translation>
+    </message>
+    <message>
         <source>Current source</source>
         <translation>Fonte de corrente</translation>
+    </message>
+    <message>
+        <source>Current transformer</source>
+        <translation>Transformador de corrente</translation>
     </message>
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
@@ -2521,6 +2529,10 @@ Marcado: normalmente fechado, abre enquanto pressionado.</translation>
     <message>
         <source>e.g. 100</source>
         <translation>por ex. 100</translation>
+    </message>
+    <message>
+        <source>e.g. 100:1</source>
+        <translation>ex.: 100:1</translation>
     </message>
     <message>
         <source>e.g. 100k</source>

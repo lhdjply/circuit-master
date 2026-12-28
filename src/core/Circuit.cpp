@@ -43,6 +43,8 @@ QString typeToTag(ComponentType type)
       return QStringLiteral("TL431");
     case ComponentType::Transformer:
       return QStringLiteral("TRANS");
+    case ComponentType::CurrentTransformer:
+      return QStringLiteral("CT");
     case ComponentType::Ob2362:
       return QStringLiteral("OB2362");
     case ComponentType::Npn:
@@ -116,6 +118,7 @@ ComponentType tagToType(const QString & tag, bool * known)
   if(tag == QLatin1String("OPTO")) return ComponentType::Optocoupler;
   if(tag == QLatin1String("TL431")) return ComponentType::Tl431;
   if(tag == QLatin1String("TRANS")) return ComponentType::Transformer;
+  if(tag == QLatin1String("CT")) return ComponentType::CurrentTransformer;
   if(tag == QLatin1String("OB2362")) return ComponentType::Ob2362;
   if(tag == QLatin1String("Q")) return ComponentType::Npn;
   if(tag == QLatin1String("QP")) return ComponentType::Pnp;
@@ -379,6 +382,14 @@ void writeComponentFields(QJsonObject & o, const Component & c)
         put("auxRatio", c.auxRatio);
         o.insert(QStringLiteral("secondaryInverted"), c.secondaryInverted);
       }
+      break;
+
+    case ComponentType::CurrentTransformer:
+      put("value", c.value);      // 变比 K = I1/I2
+      put("turnsPrimary", c.turnsPrimary); // 用户填的第一个数，保持 100:5 原样显示
+      put("lpri", c.lpri);        // 次级励磁电感 Lm
+      if(c.secondaryInverted)
+        o.insert(QStringLiteral("secondaryInverted"), true);
       break;
 
     case ComponentType::Ob2362:
@@ -715,6 +726,16 @@ Circuit Circuit::fromJson(const QJsonObject & obj, QString * error, QStringList 
     c.ctr = num("ctr", 3.0);
     c.vceSat = num("vceSat", 0.2);
     c.lpri = num("lpri", 1.0);
+    if(c.type == ComponentType::CurrentTransformer) {
+      if(!(c.value > 0.0))
+        c.value = 100.0;
+      c.turnsPrimary = num("turnsPrimary", c.value);
+      if(!(c.turnsPrimary > 0.0))
+        c.turnsPrimary = c.value;
+      if(!(c.lpri > 0.0))
+        c.lpri = 10.0;
+      c.secondaryInverted = o.value(QStringLiteral("secondaryInverted")).toBool(false);
+    }
     c.secondaryInverted = o.value(QStringLiteral("secondaryInverted")).toBool(false);
     c.auxRatio = num("auxRatio", 1.0);
     c.turnsPrimary = num("turnsPrimary", 1.0);

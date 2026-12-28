@@ -12,6 +12,8 @@ namespace csm
 /// 变压器的绕组：每个绕组是一对引脚（按局部引脚编号）
 QVector<QPair<int, int>> transformerWindings(const Component & comp)
 {
+  if(comp.type == ComponentType::CurrentTransformer)
+    return {{0, 1}, {2, 3}}; // 初级、次级各一对引脚
   if(comp.transformerKind == TransformerKind::PrimaryAuxSecondary) {
     return {{0, 1}, {2, 3}, {4, 5}}; // 初级1、初级2、次级
   }
@@ -22,6 +24,8 @@ QVector<QPair<int, int>> transformerWindings(const Component & comp)
 QVector<double> transformerPolarities(const Component & comp)
 {
   const double secondary = comp.secondaryInverted ? -1.0 : 1.0;
+  if(comp.type == ComponentType::CurrentTransformer)
+    return {1.0, secondary};
   if(comp.transformerKind == TransformerKind::PrimaryAuxSecondary)
     return {1.0, 1.0, secondary};
   return {1.0, secondary};
@@ -30,6 +34,12 @@ QVector<double> transformerPolarities(const Component & comp)
 /// 各绕组的电感：L_i = L1 · (N_i/N1)²，初级 N1、辅助绕组 N2、次级 N3
 QVector<double> transformerInductances(const Component & comp)
 {
+  if(comp.type == ComponentType::CurrentTransformer) {
+    // value = 变比 K = N2/N1 = I1/I2，lpri 存次级励磁电感 Lm（即次级自感 L2）
+    const double kRatio = comp.value > 0.0 ? comp.value : 100.0;
+    const double l2 = comp.lpri > 0.0 ? comp.lpri : 10.0;
+    return {l2 / (kRatio * kRatio), l2};
+  }
   const double n = comp.value > 0.01 ? comp.value : 1.0;
   const double aux = comp.auxRatio > 0.01 ? comp.auxRatio : 1.0;
   const double l1 = std::max(comp.lpri, 1e-9);
@@ -59,7 +69,7 @@ Problem buildProblem(const Circuit & circuit, const Netlist & net)
       continue;
     }
     p.elements.append(&comp);
-    if(comp.type == ComponentType::Transformer) {
+    if(comp.type == ComponentType::Transformer || comp.type == ComponentType::CurrentTransformer) {
       // 每个绕组一个支路未知量
       QVector<int> branches;
       bool ok = true;
@@ -189,7 +199,8 @@ Problem buildProblem(const Circuit & circuit, const Netlist & net)
         p.relays.append(comp);
         break;
       case ComponentType::Transformer:
-        p.transformers.append(comp);
+      case ComponentType::CurrentTransformer:
+        p.transformers.append(comp); // 复用列表在 updateState 里记录 windingI
         break;
       case ComponentType::Ob2362:
         p.obControllers.append(comp);
@@ -232,7 +243,7 @@ double opampSat(const Component & comp, double y)
 
 int currentSlotCount(const Problem & p, const Component & comp)
 {
-  if(comp.type != ComponentType::Transformer)
+  if(comp.type != ComponentType::Transformer && comp.type != ComponentType::CurrentTransformer)
     return 1;
   // 变压器没登记上绕组时也占一路，保证采样向量与信号表的布局一致
   const QVector<int> branches = p.windingBranches.value(comp.id);

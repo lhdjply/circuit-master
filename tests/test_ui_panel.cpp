@@ -85,6 +85,7 @@ class UiPanelTest : public QObject
     void potentiometerPanelHasValueAndWiper();
     void editBoxContextMenuUsesOurIcons();
     void transformerPanel();
+    void currentTransformerLibraryAndPanel();
     void groundCanBeRotated();
     void libraryComponents();
     void capacitorRatedVoltageField();
@@ -566,6 +567,92 @@ void UiPanelTest::editBoxContextMenuUsesOurIcons()
   QVERIFY2(withoutIcon.isEmpty(),
            qPrintable(QStringLiteral("日志区这些项没有图标：%1")
                       .arg(withoutIcon.join(QStringLiteral(" / ")))));
+}
+
+
+void UiPanelTest::currentTransformerLibraryAndPanel()
+{
+  MainWindow window;
+  window.resize(1200, 800);
+  window.show();
+  waitShown(window);
+
+  // 元件库「基础」分类里应当有电流互感器
+  bool inLibrary = false;
+  for(QListWidget * list : window.findChildren<QListWidget * >()) {
+    for(int i = 0; i < list->count(); ++i) {
+      QListWidgetItem * item = list->item(i);
+      if(item->text() == QStringLiteral("电流互感器")
+         && item->data(Qt::UserRole).toInt() == int(ComponentType::CurrentTransformer))
+        inLibrary = true;
+    }
+  }
+  QVERIFY2(inLibrary, "元件库里应当有「电流互感器」");
+
+  auto * scene = window.findChild<SchematicScene *>();
+  QVERIFY(scene);
+  ComponentItem * ct = scene->placeComponent(ComponentType::CurrentTransformer, QPointF(300, 300));
+  QVERIFY(ct);
+  QCOMPARE(ct->pinScenePositions().size(), 4);
+  QCOMPARE(ct->component().refdes, QStringLiteral("CT1"));
+  QCOMPARE(ct->component().value, 100.0);
+  QCOMPARE(ct->component().lpri, 10.0);
+  QCOMPARE(ct->component().displayValue(), QStringLiteral("100:1"));
+
+  scene->clearSelection();
+  ct->setSelected(true);
+  settle();
+
+  QLineEdit * ratioEdit = nullptr;
+  for(QLineEdit * edit : window.findChildren<QLineEdit * >()) {
+    if(edit->isVisible() && edit->text() == QStringLiteral("100:1")) {
+      ratioEdit = edit;
+      break;
+    }
+  }
+  QVERIFY(ratioEdit);
+
+  // 互感器面板不暴露电感量参数：不出现励磁电感输入行
+  for(QLabel * label : window.findChildren<QLabel * >())
+    QVERIFY2(!(label->isVisible() && label->text().contains(QStringLiteral("励磁电感"))),
+             "电流互感器属性面板不应显示励磁电感");
+
+  // 填 100:5 就保留 100:5（K = 20），不归一化成 20:1；1000:5 同理
+  ratioEdit->setText(QStringLiteral("100:5"));
+  emit ratioEdit->editingFinished();
+  settle();
+  QCOMPARE(ct->component().value, 20.0);
+  QCOMPARE(ct->component().displayValue(), QStringLiteral("100:5"));
+  QCOMPARE(ratioEdit->text(), QStringLiteral("100:5"));
+
+  ratioEdit->setText(QStringLiteral("1000:5"));
+  emit ratioEdit->editingFinished();
+  settle();
+  QCOMPARE(ct->component().value, 200.0);
+  QCOMPARE(ct->component().displayValue(), QStringLiteral("1000:5"));
+  QCOMPARE(ratioEdit->text(), QStringLiteral("1000:5"));
+
+  // 重新选中刷新面板后仍保持用户填的比例写法
+  scene->clearSelection();
+  settle();
+  ct->setSelected(true);
+  settle();
+  QCOMPARE(ratioEdit->text(), QStringLiteral("1000:5"));
+
+  // 存盘读盘后同样保留 1000:5
+  const Circuit loaded = Circuit::fromJson(scene->toCircuit().toJson());
+  for(const Component & comp : loaded.components)
+    if(comp.type == ComponentType::CurrentTransformer)
+      QCOMPARE(comp.displayValue(), QStringLiteral("1000:5"));
+
+  QCOMPARE(ct->component().lpri, 10.0); // 改变比不影响内部励磁电感
+
+  // 非法变比 0 不应生效
+  ratioEdit->setText(QStringLiteral("0"));
+  emit ratioEdit->editingFinished();
+  settle();
+  QCOMPARE(ct->component().value, 200.0);
+
 }
 
 void UiPanelTest::transformerPanel()
@@ -1156,7 +1243,8 @@ void UiPanelTest::libraryFiltersByCategory()
   }
 
   // 分类按「器件性质」划分，同类元件数量不该悬殊
-  QCOMPARE(counts.value(QStringLiteral("基础")), 6);        // R / 电位器 / 无极性C / 有极性C / L / 变压器
+  QCOMPARE(counts.value(QStringLiteral("基础")),
+           7);        // R / 电位器 / 无极性C / 有极性C / L / 变压器 / 电流互感器
   QCOMPARE(counts.value(QStringLiteral("半导体")), 8);      // 二极管、稳压管、LED、三极管、MOS、IGBT
   QCOMPARE(counts.value(QStringLiteral("模拟 IC")), 4);     // 运放 / TL431 / 光耦 / OB2362
   QCOMPARE(counts.value(QStringLiteral("数字逻辑")), 5);     // 与 / 或 / 非 / 异或 / 同或

@@ -617,8 +617,16 @@ Sind sie verdrahtet, folgt der Ausgangshub den echten Versorgungsschienen (abzü
         <translation>Stromsonde</translation>
     </message>
     <message>
+        <source>Current ratio K (I1/I2)</source>
+        <translation>Stromübersetzung K (I1/I2)</translation>
+    </message>
+    <message>
         <source>Current source</source>
         <translation>Stromquelle</translation>
+    </message>
+    <message>
+        <source>Current transformer</source>
+        <translation>Stromwandler</translation>
     </message>
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
@@ -2521,6 +2529,10 @@ Gesetzt: Öffner, öffnet beim Drücken.</translation>
     <message>
         <source>e.g. 100</source>
         <translation>z. B. 100</translation>
+    </message>
+    <message>
+        <source>e.g. 100:1</source>
+        <translation>z. B. 100:1</translation>
     </message>
     <message>
         <source>e.g. 100k</source>

@@ -617,8 +617,16 @@ With them wired, the output swing follows the real supply rails (minus %1 V) ins
         <translation>전류 프로브</translation>
     </message>
     <message>
+        <source>Current ratio K (I1/I2)</source>
+        <translation>변류비 K (I1/I2)</translation>
+    </message>
+    <message>
         <source>Current source</source>
         <translation>전류원</translation>
+    </message>
+    <message>
+        <source>Current transformer</source>
+        <translation>변류기</translation>
     </message>
     <message>
         <source>Current version v%1. The download is your call; the application never replaces itself.</source>
@@ -2521,6 +2529,10 @@ Checked: normally closed, opens while held.</source>
     <message>
         <source>e.g. 100</source>
         <translation>예: 100</translation>
+    </message>
+    <message>
+        <source>e.g. 100:1</source>
+        <translation>예: 100:1</translation>
     </message>
     <message>
         <source>e.g. 100k</source>

@@ -1487,6 +1487,7 @@ void MainWindow::buildLibrary()
     },
     {ComponentType::Inductor, CSM_TR("Inductor"), CSM_TR("Basic")},
     {ComponentType::Transformer, CSM_TR("Transformer"), CSM_TR("Basic")},
+    {ComponentType::CurrentTransformer, CSM_TR("Current transformer"), CSM_TR("Basic")},
 
     {ComponentType::Diode, CSM_TR("Diode"), CSM_TR("Semiconductors")},
     {ComponentType::Zener, CSM_TR("Zener diode"), CSM_TR("Semiconductors")},
