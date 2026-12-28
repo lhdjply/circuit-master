@@ -2033,6 +2033,9 @@ void SchematicScene::prepareDragWires(const QPointF & delta)
 void SchematicScene::beginComponentDrag()
 {
   m_dragPrepared = false;
+  m_dragWireBatchDepth = 0;
+  m_dragBatchDirty = false;
+  m_dragBatchDelta = QPointF();
   m_dragMovedWires.clear();
   // 拖动开始：把「现在正好接着某个引脚」的导线顶点记下来。
   // 之后整次拖动只动这些点 —— 否则每步都重新判断，元件扫过一根线时
@@ -2282,10 +2285,53 @@ void SchematicScene::moveAttachedWireVertices(QVector<QPointF> & anchors, const 
     anchor += delta;
 }
 
+void SchematicScene::beginDragWireBatch()
+{
+  ++m_dragWireBatchDepth;
+}
+
+void SchematicScene::endDragWireBatch()
+{
+  if(m_dragWireBatchDepth <= 0)
+    return;
+  --m_dragWireBatchDepth;
+  if(m_dragWireBatchDepth > 0 || !m_dragBatchDirty)
+    return;
+
+  const QPointF delta = m_dragBatchDelta;
+  m_dragBatchDirty = false;
+  m_dragBatchDelta = QPointF();
+  if(!m_dragActive)
+    return;
+
+  if(!m_dragPrepared) {
+    prepareDragWires(delta);
+    m_dragPrepared = true;
+  }
+  moveAttachedWireVertices(m_dragAnchors, delta);
+  updatePinLinks();
+  removeCollapsedWires();
+  updatePinLinks();
+  if(m_dragActive)
+    mergeDragWires();
+  refresh();
+}
+
 void SchematicScene::followComponent(ComponentItem * item, const QPointF & delta)
 {
   if(!item || (qFuzzyIsNull(delta.x()) && qFuzzyIsNull(delta.y())))
     return;
+
+  // 多选拖动时 Qt 在同一个鼠标事件里逐个 setPos 所有选中元件：N 个元件各回调一次，
+  // 若每次都累加 m_dragAnchors 就会移动 N×delta，没被选中的引脚固定不动，导线就被扯飞。
+  // 批次内只记录一次本次鼠标位移，等本批元件都落位后由 endDragWireBatch 统一移一次导线。
+  if(m_dragActive && m_dragWireBatchDepth > 0) {
+    if(!m_dragBatchDirty) {
+      m_dragBatchDelta = delta;
+      m_dragBatchDirty = true;
+    }
+    return;
+  }
 
   if(m_dragActive) {
     if(!m_dragPrepared) {

@@ -673,7 +673,9 @@ void SchematicView::mouseMoveEvent(QMouseEvent * event)
     updatePreview(scenePos);
   }
 
+  m_scene->beginDragWireBatch();
   QGraphicsView::mouseMoveEvent(event);
+  m_scene->endDragWireBatch();
 
   // 框选过程中 QGraphicsView 会先把整根导线选中；这里马上按当前选框把它
   // 收窄到框住的线段，免得拖动时整根线先亮、松手后才变成只亮一段

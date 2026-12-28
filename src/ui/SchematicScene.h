@@ -34,11 +34,18 @@ class SchematicScene : public QGraphicsScene
     /// 重新计算每个测量探针贴在哪个导线上、读哪个元件的电流。
     /// 放元件、拖元件、改导线之后都要调（场景自己会在这些时机调用）。
     void updateProbeAttachments();
+    /// 鼠标一次移动会同步推动多个选中元件：用批次把它们的导线跟随合并成一次位移，
+    /// 避免共享的导线锚点被每个选中元件各加一遍 delta。
+    void beginDragWireBatch();
+    void endDragWireBatch();
     /// 拖动元件前锁定「哪些导线顶点跟着走」：只在真正接着引脚的那些顶点上生效，
     /// 拖动过程中经过的其它导线不会被顺手牵走。
     QVector<QPointF> m_dragAnchors;   // 本次拖动要带着走的导线顶点
     bool m_dragActive = false;        // 是否处在一次用户拖动中
     bool m_dragPrepared = false;      // 本次拖动是否已经把导线支路切成顶点
+    int m_dragWireBatchDepth = 0;     // 鼠标多选移动批次嵌套深度（>0 时暂存导线位移）
+    bool m_dragBatchDirty = false;    // 当前批次是否有待应用的导线位移
+    QPointF m_dragBatchDelta;         // 当前批次的鼠标位移（整组元件共用一份）
     QVector<QPointer<WireItem>> m_dragMovedWires; // 拖动中改过几何的导线，松手后合并重叠
 
     /// 拖动开始时「两个引脚正好贴在一起」的连接。原本没有导线，元件被拖走之后

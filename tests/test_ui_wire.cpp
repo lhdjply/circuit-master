@@ -86,6 +86,7 @@ class UiWireTest : public QObject
     void draggingAComponentDoesNotPullUnrelatedWires();
     void pinClickWiring();
     void pinHoverShowsCrosshair();
+    void multiSelectDragDoesNotPullUnselectedNeighborWires();
     void rotatedLabelHoverIsNotCrosshair();
     void wireOverComponentIsSelectable();
     void deletingWireSegmentKeepsRest();
@@ -2139,6 +2140,114 @@ void UiWireTest::rotatedLabelHoverIsNotCrosshair()
 
   // 另一个真实引脚（下方）同样要是十字
   QCOMPARE(hoverAt(item->pinScenePositions().value(1)), Qt::CrossCursor);
+}
+
+
+
+void UiWireTest::multiSelectDragDoesNotPullUnselectedNeighborWires()
+{
+  // 复刻现场：U3 输出经反馈节点接到 C7（C7 未选中），C7 右边串联 R8 及更多右侧元件。
+  // 只选中 R8 及右边元件向左拖动：C7 不动，C7 左边的导线端点与反馈竖线不能被带着走。
+  MainWindow window;
+  window.resize(1400, 900);
+  window.show();
+  window.activateWindow();
+  for(int i = 0; i < 10; ++i)
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+
+  auto * scene = window.findChild<SchematicScene *>();
+  auto * view = window.findChild<SchematicView *>();
+  QVERIFY(scene && view);
+
+  Circuit c;
+  auto addComp = [&c](ComponentType type, const QPointF & pos, const QString & ref, double val = 1000.0) {
+    Component comp;
+    comp.id = c.components.size() + 1;
+    comp.type = type;
+    comp.pos = pos;
+    comp.refdes = ref;
+    comp.value = val;
+    c.components.append(comp);
+  };
+  addComp(ComponentType::VoltageSource, QPointF(440, 520), QStringLiteral("V1"), 10.0);
+  addComp(ComponentType::Resistor, QPointF(480, 410), QStringLiteral("R5"), 82000.0);
+  addComp(ComponentType::Capacitor, QPointF(620, 520), QStringLiteral("C7"), 1e-4);
+  addComp(ComponentType::Resistor, QPointF(690, 520), QStringLiteral("R8"), 1000.0);
+  addComp(ComponentType::Resistor, QPointF(840, 520), QStringLiteral("R9"), 330.0);
+  addComp(ComponentType::Ground, QPointF(440, 600), QStringLiteral("GND"));
+  c.wires = {
+    Wire{{QPointF(410, 490), QPointF(410, 410), QPointF(450, 410)}}, // 顶点到 R5 左
+    Wire{{QPointF(510, 410), QPointF(590, 410)}},                     // R5 右到反馈节点 (590,410)
+    Wire{{QPointF(590, 410), QPointF(590, 520)}},                     // 反馈竖线下到 C7 左引脚 (590,520)
+    Wire{{QPointF(650, 520), QPointF(660, 520)}},                     // C7 右引脚 (650,520) 到 R8 左引脚 (660,520)
+    Wire{{QPointF(720, 520), QPointF(810, 520)}},                     // R8 右引脚到 R9 左引脚
+  };
+  scene->load(c);
+  for(int i = 0; i < 20; ++i)
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+
+  // 选中 R8 和 R9（多个选中元件同时移动），C7 和反馈线保持未选中
+  scene->clearSelection();
+  ComponentItem * r8 = nullptr;
+  ComponentItem * c7 = nullptr;
+  for(ComponentItem * item : scene->componentItems()) {
+    if(item->component().refdes == QLatin1String("R8")) {
+      r8 = item;
+      item->setSelected(true);
+    }
+    else if(item->component().refdes == QLatin1String("R9")) {
+      item->setSelected(true);
+    }
+    else if(item->component().refdes == QLatin1String("C7")) {
+      c7 = item;
+    }
+  }
+  QVERIFY(r8 && c7);
+
+  const QPointF c7PosBefore = c7->component().pos;
+  const QPointF r8PosBefore = r8->scenePos();
+  const QPointF startScene = r8->scenePos(); // R8 中心，远离引脚本体命中
+  const QPoint vpStart = view->mapFromScene(startScene);
+
+  QMouseEvent press(QEvent::MouseButtonPress, QPointF(vpStart),
+                    QPointF(view->viewport()->mapToGlobal(vpStart)), Qt::LeftButton,
+                    Qt::LeftButton, Qt::NoModifier);
+  QApplication::sendEvent(view->viewport(), &press);
+  for(int k = 1; k <= 6; ++k) {
+    const QPoint vpMove = view->mapFromScene(startScene + QPointF(-10 * k, 0));
+    QMouseEvent move(QEvent::MouseMove, QPointF(vpMove),
+                     QPointF(view->viewport()->mapToGlobal(vpMove)), Qt::NoButton,
+                     Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view->viewport(), &move);
+    QApplication::processEvents(QEventLoop::AllEvents, 10);
+  }
+  const QPoint vpEnd = view->mapFromScene(startScene + QPointF(-60, 0));
+  QMouseEvent release(QEvent::MouseButtonRelease, QPointF(vpEnd),
+                      QPointF(view->viewport()->mapToGlobal(vpEnd)), Qt::LeftButton,
+                      Qt::NoButton, Qt::NoModifier);
+  QApplication::sendEvent(view->viewport(), &release);
+  for(int i = 0; i < 10; ++i)
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+
+  // 两个选中元件都只移动了 -60（不多不少）
+  QCOMPARE(r8->scenePos().x() - r8PosBefore.x(), -60.0);
+  // C7 完全没被拖动
+  QCOMPARE(c7->component().pos, c7PosBefore);
+
+  // C7 左边的反馈竖线顶点不应包含任何被拽飞/错位的点：必须在原位（或精确移动 -60 的 x）
+  bool foundOriginalFeedback = false;
+  for(WireItem * w : scene->wireItems()) {
+    const QVector<QPointF> pts = w->scenePoints();
+    for(const QPointF & p : pts) {
+      // 任何导线顶点都不应偏离网格超过容差，且左侧反馈竖线上端 (510..590,410) 不应被扯乱
+      QVERIFY2(std::abs(p.x() - std::round(p.x() / 10.0) * 10.0) < 0.5, "导线顶点不应脱离网格");
+    }
+    if(pts.size() == 2 && QLineF(pts.at(0), QPointF(590, 410)).length() < 1.0
+       && QLineF(pts.at(1), QPointF(590, 520)).length() < 1.0)
+      foundOriginalFeedback = true;
+  }
+  // C7 左引脚 (590,520) 与反馈节点 (590,410) 之间的竖线应当保留（或端点未被拖拽扯偏）
+  QVERIFY2(foundOriginalFeedback, "C7 未选中时其左下反馈竖线不应被拖动右边的元件改乱");
 }
 
 
