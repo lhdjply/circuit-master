@@ -3208,6 +3208,52 @@ void UiWireTest::draggingSegmentDownKeepsBranchConnected()
     QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 630)}),
              "松手后支路保持延长，接头没有断开");
   }
+
+  // 3) 按在接头左侧往左拖：接头端不能横向离开支路，导线不能被拖开
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    const QPointF start(625, 610);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(-20, 0)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(650, 610)}),
+             "往左拖时 U4 输出到接头的水平段不能被拖短");
+    QVERIFY2(hasWire(scene, {QPointF(650, 610), QPointF(670, 610)}), "R9 那一侧应保持不动");
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 610)}),
+             "支路应保持原位");
+    QVERIFY2(scene->junctions().contains(QPointF(650, 610)), "接头圆点仍在 (650,610)");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(-20, 0)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(650, 610)}), "松手后水平段仍完整");
+    QVERIFY2(scene->junctions().contains(QPointF(650, 610)), "松手后接头仍在");
+  }
+
+  // 4) 按在接头附近（落在端点抓取半径内）往左拖：也不能把接头拉断
+  {
+    MainWindow window;
+    loadScene(window);
+    auto * scene = currentScene(window);
+    auto * view = currentView(window);
+    QVERIFY(scene && view);
+    const QPointF start(645, 610);
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, view->mapFromScene(start));
+    QTest::mouseMove(view->viewport(), view->mapFromScene(start + QPointF(-20, 0)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(650, 610)}), "往左拖时水平段不能变短");
+    QVERIFY2(hasWire(scene, {QPointF(650, 610), QPointF(670, 610)}), "R9 那一侧应保持不动");
+    QVERIFY2(hasWire(scene, {QPointF(640, 500), QPointF(650, 500), QPointF(650, 610)}),
+             "支路应保持原位");
+    QVERIFY2(scene->junctions().contains(QPointF(650, 610)), "接头圆点仍在 (650,610)");
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                        view->mapFromScene(start + QPointF(-20, 0)));
+    settle();
+    QVERIFY2(hasWire(scene, {QPointF(610, 610), QPointF(650, 610)}), "松手后水平段仍完整");
+  }
 }
 void UiWireTest::draggingHorizontalSegmentSlidesJunctionDot()
 {

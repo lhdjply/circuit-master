@@ -23,6 +23,7 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Fixed
 
+- **Junction pulled apart when dragging a segment sideways**: fixed the junction end moving sideways off the branch when dragging one side of a T-junction left or right (including grabbing the junction end itself), detaching the wire; the junction end now slides only along the branch (dragging up/down still extends or shrinks it as before).
 - **Branch disconnecting after dragging a horizontal segment**: fixed an L-shaped branch wire (e.g. a feedback resistor coming down onto the op-amp output wire) not following the dragged segment and the junction breaking apart; the branch now follows the segment adjacent to the joint and extends or shrinks accordingly.
 - **Wire stub after dragging a horizontal segment attached to a vertical wire**: fixed the vertical wire not following back and leaving a dangling stub above the junction when the segment was dragged up and back, dragged past the junction, dragged back after clicking the vertical wire (split at the T-junction), or moved in several steps within one drag; the wire end now trims back to the nearest connection (pin or other wire) and redundant split pieces are removed on release.
 - **Dragging a segment at a three-wire junction disconnecting the wire**: fixed the junction endpoint being dragged away (e.g. a horizontal segment meeting the vertical wire to GND) and breaking the connection; the junction end now stays anchored while the vertical wire extends or shrinks.

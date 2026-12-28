@@ -655,6 +655,37 @@ static void trimPerpendicularWireEnd(SchematicScene * sc, const WireItem * self,
 
 /// 固定端搭在另一根垂直导线上、且新位置仍落在那根导线范围内时返回 true
 /// （这时可以让端点沿那根导线滑动，而不是保留旧端点再折一段重叠的台阶）
+/// 这个点是不是别的导线记下的 T 形接头（branch joint）；是的话把接头处那根
+/// 导线是竖直还是水平写到 vertical 里
+static bool branchDirectionAt(SchematicScene * sc, const WireItem * self, const QPointF & point,
+                              bool * vertical)
+{
+  if(!sc)
+    return false;
+  for(WireItem * other : sc->wireItems()) {
+    if(!other || other == self || other->branchJoints().isEmpty())
+      continue;
+    const QVector<QPointF> pts = other->scenePoints();
+    if(pts.size() < 2)
+      continue;
+    for(const QPointF & joint : other->branchJoints()) {
+      if(QLineF(joint, point).length() > 0.5)
+        continue;
+      int index = -1;
+      if(QLineF(pts.first(), joint).length() <= 0.5)
+        index = 0;
+      else if(QLineF(pts.last(), joint).length() <= 0.5)
+        index = int(pts.size()) - 1;
+      if(index < 0)
+        continue;
+      const QPointF neighbor = pts.at(index == 0 ? 1 : int(pts.size()) - 2);
+      *vertical = std::abs(joint.x() - neighbor.x()) <= 0.5;
+      return true;
+    }
+  }
+  return false;
+}
+
 /// 固定端搭着的那根垂直导线（台阶拖动时它会跟着收短 / 延长）
 static WireItem * perpendicularRailAt(SchematicScene * sc, const WireItem * self,
                                       const QPointF & pinned, bool horizontalSegment)
@@ -974,6 +1005,11 @@ bool WireItem::planDrag(SchematicScene * sc, const QVector<QPointF> & scenePts)
       m_plan.freeIndices.append(i);
   }
   std::sort(m_plan.freeIndices.begin(), m_plan.freeIndices.end());
+  for(int i : m_plan.freeIndices) {
+    bool vertical = false;
+    if(branchDirectionAt(sc, this, scenePts.at(i), &vertical))
+      m_plan.freeRails.append({i, vertical});
+  }
   if(m_plan.freeIndices.isEmpty()) {
     // 选中的段两端都固定：两点线按直角在中间撑开一段（Z 形）；多段折线没有可动的顶点
     if(m_points.size() == 2) {
@@ -1043,9 +1079,19 @@ void WireItem::applyEndpointDrag(const QPointF & scenePos)
 {
   // 拖端点：吸附到网格，靠近引脚/其它导线顶点时贴上去；以按下时的原始折线为基准
   QPointF target = scenePos;
-  if(auto * sc = qobject_cast<SchematicScene *>(scene()))
+  auto * sc = qobject_cast<SchematicScene *>(scene());
+  if(sc)
     target = sc->snapToPin(target);
   QVector<QPointF> points = m_plan.origin;
+  // 端点搭在别的导线的 T 形接头上时只能沿那根导线滑动，横向拖开会把接头拉断
+  bool railVertical = false;
+  const QPointF original = mapToScene(m_plan.origin.at(m_plan.endpoint));
+  if(sc && branchDirectionAt(sc, this, original, &railVertical)) {
+    if(railVertical)
+      target.setX(original.x());
+    else
+      target.setY(original.y());
+  }
   points[m_plan.endpoint] = mapFromScene(target);
   // 终点被拖到与相邻点重合时先保留，松手后由 normalizeWire 去掉重复点
   setPoints(withRightAngles(points));
@@ -1106,14 +1152,19 @@ void WireItem::applyStepDrag(const QPointF & delta)
     const QPointF a = points.at(i), b = points.at(i + 1);
     const bool horizontal = std::abs(a.y() - b.y()) < 0.5;
     const int freeIdx = (m_plan.pinned == i) ? i + 1 : i;
-    points[freeIdx] += delta;
+    auto * sc = qobject_cast<SchematicScene *>(scene());
+    // 自由端搭在别的导线的 T 形接头上时只能沿那根导线滑动：横向拖开会把接头拉断
+    QPointF freeDelta = delta;
+    bool freeRailVertical = false;
+    if(sc && branchDirectionAt(sc, this, mapToScene(m_plan.origin.at(freeIdx)), &freeRailVertical))
+      freeDelta = freeRailVertical ? QPointF(0.0, delta.y()) : QPointF(delta.x(), 0.0);
+    points[freeIdx] += freeDelta;
     const QPointF freePoint = points.at(freeIdx);
     const QPointF pinnedPoint = points.at(m_plan.pinned);
     // 台阶的折点就在固定端这一端：横段用固定端的 x、竖段用固定端的 y
     const QPointF step = horizontal
                          ? QPointF(pinnedPoint.x(), freePoint.y())
                          : QPointF(freePoint.x(), pinnedPoint.y());
-    auto * sc = qobject_cast<SchematicScene *>(scene());
     // 先把搭接的垂直导线恢复成按下时的形状，再按当前落点重算收短 / 延长。
     // 不恢复的话，同一次拖动里先拖到 480（导线收到 480）再拖到 490 时，固定端
     // 470 已经不在导线上了，滑动逻辑失效、退回折台阶，就会留下线头。
@@ -1136,7 +1187,7 @@ void WireItem::applyStepDrag(const QPointF & delta)
         slid = true;
       }
     }
-    if(!slid)
+    if(!slid && !freeDelta.isNull())
       points.insert(i + 1, step);
   }
   setPoints(withRightAngles(points));
@@ -1153,8 +1204,17 @@ void WireItem::applyFreeDrag(const QPointF & delta)
 {
   QVector<QPointF> points = m_plan.origin;
   for(int index : m_plan.freeIndices) {
-    if(index >= 0 && index < points.size())
-      points[index] += delta;
+    if(index < 0 || index >= points.size())
+      continue;
+    QPointF d = delta;
+    for(const QPair<int, bool> & rail : m_plan.freeRails) {
+      if(rail.first == index) {
+        // 搭在 T 形接头上的顶点只能沿那根导线滑动，横向拖开会把接头拉断
+        d = rail.second ? QPointF(0.0, delta.y()) : QPointF(delta.x(), 0.0);
+        break;
+      }
+    }
+    points[index] += d;
   }
   setPoints(withRightAngles(points));
   // 整根线整体平移时，接在它上面的其它导线连接点跟着走，保持 T 形连接
