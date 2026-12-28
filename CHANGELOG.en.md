@@ -6,7 +6,7 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
-## [Unreleased]
+## [v1.1.0] - 2026-12-28
 
 ### Added
 
@@ -18,7 +18,6 @@ repository root (same form as the tag, e.g. `v0.4.0`).
 
 ### Changed
 
-- **Wire drag internals reorganized**: the wire drag modes (endpoint, whole-wire, step, span and bridge drags) now go through one explicit drag plan, with drag refresh, release-time merging and overlap trimming consolidated behind single entry points; no behavior change.
 - **Default redo shortcut**: the default shortcut for Redo is now `Ctrl+Y` across platforms (still remappable in Settings → Shortcuts).
 
 ### Fixed
