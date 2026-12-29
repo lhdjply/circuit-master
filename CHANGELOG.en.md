@@ -6,6 +6,16 @@ numbering follows [Semantic Versioning](https://semver.org/).
 The single source of truth for the version is the `VERSION` file at the
 repository root (same form as the tag, e.g. `v0.4.0`).
 
+## [Unreleased]
+
+### Changed
+
+- **Consistent component symbol fill**: the OB2362, optocoupler and TL431 symbols in the library now use a white fill instead of transparent, matching op-amps, logic gates and other filled symbols (follows the theme background in dark mode).
+
+### Fixed
+
+- **Clipped OB2362 pin labels**: fixed the GND and other pin names inside the OB2362 symbol losing strokes in small library icons or at high-DPI scaling; all pin labels now display in full.
+
 ## [v1.1.0] - 2026-12-28
 
 ### Added

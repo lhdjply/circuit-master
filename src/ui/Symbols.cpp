@@ -937,7 +937,7 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
     case ComponentType::Ob2362: {
         // SOT23-6：上 VCC、下 GND、左 FB/PRT、右 GATE/CS
         p->setPen(symbolPen(color, 1.5));
-        p->setBrush(Qt::NoBrush);
+        p->setBrush(Theme::symbolFill());
         p->drawRect(QRectF(-22.0, -26.0, 44.0, 52.0));
 
         p->setPen(pen);
@@ -953,17 +953,20 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         f.setBold(false);
         p->setFont(f);
         p->setPen(color);
-        p->drawText(QRectF(-20.0, -24.0, 40.0, 8.0), Qt::AlignHCenter | Qt::AlignTop,
+        // 5pt 字的整行高度约 10px，文本框至少要有这么高，否则 Qt 会把字裁掉
+        // （GND 原来只有 7px 高，小图标或高 DPI 下缺笔画）；对齐方式不变，
+        // 只把框上下放宽，字的位置仍和原来一致
+        p->drawText(QRectF(-20.0, -24.0, 40.0, 12.0), Qt::AlignHCenter | Qt::AlignTop,
                     QStringLiteral("VCC"));
-        p->drawText(QRectF(-20.0, 18.0, 40.0, 7.0), Qt::AlignHCenter | Qt::AlignBottom,
+        p->drawText(QRectF(-20.0, 13.0, 40.0, 12.0), Qt::AlignHCenter | Qt::AlignBottom,
                     QStringLiteral("GND"));
-        p->drawText(QRectF(-20.0, -6.0, 18.0, 8.0), Qt::AlignLeft | Qt::AlignVCenter,
+        p->drawText(QRectF(-20.0, -8.0, 18.0, 12.0), Qt::AlignLeft | Qt::AlignVCenter,
                     QStringLiteral("FB"));
-        p->drawText(QRectF(-20.0, 6.0, 18.0, 8.0), Qt::AlignLeft | Qt::AlignVCenter,
+        p->drawText(QRectF(-20.0, 4.0, 18.0, 12.0), Qt::AlignLeft | Qt::AlignVCenter,
                     QStringLiteral("PRT"));
-        p->drawText(QRectF(2.0, -16.0, 19.0, 8.0), Qt::AlignRight | Qt::AlignVCenter,
+        p->drawText(QRectF(2.0, -18.0, 19.0, 12.0), Qt::AlignRight | Qt::AlignVCenter,
                     QStringLiteral("GATE"));
-        p->drawText(QRectF(2.0, 4.0, 19.0, 8.0), Qt::AlignRight | Qt::AlignVCenter,
+        p->drawText(QRectF(2.0, 2.0, 19.0, 12.0), Qt::AlignRight | Qt::AlignVCenter,
                     QStringLiteral("CS"));
         break;
       }
@@ -976,8 +979,9 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
         p->drawLine(QPointF(0.0, 12.0), QPointF(0.0, 30.0));   // 阳极
         QPolygonF tri;
         tri << QPointF(-11.0, 10.0) << QPointF(11.0, 10.0) << QPointF(0.0, -10.0);
-        p->setBrush(Qt::NoBrush);
+        p->setBrush(Theme::symbolFill());
         p->drawPolygon(tri);
+        p->setBrush(Qt::NoBrush);
         p->setPen(symbolPen(color, 2.6));
         p->drawLine(QPointF(-11.0, -10.0), QPointF(11.0, -10.0)); // 阴极横杠
         // 参考端接到三角形侧边，末端画一个小折角表示「取样」
@@ -994,8 +998,9 @@ void paintSymbol(QPainter * p, const Component & comp, bool selected, bool showP
     case ComponentType::Optocoupler: {
         // 参考常见画法：外框 + 左侧输入 LED + 两支斜向箭头 + 右侧光敏三极管
         p->setPen(symbolPen(color, 1.4));
-        p->setBrush(Qt::NoBrush);
+        p->setBrush(Theme::symbolFill());
         p->drawRect(QRectF(-24.0, -19.0, 48.0, 38.0));
+        p->setBrush(Qt::NoBrush);
 
         // 输入侧 LED：阳极在上（引脚 0），阴极在下（引脚 1），三角形朝下
         p->setPen(pen);
